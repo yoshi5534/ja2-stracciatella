@@ -71,6 +71,13 @@ impl Ja2Json {
         json::de::from_string(&s).map_err(Ja2JsonError::ParsingFailed)
     }
 
+    /// Returns whether the JSON file explicitly sets the resource version
+    pub fn has_resource_version(&self) -> bool {
+        self.get_content()
+            .map(|c| c.resversion.is_some())
+            .unwrap_or(false)
+    }
+
     /// Apply current JSON file contents to EngineOptions struct
     pub fn apply_to_engine_options(
         &self,
@@ -154,7 +161,12 @@ impl Ja2Json {
 
     /// Ensures that the JSON configuration file exists and write a default one if it doesn't
     pub fn ensure_existence(&self) -> Result<(), Ja2JsonError> {
-        #[cfg(not(windows))]
+        #[cfg(target_os = "ios")]
+        static DEFAULT_JSON_CONTENT: &str = r##"{
+            // On iOS the game data (folder `Data`) is expected in the app's Documents folder.
+            // Set "game_dir" only to use a different location.
+        }"##;
+        #[cfg(all(not(windows), not(target_os = "ios")))]
         static DEFAULT_JSON_CONTENT: &str = r##"{
             // Put the directory to your original ja2 installation into the line below.
             "game_dir": "/some/place/where/the/data/is"

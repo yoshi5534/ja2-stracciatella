@@ -13,6 +13,8 @@ pub enum EngineOptionsError {
     Cli(CliError),
     Ja2Json(Ja2JsonError),
     MissingGameDir,
+    /// The game dir does not contain a `Data` folder (used on iOS, where there is no launcher)
+    MissingGameData(PathBuf),
     CreatingDefaultSaveGameDirFailed(PathBuf, String),
 }
 
@@ -24,6 +26,12 @@ impl std::fmt::Display for EngineOptionsError {
             EngineOptionsError::MissingGameDir => write!(
                 f,
                 "Vanilla game directory has to be set either in config file or per command line switch"
+            ),
+            EngineOptionsError::MissingGameData(path) => write!(
+                f,
+                "No game data found. Copy the folder `Data` of your original Jagged Alliance 2 installation into `{}` (Files app: On My iPad > JA2 Stracciatella).\n\nKeine Spieldaten gefunden. Kopiere den Ordner `Data` deiner Original-Installation nach `{}` (Dateien-App: Auf meinem iPad > JA2 Stracciatella).",
+                path.display(),
+                path.display()
             ),
             EngineOptionsError::CreatingDefaultSaveGameDirFailed(path, e) => write!(
                 f,
@@ -49,7 +57,7 @@ impl From<Ja2JsonError> for EngineOptionsError {
 }
 
 /// Struct that is used to store the engines configuration parameters
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct EngineOptions {
     /// Path to configuration directory in the user's home directory
     pub stracciatella_home: PathBuf,
@@ -128,6 +136,10 @@ impl EngineOptions {
         ja2_json.apply_to_engine_options(&mut engine_options)?;
         cli.apply_to_engine_options(&mut engine_options)?;
 
+        #[cfg(target_os = "ios")]
+        let guess_resource_version =
+            Self::apply_ios_defaults(stracciatella_home, &ja2_json, &mut engine_options)?;
+
         if engine_options.vanilla_game_dir == PathBuf::from("") {
             return Err(EngineOptionsError::MissingGameDir);
         }
@@ -140,7 +152,60 @@ impl EngineOptions {
 
         engine_options.ensure_save_game_directory()?;
 
+        #[cfg(target_os = "ios")]
+        if guess_resource_version {
+            Self::guess_and_store_resource_version(&ja2_json, &mut engine_options);
+        }
+
         Ok(engine_options)
+    }
+
+    /// iOS has no launcher, so the game dir defaults to the app's Documents folder
+    /// (the parent of the stracciatella home). Returns whether the resource version
+    /// still needs to be guessed because ja2.json does not specify one.
+    #[cfg(target_os = "ios")]
+    fn apply_ios_defaults(
+        stracciatella_home: &Path,
+        ja2_json: &Ja2Json,
+        engine_options: &mut EngineOptions,
+    ) -> Result<bool, EngineOptionsError> {
+        if engine_options.vanilla_game_dir.as_os_str().is_empty() {
+            engine_options.vanilla_game_dir = stracciatella_home
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_default();
+        }
+        let game_dir = resolve_existing_components(&engine_options.vanilla_game_dir, None, true);
+        let data_dir = resolve_existing_components(Path::new("Data"), Some(&game_dir), true);
+        if !data_dir.is_dir() {
+            return Err(EngineOptionsError::MissingGameData(game_dir));
+        }
+        Ok(!ja2_json.has_resource_version())
+    }
+
+    /// Guess the version of the game data (e.g. German or English) and persist
+    /// it in ja2.json, so the expensive guess only runs once.
+    #[cfg(target_os = "ios")]
+    fn guess_and_store_resource_version(ja2_json: &Ja2Json, engine_options: &mut EngineOptions) {
+        let game_dir = engine_options
+            .vanilla_game_dir
+            .to_string_lossy()
+            .to_string();
+        match crate::guess::guess_vanilla_version(&game_dir).vanilla_version {
+            Some(version) => {
+                log::info!("Guessed resource version: {:?}", version);
+                engine_options.resource_version = version;
+                // Don't persist absolute paths: the app container path changes when the
+                // app is reinstalled. Empty paths make the next start use the defaults.
+                let mut to_store = engine_options.clone();
+                to_store.vanilla_game_dir = PathBuf::new();
+                to_store.save_game_dir = PathBuf::new();
+                if let Err(e) = ja2_json.write(&to_store) {
+                    log::warn!("Could not store guessed resource version: {}", e);
+                }
+            }
+            None => log::warn!("Could not guess resource version, using default"),
+        }
     }
 
     /// Sets the save game folder to default if it is not set and ensures it exists

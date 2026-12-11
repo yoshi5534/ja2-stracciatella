@@ -1,0 +1,79 @@
+# Builds an unsigned IPA for iPhone/iPad (arm64).
+#
+# The IPA has to be signed before it can be installed, e.g. by SideStore or
+# AltStore with a free Apple ID (re-signed every 7 days) or with a paid
+# developer account. The game data of an original Jagged Alliance 2 is not
+# included: copy the `Data` folder into the app's folder in the Files app.
+
+name: iOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ios-port
+    tags:
+      - 'ios-*'
+
+jobs:
+  ios:
+    name: iOS IPA
+    runs-on: macos-15
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5
+
+    - name: Install rust with iOS target
+      shell: bash
+      run: |
+        curl --proto '=https' --tlsv1.2 -sSfL https://sh.rustup.rs | sh -s -- -y --default-toolchain=$(cat ./min-rust-version) --target aarch64-apple-ios
+        echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+    - name: Install ninja
+      run: brew install ninja
+
+    - name: Show Xcode and SDK
+      run: |
+        xcodebuild -version
+        xcrun --sdk iphoneos --show-sdk-path
+
+    - name: Configure
+      run: >
+        cmake -B build-ios -G Ninja
+        -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-ios.cmake
+        -DCMAKE_BUILD_TYPE=Release
+
+    - name: Build
+      run: cmake --build build-ios
+
+    - name: Package IPA
+      run: |
+        APP=$(find build-ios -maxdepth 2 -type d -name 'ja2.app' | head -n 1)
+        test -n "$APP" || { echo "ja2.app not found"; exit 1; }
+        echo "--- bundle contents"; ls "$APP"
+        plutil -lint "$APP/Info.plist"
+        lipo -info "$APP/ja2"
+        otool -L "$APP/ja2"
+        rm -rf ipa && mkdir -p ipa/Payload
+        cp -R "$APP" ipa/Payload/
+        # ad-hoc signature; the sideloading tool replaces it with a real one
+        codesign --force --sign - --timestamp=none ipa/Payload/ja2.app
+        (cd ipa && zip -qry ../JA2-Stracciatella-unsigned.ipa Payload)
+        ls -la JA2-Stracciatella-unsigned.ipa
+
+    - name: Upload IPA
+      uses: actions/upload-artifact@v4
+      with:
+        name: JA2-Stracciatella-iOS
+        path: JA2-Stracciatella-unsigned.ipa
+        if-no-files-found: error
+
+    - name: Upload logs on failure
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ios-build-logs
+        path: |
+          build-ios/CMakeFiles/*.log
+          build-ios/dependencies/**/*.log
+        if-no-files-found: ignore

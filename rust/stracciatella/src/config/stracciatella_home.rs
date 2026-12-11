@@ -1,16 +1,22 @@
 use crate::fs::resolve_existing_components;
 use std::path::PathBuf;
 
-#[cfg(not(windows))]
+#[cfg(all(not(windows), not(target_os = "ios")))]
 const STRACCIATELLA_HOME_DIR_NAME: &str = ".ja2";
+// On iOS the home lives in the app's Documents folder, which is shown in the
+// Files app. A hidden dot-folder would not be visible there.
+#[cfg(target_os = "ios")]
+const STRACCIATELLA_HOME_DIR_NAME: &str = "Stracciatella";
 #[cfg(windows)]
 const STRACCIATELLA_HOME_DIR_NAME: &str = "JA2";
 
 #[cfg(not(windows))]
 /// Find ja2 stracciatella configuration directory inside the user's home directory or the android app dir
 pub fn find_stracciatella_home() -> Result<PathBuf, String> {
-    #[cfg(not(target_os = "android"))]
+    #[cfg(all(not(target_os = "android"), not(target_os = "ios")))]
     let base = dirs::home_dir();
+    #[cfg(target_os = "ios")]
+    let base = dirs::home_dir().map(|h| h.join("Documents"));
     #[cfg(target_os = "android")]
     let base = match crate::android::get_android_app_dir() {
         Ok(v) => Some(v),
@@ -68,7 +74,7 @@ pub fn find_stracciatella_home() -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[cfg(all(not(windows), not(target_os = "android")))]
+    #[cfg(all(not(windows), not(target_os = "android"), not(target_os = "ios")))]
     fn find_stracciatella_home_should_find_the_correct_stracciatella_home_path_on_unixlike() {
         use std::path::Path;
 

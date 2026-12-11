@@ -46,4 +46,8 @@ LIST(REMOVE_ITEM LUA_SRC
     "${SRC_DIR}/src/luac.c")
 
 ADD_LIBRARY(lua ${LUA_SRC})
+if(IOS)
+    # system() and popen() are not available in the iOS SDK
+    target_compile_options(lua PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/ios_compat.h")
+endif()
 message(STATUS "</lua>")

@@ -35,6 +35,8 @@ if (ANDROID)
     else()
         message(FATAL_ERROR "target android abi is not supported: '${ANDROID_ABI}'")
     endif()
+elseif(IOS)
+    set(CARGO_BUILD_TARGET "aarch64-apple-ios" CACHE STRING "The target platform triple for rustc." FORCE)
 endif()
 set(CARGO_BUILD_RUSTFLAGS "--print=native-static-libs")
 set(CARGO_ENV
@@ -45,6 +47,10 @@ set(CARGO_ENV
     "CARGO_BUILD_TARGET_DIR=${CARGO_BUILD_TARGET_DIR}"
     "CARGO_BUILD_RUSTFLAGS=${CARGO_BUILD_RUSTFLAGS}"
 )
+if (IOS AND CMAKE_OSX_DEPLOYMENT_TARGET)
+    # rust code must target the same minimum iOS version as the C++ code
+    list(APPEND CARGO_ENV "IPHONEOS_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+endif()
 if (SCCACHE_PROGRAM)
     set(CARGO_ENV
         ${CARGO_ENV}
@@ -109,7 +115,10 @@ add_custom_command(
 add_custom_target(stracciatella-build DEPENDS stracciatella-update-stamp ${RUST_BUILD_OUTPUTS})
 
 # interface library
-if (UNIX AND NOT MINGW AND NOT ANDROID)
+if (IOS)
+    # libdl and libpthread are part of libSystem, which is always linked
+    set(ADDITIONAL_LIBS)
+elseif (UNIX AND NOT MINGW AND NOT ANDROID)
     if(${CMAKE_SYSTEM_NAME} MATCHES "OpenBSD")
         set(ADDITIONAL_LIBS pthread)
     else()

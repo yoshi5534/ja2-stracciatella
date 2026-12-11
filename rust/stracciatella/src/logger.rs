@@ -121,8 +121,14 @@ pub struct Logger;
 impl Logger {
     /// Gets the path to the current
     pub fn get_log_file_path<P: AsRef<Path>>(log_file_name: P) -> PathBuf {
-        #[cfg(not(target_os = "android"))]
+        #[cfg(all(not(target_os = "android"), not(target_os = "ios")))]
         let dir = std::env::temp_dir();
+        // On iOS put the log next to ja2.json so it can be retrieved via the Files app
+        #[cfg(target_os = "ios")]
+        let dir = crate::config::find_stracciatella_home()
+            .ok()
+            .filter(|d| std::fs::create_dir_all(d).is_ok())
+            .unwrap_or_else(std::env::temp_dir);
         #[cfg(target_os = "android")]
         let dir = crate::android::get_android_cache_dir().expect("cache dir not found");
 

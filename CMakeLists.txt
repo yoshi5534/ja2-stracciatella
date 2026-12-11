@@ -227,6 +227,24 @@ macro(copy_assets_dir_to_ja2_binary_after_build DIR)
             ${CMAKE_CURRENT_SOURCE_DIR}/assets/${DIR} "$<TARGET_FILE_DIR:${JA2_BINARY}>/${DIR}")
 endmacro()
 
+if(IOS)
+    # iOS app bundle. The bundle is flat, so the asset folders copied below end up
+    # next to the executable, which is where get_assets_dir() looks for them.
+    string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" IOS_BUNDLE_VERSION "${ja2-stracciatella_VERSION}")
+    set(IOS_MINIMUM_OS_VERSION "${CMAKE_OSX_DEPLOYMENT_TARGET}")
+    set_target_properties(${JA2_BINARY} PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ios/Info.plist.in"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "${IOS_BUNDLE_IDENTIFIER}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${IOS_BUNDLE_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${IOS_BUNDLE_VERSION}"
+        XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
+    )
+    file(GLOB IOS_ICON_FILES "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ios/AppIcon*.png")
+    add_custom_command(TARGET ${JA2_BINARY} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy ${IOS_ICON_FILES} "$<TARGET_FILE_DIR:${JA2_BINARY}>/")
+endif()
+
 copy_assets_dir_to_ja2_binary_after_build("externalized")
 copy_assets_dir_to_ja2_binary_after_build("unittests")
 copy_assets_dir_to_ja2_binary_after_build("mods")
@@ -355,6 +373,8 @@ if (UNIX AND NOT MINGW AND NOT APPLE AND NOT ANDROID)
     install(DIRECTORY "assets/distr-files-linux/man6" TYPE MAN)
 elseif(ANDROID)
     install(TARGETS ${JA2_BINARY} LIBRARY DESTINATION .)
+elseif(IOS)
+    install(TARGETS ${JA2_BINARY} BUNDLE DESTINATION .)
 else()
     install(TARGETS ${JA2_BINARY} RUNTIME DESTINATION .)
     if(BUILD_LAUNCHER)
@@ -393,7 +413,7 @@ if (MINGW)
     unset(SDL3_DLL_DIR)
 endif()
 
-if(APPLE)
+if(APPLE AND NOT IOS)
     file(GLOB APPLE_DIST_FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/distr-files-mac/*.txt")
     install(FILES ${APPLE_DIST_FILES} DESTINATION .)
     if(NOT (LOCAL_SDL_LIB STREQUAL ""))

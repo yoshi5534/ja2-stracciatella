@@ -43,6 +43,17 @@
 #include "SDL3/SDL_main.h"
 #endif
 
+#ifdef SDL_PLATFORM_IOS
+// On iOS SDL has to own the real entry point (UIApplicationMain) and calls our main() later
+#include "SDL3/SDL_main.h"
+
+// There is no launcher and no console on iOS, so fatal startup errors are shown in a dialog
+static void ShowFatalErrorDialog(const char* message)
+{
+	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "JA2 Stracciatella", message, NULL);
+}
+#endif
+
 #include <string_theory/format>
 
 #include <chrono>
@@ -322,6 +333,10 @@ int main(int argc, char* argv[])
 
 		RustPointer<EngineOptions> params(EngineOptions_create(configFolderPath.get(), argv, argc));
 		if (params == NULL) {
+			#ifdef SDL_PLATFORM_IOS
+			RustPointer<char> rustError{ getRustError() };
+			ShowFatalErrorDialog(rustError.get() != NULL ? rustError.get() : "Failed to load the configuration.");
+			#endif
 			return EXIT_FAILURE;
 		}
 
@@ -334,7 +349,7 @@ int main(int argc, char* argv[])
 			return EXIT_SUCCESS;
 		}
 
-		auto shouldStartInFullScreen = EngineOptions_shouldStartInFullscreen(params.get());
+		[[maybe_unused]] auto shouldStartInFullScreen = EngineOptions_shouldStartInFullscreen(params.get());
 
 		if (EngineOptions_shouldStartWithoutSound(params.get())) {
 			SoundEnableSound(FALSE);
@@ -409,8 +424,8 @@ int main(int argc, char* argv[])
 		InitializeVideoManager(scalingQuality, GCM->getGamePolicy()->target_fps);
 		VideoSetBrightness(brightness);
 
-		#ifdef __ANDROID__
-			// On Android, always run fullscreen to hide system bars
+		#if defined(__ANDROID__) || defined(SDL_PLATFORM_IOS)
+			// On Android and iOS, always run fullscreen to hide system bars
 			VideoSetFullScreen(TRUE);
 		#else
 			if (shouldStartInFullScreen) {
@@ -493,6 +508,9 @@ void TerminationHandler()
 		}
 	}
 	SLOGE(errorMessage.c_str());
+	#ifdef SDL_PLATFORM_IOS
+	ShowFatalErrorDialog(errorMessage.c_str());
+	#endif
 	#ifdef __ANDROID__
 	jniEnv->CallVoidMethod(exceptionContainerSingleton, setAndroidExceptionMethodId,
                                    jniEnv->NewStringUTF(errorMessage.c_str()));

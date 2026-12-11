@@ -23,8 +23,8 @@ externalproject_add(sdl3
         "-DANDROID_ABI=@ANDROID_ABI@"
         "-DANDROID_APP_PLATFORM=@ANDROID_APP_PLATFORM@"
         -DCMAKE_BUILD_TYPE=RelWithDebInfo
-        -DSDL_SHARED=ON
-        -DSDL_STATIC=OFF
+        -DSDL_SHARED=@SDL_BUILD_SHARED@
+        -DSDL_STATIC=@SDL_BUILD_STATIC@
         -DSDL_X11_XTEST=OFF
     BUILD_COMMAND ${CMAKE_COMMAND} --build . --config RelWithDebInfo
     INSTALL_COMMAND ${CMAKE_COMMAND} --build . --config RelWithDebInfo --target install
