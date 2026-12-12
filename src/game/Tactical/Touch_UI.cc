@@ -508,6 +508,10 @@ void UpdateTacticalTouchActionBar() {
 }
 
 GridNo GetTouchDisplayGridNo() {
+	// While a destination or target is waiting for confirmation the cursor is
+	// kept on it (see ShowTacticalTouchUI), so show the display for that tile:
+	// how covered the merc would be there / what he could see from there.
+	if (gTacticalTouchUI && guiCurrentCursorGridNo != NOWHERE) return guiCurrentCursorGridNo;
 	SOLDIERTYPE const* const sel = GetSelectedMan();
 	return sel ? sel->sGridNo : NOWHERE;
 }
