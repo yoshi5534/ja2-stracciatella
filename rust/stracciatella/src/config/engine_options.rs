@@ -8,6 +8,33 @@ use super::{Cli, CliError, Ja2Json, Ja2JsonError};
 
 pub const SAVED_GAME_DIR: &str = "SavedGames";
 
+/// File in the stracciatella home that caches the guessed resource version (iOS only)
+#[cfg(target_os = "ios")]
+const GUESSED_RESOURCE_VERSION_FILE_NAME: &str = "guessed_resversion.txt";
+
+/// Names and sizes of the files in the data dir, used to detect changed game data
+#[cfg(target_os = "ios")]
+fn data_dir_fingerprint(data_dir: &Path) -> String {
+    let mut entries: Vec<String> = std::fs::read_dir(data_dir)
+        .map(|dir| {
+            dir.filter_map(Result::ok)
+                .filter_map(|entry| {
+                    let metadata = entry.metadata().ok()?;
+                    metadata.is_file().then(|| {
+                        format!(
+                            "{} {}",
+                            entry.file_name().to_string_lossy().to_lowercase(),
+                            metadata.len()
+                        )
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    entries.sort();
+    entries.join("\n")
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EngineOptionsError {
     Cli(CliError),
@@ -57,7 +84,7 @@ impl From<Ja2JsonError> for EngineOptionsError {
 }
 
 /// Struct that is used to store the engines configuration parameters
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, PartialEq)]
 pub struct EngineOptions {
     /// Path to configuration directory in the user's home directory
     pub stracciatella_home: PathBuf,
@@ -154,7 +181,7 @@ impl EngineOptions {
 
         #[cfg(target_os = "ios")]
         if guess_resource_version {
-            Self::guess_and_store_resource_version(&ja2_json, &mut engine_options);
+            Self::guess_resource_version_cached(&mut engine_options);
         }
 
         Ok(engine_options)
@@ -183,10 +210,38 @@ impl EngineOptions {
         Ok(!ja2_json.has_resource_version())
     }
 
-    /// Guess the version of the game data (e.g. German or English) and persist
-    /// it in ja2.json, so the expensive guess only runs once.
+    /// Guess the version of the game data (e.g. German or English).
+    ///
+    /// Guessing hashes the whole game data, so the result is cached together with a
+    /// fingerprint of the `Data` folder. The guess is only repeated when the data
+    /// changes, e.g. after copying the data of another game version. The result is
+    /// deliberately not written to ja2.json: a value there would stick even after
+    /// the data was replaced.
     #[cfg(target_os = "ios")]
-    fn guess_and_store_resource_version(ja2_json: &Ja2Json, engine_options: &mut EngineOptions) {
+    fn guess_resource_version_cached(engine_options: &mut EngineOptions) {
+        let cache_path = engine_options
+            .stracciatella_home
+            .join(GUESSED_RESOURCE_VERSION_FILE_NAME);
+        let data_dir = resolve_existing_components(
+            Path::new("Data"),
+            Some(&engine_options.vanilla_game_dir),
+            true,
+        );
+        let fingerprint = data_dir_fingerprint(&data_dir);
+
+        let cached = std::fs::read_to_string(&cache_path)
+            .ok()
+            .and_then(|content| {
+                let (version, cached_fingerprint) = content.split_once('\n')?;
+                (cached_fingerprint == fingerprint)
+                    .then(|| version.parse::<VanillaVersion>().ok())?
+            });
+        if let Some(version) = cached {
+            log::info!("Using cached guessed resource version: {:?}", version);
+            engine_options.resource_version = version;
+            return;
+        }
+
         let game_dir = engine_options
             .vanilla_game_dir
             .to_string_lossy()
@@ -195,13 +250,9 @@ impl EngineOptions {
             Some(version) => {
                 log::info!("Guessed resource version: {:?}", version);
                 engine_options.resource_version = version;
-                // Don't persist absolute paths: the app container path changes when the
-                // app is reinstalled. Empty paths make the next start use the defaults.
-                let mut to_store = engine_options.clone();
-                to_store.vanilla_game_dir = PathBuf::new();
-                to_store.save_game_dir = PathBuf::new();
-                if let Err(e) = ja2_json.write(&to_store) {
-                    log::warn!("Could not store guessed resource version: {}", e);
+                let content = format!("{:?}\n{}", version, fingerprint);
+                if let Err(e) = std::fs::write(&cache_path, content) {
+                    log::warn!("Could not cache guessed resource version: {}", e);
                 }
             }
             None => log::warn!("Could not guess resource version, using default"),
