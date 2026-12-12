@@ -2268,6 +2268,7 @@ static void MakeRegion(TeamPanelSlot& tp, MOUSE_REGION& r, INT32 const x, INT32 
 static void EnemyIndicatorClickCallback(MOUSE_REGION* pRegion, UINT32 iReason);
 static void MercFacePanelCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason);
 static void MercFacePanelCallbackSecondary(MOUSE_REGION* pRegion, UINT32 iReason);
+static void MercFacePanelCallbackAllEvents(MOUSE_REGION* pRegion, UINT32 iReason);
 static void MercFacePanelMoveCallback(MOUSE_REGION* pRegion, UINT32 iReason);
 static void TMClickFirstHandInvCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason);
 static void TMClickFirstHandInvCallbackSecondary(MOUSE_REGION* pRegion, UINT32 iReason);
@@ -2312,7 +2313,7 @@ void InitializeTEAMPanel()
 	{
 		INT32 const face_x = dx + TM_FACE_X;
 		INT32 const face_y = dy + TM_FACE_Y;
-		MOUSE_CALLBACK mercFacePanelCallback = MouseCallbackPrimarySecondary(MercFacePanelCallbackPrimary, MercFacePanelCallbackSecondary, MSYS_NO_CALLBACK, true);
+		MOUSE_CALLBACK mercFacePanelCallback = MouseCallbackPrimarySecondary(MercFacePanelCallbackPrimary, MercFacePanelCallbackSecondary, MercFacePanelCallbackAllEvents, true);
 
 		MakeRegion(tp, tp.face, face_x, face_y, TM_FACE_WIDTH, TM_FACE_HEIGHT,
 				MercFacePanelMoveCallback, mercFacePanelCallback);
@@ -2700,8 +2701,47 @@ static void EnemyIndicatorClickCallback(MOUSE_REGION* pRegion, UINT32 iReason)
 }
 
 
+// Set by a double tap on a merc face, handled by the primary action of the same tap
+static bool gfSelectSquadOnFaceTap = false;
+
+
+static void MercFacePanelCallbackAllEvents(MOUSE_REGION*, UINT32 const iReason)
+{
+	// The double tap is reported with the finger down event, the primary action
+	// is triggered by the following finger up event
+	if (iReason & MSYS_CALLBACK_REASON_TFINGER_DWN)
+	{
+		gfSelectSquadOnFaceTap = (iReason & MSYS_CALLBACK_REASON_TFINGER_DOUBLETAP) != 0;
+	}
+}
+
+
+/* Select all mercs in the sector that are in the same squad as the given merc,
+ * so they can be moved together. This is the touch equivalent of selecting
+ * them with a rubber band. Returns false if nobody could be selected. */
+static bool SelectSquadOfMerc(SOLDIERTYPE const& merc)
+{
+	if (gTacticalStatus.uiFlags & INCOMBAT) return false;
+	if (merc.bAssignment >= ON_DUTY) return false; // not in a squad
+
+	ResetMultiSelection();
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (!s->bInSector || s->bAssignment != merc.bAssignment) continue;
+		if (!OkControllableMerc(s)) continue;
+		if (s->uiStatusFlags & (SOLDIER_VEHICLE | SOLDIER_PASSENGER | SOLDIER_DRIVER)) continue;
+		s->uiStatusFlags |= SOLDIER_MULTI_SELECTED;
+	}
+	EndMultiSoldierSelection(TRUE);
+	return gTacticalStatus.fAtLeastOneGuyOnMultiSelect;
+}
+
+
 static void MercFacePanelCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason)
 {
+	bool const select_squad = gfSelectSquadOnFaceTap;
+	gfSelectSquadOnFaceTap = false;
+
 	SOLDIERTYPE* const s = pRegion->GetUserPtr<TeamPanelSlot>()->merc;
 	if (!s || !s->bActive) return;
 
@@ -2723,8 +2763,12 @@ static void MercFacePanelCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason)
 		{
 			if (!InOverheadMap())
 			{
+				if (select_squad && SelectSquadOfMerc(*s))
+				{
+					// Double tap on the face: select the whole squad
+				}
 				// If we can continue a move, do so!
-				if (CheckForMercContMove(s))
+				else if (CheckForMercContMove(s))
 				{
 					// Continue
 					ContinueMercMovement(s);
