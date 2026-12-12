@@ -128,4 +128,9 @@ extern BOOLEAN      gfSMDisableForItems;
 
 void ProgressBarBackgroundRect(const INT16 sLeft, const INT16 sTop, const INT16 sWidth, const INT16 sHeight, const UINT32 rgb, const UINT8 scale_rgb);
 
+/* Select all mercs in the sector that are in the same squad as the given merc,
+ * so they can be moved together. Only outside of combat. Returns false if
+ * nobody could be selected. */
+bool SelectSquadOfMerc(SOLDIERTYPE const& merc);
+
 #endif

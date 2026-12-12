@@ -2716,10 +2716,8 @@ static void MercFacePanelCallbackAllEvents(MOUSE_REGION*, UINT32 const iReason)
 }
 
 
-/* Select all mercs in the sector that are in the same squad as the given merc,
- * so they can be moved together. This is the touch equivalent of selecting
- * them with a rubber band. Returns false if nobody could be selected. */
-static bool SelectSquadOfMerc(SOLDIERTYPE const& merc)
+// This is the touch equivalent of selecting a squad with a rubber band
+bool SelectSquadOfMerc(SOLDIERTYPE const& merc)
 {
 	if (gTacticalStatus.uiFlags & INCOMBAT) return false;
 	if (merc.bAssignment >= ON_DUTY) return false; // not in a squad

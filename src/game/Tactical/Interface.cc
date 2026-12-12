@@ -17,6 +17,7 @@
 #include "HImage.h"
 #include "Input.h"
 #include "Interface.h"
+#include "Touch_UI.h"
 #include "Interface_Control.h"
 #include "Interface_Cursors.h"
 #include "Interface_Items.h"
@@ -265,6 +266,7 @@ void InitializeCurrentPanel()
 
 	//RefreshMouseRegions( );
 	gfPanelAllocated = TRUE;
+	AllowTacticalTouchActionBar(true);
 }
 
 
@@ -272,6 +274,7 @@ void ShutdownCurrentPanel( )
 {
 	if ( gfPanelAllocated )
 	{
+		AllowTacticalTouchActionBar(false);
 
 		switch( gsCurInterfacePanel )
 		{

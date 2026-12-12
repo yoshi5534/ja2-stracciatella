@@ -16,10 +16,88 @@
 #include "Interactive_Tiles.h"
 #include "Message.h"
 #include "Text.h"
+#include "Interface_Panels.h"
+#include "Logger.h"
+#include "Soldier_Control.h"
+#include "VObject.h"
 
+#include <exception>
 #include <memory>
 
-#define TACTICAL_TOUCH_UI_BUTTON_SIZE 32
+#define TACTICAL_TOUCH_UI_BUTTON_SIZE 36
+
+bool gfTouchShowLineOfSight = false;
+bool gfTouchShowCover = false;
+
+namespace {
+
+// An icon from the game data (or the bundled assets) shown on a touch button
+struct TouchIcon {
+	const char* file;
+	UINT16 index;
+};
+
+constexpr TouchIcon ICON_DO{ "cursors/check.sti", 0 };
+constexpr TouchIcon ICON_CANCEL{ "cursors/cur_x.sti", 0 };
+constexpr TouchIcon ICON_AIM{ "cursors/cur_targ.sti", 0 };
+constexpr TouchIcon ICON_FIRE_MODE{ "cursors/cur_bst.sti", 0 };
+constexpr TouchIcon ICON_ITEM{ "cursors/grabs.sti", 0 };
+constexpr TouchIcon ICON_RUN{ "cursors/cur_run.sti", 0 };
+constexpr TouchIcon ICON_SQUAD{ "cursors/groupcursor.sti", 0 };
+constexpr TouchIcon ICON_STAND{ "cursors/cur_walk.sti", 0 };
+constexpr TouchIcon ICON_CROUCH{ "cursors/cur_swat.sti", 0 };
+constexpr TouchIcon ICON_PRONE{ "cursors/cur_pron.sti", 0 };
+constexpr TouchIcon ICON_CLIMB{ "cursors/deadleap.sti", 0 };
+constexpr TouchIcon ICON_LINE_OF_SIGHT{ "sti/interface/touch-line-of-sight.sti", 0 };
+constexpr TouchIcon ICON_COVER{ "sti/interface/touch-cover.sti", 0 };
+
+// A set of touch buttons that owns the icons shown on them
+class TouchButtonSet {
+	public:
+		~TouchButtonSet() { clear(); }
+
+		GUIButtonRef add(const ST::string& label, TouchIcon const& icon, INT16 x, INT16 y, GUI_CALLBACK callback) {
+			SGPVObject* const vo = loadIcon(icon.file);
+			// Fall back to the text label if the icon could not be loaded
+			GUIButtonRef const b = CreateTextButton(vo ? ST::string() : label, FONT12POINT1, FONT_BLACK, FONT_BLACK, x, y, TACTICAL_TOUCH_UI_BUTTON_SIZE, TACTICAL_TOUCH_UI_BUTTON_SIZE, MSYS_PRIORITY_HIGH, callback);
+			if (vo) b->SpecifyIcon(vo, icon.index, -1, -1, TRUE);
+			buttons.push_back(b);
+			return b;
+		}
+
+		void clear() {
+			for (auto& button : buttons) {
+				RemoveButton(button);
+			}
+			buttons.clear();
+			for (auto& icon : icons) {
+				DeleteVideoObject(icon.second);
+			}
+			icons.clear();
+		}
+
+		std::vector<GUIButtonRef> const& all() const { return buttons; }
+
+	private:
+		std::vector<GUIButtonRef> buttons;
+		std::vector<std::pair<const char*, SGPVObject*>> icons;
+
+		SGPVObject* loadIcon(const char* file) {
+			for (auto const& icon : icons) {
+				if (icon.first == file) return icon.second;
+			}
+			try {
+				SGPVObject* const vo = AddVideoObjectFromFile(file);
+				icons.emplace_back(file, vo);
+				return vo;
+			} catch (const std::exception& e) {
+				SLOGW("Could not load touch UI icon '{}': {}", file, e.what());
+				return nullptr;
+			}
+		}
+};
+
+}
 
 void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32);
 void TacticalTouchUICancelCallback(GUI_BUTTON*, UINT32);
@@ -41,7 +119,7 @@ class TacticalTouchUI {
 		bool isPointerOver() const;
 	private:
 		TacticalTouchUIMode mode;
-		std::vector<GUIButtonRef> buttons;
+		TouchButtonSet buttons;
 
 		void rebuiltButtons();
 };
@@ -52,14 +130,12 @@ TacticalTouchUI::TacticalTouchUI(TacticalTouchUIMode mode) {
 }
 
 TacticalTouchUI::~TacticalTouchUI() {
-	for (auto& button : buttons) {
-		RemoveButton(button);
-	}
+	buttons.clear();
 	SetRenderFlags(RENDER_FLAG_FULL);
 }
 
 bool TacticalTouchUI::isPointerOver() const {
-	for (auto const& button : buttons) {
+	for (auto const& button : buttons.all()) {
 		if (button->Area.uiFlags & MSYS_MOUSE_IN_AREA) {
 			return true;
 		}
@@ -76,45 +152,42 @@ void TacticalTouchUI::changeMode(TacticalTouchUIMode mode) {
 }
 
 void TacticalTouchUI::changeCursor(UINT16 const crsr) {
-	for (auto& button : buttons) {
+	for (auto const& button : buttons.all()) {
 		button->SetCursor(crsr);
 	}
 }
 
 void TacticalTouchUI::rebuiltButtons() {
-	for (auto& button : buttons) {
-		RemoveButton(button);
-	}
 	buttons.clear();
 	auto const x = gViewportRegion.RegionBottomRightX - TACTICAL_TOUCH_UI_BUTTON_SIZE;
 	auto y = gViewportRegion.RegionBottomRightY - TACTICAL_TOUCH_UI_BUTTON_SIZE;
 
-	buttons.push_back(CreateTextButton("Do", FONT12POINT1, FONT_BLACK, FONT_BLACK, x, y, TACTICAL_TOUCH_UI_BUTTON_SIZE, TACTICAL_TOUCH_UI_BUTTON_SIZE, MSYS_PRIORITY_HIGH, TacticalTouchUIConfirmCallback));
+	buttons.add("Do", ICON_DO, x, y, TacticalTouchUIConfirmCallback);
 	y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
 	switch (mode) {
 		case TacticalTouchUIMode::ConfirmShoot: {
-			buttons.push_back(CreateTextButton("Aim", FONT12POINT1, FONT_BLACK, FONT_BLACK, x, y, TACTICAL_TOUCH_UI_BUTTON_SIZE, TACTICAL_TOUCH_UI_BUTTON_SIZE, MSYS_PRIORITY_HIGH, TacticalTouchUIIncreaseAimCallback));
+			buttons.add("Aim", ICON_AIM, x, y, TacticalTouchUIIncreaseAimCallback);
 			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
-			buttons.push_back(CreateTextButton("Mode", FONT12POINT1, FONT_BLACK, FONT_BLACK, x, y, TACTICAL_TOUCH_UI_BUTTON_SIZE, TACTICAL_TOUCH_UI_BUTTON_SIZE, MSYS_PRIORITY_HIGH, TacticalTouchUIBurstCallback));
+			buttons.add("Mode", ICON_FIRE_MODE, x, y, TacticalTouchUIBurstCallback);
 			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
 			break;
 		}
 		case TacticalTouchUIMode::ConfirmAction: {
-			buttons.push_back(CreateTextButton("Run", FONT12POINT1, FONT_BLACK, FONT_BLACK, x, y, TACTICAL_TOUCH_UI_BUTTON_SIZE, TACTICAL_TOUCH_UI_BUTTON_SIZE, MSYS_PRIORITY_HIGH, TacticalTouchUIRunCallback));
+			buttons.add("Run", ICON_RUN, x, y, TacticalTouchUIRunCallback);
 			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
 			break;
 		}
 		case TacticalTouchUIMode::ConfirmMove: {
-			buttons.push_back(CreateTextButton("Item", FONT12POINT1, FONT_BLACK, FONT_BLACK, x, y, TACTICAL_TOUCH_UI_BUTTON_SIZE, TACTICAL_TOUCH_UI_BUTTON_SIZE, MSYS_PRIORITY_HIGH, TacticalTouchUIItemCallback));
+			buttons.add("Item", ICON_ITEM, x, y, TacticalTouchUIItemCallback);
 			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
-			buttons.push_back(CreateTextButton("Run", FONT12POINT1, FONT_BLACK, FONT_BLACK, x, y, TACTICAL_TOUCH_UI_BUTTON_SIZE, TACTICAL_TOUCH_UI_BUTTON_SIZE, MSYS_PRIORITY_HIGH, TacticalTouchUIRunCallback));
+			buttons.add("Run", ICON_RUN, x, y, TacticalTouchUIRunCallback);
 			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
 			break;
 		}
 		default:
 			break;
 	}
-	buttons.push_back(CreateTextButton("X", FONT12POINT1, FONT_BLACK, FONT_BLACK, x, y, TACTICAL_TOUCH_UI_BUTTON_SIZE, TACTICAL_TOUCH_UI_BUTTON_SIZE, MSYS_PRIORITY_HIGH, TacticalTouchUICancelCallback));
+	buttons.add("X", ICON_CANCEL, x, y, TacticalTouchUICancelCallback);
 }
 
 std::unique_ptr<TacticalTouchUI> gTacticalTouchUI = nullptr;
@@ -310,4 +383,116 @@ void TacticalTouchUIRunCallback(GUI_BUTTON*, UINT32 reason) {
 		}
 		sel->fUIMovementFast = 1;
 	}
+}
+
+
+// ---------------------------------------------------------------------------
+// Touch action bar
+
+static void TouchActionSquadCallback(GUI_BUTTON*, UINT32 reason) {
+	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	if (sel) SelectSquadOfMerc(*sel);
+}
+
+static void ChangeStanceFromTouch(UINT8 const anim_height) {
+	if (!GetSelectedMan()) return;
+	gfPlotNewMovement = TRUE;
+	HandleStanceChangeFromUIKeys(anim_height);
+}
+
+static void TouchActionStandCallback(GUI_BUTTON*, UINT32 reason) {
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) ChangeStanceFromTouch(ANIM_STAND);
+}
+
+static void TouchActionCrouchCallback(GUI_BUTTON*, UINT32 reason) {
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) ChangeStanceFromTouch(ANIM_CROUCH);
+}
+
+static void TouchActionProneCallback(GUI_BUTTON*, UINT32 reason) {
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) ChangeStanceFromTouch(ANIM_PRONE);
+}
+
+static void TouchActionClimbCallback(GUI_BUTTON*, UINT32 reason) {
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP && GetSelectedMan()) ClimbUpOrDown();
+}
+
+static void TouchActionLineOfSightCallback(GUI_BUTTON*, UINT32 reason) {
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) gfTouchShowLineOfSight = !gfTouchShowLineOfSight;
+}
+
+static void TouchActionCoverCallback(GUI_BUTTON*, UINT32 reason) {
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) gfTouchShowCover = !gfTouchShowCover;
+}
+
+namespace {
+
+class TacticalTouchActionBar {
+	public:
+		TacticalTouchActionBar() {
+			auto const x = gViewportRegion.RegionTopLeftX;
+			auto y = gViewportRegion.RegionBottomRightY - TACTICAL_TOUCH_UI_BUTTON_SIZE;
+			auto const next = [&y]() { auto const current = y; y -= TACTICAL_TOUCH_UI_BUTTON_SIZE; return current; };
+
+			cover        = buttons.add("Cov",   ICON_COVER,         x, next(), TouchActionCoverCallback);
+			lineOfSight  = buttons.add("LOS",   ICON_LINE_OF_SIGHT, x, next(), TouchActionLineOfSightCallback);
+			climb        = buttons.add("Climb", ICON_CLIMB,         x, next(), TouchActionClimbCallback);
+			prone        = buttons.add("Prone", ICON_PRONE,         x, next(), TouchActionProneCallback);
+			crouch       = buttons.add("Crch",  ICON_CROUCH,        x, next(), TouchActionCrouchCallback);
+			stand        = buttons.add("Stand", ICON_STAND,         x, next(), TouchActionStandCallback);
+			squad        = buttons.add("Squad", ICON_SQUAD,         x, next(), TouchActionSquadCallback);
+		}
+
+		~TacticalTouchActionBar() {
+			buttons.clear();
+			SetRenderFlags(RENDER_FLAG_FULL);
+		}
+
+		void update() {
+			SOLDIERTYPE const* const sel = GetSelectedMan();
+			bool const has_merc = sel != NULL;
+			bool const in_combat = (gTacticalStatus.uiFlags & INCOMBAT) != 0;
+			setEnabled(squad, has_merc && !in_combat);
+			setEnabled(stand, has_merc);
+			setEnabled(crouch, has_merc);
+			setEnabled(prone, has_merc);
+			setEnabled(climb, has_merc);
+			setToggled(lineOfSight, gfTouchShowLineOfSight);
+			setToggled(cover, gfTouchShowCover);
+		}
+
+	private:
+		TouchButtonSet buttons;
+		GUIButtonRef squad, stand, crouch, prone, climb, lineOfSight, cover;
+
+		static void setEnabled(GUIButtonRef const& b, bool const enabled) {
+			if (b->Enabled() != enabled) EnableButton(b, enabled);
+		}
+
+		static void setToggled(GUIButtonRef const& b, bool const on) {
+			if (b->Clicked() == on) return;
+			if (on) b->uiFlags |= BUTTON_CLICKED_ON; else b->uiFlags &= ~BUTTON_CLICKED_ON;
+			b->uiFlags |= BUTTON_DIRTY;
+		}
+};
+
+bool gfTouchActionBarAllowed = false;
+std::unique_ptr<TacticalTouchActionBar> gTouchActionBar;
+
+}
+
+void AllowTacticalTouchActionBar(bool const allow) {
+	gfTouchActionBarAllowed = allow;
+	// The bar depends on the viewport of the current panel, so always rebuild it
+	gTouchActionBar.reset();
+	if (!allow) {
+		gfTouchShowLineOfSight = false;
+		gfTouchShowCover = false;
+	}
+}
+
+void UpdateTacticalTouchActionBar() {
+	if (!gfTouchActionBarAllowed || !gfIsUsingTouch) return;
+	if (!gTouchActionBar) gTouchActionBar = std::make_unique<TacticalTouchActionBar>();
+	gTouchActionBar->update();
 }
