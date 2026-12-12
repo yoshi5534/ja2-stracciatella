@@ -78,6 +78,15 @@ class TouchButtonSet {
 
 		std::vector<GUIButtonRef> const& all() const { return buttons; }
 
+		// The buttons lie on top of the tactical view. Only dirty buttons are
+		// rendered, so without this anything that is redrawn in the view below
+		// (e.g. a walking merc) paints over them.
+		void markDirty() const {
+			for (auto const& button : buttons) {
+				MarkAButtonDirty(button);
+			}
+		}
+
 	private:
 		std::vector<GUIButtonRef> buttons;
 		std::vector<std::pair<const char*, SGPVObject*>> icons;
@@ -117,6 +126,7 @@ class TacticalTouchUI {
 		void changeMode(TacticalTouchUIMode mode);
 		void changeCursor(UINT16 const crsr);
 		bool isPointerOver() const;
+		void markDirty() const { buttons.markDirty(); }
 	private:
 		TacticalTouchUIMode mode;
 		TouchButtonSet buttons;
@@ -438,6 +448,7 @@ class TacticalTouchActionBar {
 		}
 
 		void update() {
+			buttons.markDirty();
 			SOLDIERTYPE const* const sel = GetSelectedMan();
 			bool const has_merc = sel != NULL;
 			bool const in_combat = (gTacticalStatus.uiFlags & INCOMBAT) != 0;
@@ -472,8 +483,11 @@ std::unique_ptr<TacticalTouchActionBar> gTouchActionBar;
 
 void AllowTacticalTouchActionBar(bool const allow) {
 	gfTouchActionBarAllowed = allow;
-	// The bar depends on the viewport of the current panel, so always rebuild it
+	// The touch buttons are placed relative to the viewport of the current
+	// panel, so rebuild them when the panel changes. Otherwise they would end
+	// up below the (bigger) bottom panel after switching panels (#2488).
 	gTouchActionBar.reset();
+	HideTacticalTouchUI();
 	if (!allow) {
 		gfTouchShowLineOfSight = false;
 		gfTouchShowCover = false;
@@ -481,6 +495,7 @@ void AllowTacticalTouchActionBar(bool const allow) {
 }
 
 void UpdateTacticalTouchActionBar() {
+	if (gTacticalTouchUI) gTacticalTouchUI->markDirty();
 	if (!gfTouchActionBarAllowed || !gfIsUsingTouch) return;
 	if (!gTouchActionBar) gTouchActionBar = std::make_unique<TacticalTouchActionBar>();
 	gTouchActionBar->update();
