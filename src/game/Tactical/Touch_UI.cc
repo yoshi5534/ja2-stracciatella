@@ -417,11 +417,17 @@ static void TouchActionClimbCallback(GUI_BUTTON*, UINT32 reason) {
 }
 
 static void TouchActionLineOfSightCallback(GUI_BUTTON*, UINT32 reason) {
-	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) gfTouchShowLineOfSight = !gfTouchShowLineOfSight;
+	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
+	gfTouchShowLineOfSight = !gfTouchShowLineOfSight;
+	// Both displays use the same markers, so only show one of them
+	if (gfTouchShowLineOfSight) gfTouchShowCover = false;
 }
 
 static void TouchActionCoverCallback(GUI_BUTTON*, UINT32 reason) {
-	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) gfTouchShowCover = !gfTouchShowCover;
+	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
+	gfTouchShowCover = !gfTouchShowCover;
+	// Both displays use the same markers, so only show one of them
+	if (gfTouchShowCover) gfTouchShowLineOfSight = false;
 }
 
 namespace {
@@ -499,4 +505,9 @@ void UpdateTacticalTouchActionBar() {
 	if (!gfTouchActionBarAllowed || !gfIsUsingTouch) return;
 	if (!gTouchActionBar) gTouchActionBar = std::make_unique<TacticalTouchActionBar>();
 	gTouchActionBar->update();
+}
+
+GridNo GetTouchDisplayGridNo() {
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	return sel ? sel->sGridNo : NOWHERE;
 }
