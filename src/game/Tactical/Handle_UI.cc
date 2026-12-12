@@ -1193,8 +1193,71 @@ static void SetMovementModeCursor(const SOLDIERTYPE* pSoldier);
 static bool UIHandleInteractiveTilesAndItemsOnTerrain(SOLDIERTYPE* pSoldier, INT16 usMapPos, BOOLEAN fUseOKCursor, BOOLEAN fItemsOnlyIfOnIntTiles);
 
 
+/* Repeating an attack with touch input.
+ *
+ * With a mouse the cursor is still on the target after an attack, so the
+ * next attack only needs the usual clicks. With touch input the attack is
+ * confirmed with the touch UI button, so afterwards the cursor is below that
+ * button and the target had to be tapped again for every single shot.
+ * Remember the target of an attack confirmed by touch and, once the attack is
+ * over, go back to confirming an attack on it, as long as it is still able to
+ * fight and in the same place. */
+static SOLDIERTYPE* gpTouchRepeatAttacker = NULL;
+static SOLDIERTYPE* gpTouchRepeatTarget   = NULL;
+static SGPPoint     gTouchRepeatTargetPos = {};
+
+static void RememberTouchAttack(SOLDIERTYPE* const attacker, SOLDIERTYPE* const target)
+{
+	if (!gfIsUsingTouch || !target || target == attacker || !IsHostileToOurTeam(*target))
+	{
+		gpTouchRepeatTarget = NULL;
+		return;
+	}
+	gpTouchRepeatAttacker = attacker;
+	gpTouchRepeatTarget   = target;
+	gTouchRepeatTargetPos = GetCursorPos();
+}
+
+// Returns whether a repeat attack is being set up instead of the normal handling
+static bool HandleTouchRepeatAttack(bool const in_action_mode)
+{
+	SOLDIERTYPE* const tgt = gpTouchRepeatTarget;
+	if (!tgt) return false;
+
+	if (!gfIsUsingTouch ||
+		GetSelectedMan() != gpTouchRepeatAttacker ||
+		!tgt->bActive || !tgt->bInSector || tgt->bLife < OKLIFE)
+	{
+		gpTouchRepeatTarget = NULL;
+		return false;
+	}
+
+	// Put the cursor back onto the target
+	SetManualCursorPos(gTouchRepeatTargetPos);
+	UpdateCurrentCursorTarget();
+	if (gUIFullTarget != tgt)
+	{ // The target moved away
+		gpTouchRepeatTarget = NULL;
+		return false;
+	}
+
+	if (in_action_mode)
+	{
+		gpTouchRepeatTarget = NULL;
+		guiPendingOverrideEvent = CA_ON_TERRAIN;
+	}
+	else
+	{
+		guiPendingOverrideEvent = M_CHANGE_TO_ACTION;
+	}
+	return true;
+}
+
+
 static ScreenID UIHandleMOnTerrain(UI_EVENT* pUIEvent)
 {
+	if (HandleTouchRepeatAttack(false)) return GAME_SCREEN;
+
 	BOOLEAN						fSetCursor = FALSE;
 	EXITGRID					ExitGrid;
 
@@ -1450,6 +1513,8 @@ static ScreenID UIHandlePositionMenu(UI_EVENT* pUIEvent)
 
 static ScreenID UIHandleAOnTerrain(UI_EVENT* pUIEvent)
 {
+	if (HandleTouchRepeatAttack(true)) return GAME_SCREEN;
+
 	const GridNo usMapPos = guiCurrentCursorGridNo;
 	if (usMapPos == NOWHERE) return GAME_SCREEN;
 
@@ -2294,6 +2359,7 @@ static ScreenID UIHandleCAMercShoot(UI_EVENT* pUIEvent)
 		}
 	}
 
+	RememberTouchAttack(sel, tgt);
 	UIHandleMercAttack(sel, tgt, usMapPos);
 
 	return( GAME_SCREEN );
