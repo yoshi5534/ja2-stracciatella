@@ -21,9 +21,10 @@ void RegisterViewPortPointerPosition(INT16 x, INT16 y);
 // holding the END / DELETE key
 extern bool gfTouchShowLineOfSight;
 extern bool gfTouchShowCover;
-// The tile the touch line of sight / cover display is shown for: the position
-// of the selected merc. The keyboard version uses the tile below the cursor,
-// but with touch input the cursor is below the button that was just tapped.
+// The tile the touch line of sight / cover display is shown for: the tapped
+// destination while it waits for confirmation, otherwise the position of the
+// selected merc. The keyboard version uses the tile below the cursor, but with
+// touch input the cursor is below the button that was just tapped.
 GridNo GetTouchDisplayGridNo();
 
 // The touch action bar is a permanently shown column of buttons on the left
