@@ -28,6 +28,8 @@ jobs:
       run: |
         curl --proto '=https' --tlsv1.2 -sSfL https://sh.rustup.rs | sh -s -- -y --default-toolchain=$(cat ./min-rust-version) --target aarch64-apple-ios
         echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+        "$HOME/.cargo/bin/rustup" target add aarch64-apple-ios
+        "$HOME/.cargo/bin/rustup" target list --installed
 
     - name: Install ninja
       run: brew install ninja

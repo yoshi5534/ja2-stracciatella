@@ -14,6 +14,10 @@ include(ExternalProject)
 externalproject_add(sdl3
     URL "https://libsdl.org/release/SDL3-3.4.14.zip"
     URL_MD5 "ab68cc8844c5f07837f615ad48760068"
+    # The default binary dir ".../src/sdl3-build" starts with the source dir path
+    # ".../src/sdl3", which makes SDL's sdl_source_group() treat generated headers
+    # as sources and fail with CMake >= 4 ("is not a prefix of file").
+    BINARY_DIR "${CMAKE_BINARY_DIR}/sdl3-bin"
     CMAKE_ARGS
         "-G@CMAKE_GENERATOR@"
         "-C@CACHE_FILE@"
