@@ -419,6 +419,8 @@ ScreenID HandleTacticalUI(void)
 		}
 	}
 
+	UpdateTacticalTouchActionBar();
+
 	if ( ( GetJA2Clock( ) - guiUIInterfaceSwapCursorsTime ) > 1000 )
 	{
 		gfOKForExchangeCursor = !gfOKForExchangeCursor;
