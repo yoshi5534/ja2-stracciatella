@@ -47,6 +47,8 @@
 #include "EditScreen.h"
 #include "Logger.h"
 #include "GameSettings.h"
+#include "UB_GameStart.h"
+#include "UnfinishedBusiness.h"
 #include <SDL3/SDL_pixels.h>
 
 #define ARE_IN_FADE_IN( )		( gfFadeIn || gfFadeInitialized )
@@ -690,8 +692,15 @@ void InitHelicopterEntranceByMercs( void )
 		// Update clock ahead from STARTING_TIME to make mercs arrive!
 		WarpGameTime( FIRST_ARRIVAL_DELAY, WARPTIME_PROCESS_EVENTS_NORMALLY );
 
-		gfTacticalDoHeliRun = TRUE;
-		gfFirstHeliRun			= TRUE;
+		if (UB::IsActive())
+		{
+			UB::BeginAtCrashSite();
+		}
+		else
+		{
+			gfTacticalDoHeliRun = TRUE;
+			gfFirstHeliRun			= TRUE;
+		}
 
 		gTacticalStatus.fDidGameJustStart = FALSE;
 	}

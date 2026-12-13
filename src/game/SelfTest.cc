@@ -3,12 +3,23 @@
 #include "ContentManager.h"
 #include "FileMan.h"
 #include "GameInstance.h"
+#include "Game_Clock.h"
+#include "Game_Init.h"
 #include "GameLoop.h"
+#include "GameSettings.h"
+#include "Handle_UI.h"
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
+#include "Merc_Hiring.h"
+#include "Overhead.h"
 #include "SaveLoadGame.h"
+#include "SaveLoadGameStates.h"
 #include "ScreenIDs.h"
+#include "Soldier_Control.h"
+#include "Soldier_Find.h"
+#include "Soldier_Profile.h"
+#include "Strategic.h"
 #include "StrategicMap.h"
 #include "UnfinishedBusiness.h"
 #include "WorldDef.h"
@@ -20,7 +31,11 @@
 #include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <set>
 #include <stdexcept>
+
+extern BOOLEAN gfTacticalDoHeliRun;
+extern BOOLEAN gfFirstHeliRun;
 
 namespace
 {
@@ -102,9 +117,129 @@ bool LoadStep()
 }
 
 
+void Check(bool const ok, ST::string const& expectation)
+{
+	if (!ok) throw std::runtime_error(("expected: " + expectation).c_str());
+}
+
+
+/** More mercs than there are crash site tiles */
+constexpr int NUM_HIRED = 8;
+
+
+/** Start a new game and hire the first mercs of A.I.M. */
+void StartNewGame()
+{
+	gGameOptions = GAME_OPTIONS{};
+	gGameOptions.ubDifficultyLevel = DIF_LEVEL_EASY;
+	InitNewGame();
+	if (UB::IsActive())
+	{
+		// Which sectors have an alternate map in Arulco is random, so check them all
+		for (int i = 0; i < 256; ++i)
+		{
+			ST::string const map = GetMapFileName(SGPSector(i), TRUE);
+			Check(!map.contains("_a"), ST::format("{} is not an alternate map", map));
+		}
+	}
+	for (int i = 0; i < NUM_HIRED; ++i)
+	{
+		// Some mercs are randomly away at the start of a game
+		MERCPROFILESTRUCT& p = GetProfile(static_cast<ProfileID>(i));
+		p.bMercStatus           = MERC_OK;
+		p.uiDayBecomesAvailable = 0;
+
+		MERC_HIRE_STRUCT h{};
+		h.ubProfileID               = static_cast<UINT8>(i);
+		h.sSector                   = g_merc_arrive_sector;
+		h.iTotalContractLength      = 7;
+		h.fCopyProfileItemsOver     = TRUE;
+		h.uiTimeTillMercArrives     = GetMercArrivalTimeOfDay();
+		h.ubInsertionCode           = INSERTION_CODE_ARRIVING_GAME;
+		h.fUseLandingZoneForArrival = TRUE;
+		h.bWhatKindOfMerc           = MERC_TYPE__AIM_MERC;
+		Check(HireMerc(h) == MERC_HIRE_OK, ST::format("merc {} can be hired", i));
+	}
+}
+
+
+/** The squad of a new game has arrived: at the crash site in Unfinished
+ * Business, by helicopter in Jagged Alliance 2. */
+void CheckArrival()
+{
+	bool const ub = UB::IsActive();
+	SGPSector const start = ub ? SGPSector(7, 8, 0) : SGPSector(9, 1, 0);
+	Check(gfWorldLoaded, "world is loaded");
+	Check(gWorldSector == start, ST::format("current sector is {}, not {}", start, gWorldSector));
+	Check(!DidGameJustStart(), "the game start is over");
+
+	int mercs = 0;
+	std::set<INT16> tiles;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		++mercs;
+		SLOGI("Self test: {} is on tile {}, insertion code {}", s->name, s->sGridNo, s->ubStrategicInsertionCode);
+		Check(s->sSector == start, ST::format("{} is in the start sector", s->name));
+		Check((s->ubStrategicInsertionCode == INSERTION_CODE_CHOPPER) != ub,
+			ST::format("{} arrives by {}", s->name, ub ? "crash, not helicopter" : "helicopter"));
+		if (!ub) continue;
+
+		Check(s->bInSector, ST::format("{} is on the map", s->name));
+		Check(s->bLife >= OKLIFE, ST::format("{} is fit", s->name));
+		Check(0 <= s->sGridNo && s->sGridNo < WORLD_MAX, ST::format("{} is on a valid tile", s->name));
+		Check(tiles.insert(s->sGridNo).second, ST::format("{} has a tile of their own", s->name));
+	}
+	Check(mercs == NUM_HIRED, ST::format("{} mercs on the team, not {}", NUM_HIRED, mercs));
+
+	if (!ub)
+	{
+		Check(!g_gameStates.HasKey("ub.version"), "no Unfinished Business state in the game");
+		return;
+	}
+	Check(!gfTacticalDoHeliRun && !gfFirstHeliRun, "no helicopter is coming");
+	Check(gCurrentUIMode != LOCKUI_MODE, "the user interface is not locked");
+	Check(giTimeCompressMode == TIME_COMPRESS_X1 && !GamePaused(), "time passes at normal speed");
+	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 1, "ub.version is 1");
+}
+
+
+/** A new game can be started and the squad arrives in the first sector. */
+bool NewGameStep()
+{
+	static enum { START, MAP, TACTICAL } phase = START;
+	static int frames = 0;
+	switch (phase)
+	{
+		case START:
+			StartNewGame();
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = MAP;
+			return false;
+
+		case MAP:
+			// The screen needs a few frames to set itself up
+			if (guiCurrentScreen != MAP_SCREEN || ++frames < 10) return false;
+			frames = 0;
+			SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
+			phase = TACTICAL;
+			return false;
+
+		case TACTICAL:
+			if (guiCurrentScreen != GAME_SCREEN) return false;
+			// Later on the view scrolls away, because the mouse is at the edge of the screen
+			if (frames == 0 && UB::IsActive()) Check(GridNoOnScreen(15427), "the view shows the crash site");
+			if (++frames < 100) return false;
+			CheckArrival();
+			return true;
+	}
+	return false;
+}
+
+
 constexpr Test TESTS[] = {
 	{ "maps", MapsStep },
 	{ "load", LoadStep },
+	{ "newgame", NewGameStep },
 };
 
 

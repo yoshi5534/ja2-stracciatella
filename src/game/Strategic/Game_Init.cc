@@ -60,6 +60,8 @@
 #include "StrategicMap_Secrets.h"
 #include "Tactical_Save.h"
 #include "Timer_Control.h"
+#include "UB_GameStart.h"
+#include "UnfinishedBusiness.h"
 #include "Vehicles.h"
 #include "WorldDef.h"
 #include <stdexcept>
@@ -215,6 +217,7 @@ void InitNewGame()
 	FreeGlobalMessageList(); // Clear mapscreen messages
 
 	ResetGameStates();
+	if (UB::IsActive()) UB::InitNewGameState();
 	InitScriptingEngine();
 
 	if (gubScreenCount == 0)

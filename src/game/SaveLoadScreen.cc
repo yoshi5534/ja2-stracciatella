@@ -44,6 +44,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "VObject_Blitters.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -1476,7 +1477,8 @@ static void DoSaveGame(const ST::string &saveName, const ST::string &saveDescrip
 	// Also set the INTRO_SCREEN as previous options screen. This is a hack to get the game started
 	if (guiPreviousOptionScreen == GAME_INIT_OPTIONS_SCREEN)
 	{
-		guiPreviousOptionScreen = INTRO_SCREEN;
+		// Unfinished Business has no intro video at the start of the game
+		guiPreviousOptionScreen = UB::IsActive() ? INIT_SCREEN : INTRO_SCREEN;
 		// This is not used anymore, we use the last updated timestamp now
 		gGameSettings.bLastSavedGameSlot = 0;
 		gGameSettings.sCurrentSavedGameName = saveName;

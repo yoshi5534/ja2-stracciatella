@@ -25,6 +25,7 @@
 #include "Video.h"
 #include "WordWrap.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
 
@@ -723,11 +724,12 @@ static void DoneFadeOutForExitGameInitOptionScreen(void)
 		gubGIOExitScreen = SAVE_LOAD_SCREEN;
 	} else
 	{
-		gubGIOExitScreen = INTRO_SCREEN;
+		// Unfinished Business has no intro video at the start of the game
+		gubGIOExitScreen = UB::IsActive() ? INIT_SCREEN : INTRO_SCREEN;
 	}
 
 	//set the fact that we should do the intro videos
-	SetIntroType(INTRO_BEGINING);
+	if (!UB::IsActive()) SetIntroType(INTRO_BEGINING);
 
 	ExitGIOScreen();
 

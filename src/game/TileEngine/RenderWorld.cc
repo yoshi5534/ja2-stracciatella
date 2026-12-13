@@ -23,6 +23,7 @@
 #include "Shading.h"
 #include "Soldier_Find.h"
 #include "Sound_Control.h"
+#include "StrategicMap.h"
 #include "Structure.h"
 #include "SysUtil.h"
 #include "Sys_Globals.h"
@@ -30,6 +31,7 @@
 #include "Tile_Cache.h"
 #include "Timer_Control.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 #include "Video.h"
 #include "VObject.h"
 #include "VObject_Blitters.h"
@@ -3333,6 +3335,9 @@ static void ExamineZBufferForHiddenTiles(INT16 sStartPointX_M, INT16 sStartPoint
 
 static void ExamineZBufferRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom)
 {
+	// The original game doesn't look for hidden tiles at the crash site either
+	if (gWorldSector == SGPSector(7, 8, 0) && UB::IsActive()) return;
+
 	CalcRenderParameters(sLeft, sTop, sRight, sBottom);
 	ExamineZBufferForHiddenTiles(gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS);
 }

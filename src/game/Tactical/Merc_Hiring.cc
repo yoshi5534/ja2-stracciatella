@@ -35,6 +35,8 @@
 #include "GameInstance.h"
 #include "ContentManager.h"
 #include "Observable.h"
+#include "UB_GameStart.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
 
@@ -117,6 +119,7 @@ INT8 HireMerc(MERC_HIRE_STRUCT& h)
 	// Copy over insertion data
 	s->ubStrategicInsertionCode = h.ubInsertionCode;
 	s->usStrategicInsertionData = h.usInsertionData;
+	if (UB::IsActive() && DidGameJustStart()) UB::PlaceAtCrashSite(*s);
 	// ATE: Copy over value for using landing zone to soldier type
 	s->fUseLandingZoneForArrival = h.fUseLandingZoneForArrival;
 
@@ -254,13 +257,17 @@ void MercArrivesCallback(SOLDIERTYPE& s)
 		s.sSector = g_merc_arrive_sector;
 	}
 
+	// The first mercs of Unfinished Business are already at the crash site
+	bool const at_crash_site = UB::IsActive() && DidGameJustStart();
+
 	// Add merc to sector ( if it's the current one )
 	if (gWorldSector == s.sSector)
 	{
 		// OK, If this sector is currently loaded, and guy does not have CHOPPER insertion code....
 		// ( which means we are at beginning of game if so )
 		// Setup chopper....
-		if (s.ubStrategicInsertionCode != INSERTION_CODE_CHOPPER &&
+		if (!at_crash_site &&
+				s.ubStrategicInsertionCode != INSERTION_CODE_CHOPPER &&
 				s.sSector.AsByte() == gamepolicy(start_sector))
 		{
 			gfTacticalDoHeliRun = TRUE;
@@ -291,7 +298,7 @@ void MercArrivesCallback(SOLDIERTYPE& s)
 		ScreenMsg(FONT_MCOLOR_WHITE, MSG_INTERFACE, st_format_printf(TacticalStr[MERC_HAS_ARRIVED_STR], s.name));
 
 		// ATE: He's going to say something, now that they've arrived...
-		if (!gTacticalStatus.bMercArrivingQuoteBeingUsed && !gfFirstHeliRun)
+		if (!at_crash_site && !gTacticalStatus.bMercArrivingQuoteBeingUsed && !gfFirstHeliRun)
 		{
 			gTacticalStatus.bMercArrivingQuoteBeingUsed = TRUE;
 

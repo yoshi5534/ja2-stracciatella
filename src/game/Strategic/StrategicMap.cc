@@ -101,6 +101,7 @@
 #include "Town_Militia.h"
 #include "Types.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 #include "VObject.h"
 #include "VSurface.h"
 #include "Video.h"
@@ -329,7 +330,9 @@ ST::string GetMapFileName(const SGPSector& sector, BOOLEAN const add_alternate_m
 	if (GetSectorFlagStatus(sector, SF_USE_ALTERNATE_MAP) || gfUseAlternateMap)
 	{
 		gfUseAlternateMap = FALSE;
-		if (add_alternate_map_letter) fileName += "_a";
+		// The random choice of Arulco sectors with an alternate map includes sectors
+		// of Unfinished Business, such as H7 where it starts, but it has no such maps
+		if (add_alternate_map_letter && !UB::IsActive()) fileName += "_a";
 	}
 
 	static const SGPSector MedunaHQ(3, 16, 0);
