@@ -1,6 +1,7 @@
 #include "SelfTest.h"
 
 #include "ContentManager.h"
+#include "Dialogue_Control.h"
 #include "FileMan.h"
 #include "GameInstance.h"
 #include "Game_Clock.h"
@@ -158,6 +159,8 @@ void StartNewGame()
 		h.ubInsertionCode           = INSERTION_CODE_ARRIVING_GAME;
 		h.fUseLandingZoneForArrival = TRUE;
 		h.bWhatKindOfMerc           = MERC_TYPE__AIM_MERC;
+		// Only the player's own characters have something to say about arriving in Omerta
+		if (UB::IsActive() && i == NUM_HIRED - 1) h.bWhatKindOfMerc = MERC_TYPE__PLAYER_CHARACTER;
 		Check(HireMerc(h) == MERC_HIRE_OK, ST::format("merc {} can be hired", i));
 	}
 }
@@ -226,8 +229,12 @@ bool NewGameStep()
 
 		case TACTICAL:
 			if (guiCurrentScreen != GAME_SCREEN) return false;
-			// Later on the view scrolls away, because the mouse is at the edge of the screen
-			if (frames == 0 && UB::IsActive()) Check(GridNoOnScreen(15427), "the view shows the crash site");
+			if (frames == 0 && UB::IsActive())
+			{
+				// Later on the view scrolls away, because the mouse is at the edge of the screen
+				Check(GridNoOnScreen(15427), "the view shows the crash site");
+				Check(DialogueQueueIsEmptyAndNobodyIsTalking(), "nobody comments on the arrival");
+			}
 			if (++frames < 100) return false;
 			CheckArrival();
 			return true;

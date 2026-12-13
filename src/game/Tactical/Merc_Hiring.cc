@@ -343,7 +343,7 @@ void MercArrivesCallback(SOLDIERTYPE& s)
 		}
 	}
 
-	HandleMercArrivesQuotes(s);
+	if (!at_crash_site) HandleMercArrivesQuotes(s);
 
 	fTeamPanelDirty = TRUE;
 
