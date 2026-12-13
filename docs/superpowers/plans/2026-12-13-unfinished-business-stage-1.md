@@ -41,6 +41,7 @@ Sie kommen in die Fortschrittsliste (Task 6) und werden hier **nicht** behoben:
 - UB belegt Nummern von JA2-Gegenständen neu. Bis Etappe 4 kann Ausrüstung aus der UB-`prof.dat` falsch heißen oder aussehen.
 - `K16.DAT` hat als einzige Karte kein UB-Radarbild. UB liest es aus der Kartendatei (PATCH118, Etappe 2). Bis dahin erscheint das Radarbild von Arulco.
 - Jerry, Absturzszene und Absturzanimation folgen in Etappe 5.
+- Die Bewegungskosten sind noch die von Arulco (PATCH110, Etappe 2). Wer einen Sektor ohne UB-Karte betritt, bekommt einen Ladefehler, nie eine Arulco-Karte.
 
 ## Dateien
 
