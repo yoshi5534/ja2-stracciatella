@@ -71,6 +71,7 @@
 #include "Video.h"
 #include "Screens.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 
 #include "ContentManager.h"
 #include "GameInstance.h"
@@ -5256,6 +5257,9 @@ void SetInterfaceHeightLevel( )
 		sGridNo = gMapInformation.sSouthGridNo;
 	else if( gMapInformation.sWestGridNo != -1 )
 		sGridNo = gMapInformation.sWestGridNo;
+	// Some surface maps of Unfinished Business, such as K15, can't be entered from any edge
+	else if( UB::IsActive() && gMapInformation.sCenterGridNo != -1 )
+		sGridNo = gMapInformation.sCenterGridNo;
 	else
 	{
 		SLOGA("SetInterfaceHeightLevel: MapInformation seems corrupted");
