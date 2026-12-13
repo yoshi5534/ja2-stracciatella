@@ -34,6 +34,7 @@
 #include "Soldier_Profile_Type.h"
 #include "TranslatableString.h"
 #include "Types.h"
+#include "UnfinishedBusiness.h"
 #include "VehicleModel.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
@@ -261,7 +262,9 @@ const FactParamsModel* DefaultContentManager::getFactParams(Fact fact) const
 /** Get map file path. */
 ST::string DefaultContentManager::getMapPath(const ST::string& mapName) const
 {
-	ST::string result = MAPSDIR "/" + mapName;
+	// Unfinished Business has its own maps, never fall back to the ones of Arulco
+	ST::string result = UB::IsEnabledIn(getEnabledMods()) ?
+		UB::MapResourcePath(mapName) : MAPSDIR "/" + mapName;
 
 	SLOGD("map file {}", result);
 

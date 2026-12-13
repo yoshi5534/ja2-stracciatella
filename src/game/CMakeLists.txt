@@ -4,6 +4,7 @@ add_and_include_subdirectory("Strategic")
 add_and_include_subdirectory("Tactical")
 add_and_include_subdirectory("TacticalAI")
 add_and_include_subdirectory("TileEngine")
+add_and_include_subdirectory("UnfinishedBusiness")
 add_and_include_subdirectory("Utils")
 
 file(GLOB LOCAL_JA2_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
