@@ -8,7 +8,9 @@
 #include "Interface_Cursors.h"
 #include "Interface_Items.h"
 #include "Isometric_Utils.h"
+#include "Items.h"
 #include "Overhead.h"
+#include "Points.h"
 #include "UI_Cursors.h"
 #include "RenderWorld.h"
 #include "Weapons.h"
@@ -236,6 +238,22 @@ void RegisterViewPortPointerPosition(INT16 x, INT16 y) {
 	gLastViewPortCursorPosition.iY = y;
 }
 
+// With a mouse the cursor turns into the reload cursor when the weapon in hand
+// is empty, and clicking reloads it (see HandleUIReloading). With touch input
+// the attack is confirmed with the touch UI button instead, which tried to
+// fire the empty weapon, so there was no way to reload it but the inventory.
+// Reload instead when there is ammo for it. Returns whether it was handled.
+static bool ReloadFromTouchIfEmpty(SOLDIERTYPE* const s) {
+	if (EnoughAmmo(s, FALSE, HANDPOS)) return false;
+	if (FindAmmoToReload(s, HANDPOS, NO_SLOT) == NO_SLOT) return false;
+
+	if (EnoughPoints(s, GetAPsToAutoReload(s), 0, TRUE)) {
+		AutoReload(s);
+		gfUIForceReExamineCursorData = TRUE;
+	}
+	return true;
+}
+
 void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32 reason) {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) {
 		auto const& selected = GetSelectedMan();
@@ -317,6 +335,7 @@ void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32 reason) {
 					break;
 				}
 				case CONFIRM_ACTION_MODE:
+					if (ReloadFromTouchIfEmpty(selected)) break;
 					guiPendingOverrideEvent = CA_MERC_SHOOT;
 					break;
 				case LOOKCURSOR_MODE:
