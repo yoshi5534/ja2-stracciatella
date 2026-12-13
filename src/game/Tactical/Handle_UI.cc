@@ -1235,8 +1235,12 @@ static bool HandleTouchRepeatAttack(bool const in_action_mode)
 		return false;
 	}
 
-	// Put the cursor back onto the target
+	// Put the cursor back onto the target. Also make it the last position
+	// touched in the tactical view: showing the touch UI for confirming the
+	// attack moves the cursor there, and otherwise that is where the touch UI
+	// button that confirmed the previous attack was.
 	SetManualCursorPos(gTouchRepeatTargetPos);
+	RegisterViewPortPointerPosition(static_cast<INT16>(gTouchRepeatTargetPos.iX), static_cast<INT16>(gTouchRepeatTargetPos.iY));
 	UpdateCurrentCursorTarget();
 	if (gUIFullTarget != tgt)
 	{ // The target moved away
