@@ -2,6 +2,7 @@
 #include "GameVersion.h"
 #include "Input.h"
 #include "SGP.h"
+#include "SelfTest.h"
 #include "Screens.h"
 #include "ShopKeeper_Interface.h"
 #include "Tactical_Placement_GUI.h"
@@ -109,6 +110,10 @@ static void HandleNewScreenChange(UINT32 uiNewScreen, UINT32 uiOldScreen);
 void GameLoop(void)
 try
 {
+#ifdef WITH_UNITTESTS
+	SelfTest::Update();
+#endif
+
 	InputAtom InputEvent;
 	ScreenID uiOldScreen = guiCurrentScreen;
 

@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Runs a self test of the game without a window, using the original game data.
+#
+# Needs a build with WITH_UNITTESTS. The tests are in src/game/SelfTest.cc.
+# Everything the game writes goes to a temporary home directory, which is
+# removed afterwards. SELFTEST_TMP changes where that directory is created.
+#
+# Exit code: 0 = passed, 1 = failed, 77 = data missing
+
+set -u
+
+if [ $# -lt 4 ] || [ $# -gt 5 ]; then
+	echo "Usage: $0 <build-dir> <ja2-game-dir> <ub-data-dir|-> <test> [savegame.sav]" >&2
+	exit 1
+fi
+
+# Absolute path of an existing directory
+abs_dir() {
+	(cd -- "$1" 2>/dev/null && pwd)
+}
+
+# Quote a string for JSON
+json_string() {
+	local s=${1//\\/\\\\}
+	printf '"%s"' "${s//\"/\\\"}"
+}
+
+missing() {
+	echo "Missing $1" >&2
+	exit 77
+}
+
+build=$(abs_dir "$1") && [ -x "$build/ja2" ] || { echo "No ja2 executable in: $1" >&2; exit 1; }
+game_dir=$(abs_dir "$2") || missing "JA2 game directory: $2"
+ub_dir=
+if [ "$3" != - ]; then
+	ub_dir=$(abs_dir "$3") || missing "Unfinished Business data directory: $3"
+fi
+test_name=$4
+save=${5:-}
+if [ -n "$save" ] && [ ! -f "$save" ]; then
+	missing "savegame: $save"
+fi
+
+tmp_root=${SELFTEST_TMP:-$build/selftest-tmp}
+mkdir -p -- "$tmp_root" && tmp_root=$(abs_dir "$tmp_root") && home=$(mktemp -d "$tmp_root/selftest.XXXXXX") || exit 1
+trap 'rm -rf -- "$home"; rmdir -- "$tmp_root" 2>/dev/null' EXIT
+mkdir -p "$home/.ja2/SavedGames" "$home/tmp" || exit 1
+
+{
+	printf '{\n\t"game_dir": %s,\n' "$(json_string "$game_dir")"
+	if [ -n "$ub_dir" ]; then
+		printf '\t"mods": ["unfinished-business"],\n'
+		printf '\t"unfinished_business_dir": %s,\n' "$(json_string "$ub_dir")"
+	fi
+	printf '\t"resversion": "ENGLISH",\n\t"nosound": true\n}\n'
+} > "$home/.ja2/ja2.json" || exit 1
+
+save_name=
+if [ -n "$save" ]; then
+	save_name=$(basename -- "$save")
+	save_name=${save_name%.*}
+	cp -- "$save" "$home/.ja2/SavedGames/$save_name.sav" || exit 1
+fi
+
+cd -- "$build" || exit 1
+HOME=$home TMPDIR=$home/tmp \
+	SDL_VIDEO_DRIVER=offscreen SDL_AUDIO_DRIVER=dummy \
+	JA2_SELFTEST=$test_name JA2_SELFTEST_SAVE=$save_name \
+	timeout -k 10 300 ./ja2 > "$home/output.txt" 2>&1
+status=$?
+
+grep '^SELFTEST ' "$home/output.txt"
+if [ $status -eq 0 ] && grep -qxF "SELFTEST PASS $test_name" "$home/output.txt"; then
+	exit 0
+fi
+
+if [ $status -eq 124 ] || [ $status -eq 137 ]; then
+	echo "Self test '$test_name' timed out" >&2
+else
+	echo "Self test '$test_name' failed, the game exited with code $status" >&2
+fi
+if [ -s "$home/tmp/ja2.log" ]; then
+	tail -n 40 "$home/tmp/ja2.log" >&2
+else
+	tail -n 40 "$home/output.txt" >&2
+fi
+exit 1
