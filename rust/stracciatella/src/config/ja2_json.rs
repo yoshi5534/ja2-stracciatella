@@ -36,6 +36,7 @@ pub struct Ja2JsonContent {
     data_dir: Option<PathBuf>,
     game_dir: Option<PathBuf>,
     save_game_dir: Option<PathBuf>,
+    unfinished_business_dir: Option<PathBuf>,
     mods: Option<Vec<String>>,
     res: Option<Resolution>,
     brightness: Option<f32>,
@@ -101,6 +102,10 @@ impl Ja2Json {
         copy_to!(content.game_dir, engine_options.vanilla_game_dir);
         copy_to!(content.save_game_dir, engine_options.save_game_dir);
         copy_to!(
+            content.unfinished_business_dir,
+            engine_options.unfinished_business_dir
+        );
+        copy_to!(
             content
                 .mods
                 .map(|c| c.iter().map(|v| v.to_lowercase()).collect()),
@@ -129,6 +134,7 @@ impl Ja2Json {
             data_dir: None,
             game_dir: None,
             save_game_dir: None,
+            unfinished_business_dir: None,
             mods: None,
             res: None,
             brightness: None,
@@ -141,6 +147,10 @@ impl Ja2Json {
 
         copy_to!(engine_options.vanilla_game_dir, content.game_dir);
         copy_to!(engine_options.save_game_dir, content.save_game_dir);
+        copy_to!(
+            engine_options.unfinished_business_dir,
+            content.unfinished_business_dir
+        );
         copy_to!(engine_options.mods, content.mods);
         copy_to!(engine_options.resolution, content.res);
         copy_to!(engine_options.brightness, content.brightness);
@@ -302,6 +312,33 @@ mod tests {
             .unwrap();
 
         assert_eq!(engine_options.vanilla_game_dir, Path::new("/dd"));
+    }
+
+    #[test]
+    fn unfinished_business_dir_should_be_read() {
+        let mut engine_options = EngineOptions::default();
+        let temp_dir = write_temp_folder_with_ja2_json(b"{ \"unfinished_business_dir\": \"/ub\" }");
+        let ja2json = Ja2Json::from_stracciatella_home(temp_dir.path().join(".ja2"));
+
+        ja2json
+            .apply_to_engine_options(&mut engine_options)
+            .unwrap();
+
+        assert_eq!(engine_options.unfinished_business_dir, PathBuf::from("/ub"));
+    }
+
+    #[test]
+    fn unfinished_business_dir_should_survive_write() {
+        let mut engine_options = EngineOptions::default();
+        engine_options.unfinished_business_dir = PathBuf::from("/ub");
+        let temp_dir = write_temp_folder_with_ja2_json(b"{}");
+        let ja2json = Ja2Json::from_stracciatella_home(temp_dir.path().join(".ja2"));
+
+        ja2json.write(&engine_options).unwrap();
+
+        let mut read_back = EngineOptions::default();
+        ja2json.apply_to_engine_options(&mut read_back).unwrap();
+        assert_eq!(read_back.unfinished_business_dir, PathBuf::from("/ub"));
     }
 
     #[test]

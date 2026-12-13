@@ -94,6 +94,8 @@ pub struct EngineOptions {
     pub assets_dir: PathBuf,
     /// Path to the save game directory (usually within stracciatella_home)
     pub save_game_dir: PathBuf,
+    /// Path to the Unfinished Business data directory (empty means `Data-UB` in the vanilla game dir)
+    pub unfinished_business_dir: PathBuf,
     /// List of enabled mods
     pub mods: Vec<String>,
     /// Resolution the game will start in
@@ -129,6 +131,7 @@ impl Default for EngineOptions {
             vanilla_game_dir: PathBuf::from(""),
             assets_dir: PathBuf::from(""),
             save_game_dir: PathBuf::from(""),
+            unfinished_business_dir: PathBuf::from(""),
             mods: vec![],
             resolution: Resolution::default(),
             brightness: -1.0,

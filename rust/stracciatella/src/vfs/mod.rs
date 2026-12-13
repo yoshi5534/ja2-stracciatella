@@ -82,6 +82,11 @@ pub struct VfsInitError {
 static MODS_DIR: &str = "mods";
 static DATA_DIR: &str = "data";
 static EXTERNALIZED_DIR: &str = "externalized";
+/// ID of the mod that enables Unfinished Business
+pub const UNFINISHED_BUSINESS_MOD_ID: &str = "unfinished-business";
+static UB_DEFAULT_DIR: &str = "Data-UB";
+/// Map that only exists in the Unfinished Business data
+static UB_MARKER_FILE: &str = "campaigns/unfinished business/h7.dat";
 static EDITOR_SLF_NAME: &str = "editor.slf";
 static ONE_DOT_THIRTEEN_MARKER: &str = "Ja2Set.dat.xml";
 
@@ -176,6 +181,50 @@ impl Vfs {
         Ok(())
     }
 
+    /// Adds the Unfinished Business data directory and its SLF files, and checks that they contain the UB maps.
+    fn add_unfinished_business_layers(
+        &mut self,
+        engine_options: &EngineOptions,
+        vanilla_game_dir: &Path,
+    ) -> Result<(), VfsInitError> {
+        let ub_dir = if engine_options.unfinished_business_dir != Path::new("") {
+            fs::resolve_existing_components(&engine_options.unfinished_business_dir, None, true)
+        } else {
+            fs::resolve_existing_components(Path::new(UB_DEFAULT_DIR), Some(vanilla_game_dir), true)
+        };
+        let not_found = || VfsInitError {
+            path: ub_dir.clone(),
+            error: io::Error::new(
+                ErrorKind::NotFound,
+                format!(
+                    "Unfinished Business data not found in `{0}`. Copy the `data` folder of your Unfinished Business installation (the one with MAPS.SLF) to `Data-UB` next to `Data`, or set \"unfinished_business_dir\" in ja2.json.\n\nKeine Daten von Unfinished Business in `{0}` gefunden. Kopiere den Ordner `data` deiner Unfinished-Business-Installation (der mit MAPS.SLF) als `Data-UB` neben `Data` oder setze \"unfinished_business_dir\" in ja2.json.",
+                    ub_dir.display()
+                ),
+            ),
+        };
+
+        if !ub_dir.is_dir() {
+            return Err(not_found());
+        }
+
+        let first_new_layer = self.entries.len();
+        let layer = self.add_dir(&ub_dir)?;
+        self.add_slf_files_from(layer, false)?;
+
+        let marker = Nfc::caseless_path(UB_MARKER_FILE);
+        for layer in &self.entries[first_new_layer..] {
+            if layer.exists(&marker).map_err(|error| VfsInitError {
+                path: ub_dir.clone(),
+                error,
+            })? {
+                return Ok(());
+            }
+        }
+        // Don't leave half-added layers behind
+        self.entries.truncate(first_new_layer);
+        Err(not_found())
+    }
+
     /// Initializes the VFS overlays from EngineOptions
     pub fn init(
         &mut self,
@@ -251,6 +300,15 @@ impl Vfs {
         // On android the externalized dir comes from APK assets
         #[cfg(target_os = "android")]
         let externalized_layer = self.add_android_assets(&Path::new(EXTERNALIZED_DIR))?;
+
+        // Next are the Unfinished Business original files (only with the UB mod)
+        if engine_options
+            .mods
+            .iter()
+            .any(|m| m == UNFINISHED_BUSINESS_MOD_ID)
+        {
+            self.add_unfinished_business_layers(engine_options, &vanilla_game_dir)?;
+        }
 
         // Next is vanilla data dir (required)
         let data_dir_layer = self.add_dir(&vanilla_data_dir)?;
@@ -467,11 +525,15 @@ fn map_not_found_to_option<T>(result: io::Result<T>) -> io::Result<Option<T>> {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Read;
+    use std::path::Path;
+
     use tempfile::{TempDir, tempdir};
 
+    use crate::unicode::Nfc;
     use crate::{config::EngineOptions, mods::ModManager};
 
-    use super::Vfs;
+    use super::{UNFINISHED_BUSINESS_MOD_ID, Vfs, VfsLayer};
 
     #[test]
     fn missing_game_data_dir_should_fail() {
@@ -554,6 +616,169 @@ mod tests {
 
         let mut vfs = Vfs::new();
         vfs.init(&engine_options, &mod_manager).unwrap();
+    }
+
+    fn add_ub_data(dir: &Path) {
+        std::fs::create_dir_all(dir.join("campaigns/unfinished business"))
+            .expect("create ub maps dir");
+        std::fs::write(dir.join("campaigns/unfinished business/h7.dat"), "ub")
+            .expect("write h7.dat");
+        std::fs::write(dir.join("shared.txt"), "ub").expect("write shared.txt");
+    }
+
+    /// Creates `game_dir/data` with an empty SLF and a `shared.txt`.
+    fn add_vanilla_data(engine_options: &EngineOptions) {
+        let data_path = engine_options.vanilla_game_dir.join("data");
+        std::fs::create_dir(&data_path).expect("create `data` dir");
+        std::fs::write(data_path.join("empty.slf"), EMPTY_SLF_BYTES).expect("write `empty.slf`");
+        std::fs::write(data_path.join("shared.txt"), "ja2").expect("write shared.txt");
+    }
+
+    /// Enables the UB mod. Has to be called before the mod manager is created.
+    fn enable_ub_mod(engine_options: &mut EngineOptions) {
+        engine_options.mods = vec![UNFINISHED_BUSINESS_MOD_ID.to_owned()];
+        std::fs::create_dir_all(
+            engine_options
+                .stracciatella_home
+                .join("mods")
+                .join(UNFINISHED_BUSINESS_MOD_ID)
+                .join("data"),
+        )
+        .expect("create ub mod dir");
+    }
+
+    fn read_file(vfs: &Vfs, path: &str) -> Option<String> {
+        let mut file = vfs.open(&Nfc::caseless_path(path)).ok()?;
+        let mut content = String::new();
+        file.read_to_string(&mut content).expect("read file");
+        Some(content)
+    }
+
+    #[test]
+    fn ub_layer_should_be_above_vanilla() {
+        let (mut engine_options, _temp_dir) = create_test_engine_options();
+        enable_ub_mod(&mut engine_options);
+        let mod_manager = ModManager::new_unchecked(&engine_options);
+        add_vanilla_data(&engine_options);
+        add_ub_data(&engine_options.vanilla_game_dir.join("Data-UB"));
+
+        let mut vfs = Vfs::new();
+        vfs.init(&engine_options, &mod_manager).unwrap();
+
+        assert_eq!(read_file(&vfs, "shared.txt").as_deref(), Some("ub"));
+    }
+
+    #[test]
+    fn ub_layer_should_be_below_externalized() {
+        let (mut engine_options, _temp_dir) = create_test_engine_options();
+        enable_ub_mod(&mut engine_options);
+        let mod_manager = ModManager::new_unchecked(&engine_options);
+        add_vanilla_data(&engine_options);
+        add_ub_data(&engine_options.vanilla_game_dir.join("Data-UB"));
+        std::fs::write(
+            engine_options.assets_dir.join("externalized/shared.txt"),
+            "ext",
+        )
+        .expect("write externalized shared.txt");
+
+        let mut vfs = Vfs::new();
+        vfs.init(&engine_options, &mod_manager).unwrap();
+
+        assert_eq!(read_file(&vfs, "shared.txt").as_deref(), Some("ext"));
+    }
+
+    #[test]
+    fn ub_dir_option_should_win_over_default() {
+        let (mut engine_options, temp_dir) = create_test_engine_options();
+        enable_ub_mod(&mut engine_options);
+        let ub_dir = temp_dir.path().join("somewhere/ub-data");
+        add_ub_data(&ub_dir);
+        engine_options.unfinished_business_dir = ub_dir;
+        let mod_manager = ModManager::new_unchecked(&engine_options);
+        add_vanilla_data(&engine_options);
+
+        let mut vfs = Vfs::new();
+        vfs.init(&engine_options, &mod_manager).unwrap();
+
+        assert_eq!(
+            read_file(&vfs, "campaigns/unfinished business/h7.dat").as_deref(),
+            Some("ub")
+        );
+    }
+
+    #[test]
+    fn ub_dir_should_be_case_insensitive() {
+        let (mut engine_options, _temp_dir) = create_test_engine_options();
+        enable_ub_mod(&mut engine_options);
+        let mod_manager = ModManager::new_unchecked(&engine_options);
+        add_vanilla_data(&engine_options);
+        add_ub_data(&engine_options.vanilla_game_dir.join("data-ub"));
+
+        let mut vfs = Vfs::new();
+        vfs.init(&engine_options, &mod_manager).unwrap();
+
+        assert_eq!(
+            read_file(&vfs, "campaigns/unfinished business/h7.dat").as_deref(),
+            Some("ub")
+        );
+    }
+
+    #[test]
+    fn ub_layer_should_not_exist_without_mod() {
+        let (mut engine_options, temp_dir) = create_test_engine_options();
+        let ub_dir = temp_dir.path().join("ub-data");
+        add_ub_data(&ub_dir);
+        engine_options.unfinished_business_dir = ub_dir;
+        add_ub_data(&engine_options.vanilla_game_dir.join("Data-UB"));
+        let mod_manager = ModManager::new_unchecked(&engine_options);
+        add_vanilla_data(&engine_options);
+
+        let mut vfs = Vfs::new();
+        vfs.init(&engine_options, &mod_manager).unwrap();
+
+        assert_eq!(
+            read_file(&vfs, "campaigns/unfinished business/h7.dat"),
+            None
+        );
+        assert_eq!(read_file(&vfs, "shared.txt").as_deref(), Some("ja2"));
+    }
+
+    #[test]
+    fn missing_ub_dir_should_fail() {
+        let (mut engine_options, _temp_dir) = create_test_engine_options();
+        enable_ub_mod(&mut engine_options);
+        let mod_manager = ModManager::new_unchecked(&engine_options);
+        add_vanilla_data(&engine_options);
+
+        let mut vfs = Vfs::new();
+        let message = vfs
+            .init(&engine_options, &mod_manager)
+            .unwrap_err()
+            .to_string();
+
+        assert!(message.contains("Data-UB"), "{}", message);
+        assert!(message.contains("Unfinished Business"), "{}", message);
+    }
+
+    #[test]
+    fn ub_dir_without_ub_maps_should_fail() {
+        let (mut engine_options, temp_dir) = create_test_engine_options();
+        enable_ub_mod(&mut engine_options);
+        // e.g. the game folder instead of its `data` folder
+        let wrong_dir = temp_dir.path().join("ub-game");
+        std::fs::create_dir_all(wrong_dir.join("data")).expect("create wrong dir");
+        engine_options.unfinished_business_dir = wrong_dir.clone();
+        let mod_manager = ModManager::new_unchecked(&engine_options);
+        add_vanilla_data(&engine_options);
+
+        let mut vfs = Vfs::new();
+        let message = vfs
+            .init(&engine_options, &mod_manager)
+            .unwrap_err()
+            .to_string();
+
+        assert!(message.contains(wrong_dir.to_str().unwrap()), "{}", message);
+        assert!(message.contains("MAPS.SLF"), "{}", message);
     }
 
     const EMPTY_SLF_BYTES: &[u8] = include_bytes!("test_fixtures/empty.slf");
