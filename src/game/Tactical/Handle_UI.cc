@@ -1283,7 +1283,7 @@ static bool AimAtTouchRepeatTarget()
 		return false;
 	}
 
-	SetManualCursorPos(SGPPoint{x, y});
+	SetManualCursorPos(SGPPoint{static_cast<UINT16>(x), static_cast<UINT16>(y)});
 	// Showing the touch UI moves the cursor to this position
 	RegisterViewPortPointerPosition(x, y);
 	// The target is known, so don't search for it below the cursor
