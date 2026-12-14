@@ -1,9 +1,13 @@
 #include "gtest/gtest.h"
 
+#include "DefaultContentManagerUT.h"
+#include "FileMan.h"
 #include "GameSettings.h"
 #include "SaveLoadGame.h"
 #include "TestUtils.h"
 #include <algorithm>
+#include <memory>
+#include <utility>
 
 const uint8_t s_savedGameHeaderVanilla[] = {
 	0x63,0x00,0x00,0x00,0x42,0x75,0x69,0x6c,0x64,0x20,0x30,0x34,0x2e,0x31,0x32,0x2e,
@@ -283,4 +287,81 @@ TEST(SaveLoadGameTest, parseHeaderMac)
 		EXPECT_EQ(header.sInitialGameOptions.fTurnTimeLimit,          0);
 		EXPECT_EQ(header.sInitialGameOptions.ubGameSaveMode,          0);
 	}
+}
+
+namespace
+{
+	class ContentManagerWithUB : public DefaultContentManagerUT
+	{
+		using DefaultContentManagerUT::DefaultContentManagerUT;
+
+	public:
+		const std::vector<std::pair<ST::string, ST::string>> getEnabledMods() const override
+		{
+			return {{"unfinished-business", "0.1.0"}};
+		}
+	};
+
+	/** Makes a content manager the global one for as long as this object exists. */
+	class UseContentManager
+	{
+	public:
+		explicit UseContentManager(DefaultContentManagerUT* const cm) :
+			cm_{cm}, old_{std::exchange(GCM, cm)} {}
+		~UseContentManager() { GCM = old_; }
+
+	private:
+		std::unique_ptr<DefaultContentManagerUT> cm_;
+		ContentManager* old_;
+	};
+
+	DefaultContentManagerUT* CreateContentManagerWithUB()
+	{
+		RustPointer<EngineOptions> options(EngineOptions_default());
+		EngineOptions_setVanillaGameDir(options.get(), FileMan::joinPaths(GetExtraDataDir(), "unittests").c_str());
+		return new ContentManagerWithUB(std::move(options));
+	}
+
+	void ExpectNamesOfBothCampaigns()
+	{
+		for (char const* const name : {"Auto01", "auto12", "UBAuto01", "ubauto12"})
+		{
+			EXPECT_TRUE(IsAutoSaveName(name)) << name;
+			EXPECT_TRUE(IsAutomaticSaveName(name)) << name;
+		}
+		for (char const* const name : {"QuickSave", "quicksave", "UBQuickSave", "ubquicksave"})
+		{
+			EXPECT_FALSE(IsAutoSaveName(name)) << name;
+			EXPECT_TRUE(IsAutomaticSaveName(name)) << name;
+		}
+		for (char const* const name : {"Auto", "UBAuto", "UB", "UBAuto01x", "XAuto01", "QuickSave2", "Error"})
+		{
+			EXPECT_FALSE(IsAutomaticSaveName(name)) << name;
+		}
+	}
+}
+
+TEST(SaveLoadGameTest, automaticSaveNames)
+{
+	UseContentManager const use(DefaultContentManagerUT::createDefaultCMForTesting());
+
+	EXPECT_EQ(GetQuickSaveName(), "QuickSave");
+	EXPECT_EQ(GetAutoSaveName(0), "Auto00");
+	EXPECT_EQ(GetAutoSaveName(2), "Auto02");
+	EXPECT_TRUE(IsQuickSaveName("quicksave"));
+	EXPECT_FALSE(IsQuickSaveName("UBQuickSave"));
+	ExpectNamesOfBothCampaigns();
+}
+
+TEST(SaveLoadGameTest, automaticSaveNamesInUnfinishedBusiness)
+{
+	UseContentManager const use(CreateContentManagerWithUB());
+
+	EXPECT_EQ(GetQuickSaveName(), "UBQuickSave");
+	EXPECT_EQ(GetAutoSaveName(0), "UBAuto00");
+	EXPECT_EQ(GetAutoSaveName(2), "UBAuto02");
+	EXPECT_TRUE(IsQuickSaveName("ubquicksave"));
+	EXPECT_FALSE(IsQuickSaveName("QuickSave"));
+	EXPECT_EQ(GetErrorSaveName(), "Error");
+	ExpectNamesOfBothCampaigns();
 }

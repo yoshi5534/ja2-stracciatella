@@ -40,6 +40,7 @@
 #include <iostream>
 #include <set>
 #include <stdexcept>
+#include <vector>
 
 extern BOOLEAN gfTacticalDoHeliRun;
 extern BOOLEAN gfFirstHeliRun;
@@ -310,6 +311,39 @@ ST::string DescribeGame()
 constexpr char UNSAVED[] = "selftest.unsaved";
 
 
+std::vector<uint8_t> ReadSave(ST::string const& name)
+{
+	AutoSGPFile f(GCM->saveGameFiles()->openForReading(GetSaveGamePath(name)));
+	return f->readToEnd();
+}
+
+
+void WriteSave(ST::string const& name, std::vector<uint8_t> const& data)
+{
+	AutoSGPFile f(GCM->saveGameFiles()->openForWriting(GetSaveGamePath(name)));
+	f->write(data.data(), data.size());
+}
+
+
+/** Quick saves and autosaves leave those of Jagged Alliance 2 alone. */
+void CheckAutomaticSaves()
+{
+	auto const ja2_save = ReadSave(GivenSave());
+	for (char const* const name : {"QuickSave", "Auto01", "Auto02"}) WriteSave(name, ja2_save);
+
+	guiPreviousOptionScreen = GAME_SCREEN;
+	DoQuickSave();
+	// The two autosaves take turns
+	DoAutoSave();
+	DoAutoSave();
+	for (char const* const name : {"QuickSave", "Auto01", "Auto02"})
+	{
+		Check(ReadSave(name) == ja2_save, ST::format("the Jagged Alliance 2 save {} is unchanged", name));
+		Check(GCM->saveGameFiles()->exists(GetSaveGamePath(ST::format("UB{}", name))), ST::format("UB{} exists", name));
+	}
+}
+
+
 /** The game goes on after a round trip through a savegame. Savegames of Jagged
  * Alliance 2 are refused on every way to load them and don't harm the game. */
 bool SaveLoadStep()
@@ -330,7 +364,7 @@ bool SaveLoadStep()
 
 		case LANDING:
 			if (!Land()) return false;
-			guiPreviousOptionScreen = GAME_SCREEN;
+			CheckAutomaticSaves();
 			Check(SaveGame("selftest", "selftest"), "the game can be saved");
 			expected = DescribeGame();
 			g_gameStates.Set(UNSAVED, true);
@@ -361,11 +395,9 @@ bool SaveLoadStep()
 			CheckArrival();
 			Check(DescribeGame() == expected, "the game is unchanged after a refused load");
 
-			// The same savegame again, the way a player loads it
-			AutoSGPFile in(GCM->saveGameFiles()->openForReading(GetSaveGamePath(GivenSave())));
-			AutoSGPFile out(GCM->saveGameFiles()->openForWriting(GetSaveGamePath(GetQuickSaveName())));
-			auto const data = in->readToEnd();
-			out->write(data.data(), data.size());
+			// The same savegame again, the way a player loads it. The name of the quick
+			// save doesn't say what is in the file.
+			WriteSave(GetQuickSaveName(), ReadSave(GivenSave()));
 			phase = QUICK_LOAD;
 			return false;
 		}

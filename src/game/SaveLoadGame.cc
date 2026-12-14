@@ -127,8 +127,10 @@
 
 static const ST::string g_backup_dir     = "Backup";
 static const ST::string g_quicksave_name = "QuickSave";
-static const std::regex g_autosave_regex("^Auto[0-9]+$", std::regex_constants::icase);
+static const std::regex g_autosave_regex("^(UB)?Auto[0-9]+$", std::regex_constants::icase);
 static const ST::string g_autosave_prefix = "Auto";
+static const ST::string g_ub_quicksave_name = "UBQuickSave";
+static const ST::string g_ub_autosave_prefix = "UBAuto";
 static const ST::string g_error_save_name = "Error";
 static const ST::string g_savegame_name  = "SaveGame";
 static const ST::string g_savegame_ext   = "sav";
@@ -166,7 +168,7 @@ BOOLEAN HasSaveGameExtension(const ST::string &fileName) {
 }
 
 ST::string GetAutoSaveName(uint32_t index) {
-	return ST::format("{}{02}", g_autosave_prefix, index);
+	return ST::format("{}{02}", UB::IsActive() ? g_ub_autosave_prefix : g_autosave_prefix, index);
 }
 
 BOOLEAN IsAutoSaveName(const ST::string &saveName) {
@@ -174,11 +176,17 @@ BOOLEAN IsAutoSaveName(const ST::string &saveName) {
 }
 
 ST::string GetQuickSaveName() {
-	return g_quicksave_name;
+	return UB::IsActive() ? g_ub_quicksave_name : g_quicksave_name;
 }
 
 BOOLEAN IsQuickSaveName(const ST::string &saveName) {
-	return saveName.compare(g_quicksave_name, ST::case_insensitive) == 0;
+	return saveName.compare(GetQuickSaveName(), ST::case_insensitive) == 0;
+}
+
+BOOLEAN IsAutomaticSaveName(ST::string const& saveName) {
+	return IsAutoSaveName(saveName) ||
+		saveName.compare(g_quicksave_name, ST::case_insensitive) == 0 ||
+		saveName.compare(g_ub_quicksave_name, ST::case_insensitive) == 0;
 }
 
 BOOLEAN IsErrorSaveName(const ST::string &saveName) {

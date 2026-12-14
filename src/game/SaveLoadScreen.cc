@@ -792,7 +792,7 @@ static void InitSaveGameArray(void)
 
 	gSavedGamesList.clear();
 	for (auto i = validSaveGames.begin(); i < validSaveGames.end(); i++) {
-		if (gfSaveGame && (IsAutoSaveName((*i).name()) || IsQuickSaveName((*i).name()))) {
+		if (gfSaveGame && IsAutomaticSaveName((*i).name())) {
 			// Dont display quick- and autosaves when saving game
 			continue;
 		}

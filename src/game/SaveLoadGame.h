@@ -80,11 +80,18 @@ extern ScreenID guiScreenToGotoAfterLoadingSavedGame;
 ST::string GetSaveGamePath(const ST::string &saveName);
 BOOLEAN HasSaveGameExtension(const ST::string &fileName);
 
+/* Unfinished Business has its own quick save and autosaves, so that they don't
+ * overwrite those of Jagged Alliance 2. Both campaigns save to the same folder. */
 ST::string GetAutoSaveName(uint32_t index);
+/** Matches the autosaves of both campaigns. */
 BOOLEAN IsAutoSaveName(const ST::string &saveName);
 
 ST::string GetQuickSaveName();
+/** Matches only the quick save of the running campaign. */
 BOOLEAN IsQuickSaveName(const ST::string &saveName);
+
+/** Is this the quick save or an autosave, of either campaign? */
+BOOLEAN IsAutomaticSaveName(ST::string const& saveName);
 
 ST::string GetErrorSaveName();
 BOOLEAN IsErrorSaveName(const ST::string &saveName);
