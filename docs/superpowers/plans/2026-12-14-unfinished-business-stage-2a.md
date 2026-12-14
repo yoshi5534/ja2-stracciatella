@@ -127,17 +127,17 @@ Sie kommen in `docs/unfinished-business/progress.md` und werden hier **nicht** b
 | `equipment_shipment` | `campaign_equipment_shipment` | Nachsenden der Ausrüstung scheidender Söldner |
 | `helicopter` | `campaign_helicopter` | Skyrider und Flughafen |
 
-- [ ] **Step 1: Failing Unit-Tests**
+- [x] **Step 1: Failing Unit-Tests**
 
 ```cpp
 TEST(DefaultGamePolicy, campaignFeaturesAreOnByDefault)   // JSON ohne "features": alle 15 Felder true
 TEST(DefaultGamePolicy, campaignFeaturesCanBeSwitchedOff) // {"campaign":{"features":{"queen_ai":false}}}: nur campaign_queen_ai false
 ```
 
-- [ ] **Step 2: Fehlschlag prüfen, Felder, Schema und kommentierte Einträge in `game.json` ergänzen, Tests grün.**
-- [ ] **Step 3:** In der Mod alle 15 Schalter auf `false` setzen. In diesem Task fragt noch kein Spielcode die Schalter ab.
-- [ ] **Step 4:** `cargo test --workspace`, alle Unit-Tests, `newgame` mit und ohne UB → PASS.
-- [ ] **Step 5: Commit** `Add switches for the campaign features of Arulco`.
+- [x] **Step 2: Fehlschlag prüfen, Felder, Schema und kommentierte Einträge in `game.json` ergänzen, Tests grün.**
+- [x] **Step 3:** In der Mod alle 15 Schalter auf `false` setzen. In diesem Task fragt noch kein Spielcode die Schalter ab.
+- [x] **Step 4:** `cargo test --workspace`, alle Unit-Tests, `newgame` mit und ohne UB → PASS.
+- [x] **Step 5: Commit** `Add switches for the campaign features of Arulco`.
 
 ### Task 2: Weltdaten in der Mod
 
@@ -158,7 +158,7 @@ TEST(DefaultGamePolicy, campaignFeaturesCanBeSwitchedOff) // {"campaign":{"featu
 - NPC-Plätze: kein NPC und keine alternative Karte in einem UB-Sektor. Einträge bleiben erhalten, weil der Code sie ohne Prüfung benutzt.
 - Ladebildschirme: neue Bilder ans Ende der Liste, Zuordnung nach `GetLoadScreenID` in `Loading Screen.c` von UB. H7 bekommt immer `LS_HELICRASH.STI`, bis H8 besucht wurde, danach Schnee (kleine Abfrage im Modul, falls die Zuordnung das nicht ausdrücken kann). Treppenbilder folgen in Etappe 3.
 
-- [ ] **Step 1: Failing Selbsttest `world`** (neues Spiel, ohne zu landen). Mit UB:
+- [x] **Step 1: Failing Selbsttest `world`** (neues Spiel, ohne zu landen). Mit UB:
   - Für alle 256 Sektoren ist „durch“ genau bei den 14 Sektoren H7–H11, I9–I13, J11–J13, K15 passierbar.
   - Jede Kante der Tabelle oben stimmt in beide Richtungen mit „passierbar/gesperrt“ überein. Von H7 aus erreicht eine Breitensuche genau die 13 Sektoren ohne K15.
   - Alle acht UB-Ebenen liefert `FindUnderGroundSector`, jede mit Truppen im erlaubten Bereich.
@@ -166,10 +166,10 @@ TEST(DefaultGamePolicy, campaignFeaturesCanBeSwitchedOff) // {"campaign":{"featu
   - Kein Eintrag in `GCM->getMines()` nennt einen UB-Sektor; jeder Sektor der Luftraumtabelle ist frei; `GCM->getGarrisonGroups()`, `getPatrolGroups()` und die Verstecke sind leer.
 
   Ohne UB: H8 gehört zu Cambria, A9 ist passierbar, Garnisonen sind vorhanden.
-- [ ] **Step 2: Fehlschlag mit UB prüfen, ohne UB muss der Test schon bestehen. Daten anlegen, grün.**
-- [ ] **Step 3:** Ladebildschirme: Im Test für jeden der 23 Sektoren Tag und Nacht prüfen, dass ein Bild zugeordnet ist und die Datei im VFS existiert.
-- [ ] **Step 4:** Alle Selbsttests aus Etappe 1 → PASS.
-- [ ] **Step 5: Commit** `Describe the world of Unfinished Business`.
+- [x] **Step 2: Fehlschlag mit UB prüfen, ohne UB muss der Test schon bestehen. Daten anlegen, grün.**
+- [x] **Step 3:** Ladebildschirme: Im Test für jeden der 23 Sektoren Tag und Nacht prüfen, dass ein Bild zugeordnet ist und die Datei im VFS existiert.
+- [x] **Step 4:** Alle Selbsttests aus Etappe 1 → PASS.
+- [x] **Step 5: Commit** `Describe the world of Unfinished Business`.
 
 ### Task 3: Gegner und Fortschritt
 
@@ -189,7 +189,7 @@ TEST(DefaultGamePolicy, campaignFeaturesCanBeSwitchedOff) // {"campaign":{"featu
   - `void SetSectorOwned(SGPSector const&, bool);` / `std::vector<SGPSector> OwnedSectors();` — in `g_gameStates` unter `ub.owned_sectors`
   - `UINT8 CampaignProgress();`
 
-- [ ] **Step 1: Failing Unit-Tests:** die Tabelle der Oberfläche vollständig (alle 14 Sektoren, drei Schwierigkeiten), und
+- [x] **Step 1: Failing Unit-Tests:** die Tabelle der Oberfläche vollständig (alle 14 Sektoren, drei Schwierigkeiten), und
 
 ```cpp
 EXPECT_EQ(UB::ProgressFor({}), 50);
@@ -199,14 +199,14 @@ EXPECT_EQ(UB::ProgressFor({H7, H11}), 44);
 EXPECT_EQ(UB::ProgressFor({H7, L15_3}), 100);
 ```
 
-- [ ] **Step 2: Implementieren, grün.**
-- [ ] **Step 3: Failing Selbsttest:** `world` prüft zusätzlich nach `InitNewGame()` auf allen drei Schwierigkeiten die Gegnerzahlen jedes Sektors gegen die Tabelle. `newgame` prüft Fortschritt 44 nach der Landung. Neuer Test `takesector`: Trupp nach H8 setzen, Gegner entfernen, Sektor über den normalen Weg einnehmen → Besitz H8, Fortschritt 45; nach Speichern und Laden unverändert.
-- [ ] **Step 4: Einbau.**
+- [x] **Step 2: Implementieren, grün.**
+- [x] **Step 3: Failing Selbsttest:** `world` prüft zusätzlich nach `InitNewGame()` auf allen drei Schwierigkeiten die Gegnerzahlen jedes Sektors gegen die Tabelle. `newgame` prüft Fortschritt 44 nach der Landung. Neuer Test `takesector`: Trupp nach H8 setzen, Gegner entfernen, Sektor über den normalen Weg einnehmen → Besitz H8, Fortschritt 45; nach Speichern und Laden unverändert.
+- [x] **Step 4: Einbau.**
   - `campaign_queen_ai == false`: `InitStrategicAI` legt weder Garnisonen noch Patrouillen noch Ereignisse an, setzt aber überall `ubGarrisonID = NO_GARRISON` und `gubSAIVersion`. `StrategicHandleQueenLosingControlOfSector`, `StrategicAILookForAdjacentGroups`, `ExecuteStrategicAIAction` und `StrategicHandleMineThatRanOut` kehren sofort zurück.
   - UB aktiv: danach `UB::InitSurfaceEnemies()`. `CurrentPlayerProgressPercentage()` liefert `UB::CampaignProgress()`. Betreten eines Feindsektors ist immer `ENTERING_ENEMY_SECTOR_CODE`, nie ein zufälliger Hinterhalt.
   - `campaign_mine_income == false`: kein Abzug von 5 bei der Gegnerstärke wegen fehlenden Einkommens.
-- [ ] **Step 5: Grün:** Unit-Tests, `world`, `newgame`, `takesector`, `firstbattle`, `saveload` mit UB; alle Gegenproben ohne UB.
-- [ ] **Step 6: Commit** `Place the enemies of Unfinished Business and measure its progress`.
+- [x] **Step 5: Grün:** Unit-Tests, `world`, `newgame`, `takesector`, `firstbattle`, `saveload` mit UB; alle Gegenproben ohne UB.
+- [x] **Step 6: Commit** `Place the enemies of Unfinished Business and measure its progress`.
 
 ### Task 4: Arulco-Ereignisse abschalten
 
@@ -217,7 +217,7 @@ EXPECT_EQ(UB::ProgressFor({H7, L15_3}), 100);
 - Consumes: Schalter `meanwhiles`, `arulco_events`, `terrorists`, `creatures`, `bloodcat_ambushes`, `prisoners`.
 - Produces: Selbsttest `quietweek`.
 
-- [ ] **Step 1: Failing Selbsttest `quietweek`** (UB, Sci-Fi an): landen, acht Spieltage ohne Eingabe vergehen lassen. Danach:
+- [x] **Step 1: Failing Selbsttest `quietweek`** (UB, Sci-Fi an): landen, acht Spieltage ohne Eingabe vergehen lassen. Danach:
   - kein Ereignis der Arten `EVENT_MEANWHILE`, `EVENT_CREATURE_*`, `EVENT_EVALUATE_QUEEN_SITUATION`, `EVENT_CHECK_ENEMY_CONTROLLED_SECTOR`, `EVENT_ENRICO_MAIL`, `EVENT_SETUP_MINE_INCOME`, `EVENT_HANDLE_MINE_INCOME`, `EVENT_HANDLE_INSURED_MERCS` in der Warteschlange und keins davon ausgelöst;
   - alle Einträge in `gubQuest` sind `QUESTNOTSTARTED`;
   - keine E-Mail von Enrico oder den Rebellen-Absendern im Postfach, auch keine alten gelesenen;
@@ -225,15 +225,15 @@ EXPECT_EQ(UB::ProgressFor({H7, L15_3}), 100);
   - kein Terrorist aktiv, kein Arulco-NPC in einem UB-Sektor.
 
   Ohne UB: derselbe Ablauf über zwei Tage, `QUEST_DELIVER_LETTER` läuft und die täglichen Ereignisse stehen in der Warteschlange.
-- [ ] **Step 2: Fehlschlag mit UB prüfen, Gegenprobe ohne UB besteht.**
-- [ ] **Step 3: Abschalten**, jeweils an der zentralsten Stelle:
+- [x] **Step 2: Fehlschlag mit UB prüfen, Gegenprobe ohne UB besteht.**
+- [x] **Step 3: Abschalten**, jeweils an der zentralsten Stelle:
   - Tägliche Ereignisse gar nicht erst einplanen. `EVENT_DAILY_EARLY_MORNING_EVENTS` und `EVENT_DAILY_UPDATE_BOBBY_RAY_INVENTORY` bleiben, weil daran auch allgemeine Dinge und die Händler hängen, nur ihre Arulco-Teile entfallen.
   - `meanwhiles` ersetzt die Abfrage von `UB::IsActive()` in `ScheduleMeanwhileEvent`.
   - `terrorists`: `DecideActiveTerrorists` entfällt, und `Overhead.cc` teilt beim Tod nicht durch `gubNumTerrorists`.
   - `prisoners`: kein Angebot zur Aufgabe, `fDoCapture` bleibt FALSE, `AttemptPlayerCapture` liefert FALSE. `EnemyCapturesPlayerSoldier` selbst bleibt unverändert.
   - `arulco_events`: kein Quest, keine Brief- und Berichts-E-Mails von Enrico, kein Brief für den ersten Söldner, kein Mike, Iggy, Madlab, keine Berichte über Gegner in I13.
-- [ ] **Step 4: Grün** (`quietweek` dreimal, weil Zufall im Spiel ist), alle übrigen Selbsttests mit und ohne UB.
-- [ ] **Step 5: Commit** `Switch off the events of Arulco in Unfinished Business`.
+- [x] **Step 4: Grün** (`quietweek` dreimal, weil Zufall im Spiel ist), alle übrigen Selbsttests mit und ohne UB.
+- [x] **Step 5: Commit** `Switch off the events of Arulco in Unfinished Business`.
 
 ### Task 5: Geld, Verträge und Landezone
 

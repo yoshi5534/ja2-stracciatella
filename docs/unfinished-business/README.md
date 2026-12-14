@@ -6,7 +6,8 @@ Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 **Stand: Etappe 1 von 6.** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
 kann speichern und laden. Alle 24 UB-Karten laden im Selbsttest. Die Kampagne ist noch nicht
 spielbar: Gegner, Quests, Söldner und Gegenstände von UB fehlen. Was fehlt und welche Grenzen
-bekannt sind, steht in [progress.md](progress.md).
+bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht, steht in
+[naechste-schritte.md](naechste-schritte.md).
 
 ## Benötigte Daten
 
