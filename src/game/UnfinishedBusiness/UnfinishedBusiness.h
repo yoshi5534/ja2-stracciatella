@@ -5,6 +5,8 @@
 #include <utility>
 #include <vector>
 
+class SavedGameStates;
+
 /** Everything specific to the Unfinished Business campaign. */
 namespace UB
 {
@@ -21,6 +23,15 @@ namespace UB
 	 * The campaigns don't share their maps and quests, so each one only loads its
 	 * own saves. Old saves have no mod list, they belong to Jagged Alliance 2. */
 	bool CanLoadSave(ModList const& save_mods, bool ub_active);
+
+	enum class SaveAge { CURRENT, OLDER, NEWER };
+
+	/** How the Unfinished Business data of a save compares with the running game.
+	 *
+	 * The version in the game states of the save decides. If it cannot be read,
+	 * the version of the mod in the mod list of the save tells whether the save
+	 * is older. */
+	SaveAge AgeOfSave(SavedGameStates const& save_states, ModList const& save_mods);
 
 	/** Virtual path of a map file of the Unfinished Business campaign. */
 	ST::string MapResourcePath(ST::string const& mapName);

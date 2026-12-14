@@ -51,6 +51,10 @@ void HandleRemovalOfPreLoadedMapGraphics( void );
 
 void ChangeSelectedMapSector(const SGPSector& sector);
 
+/** The player has chosen where mercs shall arrive from now on. The landing zone
+ * stays where it is if they cannot land there. */
+void MoveLandingZone(SGPSector const&);
+
 BOOLEAN CanExtendContractForSoldier(const SOLDIERTYPE* s);
 
 void TellPlayerWhyHeCantCompressTime( void );

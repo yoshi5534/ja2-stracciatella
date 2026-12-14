@@ -22,6 +22,7 @@
 #include "Map_Screen_Interface.h"
 #include "Tactical_Save.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "ContentManager.h"
 #include "ShippingDestinationModel.h"
 #include "UB_Campaign.h"
@@ -90,7 +91,7 @@ BOOLEAN SetThisSectorAsPlayerControlled(const SGPSector& sMap, BOOLEAN fConteste
 
 		// check if we ever grabbed drassen airport, if so, set fact we can go to BR's
 		auto shippingDest = GCM->getPrimaryShippingDestination();
-		if(sector == shippingDest->getDeliverySector())
+		if (sector == shippingDest->getDeliverySector() && gamepolicy(campaign_bobby_ray))
 		{
 			LaptopSaveInfo.fBobbyRSiteCanBeAccessed = TRUE;
 

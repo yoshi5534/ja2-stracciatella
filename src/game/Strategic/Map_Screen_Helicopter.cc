@@ -7,6 +7,7 @@
 #include "Finances.h"
 #include "Font_Control.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "Isometric_Utils.h"
@@ -640,7 +641,7 @@ void UpdateRefuelSiteAvailability( void )
 
 void SetUpHelicopterForPlayer(const SGPSector& sMap)
 {
-	if (!fSkyRiderSetUp)
+	if (!fSkyRiderSetUp && gamepolicy(campaign_helicopter))
 	{
 		iHelicopterVehicleId = AddVehicleToList(sMap, 0, HELICOPTER);
 

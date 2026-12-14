@@ -25,6 +25,7 @@
 #include "UILayout.h"
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "TownModel.h"
 
 #include <string_theory/format>
@@ -901,7 +902,7 @@ BOOLEAN MilitiaTrainingAllowedInSector(const SGPSector& sector)
 {
 	BOOLEAN fSamSitePresent = FALSE;
 
-	if (sector.z != 0)
+	if (sector.z != 0 || !gamepolicy(campaign_militia))
 	{
 		return( FALSE );
 	}

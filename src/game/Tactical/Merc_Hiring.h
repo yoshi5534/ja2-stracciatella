@@ -48,6 +48,12 @@ bool IsMercDead(MERCPROFILESTRUCT const&);
 void HandleMercArrivesQuotes(SOLDIERTYPE&);
 void UpdateAnyInTransitMercsWithGlobalArrivalSector(void);
 
+// ATE: This function will check if the current arrival sector
+// is valid
+// if there are enemies present, it's invalid
+// if so, search around for nearest non-occupied sector.
+void CheckForValidArrivalSector();
+
 
 UINT32 GetMercArrivalTimeOfDay(void);
 

@@ -2423,7 +2423,7 @@ void HandleNPCTeamMemberDeath(SOLDIERTYPE* const pSoldierOld)
 		}
 
 		// Are we looking at the queen?
-		if (pSoldierOld->ubProfile == QUEEN)
+		if (gamepolicy(campaign_arulco_events) && pSoldierOld->ubProfile == QUEEN)
 		{
 			BeginHandleDeidrannaDeath(killer, pSoldierOld->sGridNo, pSoldierOld->bLevel);
 		}

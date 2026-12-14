@@ -3,6 +3,7 @@
 
 #include "GameSettings.h"
 #include "JA2Types.h"
+#include "SaveLoadGameStates.h"
 #include "ScreenIDs.h"
 
 #include <string_theory/string>
@@ -131,6 +132,10 @@ class SaveGameInfo {
 		const std::vector<std::pair<ST::string, ST::string>>& mods() const {
 			return enabledMods;
 		};
+		/** Empty if the save has none or they could not be read */
+		const SavedGameStates& states() const {
+			return gameStates;
+		};
 		const ST::string& name() const {
 			return saveName;
 		}
@@ -138,6 +143,7 @@ class SaveGameInfo {
 		ST::string saveName;
 		SAVED_GAME_HEADER savedGameHeader;
 		std::vector<std::pair<ST::string, ST::string>> enabledMods;
+		SavedGameStates gameStates;
 };
 
 /** Why the running game cannot load this save, for the player to read. Empty

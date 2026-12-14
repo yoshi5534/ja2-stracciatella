@@ -2,9 +2,17 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "SaveLoadGameStates.h"
+#include "UB_GameStart.h"
+
+#include <array>
+#include <variant>
 
 /** The only place in C++ that knows the id of the Unfinished Business mod. */
 static char const UB_MOD_ID[] = "unfinished-business";
+
+/** The first version of the mod whose saves have the current STATE_VERSION */
+static constexpr std::array<int, 3> MOD_VERSION_OF_STATE{0, 2, 0};
 
 bool UB::IsEnabledIn(ModList const& mods)
 {
@@ -23,6 +31,43 @@ bool UB::IsActive()
 bool UB::CanLoadSave(ModList const& save_mods, bool const ub_active)
 {
 	return IsEnabledIn(save_mods) == ub_active;
+}
+
+/** Major, minor and patch of a version such as "0.2.0". Missing parts are 0. */
+static std::array<int, 3> ParseVersion(ST::string const& version)
+{
+	std::array<int, 3> parts{};
+	auto const split = version.split('.');
+	for (size_t i = 0; i < parts.size() && i < split.size(); ++i)
+	{
+		parts[i] = split[i].to_int();
+	}
+	return parts;
+}
+
+UB::SaveAge UB::AgeOfSave(SavedGameStates const& save_states, ModList const& save_mods)
+{
+	if (save_states.HasKey(STATE_VERSION_KEY))
+	{
+		try
+		{
+			int32_t const version = save_states.Get<int32_t>(STATE_VERSION_KEY);
+			return version < STATE_VERSION ? SaveAge::OLDER :
+				version > STATE_VERSION ? SaveAge::NEWER : SaveAge::CURRENT;
+		}
+		catch (std::bad_variant_access const&)
+		{
+			// Not a number, so use the version of the mod
+		}
+	}
+
+	for (auto const& mod : save_mods)
+	{
+		if (mod.first != UB_MOD_ID) continue;
+		return ParseVersion(mod.second) < MOD_VERSION_OF_STATE ? SaveAge::OLDER : SaveAge::CURRENT;
+	}
+	// Not a save of Unfinished Business, CanLoadSave() refuses it
+	return SaveAge::CURRENT;
 }
 
 ST::string UB::MapResourcePath(ST::string const& mapName)

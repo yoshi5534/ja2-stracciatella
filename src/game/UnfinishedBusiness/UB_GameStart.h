@@ -19,8 +19,10 @@ namespace UB
 	/** For everybody who comes after that */
 	constexpr INT16 CRASH_SITE_SPARE_GRIDNO = 16233;
 
-	/** Version of the Unfinished Business data in the saved game states. */
-	constexpr int32_t STATE_VERSION = 1;
+	/** Version of the Unfinished Business data in the saved game states.
+	 * 2: Without income, militia and the web sites of Arulco. */
+	constexpr int32_t STATE_VERSION = 2;
+	constexpr char STATE_VERSION_KEY[] = "ub.version";
 
 	/** The first tile of the crash site that is not taken yet.
 	 *

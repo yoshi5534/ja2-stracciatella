@@ -6,6 +6,7 @@
 #include "Dialogue_Control.h"
 #include "Finances.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "GameSettings.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
@@ -74,10 +75,14 @@ void InitializeMines( void )
 		MINE_STATUS_TYPE pMineStatus{};
 
 		pMineStatus.ubMineType = mine->mineType;
-		pMineStatus.uiMaxRemovalRate = mine->minimumMineProduction;
+		// Without income every mine is empty
+		pMineStatus.uiMaxRemovalRate = gamepolicy(campaign_mine_income) ? mine->minimumMineProduction : 0;
 		pMineStatus.fEmpty = (pMineStatus.uiMaxRemovalRate == 0) ? TRUE : FALSE;
 		gMineStatus.push_back(pMineStatus);
 	}
+
+	// The loops below would never end, they need a mine that is not empty
+	if (!gamepolicy(campaign_mine_income)) return;
 
 	// randomize the exact size each mine.  The total production is always the same and depends on the game difficulty,
 	// but some mines will produce more in one game than another, while others produce less
@@ -384,7 +389,8 @@ static INT32 GetAvailableWorkForceForMineForPlayer(UINT8 ubMineIndex)
 	bTownId = mine->associatedTownId;
 
 	UINT8 numSectors = GetTownSectorSize( bTownId );
-	Assert(numSectors > 0);
+	// The town of the mine is not part of the campaign
+	if (numSectors == 0) return 0;
 	UINT8 numSectorsUnderControl = GetTownSectorsUnderControl( bTownId );
 	Assert(numSectorsUnderControl <= numSectors);
 
@@ -419,7 +425,8 @@ static INT32 GetAvailableWorkForceForMineForEnemy(UINT8 ubMineIndex)
 	bTownId = mine->associatedTownId;
 
 	UINT8 numSectors = GetTownSectorSize( bTownId );
-	Assert(numSectors > 0);
+	// The town of the mine is not part of the campaign
+	if (numSectors == 0) return 0;
 	UINT8 numSectorsUnderControl = GetTownSectorsUnderControl( bTownId );
 	Assert(numSectorsUnderControl <= numSectors);
 

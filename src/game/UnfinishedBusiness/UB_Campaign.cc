@@ -5,6 +5,8 @@
 #include "Queen_Command.h"
 #include "Random.h"
 #include "SaveLoadGameStates.h"
+#include "StrategicMap.h"
+#include "Strategic_Movement_Costs.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -131,4 +133,12 @@ std::vector<SGPSector> UB::OwnedSectors()
 UINT8 UB::CampaignProgress()
 {
 	return ProgressFor(OwnedSectors());
+}
+
+
+bool UB::CanArriveIn(SGPSector const& sector)
+{
+	return sector.IsValid() && sector.z == 0 &&
+		SectorIsPassable(sector.AsByte()) &&
+		!StrategicMap[sector.AsStrategicIndex()].fEnemyControlled;
 }

@@ -35,6 +35,7 @@
 #include "GameInstance.h"
 #include "ContentManager.h"
 #include "Observable.h"
+#include "UB_Campaign.h"
 #include "UB_GameStart.h"
 #include "UnfinishedBusiness.h"
 
@@ -219,9 +220,6 @@ INT8 HireMerc(MERC_HIRE_STRUCT& h)
 	gfAtLeastOneMercWasHired = TRUE;
 	return MERC_HIRE_OK;
 }
-
-
-static void CheckForValidArrivalSector(void);
 
 
 void MercArrivesCallback(SOLDIERTYPE& s)
@@ -487,11 +485,7 @@ static INT16 StrategicPythSpacesAway(INT16 sOrigin, INT16 sDest)
 }
 
 
-// ATE: This function will check if the current arrival sector
-// is valid
-// if there are enemies present, it's invalid
-// if so, search around for nearest non-occupied sector.
-static void CheckForValidArrivalSector(void)
+void CheckForValidArrivalSector(void)
 {
 	INT16   sTop, sBottom;
 	INT16   sLeft, sRight;
@@ -507,7 +501,7 @@ static void CheckForValidArrivalSector(void)
 	sSectorGridNo = g_merc_arrive_sector.AsStrategicIndex();
 
 	// Check if valid...
-	if ( !StrategicMap[ sSectorGridNo ].fEnemyControlled )
+	if (UB::IsActive() ? UB::CanArriveIn(g_merc_arrive_sector) : !StrategicMap[sSectorGridNo].fEnemyControlled)
 	{
 		return;
 	}
@@ -531,7 +525,10 @@ static void CheckForValidArrivalSector(void)
 
 			if( sSectorGridNo2 >=1 && sSectorGridNo2 < ( ( MAP_WORLD_X - 1 ) * ( MAP_WORLD_X - 1 ) ) && sSectorGridNo2 >= leftmost && sSectorGridNo2 < ( leftmost + MAP_WORLD_X ) )
 			{
-				if ( !StrategicMap[ sSectorGridNo2 ].fEnemyControlled && !StrategicMap[ sSectorGridNo2 ].fEnemyAirControlled )
+				bool const fCanArrive = UB::IsActive() ?
+					UB::CanArriveIn(SGPSector::FromStrategicIndex(sSectorGridNo2)) :
+					!StrategicMap[ sSectorGridNo2 ].fEnemyControlled && !StrategicMap[ sSectorGridNo2 ].fEnemyAirControlled;
+				if (fCanArrive)
 				{
 					uiRange = StrategicPythSpacesAway( sSectorGridNo2, sSectorGridNo );
 

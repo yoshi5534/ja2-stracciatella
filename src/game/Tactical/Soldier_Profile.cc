@@ -137,6 +137,7 @@ void InitProfileFromContent(ProfileID const i)
 	// If the dialogue exists for the merc, allow the merc to be hired
 	p.bMercStatus = Content::canMercBeHired(GCM, i) ? 0 : MERC_HAS_NO_TEXT_FILE;
 
+	if (!gamepolicy(campaign_medical_deposits)) p.bMedicalDeposit = FALSE;
 	p.sMedicalDepositAmount = p.bMedicalDeposit ? CalcMedicalDeposit(p) : 0;
 
 	// ATE: New, face display independent of ID num now, default is the

@@ -51,4 +51,8 @@ namespace UB
 
 	/** Progress of the running game in percent. */
 	UINT8 CampaignProgress();
+
+	/** Can mercs arrive in this sector? Nobody flies them in, so it has to be a
+	 * passable sector on the surface that belongs to the player. */
+	bool CanArriveIn(SGPSector const& sector);
 }

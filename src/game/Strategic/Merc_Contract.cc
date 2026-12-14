@@ -765,6 +765,9 @@ static void NotifyPlayerOfMercDepartureAndPromptEquipmentPlacement(SOLDIERTYPE& 
 	INT8 const      sex = GetProfile(s.ubProfile).bSex;
 	if (!profile.isRPC())
 	{ // The character is not an RPC
+		// Without shipping, the equipment stays where the character is
+		if (!gamepolicy(campaign_equipment_shipment)) goto no_choice;
+
 		INT16 const elsewhere =
 			!StrategicMap[SGPSector(AIRPORT_SECTOR).AsStrategicIndex()].fEnemyControlled ? AIRPORT_SECTOR :
 			gamepolicy(start_sector);

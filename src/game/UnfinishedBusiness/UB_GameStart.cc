@@ -47,5 +47,5 @@ void UB::BeginAtCrashSite()
 
 void UB::InitNewGameState()
 {
-	g_gameStates.Set("ub.version", STATE_VERSION);
+	g_gameStates.Set(STATE_VERSION_KEY, STATE_VERSION);
 }

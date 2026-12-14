@@ -168,6 +168,14 @@ no_mine:
 }
 
 
+/** A town that is not part of the campaign has no sectors to control. */
+static UINT32 TownControlPercentage(INT8 const town)
+{
+	UINT8 const size = GetTownSectorSize(town);
+	return size == 0 ? 0 : GetTownSectorsUnderControl(town) * 100 / size;
+}
+
+
 // adds text to town info box
 static void AddTextToTownBox(PopUpBox* const box)
 {
@@ -204,7 +212,7 @@ static void AddTextToTownBox(PopUpBox* const box)
 		// town control
 		wString = ST::format("{}:", pwTownInfoStrings[1]);
 		AddMonoString(box, wString);
-		wString = ST::format("{}%", GetTownSectorsUnderControl(ubTownId) * 100 / GetTownSectorSize(ubTownId));
+		wString = ST::format("{}%", TownControlPercentage(ubTownId));
 		AddSecondColumnMonoString(box, wString);
 	}
 
@@ -282,7 +290,7 @@ static void AddTextToMineBox(PopUpBox* const box, INT8 const mine)
 		// Town control percentage
 		buf = ST::format("{}:", pwMineStrings[12]);
 		AddMonoString(box, buf);
-		buf = ST::format("{}%", GetTownSectorsUnderControl(town) * 100 / GetTownSectorSize(town));
+		buf = ST::format("{}%", TownControlPercentage(town));
 		AddSecondColumnMonoString(box, buf);
 
 		TOWN_LOYALTY const& loyalty = gTownLoyalty[town];

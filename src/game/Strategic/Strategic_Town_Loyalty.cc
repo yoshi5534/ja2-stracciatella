@@ -7,6 +7,7 @@
 #include "Animation_Data.h"
 #include "Quests.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "ContentManager.h"
 #include "LOS.h"
 #include "World_Items.h"
@@ -150,6 +151,9 @@ void StartTownLoyaltyIfFirstTime( INT8 bTownId )
 {
 	Assert( ( bTownId >= FIRST_TOWN ) && ( bTownId < NUM_TOWNS ) );
 
+	// Without loyalty no town starts, and nothing can change the loyalty of a town that hasn't
+	if (!gamepolicy(campaign_town_loyalty)) return;
+
 	// if loyalty tracking hasn't yet been started for this town, and the town does use loyalty
 	if (!gTownLoyalty[ bTownId ].fStarted && gfTownUsesLoyalty[ bTownId ])
 	{
@@ -186,7 +190,7 @@ void SetTownLoyalty( INT8 bTownId, UINT8 ubNewLoyaltyRating )
 	Assert( ( bTownId >= FIRST_TOWN ) && ( bTownId < NUM_TOWNS ) );
 
 	// if the town does use loyalty
-	if (gfTownUsesLoyalty[ bTownId ])
+	if (gfTownUsesLoyalty[ bTownId ] && gamepolicy(campaign_town_loyalty))
 	{
 		gTownLoyalty[ bTownId ].ubRating = ubNewLoyaltyRating;
 		gTownLoyalty[ bTownId ].sChange = 0;
@@ -400,6 +404,9 @@ void HandleMurderOfCivilian(const SOLDIERTYPE* const pSoldier)
 		// apply morale penalty for killing a civilian!
 		HandleMoraleEvent(killer, MORALE_KILLED_CIVILIAN, killer->sSector);
 	}
+
+	// Everything else is about loyalty
+	if (!gamepolicy(campaign_town_loyalty)) return;
 
 	UINT8 const bTownId = GetTownIdForSector(pSoldier->sSector);
 
@@ -1034,6 +1041,9 @@ static void AffectAllTownsLoyaltyByDistanceFrom(INT32 iLoyaltyChange, const SGPS
 // to be called whenever player gains control of a sector in any way
 void CheckIfEntireTownHasBeenLiberated(INT8 bTownId, const SGPSector& sSector)
 {
+	// Liberating a town is about its loyalty
+	if (!gamepolicy(campaign_town_loyalty)) return;
+
 	// the whole town is under our control, check if we never libed this town before
 	if ( !gTownLoyalty[ bTownId ].fLiberatedAlready && IsTownUnderCompleteControlByPlayer ( bTownId ) )
 	{

@@ -686,8 +686,8 @@ void HandleQuestCodeOnSectorEntry(const SGPSector& sNewSector)
 	}
 
 	UINT8 const sector = sNewSector.AsByte();
-	// are we in a mine sector, on the surface?
-	if (sNewSector.z == 0)
+	// are we in a mine sector, on the surface? Without income there are no head miners.
+	if (sNewSector.z == 0 && gamepolicy(campaign_mine_income))
 	{
 		INT8 const ubThisMine = GetMineIndexForSector(sector);
 		if (ubThisMine != -1 && !CheckFact(FACT_MINERS_PLACED, 0))
@@ -2311,12 +2311,10 @@ bool CanGoToTacticalInSector(const SGPSector& sector)
 static void HandleAirspaceControlUpdated()
 {
 	// check if currently selected arrival sector still has secure airspace
-
-	// The crash site is in enemy airspace from the start, there is nothing to move
-	bool const at_crash_site = UB::IsActive() && g_merc_arrive_sector == SGPSector(gamepolicy(start_sector));
+	// Mercs don't arrive by air in Unfinished Business, see UB::CanArriveIn()
 
 	// if it's not enemy air controlled
-	if (StrategicMap[g_merc_arrive_sector.AsStrategicIndex()].fEnemyAirControlled && !at_crash_site)
+	if (!UB::IsActive() && StrategicMap[g_merc_arrive_sector.AsStrategicIndex()].fEnemyAirControlled)
 	{
 		// get the name of the old sector
 		ST::string sMsgSubString1 = GetSectorIDString(g_merc_arrive_sector, FALSE);

@@ -1766,8 +1766,8 @@ void GoToWebPage(INT32 iPageId)
 			break;
 
 		case BOBBYR_BOOKMARK:
-			guiCurrentWWWMode    = LAPTOP_MODE_BOBBY_R;
-			guiCurrentLaptopMode = LAPTOP_MODE_BOBBY_R;
+			guiCurrentWWWMode    = gamepolicy(campaign_bobby_ray) ? LAPTOP_MODE_BOBBY_R : LAPTOP_MODE_BROKEN_LINK;
+			guiCurrentLaptopMode = guiCurrentWWWMode;
 			break;
 
 		case IMP_BOOKMARK:
@@ -1802,8 +1802,8 @@ void GoToWebPage(INT32 iPageId)
 			break;
 
 		case INSURANCE_BOOKMARK:
-			guiCurrentWWWMode    = LAPTOP_MODE_INSURANCE;
-			guiCurrentLaptopMode = LAPTOP_MODE_INSURANCE;
+			guiCurrentWWWMode    = gamepolicy(campaign_insurance) ? LAPTOP_MODE_INSURANCE : LAPTOP_MODE_BROKEN_LINK;
+			guiCurrentLaptopMode = guiCurrentWWWMode;
 			break;
 
 		default: return;

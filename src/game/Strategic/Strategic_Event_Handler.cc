@@ -805,12 +805,9 @@ void HandleEarlyMorningEvents( void )
 	gMercProfiles[ DARREN ].iBalance = 0;
 	SetMoneyInSoldierProfile( DARREN, 15000 );
 
-	if (!gamepolicy(campaign_terrorists))
-	{
-		// Carmen stays away
-	}
-	// set Carmen to be placed on the map in case he moved and is waiting off screen
-	else if (gMercProfiles[ CARMEN ].ubMiscFlags2 & PROFILE_MISC_FLAG2_DONT_ADD_TO_SECTOR)
+	// set Carmen to be placed on the map in case he moved and is waiting off screen. He only
+	// leaves to fetch the money for the heads of terrorists.
+	if (gamepolicy(campaign_terrorists) && gMercProfiles[ CARMEN ].ubMiscFlags2 & PROFILE_MISC_FLAG2_DONT_ADD_TO_SECTOR)
 	{
 		gMercProfiles[ CARMEN ].ubMiscFlags2 &= ~(PROFILE_MISC_FLAG2_DONT_ADD_TO_SECTOR);
 		// move Carmen to C13

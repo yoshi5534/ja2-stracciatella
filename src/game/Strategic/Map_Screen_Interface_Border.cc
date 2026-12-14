@@ -1,8 +1,11 @@
 #include "Map_Screen_Interface_Border.h"
 #include "Assignments.h"
 #include "Campaign_Types.h"
+#include "ContentManager.h"
 #include "Debug.h"
 #include "Directories.h"
+#include "GameInstance.h"
+#include "GamePolicy.h"
 #include "Interface.h"
 #include "Map_Screen_Helicopter.h"
 #include "Map_Screen_Interface.h"
@@ -145,6 +148,8 @@ void CreateButtonsForMapBorder(void)
 	MakeButton(MAP_BORDER_MILITIA_BTN,  8, BTN_MILITIA_X, BtnMilitiaCallback,  pMapScreenBorderButtonHelpText[5]); // militia
 	MakeButton(MAP_BORDER_AIRSPACE_BTN, 2, BTN_AIR_X,     BtnAircraftCallback, pMapScreenBorderButtonHelpText[3]); // airspace
 	MakeButton(MAP_BORDER_ITEM_BTN,     1, BTN_ITEM_X,    BtnItemCallback,     pMapScreenBorderButtonHelpText[4]); // items
+
+	if (!gamepolicy(campaign_militia)) DisableButton(giMapBorderButtons[MAP_BORDER_MILITIA_BTN]);
 
 	InitializeMapBorderButtonStates( );
 }
@@ -331,6 +336,9 @@ static bool DoesPlayerHaveAnyMilitia();
 
 void ToggleShowMilitiaMode( void )
 {
+	// There is nothing to show
+	if (!gamepolicy(campaign_militia)) return;
+
 	if (fShowMilitia)
 	{
 		fShowMilitia = FALSE;

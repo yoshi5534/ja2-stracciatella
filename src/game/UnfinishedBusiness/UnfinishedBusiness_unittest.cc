@@ -1,5 +1,7 @@
 #include "gtest/gtest.h"
 
+#include "SaveLoadGameStates.h"
+#include "UB_GameStart.h"
 #include "UnfinishedBusiness.h"
 
 TEST(UnfinishedBusiness, enabledOnlyWithItsMod)
@@ -28,4 +30,35 @@ TEST(UnfinishedBusiness, savesStayInTheirCampaign)
 	EXPECT_FALSE(UB::CanLoadSave({}, true));
 	EXPECT_FALSE(UB::CanLoadSave(ja2, true));
 	EXPECT_FALSE(UB::CanLoadSave(ub, false));
+}
+
+TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
+{
+	using UB::SaveAge;
+	UB::ModList const stage1{{"unfinished-business", "0.1.0"}};
+	UB::ModList const stage2{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.2.0"}};
+
+	SavedGameStates states;
+	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION);
+	EXPECT_EQ(UB::AgeOfSave(states, stage2), SaveAge::CURRENT);
+	// The version in the game states decides
+	EXPECT_EQ(UB::AgeOfSave(states, stage1), SaveAge::CURRENT);
+	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION - 1);
+	EXPECT_EQ(UB::AgeOfSave(states, stage2), SaveAge::OLDER);
+	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION + 1);
+	EXPECT_EQ(UB::AgeOfSave(states, stage2), SaveAge::NEWER);
+
+	// Without a version that can be read, the version of the mod decides
+	for (SavedGameStates const& unreadable : { SavedGameStates{}, [] {
+		SavedGameStates s;
+		s.Set(UB::STATE_VERSION_KEY, "2");
+		return s;
+	}() })
+	{
+		EXPECT_EQ(UB::AgeOfSave(unreadable, stage1), SaveAge::OLDER);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.0.9"}}), SaveAge::OLDER);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, stage2), SaveAge::CURRENT);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.10.0"}}), SaveAge::CURRENT);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "1.0"}}), SaveAge::CURRENT);
+	}
 }

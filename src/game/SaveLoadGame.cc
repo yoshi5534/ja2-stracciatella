@@ -655,10 +655,24 @@ void InitScriptingEngine();
 ST::string GetLoadRefusal(SaveGameInfo const& save)
 {
 	bool const ub_active = UB::IsActive();
-	if (UB::CanLoadSave(save.mods(), ub_active)) return {};
-	return ub_active ?
-		"This game was saved in Jagged Alliance 2 and cannot be loaded in Unfinished Business." :
-		"This game was saved in Unfinished Business and cannot be loaded in Jagged Alliance 2.";
+	if (!UB::CanLoadSave(save.mods(), ub_active))
+	{
+		return ub_active ?
+			"This game was saved in Jagged Alliance 2 and cannot be loaded in Unfinished Business." :
+			"This game was saved in Unfinished Business and cannot be loaded in Jagged Alliance 2.";
+	}
+	if (!ub_active) return {};
+
+	switch (UB::AgeOfSave(save.states(), save.mods()))
+	{
+		case UB::SaveAge::OLDER:
+			return "This game was saved with an older version of Unfinished Business and cannot be loaded anymore.";
+		case UB::SaveAge::NEWER:
+			return "This game was saved with a newer version of Unfinished Business and cannot be loaded.";
+		case UB::SaveAge::CURRENT:
+			break;
+	}
+	return {};
 }
 
 
@@ -2665,6 +2679,7 @@ SaveGameInfo::SaveGameInfo(ST::string name_, HWFILE file) : saveName(std::move(n
 			SavedGameStates states;
 			LoadStatesFromSaveFile(file, states);
 			this->enabledMods = GetModInfoFromGameStates(states);
+			this->gameStates = std::move(states);
 		} catch (const std::runtime_error &ex) {
 			SLOGW("Could not read mods from save game: {}", ex.what());
 		}

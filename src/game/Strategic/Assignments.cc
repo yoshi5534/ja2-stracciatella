@@ -627,6 +627,7 @@ static BOOLEAN BasicCanCharacterTrainMilitia(const SOLDIERTYPE* const s)
 	// is the character capable of training a town?
 	// they must be alive/conscious and in the sector with the town
 	return
+		gamepolicy(campaign_militia) &&
 		s->bLeadership > 0 &&
 		CanSectorContainMilita(s->sSector) &&
 		NumEnemiesInAnySector(s->sSector) == 0 &&

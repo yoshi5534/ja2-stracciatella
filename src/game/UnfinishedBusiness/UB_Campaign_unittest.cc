@@ -2,6 +2,8 @@
 
 #include "Campaign_Types.h"
 #include "SaveLoadGameStates.h"
+#include "StrategicMap.h"
+#include "Strategic_Movement.h"
 #include "UB_Campaign.h"
 
 #include <array>
@@ -142,4 +144,33 @@ TEST_F(UBOwnedSectors, doNotChangeWhileThereAreEnemies)
 	h8.ubNumElites = 1;
 	UB::SetSectorOwned(H8, false);
 	EXPECT_EQ(UB::OwnedSectors(), (std::vector<SGPSector>{H8}));
+}
+
+TEST(UBCampaign, mercsArriveOnlyInPassableSectorsOfThePlayer)
+{
+	SECTORINFO const h8_info = SectorInfo[H8.AsByte()];
+	StrategicMapElement const h8_map = StrategicMap[H8.AsStrategicIndex()];
+	SECTORINFO& info = SectorInfo[H8.AsByte()];
+	StrategicMapElement& map = StrategicMap[H8.AsStrategicIndex()];
+
+	info.ubTraversability[THROUGH_STRATEGIC_MOVE] = PLAINS;
+	map.fEnemyControlled = FALSE;
+	// Not even the airspace counts
+	map.fEnemyAirControlled = TRUE;
+	EXPECT_TRUE(UB::CanArriveIn(H8));
+	EXPECT_FALSE(UB::CanArriveIn(SGPSector(8, 8, 1)));
+	EXPECT_FALSE(UB::CanArriveIn(SGPSector()));
+
+	map.fEnemyControlled = TRUE;
+	EXPECT_FALSE(UB::CanArriveIn(H8));
+
+	map.fEnemyControlled = FALSE;
+	for (UINT8 const blocked : { GROUNDBARRIER, EDGEOFWORLD })
+	{
+		info.ubTraversability[THROUGH_STRATEGIC_MOVE] = blocked;
+		EXPECT_FALSE(UB::CanArriveIn(H8));
+	}
+
+	info = h8_info;
+	map = h8_map;
 }
