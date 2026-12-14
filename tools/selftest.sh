@@ -72,7 +72,7 @@ run_test() {
 		timeout -k 10 300 ./ja2 > "$home/output.txt" 2>&1
 	local status=$?
 
-	grep '^SELFTEST ' "$home/output.txt"
+	grep -E '^(SELFTEST|TOUCH) ' "$home/output.txt"
 	if [ $status -eq 0 ] && grep -qxF "SELFTEST PASS $1" "$home/output.txt"; then
 		return
 	fi

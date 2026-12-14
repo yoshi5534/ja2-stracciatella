@@ -41,6 +41,27 @@
 #include "SGPFile.h"
 #include "Soldier_Control.h"
 #include "Soldier_Find.h"
+#include "Soldier_Tile.h"
+#include "ItemModel.h"
+#include "OppList.h"
+#include "Cursor_Control.h"
+#include "Touch_UI.h"
+#include "UI_Cursors.h"
+#include "Isometric_Utils.h"
+#include "Structure_Wrap.h"
+#include "PathAI.h"
+#include "Animation_Control.h"
+#include "RenderWorld.h"
+#include "Interface.h"
+#include "Handle_Items.h"
+#include "Points.h"
+#include "World_Items.h"
+#include "Items.h"
+#include "Interface_Items.h"
+#include "Interface_Panels.h"
+#include "Interface_Control.h"
+#include "Item_Types.h"
+#include "TeamTurns.h"
 #include "Soldier_Profile.h"
 #include "Strategic.h"
 #include "Strategic_Movement.h"
@@ -61,6 +82,7 @@
 #include <stdexcept>
 #include <vector>
 
+extern BOOLEAN gUIActionModeChangeDueToMouseOver;
 extern BOOLEAN gfTacticalDoHeliRun;
 extern BOOLEAN gfFirstHeliRun;
 
@@ -70,7 +92,7 @@ namespace
 {
 
 /** Limit for reaching the main menu, and again for the test itself */
-constexpr int MAX_FRAMES = 3000;
+constexpr int MAX_FRAMES = 6000;
 constexpr size_t NUM_UB_MAPS = 24;
 
 struct Test
@@ -970,7 +992,219 @@ bool WorldStep()
 }
 
 
+
+void Finger(bool const down, int const x, int const y)
+{
+	SDL_TouchFingerEvent e{};
+	e.touchID = 7; e.fingerID = 1; e.x = x; e.y = y;
+	if (down) FingerDown(&e); else FingerUp(&e);
+}
+
+/** Temporary: shoot several times at the same enemy with touch input. */
+bool TouchStep()
+{
+	static enum { START, LANDING, SETTLE, TARGET, TAP, TAP_UP, CONFIRM, CONFIRM_UP, SHOOTING, AWAY, ENEMY, MYTURN, MYTURN_UP, MYTURN_CHECK } phase = START;
+	static SOLDIERTYPE* merc; static SOLDIERTYPE* foe; static int wait, shots, good;
+	static std::string last;
+	char const* const where = std::getenv("JA2_TOUCH_WHERE");
+	double const part = where ? std::atof(where) : 0.5;
+	bool const scroll = std::getenv("JA2_TOUCH_SCROLL") != nullptr;
+	bool const crouch = std::getenv("JA2_TOUCH_CROUCH") != nullptr;
+	auto const doX = [] { return gViewportRegion.RegionBottomRightX - 18; };
+	auto const doY = [] { return gViewportRegion.RegionBottomRightY - 18; };
+	auto const rect = [] { INT16 x, y; GetSoldierScreenPos(foe, &x, &y); return SGPRect{(UINT16)x, (UINT16)y, (UINT16)(x + foe->sBoundingBoxWidth), (UINT16)(y + foe->sBoundingBoxHeight)}; };
+	if (phase >= TARGET)
+	{
+		foe->bLife = foe->bLifeMax = 100; foe->bActionPoints = 0; foe->bBreath = 100; foe->bVisible = TRUE; foe->bBleeding = 0;
+		merc->bActionPoints = 100; merc->bLife = merc->bLifeMax;
+		if (merc->inv[HANDPOS].usItem) merc->inv[HANDPOS].ubGunShotsLeft = 5;
+		auto const c = GetCursorPos(); auto const r = rect();
+		std::string const now = ST::format("ev {} over {} phase {} mode {} busy {} tile {} (foe {}) target {} cursor {},{} foe rect {},{}-{},{} aim {} center {},{}", (int)guiCurrentEvent, (int)gUIActionModeChangeDueToMouseOver, (int)phase, (int)gCurrentUIMode, gTacticalStatus.ubAttackBusyCount, guiCurrentCursorGridNo, foe->sGridNo, gUIFullTarget == foe ? "FOE" : gUIFullTarget ? "other" : "none", c.iX, c.iY, r.iLeft, r.iTop, r.iRight, r.iBottom, (int)merc->bAimShotLocation, gsRenderCenterX, gsRenderCenterY).to_std_string();
+		if (now != last) { std::cout << "TOUCH " << now << std::endl; last = now; }
+	}
+	switch (phase)
+	{
+		case START:
+			StartNewGame(); HireMercs(0, NUM_HIRED); SetPendingNewScreen(MAP_SCREEN); phase = LANDING; return false;
+		case LANDING:
+		{
+			if (!Land()) return false;
+			SectorInfo[gWorldSector.AsByte()].ubNumTroops = 1;
+			PrepareEnemyForSectorBattle();
+			gTacticalStatus.fEnemyInSector = TRUE;
+			merc = nullptr; foe = nullptr;
+			FOR_EACH_IN_TEAM(s, OUR_TEAM) if (!merc && s->bInSector && GCM->getItem(s->inv[HANDPOS].usItem)->isWeapon() && s->inv[HANDPOS].usItem < 40) merc = s;
+			FOR_EACH_IN_TEAM(s, ENEMY_TEAM) if (s->bInSector) foe = s;
+			Check(merc && foe, "there are two fighters");
+			GridNo spot = NOWHERE;
+			for (int d : {6, 5, 7, 4, -5, -6}) for (int e : {0, 1, -1, 2, -2}) { GridNo const g = merc->sGridNo + d + e * WORLD_COLS; if (spot == NOWHERE && NewOKDestination(foe, g, TRUE, 0)) spot = g; }
+			Check(spot != NOWHERE, "there is a place for the enemy");
+			Check(TeleportSoldier(*foe, spot, true), "the enemy can be moved");
+			foe->bVisible = TRUE; merc->bMarksmanship = 100;
+			SelectSoldier(merc, SELSOLDIER_FORCE_RESELECT);
+			HandleSight(*merc, SIGHT_LOOK | SIGHT_RADIO);
+			InternalLocateGridNo(merc->sGridNo, TRUE);
+			EnterCombatMode(OUR_TEAM);
+			wait = 60; phase = SETTLE; return false;
+		}
+		case SETTLE:
+			foe->bVisible = TRUE; foe->bActionPoints = 0;
+			if (--wait) return false;
+			Check(gTacticalStatus.uiFlags & INCOMBAT, "there is a fight");
+			SelectSoldier(merc, SELSOLDIER_FORCE_RESELECT);
+			gfIsUsingTouch = TRUE;
+			InternalLocateGridNo(merc->sGridNo, TRUE);
+			// A finger somewhere harmless first, so that the game knows about touch input
+			Finger(true, 320, 60); Finger(false, 320, 60);
+			wait = 20; phase = TARGET; return false;
+		case TARGET:
+			if (--wait) return false;
+			guiPendingOverrideEvent = M_CHANGE_TO_ACTION; wait = 10; phase = TAP; return false;
+		case TAP:
+		{
+			if (--wait) return false;
+			auto const r = rect(); Finger(true, (r.iLeft + r.iRight) / 2, r.iTop + (r.iBottom - r.iTop) * part); wait = 5; phase = TAP_UP; return false;
+		}
+		case TAP_UP:
+		{
+			if (--wait) return false;
+			auto const r = rect(); Finger(false, (r.iLeft + r.iRight) / 2, r.iTop + (r.iBottom - r.iTop) * part); wait = 30; phase = CONFIRM; return false;
+		}
+		case CONFIRM:
+			if (--wait) return false;
+			if (shots == 1 && std::getenv("JA2_TOUCH_AFTER")) { phase = MYTURN; return false; }
+			if (shots > 0)
+			{
+				auto const c = GetCursorPos(); auto const r = rect(); bool const on = r.iLeft <= c.iX && c.iX <= r.iRight && r.iTop <= c.iY && c.iY <= r.iBottom;
+				bool const ok = gCurrentUIMode == CONFIRM_ACTION_MODE && gUIFullTarget == foe && on && merc->bAimShotLocation != 0;
+				std::cout << "TOUCH RESULT repeat " << shots << (ok ? " OK" : " LOST") << std::endl;
+				if (ok) ++good; else Check(false, ST::format("repeat {} still aims at the enemy", shots));
+				if (shots == 4 && std::getenv("JA2_TOUCH_AWAY")) { Finger(true, 200, 120); Finger(false, 200, 120); wait = 20; phase = AWAY; return false; }
+				if (shots == 4 && std::getenv("JA2_TOUCH_CANCEL")) { Finger(true, doX(), doY() - 108); Finger(false, doX(), doY() - 108); wait = 20; phase = AWAY; return false; }
+				if (shots == 4 && std::getenv("JA2_TOUCH_TURN")) { EndTurn(ENEMY_TEAM); wait = 30; phase = ENEMY; return false; }
+				if (shots == 4) return true;
+			}
+			Check(gCurrentUIMode == CONFIRM_ACTION_MODE && gUIFullTarget == foe, "the first tap aims at the enemy");
+			Finger(true, doX(), doY()); wait = 5; phase = CONFIRM_UP; return false;
+		case ENEMY:
+			foe->bActionPoints = 0;
+			if (gTacticalStatus.ubCurrentTeam != OUR_TEAM || gCurrentUIMode == LOCKUI_MODE || gCurrentUIMode == ENEMYS_TURN_MODE) { wait = 30; return false; }
+			if (--wait) return false;
+			std::cout << "TOUCH my turn, mode " << (int)gCurrentUIMode << std::endl;
+			phase = MYTURN; return false;
+		case MYTURN:
+			Finger(true, 250, 150); if (std::getenv("JA2_TOUCH_QUICK")) { Finger(false, 250, 150); wait = 20; phase = MYTURN_CHECK; return false; } wait = 3; phase = MYTURN_UP; return false;
+		case MYTURN_UP:
+			if (--wait) return false;
+			Finger(false, 250, 150); wait = 20; phase = MYTURN_CHECK; return false;
+		case MYTURN_CHECK:
+		{
+			if (--wait) return false;
+			GridNo const got = guiCurrentCursorGridNo;
+			INT16 gx, gy; GetGridNoScreenPos(got, 0, &gx, &gy);
+			std::cout << "TOUCH RESULT tapped 250,150 got tile " << got << " which is at " << gx << "," << gy << " mode " << (int)gCurrentUIMode << std::endl;
+			Check(std::abs(gx - 250) <= 45 && std::abs(gy - 150) <= 45, "the tapped tile is chosen");
+			return true;
+		}
+		case AWAY:
+			if (--wait) return false;
+			Check(gUIFullTarget != foe, "the old target is released");
+			return true;
+		case CONFIRM_UP:
+			if (--wait) return false;
+			Finger(false, doX(), doY()); ++shots; wait = 400; phase = SHOOTING; return false;
+		case SHOOTING:
+			if (wait == 340 && scroll) { int const dir = shots % 2 ? 1 : -1; gsRenderCenterX += 60 * dir; gsRenderCenterY += 30 * dir; SetRenderFlags(RENDER_FLAG_FULL); }
+			if (wait == 60 && std::getenv("JA2_TOUCH_LATE")) { int const dir = shots % 2 ? 1 : -1; gsRenderCenterX += 60 * dir; gsRenderCenterY += 30 * dir; SetRenderFlags(RENDER_FLAG_FULL); }
+			if (wait == 340 && crouch) ChangeSoldierStance(foe, ANIM_CROUCH);
+			if (--wait) return false;
+			wait = 5; phase = CONFIRM; return false;
+	}
+	return false;
+}
+
+
+/** Temporary: pick up an item, quick save and quick load with the touch buttons, in real time. */
+bool TouchBarStep()
+{
+	static enum { START, LANDING, SETTLE, TAP, CHECK_MOVE, PICKUP, TAKING, HOLDING, PUTBACK, SAVE, SAVED, LOAD, ASKED, LOADED } phase = START;
+	static SOLDIERTYPE* merc; static int wait; static GridNo spot = NOWHERE; static std::string before; static int slot; static UINT16 held;
+	auto const tap = [](int const x, int const y) { Finger(true, x, y); Finger(false, x, y); };
+	auto const rightButton = [&](int const n) { tap(gViewportRegion.RegionBottomRightX - 18, gViewportRegion.RegionBottomRightY - 18 - 36 * n); };
+	auto const leftButton  = [&](int const n) { tap(gViewportRegion.RegionTopLeftX + 18, gViewportRegion.RegionBottomRightY - 18 - 36 * n); };
+	static int total = 0; if (phase > LANDING && ++total > 4000) Check(false, ST::format("stuck in phase {} mode {} screen {}", (int)phase, (int)gCurrentUIMode, (int)guiCurrentScreen));
+	switch (phase)
+	{
+		case START: StartNewGame(); HireMercs(0, NUM_HIRED); SetPendingNewScreen(MAP_SCREEN); phase = LANDING; return false;
+		case LANDING:
+		{
+			if (!Land()) return false;
+			merc = nullptr; FOR_EACH_IN_TEAM(s, OUR_TEAM) if (!merc && s->bInSector) merc = s;
+			for (int d : {4, 3, 5, -3, -4}) for (int e : {0, 1, -1, 2}) { GridNo const g = merc->sGridNo + d + e * WORLD_COLS; if (spot == NOWHERE && NewOKDestination(merc, g, TRUE, 0)) spot = g; }
+			OBJECTTYPE o; CreateItem(FIRSTAIDKIT, 100, &o);
+			AddItemToPool(spot, &o, VISIBLE, 0, 0, 0);
+			SelectSoldier(merc, SELSOLDIER_FORCE_RESELECT);
+			tap(320, 60); InternalLocateGridNo(merc->sGridNo, TRUE); wait = 40; phase = SETTLE; return false;
+		}
+		case SETTLE: if (--wait) return false; InternalLocateGridNo(merc->sGridNo, TRUE); wait = 10; phase = TAP; return false;
+		case TAP:
+		{
+			if (--wait) return false;
+			INT16 x, y; GetGridNoScreenPos(spot, 0, &x, &y); std::cout << "TOUCH item tile " << spot << " at " << x << "," << y << std::endl;
+			tap(x + 20, y + 10); wait = 30; phase = CHECK_MOVE; return false;
+		}
+		case CHECK_MOVE:
+			if (--wait) return false;
+			std::cout << "TOUCH tapped tile " << guiCurrentCursorGridNo << " mode " << (int)gCurrentUIMode << std::endl;
+			Check(guiCurrentCursorGridNo == spot, "the tile of the item is chosen");
+			Check(GetItemPool(spot, 0) != nullptr, "the item is there");
+			rightButton(1); wait = 900; phase = PICKUP; return false;
+		case PICKUP:
+			Check(gCurrentUIMode != ACTION_MODE && gCurrentUIMode != CONFIRM_ACTION_MODE, "the hand doesn't start an attack");
+			if (--wait) return false;
+			Check(GetItemPool(spot, 0) == nullptr, "the item was picked up");
+			slot = NO_SLOT; for (int i = HANDPOS; i < NUM_INV_SLOTS; ++i) if (slot == NO_SLOT && merc->inv[i].usItem != NOTHING) slot = i;
+			held = merc->inv[slot].usItem; merc->bActionPoints = 1;
+			SetNewPanel(merc); wait = 40; phase = TAKING; return false;
+		case TAKING:
+			if (--wait) return false;
+			BeginItemPointer(merc, slot); Check(gpItemPointer != nullptr, "an item is in hand");
+			SetNewPanel(nullptr); wait = 40; phase = HOLDING; return false;
+		case HOLDING:
+			if (--wait) return false;
+			rightButton(0); wait = 20; phase = PUTBACK; return false;
+		case PUTBACK:
+			if (--wait) return false;
+			Check(gpItemPointer == nullptr, "nothing is in hand anymore");
+			Check(merc->inv[slot].usItem == held, "the item is back in its slot");
+			Check(merc->bActionPoints == 1, "putting it back is free");
+			phase = SAVE; return false;
+		case SAVE:
+			before = std::to_string(merc->sGridNo); leftButton(8); wait = 60; phase = SAVED; return false;
+		case SAVED:
+			if (--wait) return false;
+			Check(GCM->saveGameFiles()->exists(GetSaveGamePath(GetQuickSaveName())), "the quick save exists");
+			std::cout << "TOUCH saved, gfSaveGame " << (int)gfSaveGame << std::endl;
+			merc->bLife = 33; gfSaveGame = TRUE; leftButton(7); wait = 40; phase = ASKED; return false;
+		case ASKED:
+			if (--wait) return false;
+			Check(guiCurrentScreen == MSG_BOX_SCREEN, "the player is asked before loading");
+			PressKey(SDLK_Y); wait = 400; phase = LOADED; return false;
+		case LOADED:
+		{
+			if (--wait) return false;
+			Check(guiCurrentScreen == GAME_SCREEN, "back in the game");
+			SOLDIERTYPE* m = nullptr; FOR_EACH_IN_TEAM(s, OUR_TEAM) if (!m && s->bInSector) m = s;
+			Check(m && m->bLife != 33, "the quick save was loaded");
+			return true;
+		}
+		default: return false;
+	}
+}
+
 constexpr Test TESTS[] = {
+	{ "touchbar", TouchBarStep },
+	{ "touch", TouchStep },
 	{ "maps", MapsStep },
 	{ "load", LoadStep },
 	{ "newgame", NewGameStep },
