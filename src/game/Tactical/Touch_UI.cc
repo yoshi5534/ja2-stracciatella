@@ -53,7 +53,7 @@ constexpr TouchIcon ICON_SQUAD{ "cursors/groupcursor.sti", 0 };
 constexpr TouchIcon ICON_STAND{ "cursors/cur_walk.sti", 0 };
 constexpr TouchIcon ICON_CROUCH{ "cursors/cur_swat.sti", 0 };
 constexpr TouchIcon ICON_PRONE{ "cursors/cur_pron.sti", 0 };
-constexpr TouchIcon ICON_CLIMB{ "cursors/deadleap.sti", 0 };
+constexpr TouchIcon ICON_CLIMB{ "sti/interface/touch-climb.sti", 0 };
 constexpr TouchIcon ICON_LINE_OF_SIGHT{ "sti/interface/touch-line-of-sight.sti", 0 };
 constexpr TouchIcon ICON_QUICK_SAVE{ "sti/interface/touch-quick-save.sti", 0 };
 constexpr TouchIcon ICON_QUICK_LOAD{ "sti/interface/touch-quick-load.sti", 0 };
@@ -521,8 +521,12 @@ class TacticalTouchActionBar {
 			crouch       = buttons.add("Crch",  ICON_CROUCH,        x, next(), TouchActionCrouchCallback);
 			stand        = buttons.add("Stand", ICON_STAND,         x, next(), TouchActionStandCallback);
 			squad        = buttons.add("Squad", ICON_SQUAD,         x, next(), TouchActionSquadCallback);
-			buttons.add("Load", ICON_QUICK_LOAD, x, next(), TouchActionQuickLoadCallback);
-			buttons.add("Save", ICON_QUICK_SAVE, x, next(), TouchActionQuickSaveCallback);
+
+			// Saving and loading are kept apart from the actions at the top of the
+			// view, so that they are not touched by accident
+			INT16 const top = gViewportRegion.RegionTopLeftY;
+			buttons.add("Save", ICON_QUICK_SAVE, x, top, TouchActionQuickSaveCallback);
+			buttons.add("Load", ICON_QUICK_LOAD, x, top + TACTICAL_TOUCH_UI_BUTTON_SIZE, TouchActionQuickLoadCallback);
 		}
 
 		~TacticalTouchActionBar() {
