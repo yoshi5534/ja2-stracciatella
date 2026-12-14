@@ -1,7 +1,7 @@
 # Nächste Schritte
 
-Stand: 14. Dezember 2026, abends. Die Arbeit ist hier unterbrochen. Nichts läuft mehr, alles ist
-gepusht.
+Stand: 14. Dezember 2026, spät abends. Die Arbeit ist hier unterbrochen. Nichts läuft mehr. Die
+letzten Commits von Etappe 2a sind noch nicht gepusht.
 
 ## Überblick
 
@@ -9,7 +9,7 @@ gepusht.
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`) | yoshi5534 | IPA ist gebaut, Test offen |
 | 2 | Fehler aus dem iPad-Test beheben | Claude | wartet auf 1 |
-| 3 | Etappe 2a fertigstellen | Claude | Tasks 1–4 fertig und geprüft, Task 5 angefangen |
+| 3 | Etappe 2a fertigstellen | Claude | Tasks 1–7 fertig, Prüfung des ganzen Branches offen |
 | 4 | UB unter Linux ausprobieren | yoshi5534 | Etappe 1 jederzeit, 2a nach Schritt 3 |
 | 5 | Etappe 2b: Gegenangriffe | Claude | noch kein Plan |
 | 6 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
@@ -19,12 +19,17 @@ gepusht.
 Nötig ist mindestens Commit `820ced70f` auf `ios-port`, zu erkennen an zwei Disketten oben in der
 linken Leiste. Ab `8189fbaa5` baut der Stand mit Clang ohne Nacharbeit.
 
-- [ ] Im Rundenmodus mehrmals auf denselben Gegner schießen, auch am Bildrand
+- [x] Im Rundenmodus mehrmals auf denselben Gegner schießen, auch am Bildrand
 - [ ] Dasselbe in Echtzeit (das ist noch nie getestet worden)
 - [ ] Nach dem Schießen ein ganz anderes Feld antippen
-- [ ] Einen Gegenstand mit der Hand aufheben
-- [ ] Ein Magazin nehmen, Inventar schließen, mit dem X zurücklegen
+- [x] Einen Gegenstand mit der Hand aufheben
+- [x] Ein Magazin nehmen, Inventar schließen, mit dem X zurücklegen
 - [ ] Schnellspeichern, Spiel neu starten, schnellladen
+
+Auf `ios-port` liegen neue lokale Commits aus dem iPad-Test, die noch auf dem iPad getestet werden
+müssen: Schnellspeichern und -laden abgesetzt von den anderen Knöpfen, ein neues Symbol zum
+Klettern, die Auswahl des Trupps bleibt beim Scrollen erhalten, und ein Knopf zum Tauschen der
+Plätze statt des wechselnden Cursors.
 
 Der iOS-Workflow auf GitHub bekommt manchmal lange keinen Mac. Ein Job, der mit null Schritten
 fehlschlägt, hat nur keinen Rechner bekommen: neu starten oder von Hand mit dem anderen
@@ -36,31 +41,11 @@ Plan: [Etappe 2a](../superpowers/plans/2026-12-14-unfinished-business-stage-2a.m
 erledigten Schritte abgehakt. Umsetzung wie bisher: pro Task ein Agent, danach eine unabhängige
 Prüfung, am Ende eine Prüfung des ganzen Branches.
 
-- [ ] **Task 5: Geld, Verträge, Landezone.** Angefangen auf dem Branch `wip/ub-2a-task5`: Der
-  Selbsttest `economy` und die Vorarbeit für die Landezone stehen, gebaut oder gelaufen ist dieser
-  Stand nicht. Noch kein Schalter ist umgesetzt. Auf `feature/unfinished-business` übernehmen und
-  weitermachen.
-- [ ] **Task 6: Karte und Radar.** Zusätzlich zum Plan: Die Karte zeigt noch die Minensymbole von
-  Arulco. Minensektoren müssen unwählbar bleiben.
-- [ ] **Task 7: alle 23 Sektoren betreten, Doku, Abnahme.**
+- [x] **Task 5: Geld, Verträge, Landezone.** 7474e2d43
+- [x] **Task 6: Karte und Radar.** 7e115da31
+- [x] **Task 7: alle 23 Sektoren betreten, Doku, Abnahme.**
 - [ ] `ios-port` in den Branch mergen (Touch-Korrekturen, Schnellladen).
 - [ ] Prüfung des ganzen Branches.
-
-**Hinweise zu Task 5** (Zeilen können sich verschoben haben, Pfade unter `src/game`)
-- `InitializeMines` (`Strategic/Strategic_Mines.cc`) läuft endlos, wenn alle Minen leer sind. Ohne
-  `mine_income` die Schleifen auslassen. An drei Stellen wird durch `GetTownSectorSize` geteilt, das
-  in UB 0 ist: `Strategic_Mines.cc` (zweimal), `Map_Screen_Interface_TownMine_Info.cc`.
-- `HandleMurderOfCivilian` nicht ganz abschalten, nur die Loyalität.
-- `EVENT_DAILY_UPDATE_BOBBY_RAY_INVENTORY` versorgt auch die Händler, dieser Teil bleibt.
-- Die Kaution wird in `InitProfileFromContent` (`Tactical/Soldier_Profile.cc`) gesetzt.
-- Ausrüstung scheidender Söldner: `Strategic/Merc_Contract.cc`, Sprung zu `no_choice`. Der
-  Selbsttest `mercleaves` prüft noch die alte Regel.
-- Ältere UB-Spielstände ablehnen: Mod-Version `0.2.0`, `UB::STATE_VERSION` 2, einzige Stelle ist
-  `GetLoadRefusal`. Bis dahin laden Stände aus Etappe 1 noch, in ihrer Warteschlange stehen aber
-  alte Arulco-Ereignisse.
-- Aus der Prüfung von Task 4: `Tactical/Overhead.cc`, Abfrage auf `QUEEN` nach der Liste der
-  Todesfolgen auch an `arulco_events` hängen. `Strategic_Event_Handler.cc`, leerer `if`-Zweig bei
-  Carmen samt falschem Kommentar.
 
 **Entscheidungen bisher**
 - Texte nur auf Englisch. Die neuen Geländenamen stehen mit englischem Text in allen Sprachen, weil
