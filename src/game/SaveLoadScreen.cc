@@ -1407,6 +1407,10 @@ void DoDeadIsDeadSave()
 
 void DoQuickLoad()
 {
+	// The list doesn't contain quick saves while a game is being saved. That is
+	// also the state until a save or load screen was opened for the first time.
+	gfSaveGame = FALSE;
+
 	// Reload saves
 	InitSaveGameArray();
 
