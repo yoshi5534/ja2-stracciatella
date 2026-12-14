@@ -205,6 +205,7 @@ static BOOLEAN    gfBeginVehicleCursor            = FALSE;
 static UINT16     gsOutOfRangeGridNo              = NOWHERE;
 static UINT8      gubOutOfRangeMerc               = NOBODY;
 static BOOLEAN    gfOKForExchangeCursor           = FALSE;
+static BOOLEAN IsQuickExchangeTargetUnderCursor();
 static UINT32     guiUIInterfaceSwapCursorsTime   = 0;
 INT16             gsJumpOverGridNo                = 0;
 
@@ -4039,7 +4040,8 @@ static ScreenID UIHandleTOnTerrain(UI_EVENT* pUIEvent)
 {
 	INT16 sTargetGridNo;
 
-	ShowTacticalTouchUI(TacticalTouchUIMode::ConfirmMove);
+	// Touch has a button to swap places instead of the alternating cursor
+	ShowTacticalTouchUI(IsQuickExchangeTargetUnderCursor() ? TacticalTouchUIMode::ConfirmTalk : TacticalTouchUIMode::ConfirmMove);
 
 	const SOLDIERTYPE* const sel = GetSelectedMan();
 	if (sel == NULL) return GAME_SCREEN;
@@ -5400,6 +5402,11 @@ static BOOLEAN IsQuickExchangeTargetUnderCursor()
 
 BOOLEAN ValidQuickExchangePosition(void)
 {
+	// With a mouse the cursor alternates between talking and swapping places
+	// every second, which a touch confirmation button cannot follow. Touch
+	// always talks and swaps places with its own button or a double tap.
+	if (gfIsUsingTouch) return FALSE;
+
 	static BOOLEAN fOldOnValidGuy = FALSE;
 	BOOLEAN fOnValidGuy = IsQuickExchangeTargetUnderCursor();
 

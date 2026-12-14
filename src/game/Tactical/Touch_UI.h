@@ -8,6 +8,7 @@ enum class TacticalTouchUIMode {
 	ConfirmMoveToItems, // Like ConfirmMove, and there are items to pick up
 	ConfirmAction,
 	ConfirmShoot,
+	ConfirmTalk, // Talking to someone who could also swap places with the merc
 };
 
 void ShowTacticalTouchUI(TacticalTouchUIMode mode);

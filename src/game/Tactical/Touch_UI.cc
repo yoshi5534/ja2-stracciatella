@@ -58,6 +58,7 @@ constexpr TouchIcon ICON_LINE_OF_SIGHT{ "sti/interface/touch-line-of-sight.sti",
 constexpr TouchIcon ICON_QUICK_SAVE{ "sti/interface/touch-quick-save.sti", 0 };
 constexpr TouchIcon ICON_QUICK_LOAD{ "sti/interface/touch-quick-load.sti", 0 };
 constexpr TouchIcon ICON_COVER{ "sti/interface/touch-cover.sti", 0 };
+constexpr TouchIcon ICON_SWAP{ "cursors/cur_swit.sti", 0 };
 
 // A set of touch buttons that owns the icons shown on them
 class TouchButtonSet {
@@ -127,6 +128,7 @@ void TacticalTouchUIBurstCallback(GUI_BUTTON*, UINT32);
 void TacticalTouchUIItemCallback(GUI_BUTTON*, UINT32);
 void TacticalTouchUIPickUpCallback(GUI_BUTTON*, UINT32);
 void TacticalTouchUIRunCallback(GUI_BUTTON*, UINT32);
+void TacticalTouchUISwapCallback(GUI_BUTTON*, UINT32);
 
 class TacticalTouchUI {
 	public:
@@ -196,6 +198,10 @@ void TacticalTouchUI::rebuiltButtons() {
 			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
 			break;
 		}
+		case TacticalTouchUIMode::ConfirmTalk:
+			buttons.add("Swap", ICON_SWAP, x, y, TacticalTouchUISwapCallback);
+			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
+			break;
 		case TacticalTouchUIMode::ConfirmMoveToItems:
 			buttons.add("Take", ICON_PICK_UP, x, y, TacticalTouchUIPickUpCallback);
 			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
@@ -384,6 +390,12 @@ void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32 reason) {
 			}
 		}
 	}
+}
+
+void TacticalTouchUISwapCallback(GUI_BUTTON*, UINT32 reason) {
+	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
+	// Same as double tapping the civilian
+	if (HandleTouchQuickExchange()) guiPendingOverrideEvent = A_CHANGE_TO_MOVE;
 }
 
 void TacticalTouchUICancelCallback(GUI_BUTTON*, UINT32 reason) {
