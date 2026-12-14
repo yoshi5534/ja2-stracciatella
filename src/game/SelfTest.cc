@@ -1,6 +1,9 @@
 #include "SelfTest.h"
 #include "SelfTest_World.h"
 
+#include "Auto_Resolve.h"
+#include "Campaign.h"
+#include "Campaign_Types.h"
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "FileMan.h"
@@ -17,12 +20,16 @@
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
+#include "Map_Screen_Interface_Map.h"
 #include "Meanwhile.h"
 #include "Merc_Contract.h"
 #include "Merc_Hiring.h"
 #include "MessageBoxScreen.h"
 #include "Options_Screen.h"
 #include "Overhead.h"
+#include "Player_Command.h"
+#include "PreBattle_Interface.h"
+#include "Queen_Command.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
 #include "SaveLoadScreen.h"
@@ -34,6 +41,7 @@
 #include "Strategic.h"
 #include "Strategic_Movement.h"
 #include "StrategicMap.h"
+#include "UB_Campaign.h"
 #include "UB_GameStart.h"
 #include "UnfinishedBusiness.h"
 #include "WorldDef.h"
@@ -145,10 +153,10 @@ bool LoadStep()
 constexpr int NUM_HIRED = 8;
 
 
-void StartNewGame()
+void StartNewGame(int const difficulty = DIF_LEVEL_EASY)
 {
 	gGameOptions = GAME_OPTIONS{};
-	gGameOptions.ubDifficultyLevel = DIF_LEVEL_EASY;
+	gGameOptions.ubDifficultyLevel = difficulty;
 	InitNewGame();
 	if (UB::IsActive())
 	{
@@ -185,6 +193,13 @@ void HireMercs(int const first, int const last)
 		if (UB::IsActive() && i == NUM_HIRED - 1) h.bWhatKindOfMerc = MERC_TYPE__PLAYER_CHARACTER;
 		Check(HireMerc(h) == MERC_HIRE_OK, ST::format("merc {} can be hired", i));
 	}
+}
+
+
+void CheckProgress(int const expected)
+{
+	int const progress = CurrentPlayerProgressPercentage();
+	Check(progress == expected, ST::format("the progress is {}%, not {}%", expected, progress));
 }
 
 
@@ -226,6 +241,7 @@ void CheckArrival()
 	Check(!StrategicMap[start.AsStrategicIndex()].fEnemyControlled, "the start sector belongs to the player");
 	Check(giTimeCompressMode == TIME_COMPRESS_X1 && !GamePaused(), "time passes at normal speed");
 	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 1, "ub.version is 1");
+	CheckProgress(44);
 }
 
 
@@ -646,11 +662,130 @@ bool FirstBattleStep()
 }
 
 
+/** All enemies, and what the player has reached. */
+ST::string DescribeCampaign()
+{
+	ST::string text = ST::format("{}% (highest {}%)", CurrentPlayerProgressPercentage(), HighestPlayerProgressPercentage());
+	for (SGPSector const& sector : UB::OwnedSectors()) text += ST::format(" {}", sector);
+	for (int i = 0; i < 256; ++i)
+	{
+		SECTORINFO const& s = SectorInfo[i];
+		if (NumEnemiesInSector(SGPSector(i)) == 0) continue;
+		text += ST::format("; {} {}/{}/{} {}", SGPSector(i), s.ubNumAdmins, s.ubNumTroops, s.ubNumElites, s.ubGarrisonID);
+	}
+	for (UNDERGROUND_SECTORINFO const* u = gpUndergroundSectorInfoHead; u; u = u->next)
+	{
+		text += ST::format("; {} {}/{}/{}", u->ubSector, u->ubNumAdmins, u->ubNumTroops, u->ubNumElites);
+	}
+	return text;
+}
+
+
+void CheckOwned(std::vector<SGPSector> const& expected)
+{
+	ST::string owned;
+	for (SGPSector const& sector : UB::OwnedSectors()) owned += ST::format(" {}", sector);
+	Check(UB::OwnedSectors() == expected, ST::format("the player owns {} sectors, not{}", expected.size(), owned));
+}
+
+
+/** The squad meets the enemies of H8. When they are gone the sector belongs to
+ * the player, also after a round trip through a savegame. */
+bool TakeSectorStep()
+{
+	static enum { START, LANDING, BATTLE, LOADED } phase = START;
+	static ST::string expected;
+	SGPSector const h7 = UB::CRASH_SITE_SECTOR;
+	SGPSector const h8(8, 8);
+	switch (phase)
+	{
+		case START:
+			Check(UB::IsActive(), "Unfinished Business is active");
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+		{
+			if (!Land()) return false;
+			CheckOwned({ h7 });
+			Check(NumEnemiesInSector(h8) > 0, "there are enemies in H8");
+			SetThisSectorAsPlayerControlled(h8, TRUE);
+			CheckOwned({ h7 });
+
+			// Both squads walk to the east, the battle starts when the second one arrives
+			SOLDIERTYPE const* const first  = FindSoldierByProfileIDOnPlayerTeam(static_cast<ProfileID>(0));
+			SOLDIERTYPE const* const second = FindSoldierByProfileIDOnPlayerTeam(static_cast<ProfileID>(NUM_HIRED - 1));
+			Check(first && second && first->ubGroupID != second->ubGroupID, "there are two squads");
+			PlaceGroupInSector(*GetGroup(second->ubGroupID), h7, h8, false);
+			PlaceGroupInSector(*GetGroup(first->ubGroupID), h7, h8, true);
+			phase = BATTLE;
+			return false;
+		}
+
+		case BATTLE:
+			if (!gfPreBattleInterfaceActive || !IsSettledIn(MAP_SCREEN)) return false;
+			Check(gubPBSector == h8, ST::format("the battle is in H8, not in {}", gubPBSector));
+			Check(gubEnemyEncounterCode == ENTERING_ENEMY_SECTOR_CODE, "the squad enters an enemy sector");
+			Check(WhatPlayerKnowsAboutEnemiesInSector(h8) == KNOWS_HOW_MANY, "the number of enemies in H8 is known");
+			CheckOwned({ h7 });
+
+			EliminateAllEnemies(h8);
+			KillPreBattleInterface();
+			Check(NumEnemiesInSector(h8) == 0, "there are no enemies in H8");
+			Check(!StrategicMap[h8.AsStrategicIndex()].fEnemyControlled, "H8 belongs to the player");
+			CheckOwned({ h7, h8 });
+			CheckProgress(45);
+
+			expected = DescribeCampaign();
+			// The savegame remembers this screen
+			guiPreviousOptionScreen = MAP_SCREEN;
+			Check(SaveGame("selftest", "selftest"), "the game can be saved");
+			g_gameStates.Clear();
+			SectorInfo[SEC_I10].ubNumTroops = 0;
+			SectorInfo[SEC_I11].ubGarrisonID = 0;
+			LoadSavedGame("selftest");
+			// The load screen does the same at the end
+			UnPauseGame();
+			SetPendingNewScreen(guiScreenToGotoAfterLoadingSavedGame);
+			phase = LOADED;
+			return false;
+
+		case LOADED:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			Check(DescribeCampaign() == expected, ST::format("the loaded game is {}, not {}", expected, DescribeCampaign()));
+
+			// H7 is empty now, so the enemy can take it. H8 still decides the progress.
+			SetThisSectorAsEnemyControlled(h7);
+			CheckOwned({ h8 });
+			CheckProgress(45);
+			SetThisSectorAsPlayerControlled(SGPSector(13, 9, 1), FALSE);
+			CheckOwned({ h8, SGPSector(13, 9, 1) });
+			CheckProgress(72);
+			return true;
+	}
+	return false;
+}
+
+
 /** The strategic map shows the world of the active campaign. */
 bool WorldStep()
 {
 	StartNewGame();
 	SelfTest::CheckWorld();
+	if (!UB::IsActive()) return true;
+
+	for (int const difficulty : { DIF_LEVEL_EASY, DIF_LEVEL_MEDIUM, DIF_LEVEL_HARD })
+	{
+		ReStartingGame();
+		StartNewGame(difficulty);
+		SelfTest::CheckSurfaceEnemies();
+		// Before the squad has landed
+		CheckProgress(44);
+		Check(HighestPlayerProgressPercentage() == 44, "the highest progress is 44%");
+	}
 	return true;
 }
 
@@ -666,6 +801,7 @@ constexpr Test TESTS[] = {
 	{ "mercleaves", MercLeavesStep },
 	{ "firstbattle", FirstBattleStep },
 	{ "world", WorldStep },
+	{ "takesector", TakeSectorStep },
 };
 
 

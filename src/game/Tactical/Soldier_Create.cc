@@ -1085,7 +1085,7 @@ INT8 CalcDifficultyModifier( UINT8 ubSoldierClass )
 	}
 
 	// drop it down a bit if we still don't have any mine income
-	if ( PredictIncomeFromPlayerMines() == 0 )
+	if ( gamepolicy(campaign_mine_income) && PredictIncomeFromPlayerMines() == 0 )
 	{
 		// -5
 		bDiffModifier += DIFF_MODIFIER_NO_INCOME;

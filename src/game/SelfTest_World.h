@@ -15,4 +15,8 @@ namespace SelfTest
 	/** The strategic map of a new game that has just been set up shows the world
 	 * of the active campaign. Throws if it doesn't. */
 	void CheckWorld();
+
+	/** Every sector on the surface has the enemies it should have at the start of
+	 * a new game of Unfinished Business on the current difficulty level. */
+	void CheckSurfaceEnemies();
 }

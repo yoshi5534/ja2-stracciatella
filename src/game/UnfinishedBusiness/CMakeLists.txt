@@ -1,6 +1,7 @@
 file(GLOB LOCAL_JA2_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
 
 set(LOCAL_JA2_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/UB_Campaign.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_GameStart.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_World.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UnfinishedBusiness.cc
@@ -9,6 +10,7 @@ set(LOCAL_JA2_SOURCES
 if (WITH_UNITTESTS)
     set(LOCAL_JA2_SOURCES
         ${LOCAL_JA2_SOURCES}
+        ${CMAKE_CURRENT_SOURCE_DIR}/UB_Campaign_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_GameStart_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_World_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UnfinishedBusiness_unittest.cc

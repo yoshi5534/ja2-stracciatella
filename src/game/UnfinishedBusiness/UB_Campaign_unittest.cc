@@ -1,0 +1,145 @@
+#include "gtest/gtest.h"
+
+#include "Campaign_Types.h"
+#include "SaveLoadGameStates.h"
+#include "UB_Campaign.h"
+
+#include <array>
+#include <vector>
+
+static SGPSector const H7(7, 8);
+static SGPSector const H8(8, 8);
+static SGPSector const H10(10, 8);
+static SGPSector const H11(11, 8);
+static SGPSector const I9(9, 9);
+static SGPSector const K15_1(15, 11, 1);
+static SGPSector const L15_3(15, 12, 3);
+
+TEST(UBCampaign, surfaceEnemiesAreThoseOfTheOriginal)
+{
+	struct Expected
+	{
+		char const* sector;
+		/** Base and random for admins, troops and elites on easy, medium and hard */
+		std::array<int, 18> numbers;
+	};
+	Expected const expected[] = {
+		//          easy                  medium                hard
+		{ "H7",  { 0, 0,  0, 0, 0, 0,   0, 0,  0, 0, 0, 0,   0, 0,  0, 0, 0, 0 } },
+		{ "H8",  { 0, 0,  6, 4, 0, 0,   0, 0, 13, 3, 0, 0,   0, 0, 16, 6, 2, 2 } },
+		{ "H9",  { 0, 0, 10, 5, 1, 0,   0, 0, 16, 4, 1, 0,   0, 0, 19, 4, 3, 2 } },
+		{ "H10", { 0, 0,  6, 5, 0, 0,   0, 0,  9, 3, 0, 0,   0, 0, 10, 4, 2, 4 } },
+		{ "H11", { 1, 2,  6, 3, 0, 0,   0, 0,  8, 3, 2, 2,   0, 0, 10, 4, 4, 3 } },
+		{ "I9",  { 0, 0,  6, 5, 0, 0,   0, 0,  9, 4, 0, 0,   0, 0, 10, 4, 2, 4 } },
+		{ "I10", { 0, 0, 13, 6, 0, 0,   0, 0, 16, 4, 1, 3,   0, 0, 14, 4, 5, 3 } },
+		{ "I11", { 0, 0, 14, 7, 0, 0,   0, 0, 16, 5, 2, 2,   0, 0, 14, 4, 5, 4 } },
+		{ "I12", { 0, 0,  8, 6, 0, 0,   0, 0, 12, 5, 2, 2,   0, 0, 12, 6, 3, 2 } },
+		{ "I13", { 0, 0,  0, 0, 0, 0,   0, 0,  0, 0, 0, 0,   0, 0,  0, 0, 0, 0 } },
+		{ "J11", { 0, 0, 10, 6, 0, 0,   0, 0, 10, 3, 3, 2,   0, 0, 11, 5, 6, 3 } },
+		{ "J12", { 0, 0, 12, 4, 0, 0,   0, 0, 10, 4, 1, 2,   0, 0, 11, 3, 3, 2 } },
+		{ "J13", { 0, 0, 15, 6, 1, 0,   0, 0, 16, 5, 5, 2,   0, 0, 18, 4, 6, 3 } },
+		{ "K15", { 0, 0, 14, 5, 0, 0,   0, 0, 18, 3, 4, 2,   0, 0, 17, 3, 8, 2 } },
+	};
+
+	auto const enemies = UB::SurfaceEnemies();
+	ASSERT_EQ(enemies.size(), std::size(expected));
+	for (size_t i = 0; i < enemies.size(); ++i)
+	{
+		auto const& e = enemies[i];
+		EXPECT_EQ(e.sector, SGPSector::FromShortString(expected[i].sector));
+		std::array<int, 18> numbers;
+		size_t n = 0;
+		for (size_t d = 0; d < 3; ++d)
+		{
+			for (auto const& range : { e.admins[d], e.troops[d], e.elites[d] })
+			{
+				numbers[n++] = range.base;
+				numbers[n++] = range.random;
+			}
+		}
+		EXPECT_EQ(numbers, expected[i].numbers) << expected[i].sector;
+	}
+}
+
+TEST(UBCampaign, lastOwnedSectorDecidesTheProgress)
+{
+	EXPECT_EQ(UB::ProgressFor({}), 50);
+	EXPECT_EQ(UB::ProgressFor({H7}), 44);
+	// H10 comes after I9
+	EXPECT_EQ(UB::ProgressFor({H7, H8, I9, H10}), 58);
+	EXPECT_EQ(UB::ProgressFor({H10, I9, H8, H7}), 58);
+	// H11 doesn't count
+	EXPECT_EQ(UB::ProgressFor({H7, H11}), 44);
+	EXPECT_EQ(UB::ProgressFor({H7, L15_3}), 100);
+}
+
+TEST(UBCampaign, everySectorOfTheCampaignHasItsProgress)
+{
+	struct { char const* sector; INT8 z; int progress; } const expected[] = {
+		{ "H7",  0, 44 }, { "H8",  0, 45 }, { "H9",  0, 55 }, { "I9",  0, 60 }, { "H10", 0, 58 },
+		{ "I10", 0, 63 }, { "I11", 0, 65 }, { "J11", 0, 70 }, { "I12", 0, 68 }, { "J12", 0, 70 },
+		{ "I13", 0, 70 }, { "J13", 0, 75 }, { "I13", 1, 72 }, { "J13", 1, 75 }, { "J14", 1, 80 },
+		{ "K14", 1, 82 }, { "K15", 0, 90 }, { "K15", 1, 85 }, { "K15", 2, 95 }, { "L15", 2, 98 },
+		{ "L15", 3, 100 },
+	};
+	auto const order = UB::CampaignOrder();
+	ASSERT_EQ(order.size(), std::size(expected));
+	std::vector<SGPSector> owned;
+	for (size_t i = 0; i < order.size(); ++i)
+	{
+		EXPECT_EQ(order[i], SGPSector::FromShortString(expected[i].sector, expected[i].z));
+		owned.push_back(order[i]);
+		EXPECT_EQ(UB::ProgressFor(owned), expected[i].progress) << expected[i].sector << "-" << int(expected[i].z);
+	}
+}
+
+class UBOwnedSectors : public testing::Test
+{
+protected:
+	void SetUp() override
+	{
+		g_gameStates.Clear();
+		SectorInfo[H8.AsByte()] = SECTORINFO{};
+	}
+	void TearDown() override { SetUp(); }
+};
+
+TEST_F(UBOwnedSectors, areRememberedInTheGameStates)
+{
+	EXPECT_TRUE(UB::OwnedSectors().empty());
+	EXPECT_EQ(UB::CampaignProgress(), 50);
+
+	for (SGPSector const& sector : {K15_1, H7, H8, H8}) UB::SetSectorOwned(sector, true);
+	EXPECT_EQ(UB::OwnedSectors(), (std::vector<SGPSector>{H7, H8, K15_1}));
+	EXPECT_EQ(UB::CampaignProgress(), 85);
+
+	ST::string const saved = g_gameStates.Serialize();
+	g_gameStates.Clear();
+	g_gameStates.Deserialize(saved);
+	EXPECT_EQ(UB::OwnedSectors(), (std::vector<SGPSector>{H7, H8, K15_1}));
+
+	UB::SetSectorOwned(K15_1, false);
+	EXPECT_EQ(UB::OwnedSectors(), (std::vector<SGPSector>{H7, H8}));
+	EXPECT_EQ(UB::CampaignProgress(), 45);
+}
+
+TEST_F(UBOwnedSectors, ignoreSectorsThatDoNotCount)
+{
+	UB::SetSectorOwned(H11, true);
+	UB::SetSectorOwned(SGPSector(15, 11, 3), true);
+	EXPECT_TRUE(UB::OwnedSectors().empty());
+}
+
+TEST_F(UBOwnedSectors, doNotChangeWhileThereAreEnemies)
+{
+	SECTORINFO& h8 = SectorInfo[H8.AsByte()];
+	h8.ubNumTroops = 1;
+	UB::SetSectorOwned(H8, true);
+	EXPECT_TRUE(UB::OwnedSectors().empty());
+
+	h8.ubNumTroops = 0;
+	UB::SetSectorOwned(H8, true);
+	h8.ubNumElites = 1;
+	UB::SetSectorOwned(H8, false);
+	EXPECT_EQ(UB::OwnedSectors(), (std::vector<SGPSector>{H8}));
+}

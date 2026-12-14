@@ -11,6 +11,7 @@
 #include "Game_Event_Hook.h"
 #include "Game_Init.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "GameSettings.h"
 #include "Interface_Dialogue.h"
 #include "Logger.h"
@@ -339,8 +340,6 @@ void InitStrategicAI()
 	gubHoursGracePeriod   = saipolicy_by_diff(grace_period_in_hours);
 	evaluate_time        += saipolicy_by_diff(time_evaluate_in_minutes) + Random(saipolicy_by_diff(time_evaluate_variance));
 
-	AddStrategicEvent(EVENT_EVALUATE_QUEEN_SITUATION, evaluate_time, 0);
-
 	//Initialize the sectorinfo structure so all sectors don't point to a garrisonID.
 	FOR_EACH(SECTORINFO, i, SectorInfo)
 	{
@@ -350,6 +349,16 @@ void InitStrategicAI()
 	/* Copy over the original army composition as it does get modified during the
 	 * campaign. This bulletproofs starting the game over again. */
 	gArmyComp = GCM->getArmyCompositions();
+
+	if (!gamepolicy(campaign_queen_ai))
+	{ // No garrisons, patrols and events
+		gPatrolGroup.clear();
+		gGarrisonGroup.clear();
+		gubGarrisonReinforcementsDenied = std::make_unique<UINT8 []>(0);
+		return;
+	}
+
+	AddStrategicEvent(EVENT_EVALUATE_QUEEN_SITUATION, evaluate_time, 0);
 
 	// Eliminate more perimeter defenses on the easier levels.
 	switch (difficulty)
@@ -1164,6 +1173,8 @@ static void SendGroupToPool(GROUP** pGroup);
 //returns TRUE if the group was deleted.
 BOOLEAN StrategicAILookForAdjacentGroups( GROUP *pGroup )
 {
+	if (!gamepolicy(campaign_queen_ai)) return FALSE;
+
 	UINT8 ubSectorID;
 	if( !gfQueenAIAwake )
 	{ //The queen isn't aware the player's presence yet, so she is oblivious to any situations.
@@ -2675,6 +2686,8 @@ static void EvolveQueenPriorityPhase(BOOLEAN fForceChange)
 
 void ExecuteStrategicAIAction(UINT16 usActionCode, const SGPSector* sMap)
 {
+	if (!gamepolicy(campaign_queen_ai)) return;
+
 	GROUP *pGroup, *pPendingGroup = NULL;
 	SECTORINFO *pSector;
 	UINT8 ubSectorID;
@@ -2840,6 +2853,8 @@ static UINT8 RedirectEnemyGroupsMovingThroughSector(const SGPSector& sSector);
 
 void StrategicHandleQueenLosingControlOfSector(const SGPSector& sSector)
 {
+	if (!gamepolicy(campaign_queen_ai)) return;
+
 	SECTORINFO *pSector;
 	UINT8 ubSectorID;
 	if (sSector.z)
@@ -3070,6 +3085,8 @@ static void MassFortifyTowns(void)
 
 void StrategicHandleMineThatRanOut( UINT8 ubSectorID )
 {
+	if (!gamepolicy(campaign_queen_ai)) return;
+
 	switch( ubSectorID )
 	{
 		case SEC_B2:

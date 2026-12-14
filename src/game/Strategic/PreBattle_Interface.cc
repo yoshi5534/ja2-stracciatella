@@ -54,6 +54,7 @@
 #include "Render_Dirty.h"
 #include "VSurface.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 #include <optional>
 #include <utility>
 #include <string_theory/format>
@@ -354,7 +355,8 @@ void InitPreBattleInterface(GROUP* const battle_group, bool const persistent_pbi
 					gubEnemyEncounterCode != ENTERING_BLOODCAT_LAIR_CODE)
 			{
 				UINT8 const n_stationary_enemies = NumStationaryEnemiesInSector(sSector);
-				if (n_stationary_enemies != 0)
+				// Unfinished Business has no garrisons, but its enemies don't lie in ambush either
+				if (n_stationary_enemies != 0 || UB::IsActive())
 				{
 					gubEnemyEncounterCode = ENTERING_ENEMY_SECTOR_CODE;
 				}

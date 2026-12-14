@@ -36,6 +36,8 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "policy/GamePolicy.h"
+#include "UB_Campaign.h"
+#include "UnfinishedBusiness.h"
 
 // Convert hired mercs' stats subpoint changes into actual point changes where warranted
 static void ProcessUpdateStats(MERCPROFILESTRUCT&, SOLDIERTYPE*);
@@ -1198,6 +1200,13 @@ UINT8 CurrentPlayerProgressPercentage(void)
 
 	if( gfEditMode )
 		return 0;
+
+	if (UB::IsActive())
+	{
+		UINT8_S progress = UB::CampaignProgress();
+		OnCalcPlayerProgress(&progress);
+		return progress;
+	}
 
 	// figure out the player's current mine income
 	uiCurrentIncome = PredictIncomeFromPlayerMines();

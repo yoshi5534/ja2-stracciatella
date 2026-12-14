@@ -6,6 +6,8 @@
 #include "ContentManager.h"
 #include "Directories.h"
 #include "Game_Clock.h"
+#include "Game_Event_Hook.h"
+#include "Game_Events.h"
 #include "GameInstance.h"
 #include "GameSettings.h"
 #include "Loading_Screen.h"
@@ -21,11 +23,13 @@
 #include "Strategic_Town_Loyalty.h"
 #include "Tactical_Save.h"
 #include "TownModel.h"
+#include "UB_Campaign.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 
 #include <algorithm>
+#include <array>
 #include <map>
 #include <set>
 #include <vector>
@@ -235,6 +239,17 @@ void CheckUnderground()
 }
 
 
+bool IsQueenPlanning()
+{
+	for (STRATEGICEVENT const* i = gpEventList; i; i = i->next)
+	{
+		if (i->ubCallbackID == EVENT_EVALUATE_QUEEN_SITUATION) return true;
+		if (i->ubCallbackID == EVENT_CHECK_ENEMY_CONTROLLED_SECTOR) return true;
+	}
+	return false;
+}
+
+
 void CheckTowns()
 {
 	for (int i = 0; i < 256; ++i)
@@ -362,6 +377,8 @@ void CheckArulco()
 	Check(GetTownIdForSector(SGPSector(8, 8)) == CAMBRIA, "H8 belongs to Cambria");
 	Check(SectorIsPassable(SGPSector(9, 1).AsByte()), "A9 is passable");
 	Check(!GCM->getGarrisonGroups().empty(), "there are garrisons");
+	Check(SectorInfo[SEC_P3].ubGarrisonID != NO_GARRISON && SectorInfo[SEC_P3].ubNumElites > 0, "there is a garrison in P3");
+	Check(IsQueenPlanning(), "the queen makes plans");
 	Check(GetLoadScreenID(SGPSector(9, 1)) == LOADINGSCREEN_HELI, "the squad arrives by helicopter");
 	for (INT8 town = FIRST_TOWN; town < NUM_TOWNS; ++town)
 	{
@@ -374,6 +391,52 @@ void CheckArulco()
 	Check(SectorInfo[SEC_I16].bBloodCats == 14 && SectorInfo[SEC_I16].bBloodCatPlacements == 14, "14 bloodcats in I16");
 }
 
+}
+
+
+void SelfTest::CheckSurfaceEnemies()
+{
+	size_t const d = gGameOptions.ubDifficultyLevel - 1;
+	auto const isIn = [](int const n, UB::EnemyRange const& r)
+	{
+		return n == r.base || (r.base < n && n < r.base + r.random);
+	};
+	Check(!IsQueenPlanning(), "the queen makes no plans");
+	for (int i = 0; i < 256; ++i)
+	{
+		SGPSector const sector(i);
+		SECTORINFO const& info = SectorInfo[i];
+		UB::SectorEnemies expected{};
+		for (auto const& e : UB::SurfaceEnemies())
+		{
+			if (e.sector == sector) expected = e;
+		}
+		Check(info.ubGarrisonID == NO_GARRISON, ST::format("there is no garrison in {}", sector));
+		Check(isIn(info.ubNumAdmins, expected.admins[d]) && isIn(info.ubNumTroops, expected.troops[d]) &&
+			isIn(info.ubNumElites, expected.elites[d]), ST::format("the right enemies in {} on difficulty {}, not {}/{}/{}",
+			sector, d + 1, info.ubNumAdmins, info.ubNumTroops, info.ubNumElites));
+	}
+
+	std::map<ST::string, std::array<std::set<int>, 3>> counts;
+	for (int i = 0; i < 300; ++i)
+	{
+		UB::InitSurfaceEnemies();
+		for (auto const& e : UB::SurfaceEnemies())
+		{
+			SECTORINFO const& info = SectorInfo[e.sector.AsByte()];
+			auto& c = counts[e.sector.AsShortString()];
+			c[0].insert(info.ubNumAdmins);
+			c[1].insert(info.ubNumTroops);
+			c[2].insert(info.ubNumElites);
+		}
+	}
+	for (auto const& e : UB::SurfaceEnemies())
+	{
+		auto const& c = counts[e.sector.AsShortString()];
+		CheckCounts(c[0], { e.admins[d].base, e.admins[d].random }, ST::format("admins in {} on difficulty {}", e.sector, d + 1));
+		CheckCounts(c[1], { e.troops[d].base, e.troops[d].random }, ST::format("troops in {} on difficulty {}", e.sector, d + 1));
+		CheckCounts(c[2], { e.elites[d].base, e.elites[d].random }, ST::format("elites in {} on difficulty {}", e.sector, d + 1));
+	}
 }
 
 

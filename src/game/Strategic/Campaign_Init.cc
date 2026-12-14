@@ -1,5 +1,6 @@
 #include "Campaign_Init.h"
 
+#include "Campaign.h"
 #include "Campaign_Types.h"
 #include "ContentManager.h"
 #include "GameInstance.h"
@@ -11,7 +12,10 @@
 #include "Strategic_Status.h"
 #include "Tactical_Save.h"
 #include "Types.h"
+#include "UB_Campaign.h"
+#include "UB_GameStart.h"
 #include "UndergroundSectorModel.h"
+#include "UnfinishedBusiness.h"
 
 #include <algorithm>
 
@@ -119,4 +123,11 @@ void InitNewCampaign()
 
 	InitStrategicStatus();
 
+	if (UB::IsActive())
+	{
+		UB::InitSurfaceEnemies();
+		// The crash site counts as the player's before the squad lands there
+		UB::SetSectorOwned(UB::CRASH_SITE_SECTOR, true);
+		gStrategicStatus.ubHighestProgress = CurrentPlayerProgressPercentage();
+	}
 }

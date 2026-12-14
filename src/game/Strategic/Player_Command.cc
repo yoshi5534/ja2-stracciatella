@@ -24,6 +24,8 @@
 #include "GameInstance.h"
 #include "ContentManager.h"
 #include "ShippingDestinationModel.h"
+#include "UB_Campaign.h"
+#include "UnfinishedBusiness.h"
 
 
 #include <string_theory/format>
@@ -65,6 +67,8 @@ BOOLEAN SetThisSectorAsPlayerControlled(const SGPSector& sMap, BOOLEAN fConteste
 	{
 		return FALSE;
 	}
+
+	if (UB::IsActive()) UB::SetSectorOwned(sMap, true);
 
 	UINT8 const sector = sMap.AsByte();
 	if (sMap.z == 0)
@@ -232,6 +236,8 @@ BOOLEAN SetThisSectorAsEnemyControlled(const SGPSector& sec)
 	{
 		return( FALSE );
 	}
+
+	if (UB::IsActive()) UB::SetSectorOwned(sec, false);
 
 	if (sec.z == 0)
 	{
