@@ -42,7 +42,8 @@ Stand: Ende von Etappe 2a (Welt ohne Arulco), Dezember 2026. Anleitung: [README.
   Gegenstands nicht zum Namen passen.
 - Die UB-Gegenstände 67, 68, 116 bis 118, 120 und 336 gibt es erst ab Etappe 4. Nicht definierte
   Gegenstände auf UB-Karten werden mit einer Warnung im Log weggelassen, auch in den Taschen der
-  Gegner. Ist die Munition in einer Waffe nicht definiert, ist die Waffe leer (ae2f74c7b).
+  Gegner. Ist die Munition in einer Waffe nicht definiert, ist die Waffe leer und behält ihr
+  Standardmagazin. Hat die Waffe keins, wird sie ebenfalls weggelassen (ae2f74c7b, 3e02b72e3).
 
 **Spielstände**
 - Die Meldungen beim Verwechseln von UB- und JA2-Spielständen gibt es nur auf Englisch.
