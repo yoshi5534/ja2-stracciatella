@@ -1928,11 +1928,7 @@ static void HandleModAlt(UINT32 const key, UIEventKind* const new_event)
 		}
 
 		case 'l':
-			if (!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV))
-			{
-				LeaveTacticalScreen(GAME_SCREEN);
-				DoQuickLoad();
-			}
+			QuickLoadFromTactical();
 			break;
 
 		case 'm':
@@ -1960,19 +1956,7 @@ static void HandleModAlt(UINT32 const key, UIEventKind* const new_event)
 			break;
 
 		case 's':
-			if (!fDisableMapInterfaceDueToBattle && !(gTacticalStatus.uiFlags & ENGAGED_IN_CONV))
-			{
-				if (CanGameBeSaved())
-				{
-					guiPreviousOptionScreen = GAME_SCREEN;
-					DoQuickSave();
-				}
-				else
-				{
-					// Display a message saying the player cannot save now
-					DoMessageBox(MSG_BOX_BASIC_STYLE, zNewTacticalMessages[TCTL_MSG__IRON_MAN_CANT_SAVE_NOW], GAME_SCREEN, MSG_BOX_FLAG_OK, 0, 0);
-				}
-			}
+			QuickSaveFromTactical();
 			break;
 
 		case 'z': // Toggle squad's stealth mode
@@ -3115,6 +3099,32 @@ void HandleHandCursorClick(UINT16 const map_pos, UIEventKind* const new_event)
 			SoldierPickupItem(s, -1, action_gridno, 0);
 			*new_event = A_CHANGE_TO_MOVE;
 		}
+	}
+}
+
+
+void QuickLoadFromTactical()
+{
+	if (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) return;
+
+	LeaveTacticalScreen(GAME_SCREEN);
+	DoQuickLoad();
+}
+
+
+void QuickSaveFromTactical()
+{
+	if (fDisableMapInterfaceDueToBattle || gTacticalStatus.uiFlags & ENGAGED_IN_CONV) return;
+
+	if (CanGameBeSaved())
+	{
+		guiPreviousOptionScreen = GAME_SCREEN;
+		DoQuickSave();
+	}
+	else
+	{
+		// Display a message saying the player cannot save now
+		DoMessageBox(MSG_BOX_BASIC_STYLE, zNewTacticalMessages[TCTL_MSG__IRON_MAN_CANT_SAVE_NOW], GAME_SCREEN, MSG_BOX_FLAG_OK, 0, 0);
 	}
 }
 

@@ -9,6 +9,9 @@
 #include "Interface_Items.h"
 #include "Isometric_Utils.h"
 #include "Items.h"
+#include "Handle_Items.h"
+#include "MessageBoxScreen.h"
+#include "SaveLoadGame.h"
 #include "Overhead.h"
 #include "Points.h"
 #include "UI_Cursors.h"
@@ -25,6 +28,7 @@
 
 #include <exception>
 #include <memory>
+#include <string_theory/format>
 
 #define TACTICAL_TOUCH_UI_BUTTON_SIZE 36
 
@@ -43,7 +47,7 @@ constexpr TouchIcon ICON_DO{ "cursors/check.sti", 0 };
 constexpr TouchIcon ICON_CANCEL{ "cursors/cur_x.sti", 0 };
 constexpr TouchIcon ICON_AIM{ "cursors/cur_targ.sti", 0 };
 constexpr TouchIcon ICON_FIRE_MODE{ "cursors/cur_bst.sti", 0 };
-constexpr TouchIcon ICON_ITEM{ "cursors/grabs.sti", 0 };
+constexpr TouchIcon ICON_PICK_UP{ "cursors/grabs.sti", 0 };
 constexpr TouchIcon ICON_RUN{ "cursors/cur_run.sti", 0 };
 constexpr TouchIcon ICON_SQUAD{ "cursors/groupcursor.sti", 0 };
 constexpr TouchIcon ICON_STAND{ "cursors/cur_walk.sti", 0 };
@@ -51,6 +55,8 @@ constexpr TouchIcon ICON_CROUCH{ "cursors/cur_swat.sti", 0 };
 constexpr TouchIcon ICON_PRONE{ "cursors/cur_pron.sti", 0 };
 constexpr TouchIcon ICON_CLIMB{ "cursors/deadleap.sti", 0 };
 constexpr TouchIcon ICON_LINE_OF_SIGHT{ "sti/interface/touch-line-of-sight.sti", 0 };
+constexpr TouchIcon ICON_QUICK_SAVE{ "sti/interface/touch-quick-save.sti", 0 };
+constexpr TouchIcon ICON_QUICK_LOAD{ "sti/interface/touch-quick-load.sti", 0 };
 constexpr TouchIcon ICON_COVER{ "sti/interface/touch-cover.sti", 0 };
 
 // A set of touch buttons that owns the icons shown on them
@@ -119,6 +125,7 @@ void TacticalTouchUIBurstCallback(GUI_BUTTON*, UINT32);
 
 // For modifying move
 void TacticalTouchUIItemCallback(GUI_BUTTON*, UINT32);
+void TacticalTouchUIPickUpCallback(GUI_BUTTON*, UINT32);
 void TacticalTouchUIRunCallback(GUI_BUTTON*, UINT32);
 
 class TacticalTouchUI {
@@ -189,8 +196,13 @@ void TacticalTouchUI::rebuiltButtons() {
 			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
 			break;
 		}
+		case TacticalTouchUIMode::ConfirmMoveToItems:
+			buttons.add("Take", ICON_PICK_UP, x, y, TacticalTouchUIPickUpCallback);
+			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
+			[[fallthrough]];
 		case TacticalTouchUIMode::ConfirmMove: {
-			buttons.add("Item", ICON_ITEM, x, y, TacticalTouchUIItemCallback);
+			// Use the item in hand there. With a weapon that means attacking.
+			buttons.add("Use", ICON_AIM, x, y, TacticalTouchUIItemCallback);
 			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
 			buttons.add("Run", ICON_RUN, x, y, TacticalTouchUIRunCallback);
 			y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
@@ -205,9 +217,27 @@ void TacticalTouchUI::rebuiltButtons() {
 std::unique_ptr<TacticalTouchUI> gTacticalTouchUI = nullptr;
 SGPPoint gLastViewPortCursorPosition = SGPPoint{};
 
+// Are there items to pick up on the tile that was touched?
+static bool AreItemsAtCursor() {
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	// The hand would steal from an enemy
+	if (!sel || guiCurrentCursorGridNo == NOWHERE || gpItemPointer || gUIFullTarget) return false;
+
+	GridNo gridno = guiCurrentCursorGridNo;
+	GridNo int_tile_gridno;
+	STRUCTURE* structure;
+	if (ConditionalGetCurInteractiveTileGridNoAndStructure(&int_tile_gridno, &structure, FALSE)) gridno = int_tile_gridno;
+	ITEM_POOL const* const items = GetItemPool(gridno, sel->bLevel);
+	return items && IsItemPoolVisible(items);
+}
+
 void ShowTacticalTouchUI(TacticalTouchUIMode mode) {
 	// Never show touch ui on non-touch devices
 	if (!gfIsUsingTouch) return;
+
+	if (mode == TacticalTouchUIMode::ConfirmMove && AreItemsAtCursor()) {
+		mode = TacticalTouchUIMode::ConfirmMoveToItems;
+	}
 
 	if (gTacticalTouchUI) {
 		gTacticalTouchUI->changeMode(mode);
@@ -394,6 +424,12 @@ void TacticalTouchUIItemCallback(GUI_BUTTON*, UINT32 reason) {
 	}
 }
 
+void TacticalTouchUIPickUpCallback(GUI_BUTTON*, UINT32 reason) {
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) {
+		if (AreItemsAtCursor()) HandleHandCursorClick(guiCurrentCursorGridNo, &guiPendingOverrideEvent);
+	}
+}
+
 void TacticalTouchUIRunCallback(GUI_BUTTON*, UINT32 reason) {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) {
 		auto const& sel = GetSelectedMan();
@@ -450,6 +486,23 @@ static void TouchActionCoverCallback(GUI_BUTTON*, UINT32 reason) {
 	if (gfTouchShowCover) gfTouchShowLineOfSight = false;
 }
 
+static void TouchActionQuickSaveCallback(GUI_BUTTON*, UINT32 reason) {
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) QuickSaveFromTactical();
+}
+
+static void QuickLoadMessageBoxCallback(MessageBoxReturnValue const answer) {
+	if (answer == MSG_BOX_RETURN_YES) QuickLoadFromTactical();
+}
+
+static void TouchActionQuickLoadCallback(GUI_BUTTON*, UINT32 reason) {
+	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
+	if (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) return;
+
+	// Unlike the keyboard shortcut a button is easily touched by accident
+	ST::string const text = ST::format("{}: {}. {}", zSaveLoadText[SLG_LOAD_GAME], GetQuickSaveName(), zSaveLoadText[SLG_SAVED_GAME_CONTINUE_ANYWAYS]);
+	DoMessageBox(MSG_BOX_BASIC_STYLE, text, GAME_SCREEN, MSG_BOX_FLAG_YESNO, QuickLoadMessageBoxCallback, NULL);
+}
+
 namespace {
 
 class TacticalTouchActionBar {
@@ -466,6 +519,8 @@ class TacticalTouchActionBar {
 			crouch       = buttons.add("Crch",  ICON_CROUCH,        x, next(), TouchActionCrouchCallback);
 			stand        = buttons.add("Stand", ICON_STAND,         x, next(), TouchActionStandCallback);
 			squad        = buttons.add("Squad", ICON_SQUAD,         x, next(), TouchActionSquadCallback);
+			buttons.add("Load", ICON_QUICK_LOAD, x, next(), TouchActionQuickLoadCallback);
+			buttons.add("Save", ICON_QUICK_SAVE, x, next(), TouchActionQuickSaveCallback);
 		}
 
 		~TacticalTouchActionBar() {

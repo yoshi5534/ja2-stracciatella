@@ -5,6 +5,7 @@
 
 enum class TacticalTouchUIMode {
 	ConfirmMove,
+	ConfirmMoveToItems, // Like ConfirmMove, and there are items to pick up
 	ConfirmAction,
 	ConfirmShoot,
 };
