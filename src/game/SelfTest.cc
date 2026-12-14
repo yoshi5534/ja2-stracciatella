@@ -537,6 +537,10 @@ void SelfTest::Update()
 	static bool started = false;
 	try
 	{
+		if (!std::getenv("JA2_SELFTEST_ISOLATED"))
+		{
+			throw std::runtime_error("the tests overwrite savegames, please use tools/selftest.sh");
+		}
 		Test const& test = FindTest(name);
 		if (++frames > MAX_FRAMES)
 		{

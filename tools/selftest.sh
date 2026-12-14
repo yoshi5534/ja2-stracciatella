@@ -66,7 +66,7 @@ fi
 cd -- "$build" || exit 1
 HOME=$home TMPDIR=$home/tmp \
 	SDL_VIDEO_DRIVER=offscreen SDL_AUDIO_DRIVER=dummy \
-	JA2_SELFTEST=$test_name JA2_SELFTEST_SAVE=$save_name \
+	JA2_SELFTEST=$test_name JA2_SELFTEST_SAVE=$save_name JA2_SELFTEST_ISOLATED=1 \
 	timeout -k 10 300 ./ja2 > "$home/output.txt" 2>&1
 status=$?
 
