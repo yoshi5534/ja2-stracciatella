@@ -235,6 +235,8 @@ void GetPolledKeyboardInput(UIEventKind* puiNewEvent);
 void TacticalViewPortMovementCallback(MOUSE_REGION* region, UINT32 reason);
 void TacticalViewPortTouchCallback(MOUSE_REGION* region, UINT32 reason);
 void ResetCurrentCursorTarget();
+// Don't go back to the target of the last attack confirmed by touch
+void ForgetTouchAttack();
 
 void GetTBMouseButtonInput(UIEventKind* puiNewEvent);
 void GetTBMousePositionInput(UIEventKind* puiNewEvent);

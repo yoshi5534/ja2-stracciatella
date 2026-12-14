@@ -358,6 +358,7 @@ void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32 reason) {
 
 void TacticalTouchUICancelCallback(GUI_BUTTON*, UINT32 reason) {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) {
+		ForgetTouchAttack();
 		ResetCurrentCursorTarget();
 		guiPendingOverrideEvent = I_CHANGE_TO_IDLE;
 	}
