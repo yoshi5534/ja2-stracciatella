@@ -880,19 +880,34 @@ bool AllDownStep()
 /** The strategic map shows the world of the active campaign. */
 bool WorldStep()
 {
-	StartNewGame();
-	SelfTest::CheckWorld();
-	if (!UB::IsActive()) return true;
-
-	for (int const difficulty : { DIF_LEVEL_EASY, DIF_LEVEL_MEDIUM, DIF_LEVEL_HARD })
+	static bool landing = false;
+	if (!landing)
 	{
+		StartNewGame();
+		SelfTest::CheckWorld();
+		if (!UB::IsActive()) return true;
+
+		for (int const difficulty : { DIF_LEVEL_EASY, DIF_LEVEL_MEDIUM, DIF_LEVEL_HARD })
+		{
+			ReStartingGame();
+			StartNewGame(difficulty);
+			SelfTest::CheckSurfaceEnemies();
+			// Before the squad has landed
+			CheckProgress(44);
+			Check(HighestPlayerProgressPercentage() == 44, "the highest progress is 44%");
+		}
+
 		ReStartingGame();
-		StartNewGame(difficulty);
-		SelfTest::CheckSurfaceEnemies();
-		// Before the squad has landed
-		CheckProgress(44);
-		Check(HighestPlayerProgressPercentage() == 44, "the highest progress is 44%");
+		StartNewGame();
+		HireMercs(0, NUM_HIRED);
+		SetPendingNewScreen(MAP_SCREEN);
+		landing = true;
+		return false;
 	}
+	if (!Land()) return false;
+	SOLDIERTYPE const* const s = FindSoldierByProfileIDOnPlayerTeam(static_cast<ProfileID>(0));
+	Check(s != nullptr, "the merc has arrived");
+	SelfTest::CheckDestinations(*s);
 	return true;
 }
 

@@ -10,6 +10,12 @@ void InitMapScreenInterfaceMap();
 /** Does the strategic map show the name of this town? */
 bool IsTownNameShown(INT8 town);
 
+/** Does the strategic map show the icon, name and outline of this mine? */
+bool IsMineShownOnMap(UINT8 mine);
+
+/** How many enemies the strategic map can show in a sector, if the player knows about them. */
+UINT8 NumEnemiesShownOnMap(const SGPSector& sector);
+
 // functions
 void DrawMapIndexBigMap( BOOLEAN fSelectedCursorIsYellow );
 //void DrawMapIndexSmallMap( BOOLEAN fSelectedCursorIsYellow );

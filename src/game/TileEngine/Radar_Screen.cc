@@ -31,6 +31,7 @@
 #include "Button_System.h"
 #include "ScreenIDs.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 
 #include "FileMan.h"
 
@@ -83,6 +84,15 @@ void LoadRadarScreenBitmap(const ST::string& filename)
 
 	// Grab the Map image
 	ST::string image_filename(GCM->getRadarMapResourceName(FileMan::replaceExtension(FileMan::getFileName(filename), "sti")));
+
+	if (UB::IsActive() && !GCM->doesGameResExists(image_filename))
+	{
+		/* Unfinished Business has no radar image for K16, and its map doesn't
+		 * contain one either. Jagged Alliance 2 has none for K16, so nothing of
+		 * Arulco shows up. The radar stays empty. */
+		fInterfacePanelDirty = DIRTYLEVEL1;
+		return;
+	}
 
 	SGPVObject* const radar = AddVideoObjectFromFile(image_filename);
 	gusRadarImage = radar;

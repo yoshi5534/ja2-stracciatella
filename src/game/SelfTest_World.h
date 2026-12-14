@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Types.h"
+#include "JA2Types.h"
 
 #include <string_theory/string>
 
@@ -20,6 +20,10 @@ namespace SelfTest
 
 	/** Is there a map of Unfinished Business for this sector on any level? */
 	bool IsInWorld(SGPSector const& sector);
+
+	/** A merc in H7 can set every sector on the surface as his destination that
+	 * he can reach in Unfinished Business, and no other one. */
+	void CheckDestinations(SOLDIERTYPE const& s);
 
 	/** Every sector on the surface has the enemies it should have at the start of
 	 * a new game of Unfinished Business on the current difficulty level. */

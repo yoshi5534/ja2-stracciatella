@@ -38,6 +38,7 @@
 #include "StrategicMapSecretModel.h"
 #include "Strategic_Mines.h"
 #include "Strategic_Movement.h"
+#include "Strategic_Movement_Costs.h"
 #include "Strategic_Pathing.h"
 #include "Strategic_Town_Loyalty.h"
 #include "StrategicMap.h"
@@ -47,6 +48,7 @@
 #include "Timer_Control.h"
 #include "Town_Militia.h"
 #include "TownModel.h"
+#include "UnfinishedBusiness.h"
 #include "Vehicles.h"
 #include "Video.h"
 #include "VObject.h"
@@ -561,6 +563,7 @@ void DrawMap(void)
 		auto && mines{ GCM->getMines() };
 		for (UINT32 i = 0; i < mines.size(); ++i)
 		{
+			if (!IsMineShownOnMap(i)) continue;
 			SGPSector sMap(mines[i]->entranceSector);
 			BlitMineIcon(sMap);
 			// show mine name/production text
@@ -615,6 +618,23 @@ bool IsTownNameShown(INT8 const town)
 
 	SGPPoint const& point = pTownPoints[town];
 	return point.iX != 0 || point.iY != 0;
+}
+
+
+bool IsMineShownOnMap(UINT8 const mine)
+{
+	// The mines of Unfinished Business lie outside of its world
+	return IsTheCursorAllowedToHighLightThisSector(SGPSector(GCM->getMine(mine)->entranceSector));
+}
+
+
+UINT8 NumEnemiesShownOnMap(const SGPSector& sSector)
+{
+	if (sSector.z == 0) return NumEnemiesInSector(sSector);
+
+	// Never display enemies underground - sector info doesn't have support for it.
+	// Unfinished Business shows them like those on the surface.
+	return UB::IsActive() ? NumEnemiesInAnySector(sSector) : 0;
 }
 
 
@@ -1955,14 +1975,20 @@ void DisplayThePotentialPathForHelicopter(const SGPSector& sMap)
 
 bool IsTheCursorAllowedToHighLightThisSector(const SGPSector& sMap)
 {
+	if (!sMap.IsValid()) return false;
+
 	// It is not strictly necessary to construct a new SGPSector above because
 	// AsByte() would ignore the z member anyway. It is done here to avoid
 	// possible confusion; accessing the SectorInfo array with only covers
 	// ground level sectors with an underground SGPSector may look wrong.
-	return
-		sMap.IsValid() &&
-		(SectorInfo[SGPSector{ sMap.x, sMap.y, 0 }.AsByte()]
-			.ubTraversability[THROUGH_STRATEGIC_MOVE] != EDGEOFWORLD);
+	bool const on_map = SectorInfo[SGPSector{ sMap.x, sMap.y, 0 }.AsByte()]
+		.ubTraversability[THROUGH_STRATEGIC_MOVE] != EDGEOFWORLD;
+	if (!UB::IsActive()) return on_map;
+
+	// Unfinished Business: the sectors that can be entered on the surface. The
+	// others of its world only on their own level below the surface.
+	return SectorIsPassable(sMap.AsByte()) ||
+		(on_map && sMap.z != 0 && FindUnderGroundSector(sMap));
 }
 
 
@@ -2585,13 +2611,15 @@ static void BlitMineGridMarkers(void)
 	ClipBlitsToMapViewRegionForRectangleAndABit(pitch);
 
 	UINT16 const color = Get16BPPColor(FROMRGB(100, 100, 100));
-	for (auto m : GCM->getMines())
+	auto && mines{ GCM->getMines() };
+	for (UINT8 i = 0; i < mines.size(); ++i)
 	{
+		if (!IsMineShownOnMap(i)) continue;
 		INT16                     x;
 		INT16                     y;
 		INT16                     w;
 		INT16                     h;
-		SGPSector sMap(m->entranceSector);
+		SGPSector sMap(mines[i]->entranceSector);
 
 		// Get location on screen
 		GetScreenXYFromMapXY(sMap, &x, &y);
@@ -3617,10 +3645,7 @@ static void HandleShowingOfEnemyForcesInSector(const SGPSector& sSector, UINT8 c
 	// ATE: If game has just started, don't do it
 	if (DidGameJustStart()) return;
 
-	// Never display enemies underground - sector info doesn't have support for it
-	if (sSector.z != 0) return;
-
-	INT16 const n_enemies = NumEnemiesInSector(sSector);
+	INT16 const n_enemies = NumEnemiesShownOnMap(sSector);
 	if (n_enemies == 0) return; // No enemies here, display nothing
 
 	switch (WhatPlayerKnowsAboutEnemiesInSector(sSector))

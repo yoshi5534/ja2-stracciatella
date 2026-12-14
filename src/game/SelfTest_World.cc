@@ -17,9 +17,12 @@
 #include "MineModel.h"
 #include "NpcPlacementModel.h"
 #include "Queen_Command.h"
+#include "Radar_Screen.h"
+#include "Soldier_Control.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
 #include "Strategic_Movement_Costs.h"
+#include "Strategic_Pathing.h"
 #include "Strategic_Town_Loyalty.h"
 #include "Tactical_Save.h"
 #include "TownModel.h"
@@ -36,6 +39,8 @@
 
 using SelfTest::Check;
 using SelfTest::IsInWorld;
+
+extern PathSt* pTempCharacterPath;
 
 namespace
 {
@@ -186,6 +191,82 @@ void CheckMovement()
 	{
 		Check(FindSurfaceSector(sector) && sector != SGPSector(15, 11), ST::format("{} cannot be reached", sector));
 	}
+}
+
+
+bool HasLevel(SGPSector const& sector)
+{
+	return std::any_of(std::begin(UNDERGROUND), std::end(UNDERGROUND),
+		[&](Level const& l) { return SGPSector::FromShortString(l.sector, l.z) == sector; });
+}
+
+
+/** Only the sectors of Unfinished Business can be selected, those below the
+ * surface only on their own level. */
+void CheckMapSelection()
+{
+	for (int i = 0; i < 256; ++i)
+	{
+		for (INT8 z = 0; z <= 3; ++z)
+		{
+			SGPSector const sector(SGPSector(i).x, SGPSector(i).y, z);
+			bool const selectable = FindSurfaceSector(SGPSector(i)) || (z != 0 && HasLevel(sector));
+			Check(IsTheCursorAllowedToHighLightThisSector(sector) == selectable,
+				ST::format("{} {} be selected on the map", sector.AsLongString(), selectable ? "can" : "cannot"));
+		}
+	}
+
+	SGPSector const selected = sSelMap;
+	SGPSector const h7(7, 8);
+	ChangeSelectedMapSector(h7);
+	Check(sSelMap == h7, "H7 can be selected");
+	for (char const* const name : { "J14", "K14", "L15", "K13", "K16", "G8", "A9" })
+	{
+		ChangeSelectedMapSector(SGPSector::FromShortString(name));
+		Check(sSelMap == h7, ST::format("selecting {} on the surface leaves H7 selected", name));
+	}
+	SGPSector const j14_b1 = SGPSector::FromShortString("J14", 1);
+	ChangeSelectedMapSector(j14_b1);
+	Check(sSelMap == j14_b1, "J14 can be selected on level 1");
+	sSelMap = selected;
+
+	for (UINT8 mine = 0; mine < GCM->getMines().size(); ++mine)
+	{
+		Check(!IsMineShownOnMap(mine), ST::format("the map does not show mine {}", mine));
+	}
+}
+
+
+/** Enemies below the surface show up on the map like those on the surface. */
+void CheckEnemiesOnMap()
+{
+	for (auto const& level : UNDERGROUND)
+	{
+		SGPSector const sector = SGPSector::FromShortString(level.sector, level.z);
+		Check(NumEnemiesShownOnMap(sector) == NumEnemiesInAnySector(sector),
+			ST::format("the map can show the {} enemies in {}", NumEnemiesInAnySector(sector), sector.AsLongString()));
+	}
+	Check(NumEnemiesShownOnMap(SGPSector::FromShortString("K15", 1)) > 0, "the map can show enemies in K15 on level 1");
+}
+
+
+/** K16 has no radar image of its own, and Arulco has none either. */
+void CheckRadarImages()
+{
+	Check(!GCM->doesGameResExists("radarmaps/k16.sti"), "there is no radar image for K16");
+	for (auto const& screens : LOADING_SCREENS)
+	{
+		ST::string const map = GetMapFileName(SGPSector::FromShortString(screens.sector, screens.z), TRUE);
+		try
+		{
+			LoadRadarScreenBitmap(map);
+		}
+		catch (std::exception const& e)
+		{
+			Check(false, ST::format("the radar of {} can be shown, not: {}", map, e.what()));
+		}
+	}
+	ClearOutRadarMapImage();
 }
 
 
@@ -378,6 +459,19 @@ void CheckArulco()
 		bool const hidden = town == TIXA || town == ORTA;
 		Check(IsTownNameShown(town) == !hidden, ST::format("the name of town {} is {}", town, hidden ? "hidden" : "shown"));
 	}
+	Check(IsTheCursorAllowedToHighLightThisSector(SGPSector(9, 1)), "A9 can be selected on the map");
+	Check(IsTheCursorAllowedToHighLightThisSector(SGPSector(9, 1, 1)), "A9 can be selected on level 1");
+	for (UINT8 mine = 0; mine < GCM->getMines().size(); ++mine)
+	{
+		Check(IsMineShownOnMap(mine), ST::format("the map shows mine {}", mine));
+	}
+	bool underground_enemies = false;
+	for (UNDERGROUND_SECTORINFO const* i = gpUndergroundSectorInfoHead; i; i = i->next)
+	{
+		underground_enemies |= NumEnemiesInAnySector(i->ubSector) > 0;
+		Check(NumEnemiesShownOnMap(i->ubSector) == 0, ST::format("the map shows no enemies in {}", i->ubSector.AsLongString()));
+	}
+	Check(underground_enemies, "there are enemies underground");
 	Check(GetSectorLandTypeString(SEC_B13, 0, false) == "Drassen", "B13 is called Drassen");
 	Check(GetSectorLandTypeString(SEC_B13, 0, true) == "Drassen Airport", "B13 is called Drassen Airport in detail");
 	// The lair, on the easiest level
@@ -440,6 +534,24 @@ void SelfTest::CheckSurfaceEnemies()
 }
 
 
+void SelfTest::CheckDestinations(SOLDIERTYPE const& s)
+{
+	SGPSector const h7(7, 8);
+	Check(s.sSector == h7, "the merc is in H7");
+	for (int i = 0; i < 256; ++i)
+	{
+		SGPSector const sector(i);
+		if (sector == h7) continue;
+		// K15 has no way in on the surface
+		bool const reachable = FindSurfaceSector(sector) && sector != SGPSector::FromShortString("K15");
+		PlotATemporaryPathForCharacter(&s, sector);
+		Check((GetLengthOfPath(pTempCharacterPath) > 0) == reachable,
+			ST::format("{} {} a destination", sector, reachable ? "is" : "is not"));
+	}
+	pTempCharacterPath = ClearStrategicPathList(pTempCharacterPath, 0);
+}
+
+
 void SelfTest::CheckWorld()
 {
 	if (!UB::IsActive())
@@ -448,6 +560,9 @@ void SelfTest::CheckWorld()
 		return;
 	}
 	CheckMovement();
+	CheckMapSelection();
+	CheckEnemiesOnMap();
+	CheckRadarImages();
 	CheckTowns();
 	CheckUnderground();
 	CheckNoArulco();
