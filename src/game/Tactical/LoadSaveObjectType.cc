@@ -8,14 +8,17 @@
 #include <algorithm>
 
 
-static void ReplaceInvalidItem(UINT16 & usItem)
+/** Returns false if the item had to be replaced */
+static bool ReplaceInvalidItem(UINT16 & usItem)
 {
 	auto * item{ GCM->getItem(usItem, ItemSystem::nothrow) };
 	if (!item)
 	{
 		SLOGW("Item (index {}) is not defined and will be ignored. Maybe the file was saved for a different game version", usItem);
 		usItem = NONE;
+		return false;
 	}
+	return true;
 }
 
 void ExtractObject(DataReader& d, OBJECTTYPE* const o)
@@ -42,6 +45,8 @@ void ExtractObject(DataReader& d, OBJECTTYPE* const o)
 			EXTR_U16(d, o->usGunAmmoItem)
 			EXTR_I8(d, o->bGunAmmoStatus)
 			EXTR_SKIP(d, 5)
+			// The ammo in the gun is ignored like any other undefined item, the gun is empty then
+			if (!ReplaceInvalidItem(o->usGunAmmoItem)) o->ubGunShotsLeft = 0;
 			break;
 
 		case IC_KEY:
