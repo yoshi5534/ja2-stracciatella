@@ -35,6 +35,7 @@
 #include <vector>
 
 using SelfTest::Check;
+using SelfTest::IsInWorld;
 
 namespace
 {
@@ -135,14 +136,6 @@ SurfaceSector const* FindSurfaceSector(SGPSector const& sector)
 		if (SGPSector::FromShortString(s.name) == sector) return &s;
 	}
 	return nullptr;
-}
-
-
-/** Is there a map for this sector on any level? */
-bool IsInWorld(SGPSector const& sector)
-{
-	return std::any_of(LOADING_SCREENS.begin(), LOADING_SCREENS.end(),
-		[&](Screens const& s) { return sector.AsShortString() == s.sector; });
 }
 
 
@@ -391,6 +384,13 @@ void CheckArulco()
 	Check(SectorInfo[SEC_I16].bBloodCats == 14 && SectorInfo[SEC_I16].bBloodCatPlacements == 14, "14 bloodcats in I16");
 }
 
+}
+
+
+bool SelfTest::IsInWorld(SGPSector const& sector)
+{
+	return std::any_of(LOADING_SCREENS.begin(), LOADING_SCREENS.end(),
+		[&](Screens const& s) { return sector.AsShortString() == s.sector; });
 }
 
 

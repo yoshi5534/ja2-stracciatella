@@ -103,7 +103,7 @@ INT8 HireMerc(MERC_HIRE_STRUCT& h)
 	if (DidGameJustStart())
 	{
 		// OK, CHECK FOR FIRST GUY, GIVE HIM SPECIAL ITEM!
-		if (s->ubID == 0)
+		if (s->ubID == 0 && gamepolicy(campaign_arulco_events))
 		{
 			// OK, give this item to our merc!
 			CreateSpecialItem(s, LETTER);

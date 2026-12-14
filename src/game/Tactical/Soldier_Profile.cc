@@ -35,6 +35,7 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "content/ContentMercs.h"
 #include "WeaponModels.h"
 #include "MercProfile.h"
@@ -236,6 +237,9 @@ void LoadMercProfiles()
 // more.
 static void DecideActiveTerrorists()
 {
+	gubNumTerrorists = 0;
+	if (!gamepolicy(campaign_terrorists)) return;
+
 	// Using this stochastic process(!), the chances for terrorists are:
 	// EASY:    3,  9%    4, 42%    5, 49%
 	// MEDIUM:  3, 25%    4, 50%    5, 25%
@@ -293,6 +297,8 @@ pick_sector:
 
 void MakeRemainingTerroristsTougher()
 {
+	if (gubNumTerrorists == 0) return;
+
 	UINT8 n_remaining_terrorists = 0;
 	FOR_EACH(TerroristInfo const, i, g_terrorist_infos)
 	{
@@ -375,6 +381,8 @@ void MakeRemainingTerroristsTougher()
 
 void DecideOnAssassin()
 {
+	if (!gamepolicy(campaign_terrorists)) return;
+
 	ProfileID   assassins[lengthof(g_assassin_info)];
 	UINT8       n    = 0;
 	UINT8 const town = GetTownIdForSector(gWorldSector);

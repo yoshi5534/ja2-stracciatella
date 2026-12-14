@@ -706,6 +706,10 @@ void HandleEarlyMorningEvents( void )
 		p.bThreatenDefaultResponseUsedRecently = FALSE;
 		p.ubMiscFlags2 &= (~PROFILE_MISC_FLAG2_BANDAGED_TODAY);
 	}
+
+	// Everything else is about the people of Arulco
+	if (!gamepolicy(campaign_arulco_events)) return;
+
 	// reset Father Walker's drunkenness level!
 	gMercProfiles[ FATHER ].bNPCData = (INT8) Random( 4 );
 	// set Walker's location
@@ -801,8 +805,12 @@ void HandleEarlyMorningEvents( void )
 	gMercProfiles[ DARREN ].iBalance = 0;
 	SetMoneyInSoldierProfile( DARREN, 15000 );
 
+	if (!gamepolicy(campaign_terrorists))
+	{
+		// Carmen stays away
+	}
 	// set Carmen to be placed on the map in case he moved and is waiting off screen
-	if (gMercProfiles[ CARMEN ].ubMiscFlags2 & PROFILE_MISC_FLAG2_DONT_ADD_TO_SECTOR)
+	else if (gMercProfiles[ CARMEN ].ubMiscFlags2 & PROFILE_MISC_FLAG2_DONT_ADD_TO_SECTOR)
 	{
 		gMercProfiles[ CARMEN ].ubMiscFlags2 &= ~(PROFILE_MISC_FLAG2_DONT_ADD_TO_SECTOR);
 		// move Carmen to C13

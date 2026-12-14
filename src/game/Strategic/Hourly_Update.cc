@@ -21,6 +21,7 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 
 
 static void HourlyCheckIfSlayAloneSoHeCanLeave(void);
@@ -57,11 +58,11 @@ void HandleHourlyUpdate()
 	HourlyProgressUpdate();
 
 	// do any quest stuff necessary
-	HourlyQuestUpdate();
+	if (gamepolicy(campaign_arulco_events)) HourlyQuestUpdate();
 
 	HourlyLarryUpdate();
 
-	HourlyCheckIfSlayAloneSoHeCanLeave();
+	if (gamepolicy(campaign_arulco_events)) HourlyCheckIfSlayAloneSoHeCanLeave();
 
 	PayOffSkyriderDebtIfAny();
 

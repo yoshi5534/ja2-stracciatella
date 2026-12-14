@@ -1305,7 +1305,7 @@ void HourlyProgressUpdate(void)
 	if (ubCurrentProgress > gStrategicStatus.ubHighestProgress)
 	{
 		// CJC:  note when progress goes above certain values for the first time
-		#define first_event_trigger( progress_threshold ) (ubCurrentProgress >= progress_threshold && gStrategicStatus.ubHighestProgress < progress_threshold)
+		#define first_event_trigger( progress_threshold ) (gamepolicy(campaign_arulco_events) && ubCurrentProgress >= progress_threshold && gStrategicStatus.ubHighestProgress < progress_threshold)
 
 		// at 35% start the Madlab quest
 		if (first_event_trigger(gamepolicy(progress_event_madlab_min)))

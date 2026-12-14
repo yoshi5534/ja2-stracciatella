@@ -11,6 +11,7 @@
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "HImage.h"
@@ -47,6 +48,7 @@
 #include "Timer_Control.h"
 #include "Town_Militia.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 #include "Video.h"
 #include "VObject.h"
 #include "VObject_Blitters.h"
@@ -442,7 +444,8 @@ void EnterAutoResolveMode(const SGPSector& ubSector)
 	switch( gubEnemyEncounterCode )
 	{
 		case ENEMY_ENCOUNTER_CODE:
-			gpAR->ubPlayerDefenceAdvantage = 21; //Skewed to the player's advantage for convenience purposes.
+			//Skewed to the player's advantage for convenience purposes. Not in Unfinished Business, to make it harder.
+			gpAR->ubPlayerDefenceAdvantage = UB::IsActive() ? 0 : 21;
 			break;
 		case ENEMY_INVASION_CODE:
 			gpAR->ubPlayerDefenceAdvantage = 0;
@@ -3360,6 +3363,8 @@ static BOOLEAN AttemptPlayerCapture(void)
 {
 	BOOLEAN fConcious;
 	INT32 iConciousEnemies;
+
+	if (!gamepolicy(campaign_prisoners)) return FALSE;
 
 #ifndef TESTSURRENDER
 

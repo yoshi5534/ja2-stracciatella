@@ -399,6 +399,9 @@ static void HandleRPCDescriptionOfSector(const SGPSector& sector)
 	// Default to false
 	ts.fCountingDownForGuideDescription = FALSE;
 
+	// They describe the sectors of Arulco
+	if (!gamepolicy(campaign_arulco_events)) return;
+
 	if (GetSectorFlagStatus(sector, SF_HAVE_USED_GUIDE_QUOTE)) return;
 	if (sector.z != 0) return;
 
@@ -2248,13 +2251,22 @@ void SetupNewStrategicGame()
 	// Daily update of the M.E.R.C. site..
 	AddEveryDayStrategicEvent(EVENT_DAILY_UPDATE_OF_MERC_SITE,        0,                      0);
 	// Daily update of insured mercs.
-	AddEveryDayStrategicEvent(EVENT_HANDLE_INSURED_MERCS,             INSURANCE_UPDATE_TIME,  0);
+	if (gamepolicy(campaign_insurance))
+	{
+		AddEveryDayStrategicEvent(EVENT_HANDLE_INSURED_MERCS, INSURANCE_UPDATE_TIME, 0);
+	}
 	// Daily update of mercs.
 	AddEveryDayStrategicEvent(EVENT_MERC_DAILY_UPDATE,                0,                      0);
 	// Daily mine production processing events.
-	AddEveryDayStrategicEvent(EVENT_SETUP_MINE_INCOME,                0,                      0);
+	if (gamepolicy(campaign_mine_income))
+	{
+		AddEveryDayStrategicEvent(EVENT_SETUP_MINE_INCOME, 0, 0);
+	}
 	// Daily checks for E-mail from Enrico.
-	AddEveryDayStrategicEvent(EVENT_ENRICO_MAIL,                      ENRICO_MAIL_TIME,       0);
+	if (gamepolicy(campaign_arulco_events))
+	{
+		AddEveryDayStrategicEvent(EVENT_ENRICO_MAIL, ENRICO_MAIL_TIME, 0);
+	}
 
 	// Hourly update of all sorts of things
 	AddPeriodStrategicEvent(EVENT_HOURLY_UPDATE,       60, 0);

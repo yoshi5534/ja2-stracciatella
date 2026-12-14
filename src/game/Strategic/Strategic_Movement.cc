@@ -10,6 +10,7 @@
 #include "Game_Clock.h"
 #include "Game_Events.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "GameSettings.h"
 #include "Inventory_Choosing.h"
 #include "Items.h"
@@ -3270,6 +3271,8 @@ static BOOLEAN TestForBloodcatAmbush(GROUP const* const pGroup)
 	INT8 bProgressMaxCats;
 	INT8 bNumMercMaxCats;
 	BOOLEAN fAlreadyAmbushed = FALSE;
+
+	if (!gamepolicy(campaign_bloodcat_ambushes)) return FALSE;
 
 	SGPSector gSector = pGroup->ubSector;
 	if (gSector.z)

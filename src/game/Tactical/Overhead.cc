@@ -2302,7 +2302,8 @@ void HandleNPCTeamMemberDeath(SOLDIERTYPE* const pSoldierOld)
 			ScreenMsg(FONT_RED, MSG_INTERFACE, st_format_printf(pMercDeadString, pSoldierOld->name));
 		}
 
-		switch (pSoldierOld->ubProfile)
+		// The death of these characters has consequences in Arulco
+		switch (gamepolicy(campaign_arulco_events) ? pSoldierOld->ubProfile : NO_PROFILE)
 		{
 			case BRENDA:
 				SetFactTrue(FACT_BRENDA_DEAD);
@@ -4954,7 +4955,7 @@ static BOOLEAN CheckForLosingEndOfBattle(void)
 			// Your unconscious mercs are captured!
 
 			// Check if we should get captured....
-			if ( bNumNotOKRealMercs < 4 && bNumNotOKRealMercs > 1 )
+			if ( gamepolicy(campaign_prisoners) && bNumNotOKRealMercs < 4 && bNumNotOKRealMercs > 1 )
 			{
 				// Check if any enemies exist....
 				if (IsTeamActive(ENEMY_TEAM))

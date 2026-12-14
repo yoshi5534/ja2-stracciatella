@@ -1,6 +1,9 @@
 #include "SelfTest.h"
+#include "SelfTest_Events.h"
 #include "SelfTest_World.h"
 
+#include "AI.h"
+#include "Assignments.h"
 #include "Auto_Resolve.h"
 #include "Campaign.h"
 #include "Campaign_Types.h"
@@ -30,6 +33,7 @@
 #include "Player_Command.h"
 #include "PreBattle_Interface.h"
 #include "Queen_Command.h"
+#include "Quests.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
 #include "SaveLoadScreen.h"
@@ -153,9 +157,10 @@ bool LoadStep()
 constexpr int NUM_HIRED = 8;
 
 
-void StartNewGame(int const difficulty = DIF_LEVEL_EASY)
+void StartNewGame(int const difficulty = DIF_LEVEL_EASY, bool const sci_fi = false)
 {
 	gGameOptions = GAME_OPTIONS{};
+	gGameOptions.fSciFi = sci_fi;
 	gGameOptions.ubDifficultyLevel = difficulty;
 	InitNewGame();
 	if (UB::IsActive())
@@ -171,7 +176,7 @@ void StartNewGame(int const difficulty = DIF_LEVEL_EASY)
 
 
 /** Hire mercs of A.I.M., from the first profile up to but not including the last. */
-void HireMercs(int const first, int const last)
+void HireMercs(int const first, int const last, int const days = 7)
 {
 	for (int i = first; i < last; ++i)
 	{
@@ -183,7 +188,7 @@ void HireMercs(int const first, int const last)
 		MERC_HIRE_STRUCT h{};
 		h.ubProfileID               = static_cast<UINT8>(i);
 		h.sSector                   = g_merc_arrive_sector;
-		h.iTotalContractLength      = 7;
+		h.iTotalContractLength      = days;
 		h.fCopyProfileItemsOver     = TRUE;
 		h.uiTimeTillMercArrives     = GetMercArrivalTimeOfDay();
 		h.ubInsertionCode           = INSERTION_CODE_ARRIVING_GAME;
@@ -681,6 +686,88 @@ ST::string DescribeCampaign()
 }
 
 
+/** A squad comes to a sector with bloodcats and without enemies. There is an
+ * ambush, but not in Unfinished Business. */
+void CheckBloodcats()
+{
+	SGPSector const i10(10, 9);
+	SECTORINFO& info = SectorInfo[i10.AsByte()];
+	EliminateAllEnemies(i10);
+	if (!UB::IsActive())
+	{
+		info.bBloodCats = info.bBloodCatPlacements = 3;
+		// The squad would wait for the end of the battle in Omerta
+		gTacticalStatus.fEnemyInSector = FALSE;
+	}
+	Check(info.bBloodCats == 3 && NumEnemiesInSector(i10) == 0, "there are only bloodcats in I10");
+
+	// Otherwise an ambush is a matter of luck
+	gfAutoAmbush = TRUE;
+	SOLDIERTYPE const* const s = FindSoldierByProfileIDOnPlayerTeam(static_cast<ProfileID>(0));
+	Check(s != nullptr, "the merc is on the team");
+	PlaceGroupInSector(*GetGroup(s->ubGroupID), SGPSector(9, 9), i10, true);
+	gfAutoAmbush = FALSE;
+	Check(s->sSector == i10, ST::format("the squad is in I10, not in {}", s->sSector));
+	Check((gubEnemyEncounterCode == BLOODCAT_AMBUSH_CODE) != UB::IsActive(),
+		ST::format("there is {} ambush", UB::IsActive() ? "no" : "an"));
+	Check(info.bBloodCats == 3, "the bloodcats are still in I10");
+}
+
+
+/** The squad waits in the start sector. In Unfinished Business eight days pass
+ * and nothing happens, while Arulco comes to life within two days. */
+bool QuietWeekStep()
+{
+	static enum { START, LANDING, WAITING } phase = START;
+	static UINT32 end;
+	static ST::string expected;
+	switch (phase)
+	{
+		case START:
+			StartNewGame(DIF_LEVEL_EASY, true);
+			SelfTest::RecordEvents();
+			// The contracts must not end in the meantime
+			HireMercs(0, NUM_HIRED, 14);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (!Land()) return false;
+			expected = DescribeCampaign();
+			// In the afternoon, when the club and the museum of Arulco are open
+			end = ((GetWorldDay() + (UB::IsActive() ? 8 : 2)) * 24 + 16) * 60;
+			phase = WAITING;
+			return false;
+
+		case WAITING:
+			if (GetWorldTotalMin() < end)
+			{
+				WarpGameTime(60 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
+				return false;
+			}
+			if (!UB::IsActive())
+			{
+				SelfTest::CheckArulcoEvents();
+				CheckBloodcats();
+				return true;
+			}
+			SelfTest::CheckNoArulcoEvents();
+			Check(DescribeCampaign() == expected, ST::format("the campaign is {}, not {}", expected, DescribeCampaign()));
+			CheckArrival();
+			CheckBloodcats();
+
+			// More progress than it takes to bring Mike and Iggy to Arulco
+			SetThisSectorAsPlayerControlled(SGPSector(13, 9, 1), FALSE);
+			HourlyProgressUpdate();
+			Check(HighestPlayerProgressPercentage() == 72, "the highest progress is 72%");
+			SelfTest::CheckNoArulcoEvents();
+			return true;
+	}
+	return false;
+}
+
+
 void CheckOwned(std::vector<SGPSector> const& expected)
 {
 	ST::string owned;
@@ -770,6 +857,99 @@ bool TakeSectorStep()
 }
 
 
+/** The last two mercs go down in the start sector, among enemies. They become
+ * prisoners in Arulco. In Unfinished Business nobody asks them to surrender
+ * and they are lost. */
+bool AllDownStep()
+{
+	static enum { START, LANDING, LOST } phase = START;
+	auto const isDown = [](SOLDIERTYPE const& s) { return s.ubProfile >= NUM_HIRED - 2; };
+	SGPSector const start = gWorldSector;
+	switch (phase)
+	{
+		case START:
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+		{
+			if (!Land()) return false;
+			SectorInfo[start.AsByte()].ubNumTroops = 12;
+			PrepareEnemyForSectorBattle();
+			gTacticalStatus.fEnemyInSector = TRUE;
+			FOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				if (!isDown(*s))
+				{
+					// Somewhere else, so that they don't belong to this battle
+					if (s->bInSector) RemoveSoldierFromTacticalSector(*s);
+					s->sSector = start + SGPSector(1, 0);
+					continue;
+				}
+				if (!s->bInSector)
+				{
+					// In Arulco they are still in the helicopter
+					s->ubStrategicInsertionCode = INSERTION_CODE_NORTH;
+					UpdateMercInSector(*s, start);
+				}
+				Check(s->bInSector, ST::format("{} is on the map", s->name));
+			}
+
+			bool offered = false;
+			int enemies = 0;
+			FOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+			{
+				if (!s->bInSector) continue;
+				++enemies;
+				s->bVisible     = TRUE;
+				s->bAlertStatus = STATUS_BLACK;
+				if (DecideAction(s) == AI_ACTION_OFFER_SURRENDER) offered = true;
+			}
+			Check(enemies >= 6, ST::format("there are at least 6 enemies, not {}", enemies));
+			Check(offered != UB::IsActive(), ST::format("the enemies {}", UB::IsActive() ? "don't ask to surrender" : "ask to surrender"));
+
+			FOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				if (isDown(*s)) s->bLife = OKLIFE - 1;
+			}
+			Check(CheckForEndOfBattle(FALSE), "the battle is over");
+			CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				if (!isDown(*s)) continue;
+				if (UB::IsActive())
+				{
+					Check(s->bLife == 0, ST::format("{} is dead", s->name));
+					Check(s->sSector == start, ST::format("{} is still in {}, not in {}", s->name, start, s->sSector));
+				}
+				else
+				{
+					Check(s->bLife > 0 && s->bAssignment == ASSIGNMENT_POW, ST::format("{} is a prisoner", s->name));
+					Check(s->sSector == SGPSector(13, 9), ST::format("{} is in I13, not in {}", s->name, s->sSector));
+				}
+			}
+			Check(gubQuest[QUEST_HELD_IN_ALMA] == (UB::IsActive() ? QUESTNOTSTARTED : QUESTINPROGRESS),
+				ST::format("the quest about the prisoners has {}started", UB::IsActive() ? "not " : ""));
+			if (!UB::IsActive()) return true;
+			phase = LOST;
+			return false;
+		}
+
+		case LOST:
+			// The player is told that nobody is left
+			if (guiCurrentScreen == MSG_BOX_SCREEN) PressKey(SDLK_RETURN);
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			Check(!gfWorldLoaded, "the sector has been left");
+			Check(StrategicMap[UB::CRASH_SITE_SECTOR.AsStrategicIndex()].fEnemyControlled, "the sector belongs to the enemy");
+			Check(gubQuest[QUEST_HELD_IN_ALMA] == QUESTNOTSTARTED, "the quest about the prisoners has not started");
+			return true;
+	}
+	return false;
+}
+
+
 /** The strategic map shows the world of the active campaign. */
 bool WorldStep()
 {
@@ -802,6 +982,8 @@ constexpr Test TESTS[] = {
 	{ "firstbattle", FirstBattleStep },
 	{ "world", WorldStep },
 	{ "takesector", TakeSectorStep },
+	{ "quietweek", QuietWeekStep },
+	{ "alldown", AllDownStep },
 };
 
 

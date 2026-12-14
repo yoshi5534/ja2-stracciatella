@@ -124,7 +124,8 @@ void AddHistoryToPlayersLog(const UINT8 ubCode, const UINT8 ubSecondCode, const 
 
 void GameInitHistory()
 {
-	GCM->tempFiles()->deleteFile(HISTORY_DATA_FILE);
+	// The file has to exist even if there is no entry yet, for saving the game and for the history page
+	AutoSGPFile f(GCM->tempFiles()->openForWriting(HISTORY_DATA_FILE, true));
 }
 
 

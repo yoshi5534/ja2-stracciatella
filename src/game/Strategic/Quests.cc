@@ -8,6 +8,7 @@
 #include "FactParamsModel.h"
 #include "Game_Clock.h"
 #include "GameInstance.h"
+#include "GamePolicy.h"
 #include "GameSettings.h"
 #include "History.h"
 #include "Interface_Dialogue.h"
@@ -1188,6 +1189,8 @@ void CheckForQuests( UINT32 uiDay )
 	BOOLEAN_S handled = false;
 	OnCheckQuests(uiDay, &handled);
 	if (handled) return;
+
+	if (!gamepolicy(campaign_arulco_events)) return;
 
 	// -------------------------------------------------------------------------------
 	// QUEST 0 : DELIVER LETTER

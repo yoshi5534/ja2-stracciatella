@@ -24,6 +24,7 @@
 #include "Meanwhile.h"
 #include "Map_Information.h"
 #include "Debug.h"
+#include "GamePolicy.h"
 #include "ScreenIDs.h"
 #include "GameInstance.h"
 #include "ContentManager.h"
@@ -179,6 +180,11 @@ void InitCreatureQuest()
 	INT32 iRandom;
 	INT32 iNumMinesInfestible;
 	std::vector<UINT8> ubMinesInfestible;
+
+	if( !gamepolicy(campaign_creatures) )
+	{
+		return;
+	}
 
 	if( giLairID )
 	{
