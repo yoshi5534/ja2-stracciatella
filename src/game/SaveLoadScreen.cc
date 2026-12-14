@@ -688,6 +688,16 @@ static void SaveNewSave() {
 	DoSaveGame(filename, description);
 }
 
+/** Tell the player when a save cannot be loaded in the running game, which goes
+ * on afterwards. Returns true in that case. */
+static bool RefuseToLoad(SaveGameInfo const& save)
+{
+	ST::string const refusal = GetLoadRefusal(save);
+	if (refusal.empty()) return false;
+	DoScreenIndependantMessageBox(refusal, MSG_BOX_FLAG_OK, NULL);
+	return true;
+}
+
 static void SaveLoadSelectedSave()
 {
 	if (gbSelectedSaveLocation < 0) {
@@ -705,6 +715,8 @@ static void SaveLoadSelectedSave()
 	}
 	else
 	{
+		if (RefuseToLoad(gSavedGamesList[gbSelectedSaveLocation])) return;
+
 		// Check to see if the save game headers are the same
 		auto versionResult = CompareSaveGameVersion(gbSelectedSaveLocation);
 		auto modsEqual = AreModsEqualToEnabled(gbSelectedSaveLocation);
@@ -1419,6 +1431,7 @@ void DoQuickLoad()
 	}
 
 	if (gbSelectedSaveLocation == -1) return;
+	if (RefuseToLoad(gSavedGamesList[gbSelectedSaveLocation])) return;
 
 	StartFadeOutForSaveLoadScreen();
 	gfDoingQuickLoad = TRUE;

@@ -133,4 +133,11 @@ class SaveGameInfo {
 		std::vector<std::pair<ST::string, ST::string>> enabledMods;
 };
 
+/** Why the running game cannot load this save, for the player to read. Empty
+ * when nothing speaks against it.
+ *
+ * LoadSavedGame() checks this too, but by then the load screen is about to give
+ * up the running game. Ask before starting to load to keep it. */
+ST::string GetLoadRefusal(SaveGameInfo const&);
+
 #endif

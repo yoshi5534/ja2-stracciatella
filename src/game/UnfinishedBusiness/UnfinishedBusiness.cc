@@ -20,6 +20,11 @@ bool UB::IsActive()
 	return IsEnabledIn(GCM->getEnabledMods());
 }
 
+bool UB::CanLoadSave(ModList const& save_mods, bool const ub_active)
+{
+	return IsEnabledIn(save_mods) == ub_active;
+}
+
 ST::string UB::MapResourcePath(ST::string const& mapName)
 {
 	return "campaigns/unfinished business/" + mapName;

@@ -2299,8 +2299,11 @@ static void HandleAirspaceControlUpdated()
 {
 	// check if currently selected arrival sector still has secure airspace
 
+	// The crash site is in enemy airspace from the start, there is nothing to move
+	bool const at_crash_site = UB::IsActive() && g_merc_arrive_sector == SGPSector(gamepolicy(start_sector));
+
 	// if it's not enemy air controlled
-	if (StrategicMap[g_merc_arrive_sector.AsStrategicIndex()].fEnemyAirControlled)
+	if (StrategicMap[g_merc_arrive_sector.AsStrategicIndex()].fEnemyAirControlled && !at_crash_site)
 	{
 		// get the name of the old sector
 		ST::string sMsgSubString1 = GetSectorIDString(g_merc_arrive_sector, FALSE);

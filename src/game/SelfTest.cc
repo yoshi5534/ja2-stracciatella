@@ -7,16 +7,22 @@
 #include "Game_Clock.h"
 #include "Game_Init.h"
 #include "GameLoop.h"
+#include "GameScreen.h"
 #include "GameSettings.h"
 #include "Handle_UI.h"
+#include "Input.h"
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
 #include "Merc_Hiring.h"
+#include "MessageBoxScreen.h"
+#include "Options_Screen.h"
 #include "Overhead.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
+#include "SaveLoadScreen.h"
 #include "ScreenIDs.h"
+#include "SGPFile.h"
 #include "Soldier_Control.h"
 #include "Soldier_Find.h"
 #include "Soldier_Profile.h"
@@ -101,15 +107,22 @@ bool MapsStep()
 }
 
 
+/** Name of the savegame the test was started with. */
+ST::string GivenSave()
+{
+	char const* const save = std::getenv("JA2_SELFTEST_SAVE");
+	if (!save || !*save) throw std::runtime_error("JA2_SELFTEST_SAVE is not set");
+	return save;
+}
+
+
 /** The savegame named by JA2_SELFTEST_SAVE can be loaded. */
 bool LoadStep()
 {
 	static bool loaded = false;
 	if (!loaded)
 	{
-		char const* const save = std::getenv("JA2_SELFTEST_SAVE");
-		if (!save || !*save) throw std::runtime_error("JA2_SELFTEST_SAVE is not set");
-		LoadSavedGame(save);
+		LoadSavedGame(GivenSave());
 		SetPendingNewScreen(guiScreenToGotoAfterLoadingSavedGame);
 		loaded = true;
 		return false;
@@ -128,7 +141,6 @@ void Check(bool const ok, ST::string const& expectation)
 constexpr int NUM_HIRED = 8;
 
 
-/** Start a new game and hire the first mercs of A.I.M. */
 void StartNewGame()
 {
 	gGameOptions = GAME_OPTIONS{};
@@ -143,7 +155,13 @@ void StartNewGame()
 			Check(!map.contains("_a"), ST::format("{} is not an alternate map", map));
 		}
 	}
-	for (int i = 0; i < NUM_HIRED; ++i)
+}
+
+
+/** Hire mercs of A.I.M., from the first profile up to but not including the last. */
+void HireMercs(int const first, int const last)
+{
+	for (int i = first; i < last; ++i)
 	{
 		// Some mercs are randomly away at the start of a game
 		MERCPROFILESTRUCT& p = GetProfile(static_cast<ProfileID>(i));
@@ -206,38 +224,244 @@ void CheckArrival()
 }
 
 
+/** Let the squad of a new game arrive, starting in the map screen.
+ * Returns true once it has arrived as it should. */
+bool Land()
+{
+	static bool travelling = false;
+	static int frames = 0;
+	if (!travelling)
+	{
+		// The screen needs a few frames to set itself up
+		if (guiCurrentScreen != MAP_SCREEN || ++frames < 10) return false;
+		frames = 0;
+		SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
+		travelling = true;
+		return false;
+	}
+
+	if (guiCurrentScreen != GAME_SCREEN) return false;
+	if (frames == 0 && UB::IsActive())
+	{
+		// Later on the view scrolls away, because the mouse is at the edge of the screen
+		Check(GridNoOnScreen(15427), "the view shows the crash site");
+		Check(DialogueQueueIsEmptyAndNobodyIsTalking(), "nobody comments on the arrival");
+	}
+	if (++frames < 100) return false;
+	CheckArrival();
+	return true;
+}
+
+
 /** A new game can be started and the squad arrives in the first sector. */
 bool NewGameStep()
 {
-	static enum { START, MAP, TACTICAL } phase = START;
+	static bool started = false;
+	if (!started)
+	{
+		StartNewGame();
+		HireMercs(0, NUM_HIRED);
+		SetPendingNewScreen(MAP_SCREEN);
+		started = true;
+		return false;
+	}
+	return Land();
+}
+
+
+void PressKey(SDL_Keycode const key, SDL_Keymod const mod = SDL_KMOD_NONE)
+{
+	SDL_KeyboardEvent e{};
+	e.key = key;
+	e.mod = mod;
+	KeyDown(&e);
+	KeyUp(&e);
+}
+
+
+/** Has the given screen been shown without interruption for some frames? */
+bool IsSettledIn(ScreenID const screen)
+{
 	static int frames = 0;
+	if (guiCurrentScreen != screen)
+	{
+		frames = 0;
+		return false;
+	}
+	if (++frames < 30) return false;
+	frames = 0;
+	return true;
+}
+
+
+/** Where everybody is, and the saved game states. */
+ST::string DescribeGame()
+{
+	ST::string text = ST::format("{} {}", gWorldSector, g_gameStates.Serialize());
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		text += ST::format("; {} {} {} {}", s->name, s->sSector, s->sGridNo, s->bLife);
+	}
+	return text;
+}
+
+
+/** Something that is not in any savegame, so that a test can see that a game was loaded. */
+constexpr char UNSAVED[] = "selftest.unsaved";
+
+
+/** The game goes on after a round trip through a savegame. Savegames of Jagged
+ * Alliance 2 are refused on every way to load them and don't harm the game. */
+bool SaveLoadStep()
+{
+	static enum { START, LANDING, LOADED, QUICK_LOAD, QUICK_LOAD_REFUSED, LOAD_SCREEN,
+		LOAD_SCREEN_REFUSED, LEAVING, BACK } phase = START;
+	static ST::string expected;
+	constexpr char refusal[] = "This game was saved in Jagged Alliance 2 and cannot be loaded in Unfinished Business.";
+	switch (phase)
+	{
+		case START:
+			Check(UB::IsActive(), "Unfinished Business is active");
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (!Land()) return false;
+			guiPreviousOptionScreen = GAME_SCREEN;
+			Check(SaveGame("selftest", "selftest"), "the game can be saved");
+			expected = DescribeGame();
+			g_gameStates.Set(UNSAVED, true);
+			LoadSavedGame("selftest");
+			// The load screen does the same at the end
+			UnPauseGame();
+			Check(guiScreenToGotoAfterLoadingSavedGame == GAME_SCREEN, "the saved game continues in tactical");
+			EnterTacticalScreen();
+			phase = LOADED;
+			return false;
+
+		case LOADED:
+		{
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckArrival();
+			Check(DescribeGame() == expected, ST::format("the loaded game is {}, not {}", expected, DescribeGame()));
+
+			ST::string error;
+			try
+			{
+				LoadSavedGame(GivenSave());
+			}
+			catch (std::runtime_error const& e)
+			{
+				error = e.what();
+			}
+			Check(error == refusal, ST::format("loading is refused, not \"{}\"", error));
+			CheckArrival();
+			Check(DescribeGame() == expected, "the game is unchanged after a refused load");
+
+			// The same savegame again, the way a player loads it
+			AutoSGPFile in(GCM->saveGameFiles()->openForReading(GetSaveGamePath(GivenSave())));
+			AutoSGPFile out(GCM->saveGameFiles()->openForWriting(GetSaveGamePath(GetQuickSaveName())));
+			auto const data = in->readToEnd();
+			out->write(data.data(), data.size());
+			phase = QUICK_LOAD;
+			return false;
+		}
+
+		case QUICK_LOAD:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			// Quick load finds nothing while this is set, as it is at the start of the program
+			gfSaveGame = FALSE;
+			PressKey(SDLK_L, SDL_KMOD_ALT);
+			phase = QUICK_LOAD_REFUSED;
+			return false;
+
+		case QUICK_LOAD_REFUSED:
+			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
+			PressKey(SDLK_RETURN);
+			phase = LOAD_SCREEN;
+			return false;
+
+		case LOAD_SCREEN:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckArrival();
+			Check(DescribeGame() == expected, "the game is unchanged after a refused quick load");
+			// The load screen selects this one
+			gGameSettings.sCurrentSavedGameName = GetQuickSaveName();
+			PressKey(SDLK_L, SDL_KMOD_CTRL);
+			phase = LOAD_SCREEN_REFUSED;
+			return false;
+
+		case LOAD_SCREEN_REFUSED:
+			if (guiCurrentScreen == MSG_BOX_SCREEN)
+			{
+				if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
+				Check(gMsgBox.usFlags == MSG_BOX_FLAG_OK, "the player is told, not asked");
+				PressKey(SDLK_RETURN);
+				phase = LEAVING;
+			}
+			else if (IsSettledIn(SAVE_LOAD_SCREEN))
+			{
+				PressKey(SDLK_RETURN);
+			}
+			return false;
+
+		case LEAVING:
+			if (!IsSettledIn(SAVE_LOAD_SCREEN)) return false;
+			// The first one only clears the selection
+			PressKey(SDLK_ESCAPE);
+			PressKey(SDLK_ESCAPE);
+			phase = BACK;
+			return false;
+
+		case BACK:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckArrival();
+			Check(DescribeGame() == expected, "the game is unchanged after leaving the load screen");
+			return true;
+	}
+	return false;
+}
+
+
+/** Mercs hired before and after a round trip through a savegame arrive together. */
+bool SaveLoadPrelandingStep()
+{
+	static enum { START, SAVE, LOAD, LOADED, LANDING } phase = START;
 	switch (phase)
 	{
 		case START:
 			StartNewGame();
+			HireMercs(0, NUM_HIRED / 2);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = MAP;
+			phase = SAVE;
 			return false;
 
-		case MAP:
-			// The screen needs a few frames to set itself up
-			if (guiCurrentScreen != MAP_SCREEN || ++frames < 10) return false;
-			frames = 0;
-			SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
-			phase = TACTICAL;
+		case SAVE:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			PressKey(SDLK_S, SDL_KMOD_ALT);
+			phase = LOAD;
 			return false;
 
-		case TACTICAL:
-			if (guiCurrentScreen != GAME_SCREEN) return false;
-			if (frames == 0 && UB::IsActive())
-			{
-				// Later on the view scrolls away, because the mouse is at the edge of the screen
-				Check(GridNoOnScreen(15427), "the view shows the crash site");
-				Check(DialogueQueueIsEmptyAndNobodyIsTalking(), "nobody comments on the arrival");
-			}
-			if (++frames < 100) return false;
-			CheckArrival();
-			return true;
+		case LOAD:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			g_gameStates.Set(UNSAVED, true);
+			// Quick load finds nothing while this is set, as it is at the start of the program
+			gfSaveGame = FALSE;
+			PressKey(SDLK_L, SDL_KMOD_ALT);
+			phase = LOADED;
+			return false;
+
+		case LOADED:
+			if (g_gameStates.HasKey(UNSAVED) || !IsSettledIn(MAP_SCREEN)) return false;
+			HireMercs(NUM_HIRED / 2, NUM_HIRED);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			return Land();
 	}
 	return false;
 }
@@ -247,6 +471,8 @@ constexpr Test TESTS[] = {
 	{ "maps", MapsStep },
 	{ "load", LoadStep },
 	{ "newgame", NewGameStep },
+	{ "saveload", SaveLoadStep },
+	{ "saveload-prelanding", SaveLoadPrelandingStep },
 };
 
 

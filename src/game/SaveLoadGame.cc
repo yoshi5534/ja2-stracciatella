@@ -107,6 +107,7 @@
 #include "Timer_Control.h"
 #include "Types.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 #include "Vehicles.h"
 #include "Video.h"
 #include "VSurface.h"
@@ -643,8 +644,25 @@ static void TruncateStrategicGroupSizes(void);
 static void UpdateMercMercContractInfo(void);
 void InitScriptingEngine();
 
+ST::string GetLoadRefusal(SaveGameInfo const& save)
+{
+	bool const ub_active = UB::IsActive();
+	if (UB::CanLoadSave(save.mods(), ub_active)) return {};
+	return ub_active ?
+		"This game was saved in Jagged Alliance 2 and cannot be loaded in Unfinished Business." :
+		"This game was saved in Unfinished Business and cannot be loaded in Jagged Alliance 2.";
+}
+
+
 void LoadSavedGame(const ST::string &saveName)
 {
+	// Nothing of the running game may change before this check
+	{
+		AutoSGPFile f(GCM->saveGameFiles()->openForReading(GetSaveGamePath(saveName)));
+		ST::string const refusal = GetLoadRefusal(SaveGameInfo(saveName, f));
+		if (!refusal.empty()) throw std::runtime_error(refusal.c_str());
+	}
+
 	// Save the game before if we are in Dead is Dead Mode
 	if (gGameOptions.ubGameSaveMode == DIF_DEAD_IS_DEAD) {
 		// The previous options screen may be the main menu if we use quicksave/load
