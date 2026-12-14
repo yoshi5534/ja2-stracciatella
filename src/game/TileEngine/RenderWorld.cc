@@ -30,6 +30,7 @@
 #include "TileDef.h"
 #include "Tile_Cache.h"
 #include "Timer_Control.h"
+#include "UB_GameStart.h"
 #include "UILayout.h"
 #include "UnfinishedBusiness.h"
 #include "Video.h"
@@ -3336,7 +3337,7 @@ static void ExamineZBufferForHiddenTiles(INT16 sStartPointX_M, INT16 sStartPoint
 static void ExamineZBufferRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom)
 {
 	// The original game doesn't look for hidden tiles at the crash site either
-	if (gWorldSector == SGPSector(7, 8, 0) && UB::IsActive()) return;
+	if (gWorldSector == UB::CRASH_SITE_SECTOR && UB::IsActive()) return;
 
 	CalcRenderParameters(sLeft, sTop, sRight, sBottom);
 	ExamineZBufferForHiddenTiles(gsStartPointX_M, gsStartPointY_M, gsStartPointX_S, gsStartPointY_S, gsEndXS, gsEndYS);

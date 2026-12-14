@@ -28,6 +28,7 @@
 #include "Soldier_Profile.h"
 #include "Strategic.h"
 #include "StrategicMap.h"
+#include "UB_GameStart.h"
 #include "UnfinishedBusiness.h"
 #include "WorldDef.h"
 
@@ -190,7 +191,7 @@ void HireMercs(int const first, int const last)
 void CheckArrival()
 {
 	bool const ub = UB::IsActive();
-	SGPSector const start = ub ? SGPSector(7, 8, 0) : SGPSector(9, 1, 0);
+	SGPSector const start = ub ? UB::CRASH_SITE_SECTOR : SGPSector(9, 1, 0);
 	Check(gfWorldLoaded, "world is loaded");
 	Check(gWorldSector == start, ST::format("current sector is {}, not {}", start, gWorldSector));
 	Check(!DidGameJustStart(), "the game start is over");
@@ -245,7 +246,7 @@ bool Land()
 	if (frames == 0 && UB::IsActive())
 	{
 		// Later on the view scrolls away, because the mouse is at the edge of the screen
-		Check(GridNoOnScreen(15427), "the view shows the crash site");
+		Check(GridNoOnScreen(UB::CRASH_SITE_VIEW_GRIDNO), "the view shows the crash site");
 		Check(DialogueQueueIsEmptyAndNobodyIsTalking(), "nobody comments on the arrival");
 	}
 	if (++frames < 100) return false;

@@ -9,6 +9,16 @@
  * Omerta, it starts at the crash site in H7. */
 namespace UB
 {
+	// These belong to the map of H7. They don't follow the start sector in game.json.
+	constexpr SGPSector CRASH_SITE_SECTOR{7, 8, 0};
+	/** Where the view starts */
+	constexpr INT16 CRASH_SITE_VIEW_GRIDNO = 15427;
+	/** One tile per merc. The original game lists a seventh one, 15272, but never
+	 * hands it out. */
+	constexpr INT16 CRASH_SITE_GRIDNOS[] = {14947, 15584, 15754, 16232, 16067, 16230};
+	/** For everybody who comes after that */
+	constexpr INT16 CRASH_SITE_SPARE_GRIDNO = 16233;
+
 	/** Version of the Unfinished Business data in the saved game states. */
 	constexpr int32_t STATE_VERSION = 1;
 

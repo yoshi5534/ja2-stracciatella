@@ -12,12 +12,11 @@
 
 INT16 UB::PickCrashGridNo(std::vector<INT16> const& taken)
 {
-	// The original game lists a seventh tile, 15272, but never hands it out
-	for (INT16 const gridNo : {14947, 15584, 15754, 16232, 16067, 16230})
+	for (INT16 const gridNo : CRASH_SITE_GRIDNOS)
 	{
 		if (std::find(taken.begin(), taken.end(), gridNo) == taken.end()) return gridNo;
 	}
-	return 16233;
+	return CRASH_SITE_SPARE_GRIDNO;
 }
 
 void UB::PlaceAtCrashSite(SOLDIERTYPE& s)
@@ -39,7 +38,7 @@ void UB::BeginAtCrashSite()
 	SyncStrategicTurnTimes();
 	// Show the crash site instead of one of the mercs
 	gfGameScreenLocateToSoldier = FALSE;
-	InternalLocateGridNo(15427, TRUE);
+	InternalLocateGridNo(CRASH_SITE_VIEW_GRIDNO, TRUE);
 	SetGameTimeCompressionLevel(TIME_COMPRESS_X1);
 }
 
