@@ -1,0 +1,172 @@
+#include "SelfTest_Game.h"
+#include "SelfTest_World.h"
+
+#include "Campaign.h"
+#include "ContentManager.h"
+#include "Dialogue_Control.h"
+#include "Game_Clock.h"
+#include "Game_Event_Hook.h"
+#include "Game_Init.h"
+#include "GameInstance.h"
+#include "GameScreen.h"
+#include "Handle_UI.h"
+#include "Logger.h"
+#include "Merc_Hiring.h"
+#include "Overhead.h"
+#include "SaveLoadGameStates.h"
+#include "Soldier_Control.h"
+#include "Soldier_Profile.h"
+#include "Strategic.h"
+#include "StrategicMap.h"
+#include "UB_GameStart.h"
+#include "UnfinishedBusiness.h"
+#include "WorldDef.h"
+
+#include <string_theory/format>
+#include <string_theory/string>
+
+#include <set>
+
+extern BOOLEAN gfTacticalDoHeliRun;
+extern BOOLEAN gfFirstHeliRun;
+
+
+void SelfTest::StartNewGame(int const difficulty, bool const sci_fi)
+{
+	gGameOptions = GAME_OPTIONS{};
+	gGameOptions.fSciFi = sci_fi;
+	gGameOptions.ubDifficultyLevel = difficulty;
+	InitNewGame();
+	if (UB::IsActive())
+	{
+		// Which sectors have an alternate map in Arulco is random, so check them all
+		for (int i = 0; i < 256; ++i)
+		{
+			ST::string const map = GetMapFileName(SGPSector(i), TRUE);
+			Check(!map.contains("_a"), ST::format("{} is not an alternate map", map));
+		}
+	}
+}
+
+
+void SelfTest::HireMercs(int const first, int const last, int const days)
+{
+	for (int i = first; i < last; ++i)
+	{
+		// Some mercs are randomly away at the start of a game
+		MERCPROFILESTRUCT& p = GetProfile(static_cast<ProfileID>(i));
+		p.bMercStatus           = MERC_OK;
+		p.uiDayBecomesAvailable = 0;
+
+		MERC_HIRE_STRUCT h{};
+		h.ubProfileID               = static_cast<UINT8>(i);
+		h.sSector                   = g_merc_arrive_sector;
+		h.iTotalContractLength      = days;
+		h.fCopyProfileItemsOver     = TRUE;
+		h.uiTimeTillMercArrives     = GetMercArrivalTimeOfDay();
+		h.ubInsertionCode           = INSERTION_CODE_ARRIVING_GAME;
+		h.fUseLandingZoneForArrival = TRUE;
+		h.bWhatKindOfMerc           = MERC_TYPE__AIM_MERC;
+		// Only the player's own characters have something to say about arriving in Omerta
+		if (UB::IsActive() && i == NUM_HIRED - 1) h.bWhatKindOfMerc = MERC_TYPE__PLAYER_CHARACTER;
+		Check(HireMerc(h) == MERC_HIRE_OK, ST::format("merc {} can be hired", i));
+	}
+}
+
+
+void SelfTest::CheckProgress(int const expected)
+{
+	int const progress = CurrentPlayerProgressPercentage();
+	Check(progress == expected, ST::format("the progress is {}%, not {}%", expected, progress));
+}
+
+
+void SelfTest::CheckArrival()
+{
+	bool const ub = UB::IsActive();
+	SGPSector const start = ub ? UB::CRASH_SITE_SECTOR : SGPSector(9, 1, 0);
+	Check(gfWorldLoaded, "world is loaded");
+	Check(gWorldSector == start, ST::format("current sector is {}, not {}", start, gWorldSector));
+	Check(!DidGameJustStart(), "the game start is over");
+
+	int mercs = 0;
+	std::set<INT16> tiles;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		++mercs;
+		SLOGI("Self test: {} is on tile {}, insertion code {}", s->name, s->sGridNo, s->ubStrategicInsertionCode);
+		Check(s->sSector == start, ST::format("{} is in the start sector", s->name));
+		Check((s->ubStrategicInsertionCode == INSERTION_CODE_CHOPPER) != ub,
+			ST::format("{} arrives by {}", s->name, ub ? "crash, not helicopter" : "helicopter"));
+		if (!ub) continue;
+
+		Check(s->bInSector, ST::format("{} is on the map", s->name));
+		Check(s->bLife >= OKLIFE, ST::format("{} is fit", s->name));
+		Check(0 <= s->sGridNo && s->sGridNo < WORLD_MAX, ST::format("{} is on a valid tile", s->name));
+		Check(tiles.insert(s->sGridNo).second, ST::format("{} has a tile of their own", s->name));
+	}
+	Check(mercs == NUM_HIRED, ST::format("{} mercs on the team, not {}", NUM_HIRED, mercs));
+
+	if (!ub)
+	{
+		Check(!g_gameStates.HasKey("ub.version"), "no Unfinished Business state in the game");
+		return;
+	}
+	Check(!gfTacticalDoHeliRun && !gfFirstHeliRun, "no helicopter is coming");
+	Check(gCurrentUIMode != LOCKUI_MODE, "the user interface is not locked");
+	Check(!StrategicMap[start.AsStrategicIndex()].fEnemyControlled, "the start sector belongs to the player");
+	Check(giTimeCompressMode == TIME_COMPRESS_X1 && !GamePaused(), "time passes at normal speed");
+	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 2, "ub.version is 2");
+	CheckProgress(44);
+}
+
+
+bool SelfTest::Land()
+{
+	static bool travelling = false;
+	static int frames = 0;
+	if (!travelling)
+	{
+		// The screen needs a few frames to set itself up
+		if (guiCurrentScreen != MAP_SCREEN || ++frames < 10) return false;
+		frames = 0;
+		SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
+		travelling = true;
+		return false;
+	}
+
+	if (guiCurrentScreen != GAME_SCREEN) return false;
+	if (frames == 0 && UB::IsActive())
+	{
+		// Later on the view scrolls away, because the mouse is at the edge of the screen
+		Check(GridNoOnScreen(UB::CRASH_SITE_VIEW_GRIDNO), "the view shows the crash site");
+		Check(DialogueQueueIsEmptyAndNobodyIsTalking(), "nobody comments on the arrival");
+	}
+	if (++frames < 100) return false;
+	CheckArrival();
+	return true;
+}
+
+
+void SelfTest::PressKey(SDL_Keycode const key, SDL_Keymod const mod)
+{
+	SDL_KeyboardEvent e{};
+	e.key = key;
+	e.mod = mod;
+	KeyDown(&e);
+	KeyUp(&e);
+}
+
+
+bool SelfTest::IsSettledIn(ScreenID const screen)
+{
+	static int frames = 0;
+	if (guiCurrentScreen != screen)
+	{
+		frames = 0;
+		return false;
+	}
+	if (++frames < 30) return false;
+	frames = 0;
+	return true;
+}

@@ -2390,42 +2390,7 @@ static UINT32 HandleMapUI(void)
 				// this doesn't change selected sector
 				if ( gfInChangeArrivalSectorMode )
 				{
-					if (gsHighlightSector.IsValid() && SectorInfo[gsHighlightSector.AsByte()].ubTraversability[ THROUGH_STRATEGIC_MOVE ] != GROUNDBARRIER)
-					{
-						// if it's not enemy air controlled
-						if (!StrategicMap[gsHighlightSector.AsStrategicIndex()].fEnemyAirControlled)
-						{
-							ST::string sMsgString;
-							ST::string sMsgSubString;
-
-							// move the landing zone over here
-							g_merc_arrive_sector = gsHighlightSector;
-
-							// change arrival sector for all mercs currently in transit who are showing up at the landing zone
-							UpdateAnyInTransitMercsWithGlobalArrivalSector();
-
-							// we're done, cancel this mode
-							CancelChangeArrivalSectorMode();
-
-							// get the name of the sector
-							sMsgSubString = GetSectorIDString(gsHighlightSector, FALSE);
-
-							// now build the string
-							sMsgString = st_format_printf(pBullseyeStrings[ 1 ], sMsgSubString);
-
-							// confirm the change with overlay message
-							BeginMapUIMessage(0, sMsgString);
-
-							// update destination column for any mercs in transit
-							fTeamPanelDirty = TRUE;
-						}
-						else
-						{
-							// message: not allowed, don't have airspace secured
-							BeginMapUIMessage(0, pBullseyeStrings[2]);
-						}
-					}
-
+					MoveLandingZone(gsHighlightSector);
 					return( MAP_SCREEN );
 				}
 				else	// not already changing arrival sector
@@ -7171,6 +7136,35 @@ static void CancelChangeArrivalSectorMode(void)
 	SetUpCursorForStrategicMap();
 
 	fMapPanelDirty = TRUE;
+}
+
+
+void MoveLandingZone(SGPSector const& sector)
+{
+	if (!sector.IsValid()) return;
+	if (SectorInfo[sector.AsByte()].ubTraversability[THROUGH_STRATEGIC_MOVE] == GROUNDBARRIER) return;
+
+	if (StrategicMap[sector.AsStrategicIndex()].fEnemyAirControlled)
+	{
+		// message: not allowed, don't have airspace secured
+		BeginMapUIMessage(0, pBullseyeStrings[2]);
+		return;
+	}
+
+	// move the landing zone over here
+	g_merc_arrive_sector = sector;
+
+	// change arrival sector for all mercs currently in transit who are showing up at the landing zone
+	UpdateAnyInTransitMercsWithGlobalArrivalSector();
+
+	// we're done, cancel this mode
+	CancelChangeArrivalSectorMode();
+
+	// confirm the change with overlay message
+	BeginMapUIMessage(0, st_format_printf(pBullseyeStrings[1], GetSectorIDString(sector, FALSE)));
+
+	// update destination column for any mercs in transit
+	fTeamPanelDirty = TRUE;
 }
 
 

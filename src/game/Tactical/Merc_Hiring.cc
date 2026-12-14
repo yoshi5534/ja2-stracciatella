@@ -221,9 +221,6 @@ INT8 HireMerc(MERC_HIRE_STRUCT& h)
 }
 
 
-static void CheckForValidArrivalSector(void);
-
-
 void MercArrivesCallback(SOLDIERTYPE& s)
 {
 	UINT32 uiTimeOfPost;
@@ -487,11 +484,7 @@ static INT16 StrategicPythSpacesAway(INT16 sOrigin, INT16 sDest)
 }
 
 
-// ATE: This function will check if the current arrival sector
-// is valid
-// if there are enemies present, it's invalid
-// if so, search around for nearest non-occupied sector.
-static void CheckForValidArrivalSector(void)
+void CheckForValidArrivalSector(void)
 {
 	INT16   sTop, sBottom;
 	INT16   sLeft, sRight;

@@ -1,5 +1,7 @@
 #include "SelfTest.h"
+#include "SelfTest_Economy.h"
 #include "SelfTest_Events.h"
+#include "SelfTest_Game.h"
 #include "SelfTest_World.h"
 
 #include "AI.h"
@@ -45,9 +47,11 @@
 #include "Strategic.h"
 #include "Strategic_Movement.h"
 #include "StrategicMap.h"
+#include "Tactical_Save.h"
 #include "UB_Campaign.h"
 #include "UB_GameStart.h"
 #include "UnfinishedBusiness.h"
+#include "World_Items.h"
 #include "WorldDef.h"
 
 #include <string_theory/format>
@@ -61,10 +65,7 @@
 #include <stdexcept>
 #include <vector>
 
-extern BOOLEAN gfTacticalDoHeliRun;
-extern BOOLEAN gfFirstHeliRun;
-
-using SelfTest::Check;
+using namespace SelfTest;
 
 namespace
 {
@@ -153,132 +154,6 @@ bool LoadStep()
 }
 
 
-/** More mercs than there are crash site tiles */
-constexpr int NUM_HIRED = 8;
-
-
-void StartNewGame(int const difficulty = DIF_LEVEL_EASY, bool const sci_fi = false)
-{
-	gGameOptions = GAME_OPTIONS{};
-	gGameOptions.fSciFi = sci_fi;
-	gGameOptions.ubDifficultyLevel = difficulty;
-	InitNewGame();
-	if (UB::IsActive())
-	{
-		// Which sectors have an alternate map in Arulco is random, so check them all
-		for (int i = 0; i < 256; ++i)
-		{
-			ST::string const map = GetMapFileName(SGPSector(i), TRUE);
-			Check(!map.contains("_a"), ST::format("{} is not an alternate map", map));
-		}
-	}
-}
-
-
-/** Hire mercs of A.I.M., from the first profile up to but not including the last. */
-void HireMercs(int const first, int const last, int const days = 7)
-{
-	for (int i = first; i < last; ++i)
-	{
-		// Some mercs are randomly away at the start of a game
-		MERCPROFILESTRUCT& p = GetProfile(static_cast<ProfileID>(i));
-		p.bMercStatus           = MERC_OK;
-		p.uiDayBecomesAvailable = 0;
-
-		MERC_HIRE_STRUCT h{};
-		h.ubProfileID               = static_cast<UINT8>(i);
-		h.sSector                   = g_merc_arrive_sector;
-		h.iTotalContractLength      = days;
-		h.fCopyProfileItemsOver     = TRUE;
-		h.uiTimeTillMercArrives     = GetMercArrivalTimeOfDay();
-		h.ubInsertionCode           = INSERTION_CODE_ARRIVING_GAME;
-		h.fUseLandingZoneForArrival = TRUE;
-		h.bWhatKindOfMerc           = MERC_TYPE__AIM_MERC;
-		// Only the player's own characters have something to say about arriving in Omerta
-		if (UB::IsActive() && i == NUM_HIRED - 1) h.bWhatKindOfMerc = MERC_TYPE__PLAYER_CHARACTER;
-		Check(HireMerc(h) == MERC_HIRE_OK, ST::format("merc {} can be hired", i));
-	}
-}
-
-
-void CheckProgress(int const expected)
-{
-	int const progress = CurrentPlayerProgressPercentage();
-	Check(progress == expected, ST::format("the progress is {}%, not {}%", expected, progress));
-}
-
-
-/** The squad of a new game has arrived: at the crash site in Unfinished
- * Business, by helicopter in Jagged Alliance 2. */
-void CheckArrival()
-{
-	bool const ub = UB::IsActive();
-	SGPSector const start = ub ? UB::CRASH_SITE_SECTOR : SGPSector(9, 1, 0);
-	Check(gfWorldLoaded, "world is loaded");
-	Check(gWorldSector == start, ST::format("current sector is {}, not {}", start, gWorldSector));
-	Check(!DidGameJustStart(), "the game start is over");
-
-	int mercs = 0;
-	std::set<INT16> tiles;
-	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
-	{
-		++mercs;
-		SLOGI("Self test: {} is on tile {}, insertion code {}", s->name, s->sGridNo, s->ubStrategicInsertionCode);
-		Check(s->sSector == start, ST::format("{} is in the start sector", s->name));
-		Check((s->ubStrategicInsertionCode == INSERTION_CODE_CHOPPER) != ub,
-			ST::format("{} arrives by {}", s->name, ub ? "crash, not helicopter" : "helicopter"));
-		if (!ub) continue;
-
-		Check(s->bInSector, ST::format("{} is on the map", s->name));
-		Check(s->bLife >= OKLIFE, ST::format("{} is fit", s->name));
-		Check(0 <= s->sGridNo && s->sGridNo < WORLD_MAX, ST::format("{} is on a valid tile", s->name));
-		Check(tiles.insert(s->sGridNo).second, ST::format("{} has a tile of their own", s->name));
-	}
-	Check(mercs == NUM_HIRED, ST::format("{} mercs on the team, not {}", NUM_HIRED, mercs));
-
-	if (!ub)
-	{
-		Check(!g_gameStates.HasKey("ub.version"), "no Unfinished Business state in the game");
-		return;
-	}
-	Check(!gfTacticalDoHeliRun && !gfFirstHeliRun, "no helicopter is coming");
-	Check(gCurrentUIMode != LOCKUI_MODE, "the user interface is not locked");
-	Check(!StrategicMap[start.AsStrategicIndex()].fEnemyControlled, "the start sector belongs to the player");
-	Check(giTimeCompressMode == TIME_COMPRESS_X1 && !GamePaused(), "time passes at normal speed");
-	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 1, "ub.version is 1");
-	CheckProgress(44);
-}
-
-
-/** Let the squad of a new game arrive, starting in the map screen.
- * Returns true once it has arrived as it should. */
-bool Land()
-{
-	static bool travelling = false;
-	static int frames = 0;
-	if (!travelling)
-	{
-		// The screen needs a few frames to set itself up
-		if (guiCurrentScreen != MAP_SCREEN || ++frames < 10) return false;
-		frames = 0;
-		SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
-		travelling = true;
-		return false;
-	}
-
-	if (guiCurrentScreen != GAME_SCREEN) return false;
-	if (frames == 0 && UB::IsActive())
-	{
-		// Later on the view scrolls away, because the mouse is at the edge of the screen
-		Check(GridNoOnScreen(UB::CRASH_SITE_VIEW_GRIDNO), "the view shows the crash site");
-		Check(DialogueQueueIsEmptyAndNobodyIsTalking(), "nobody comments on the arrival");
-	}
-	if (++frames < 100) return false;
-	CheckArrival();
-	return true;
-}
-
-
 /** A new game can be started and the squad arrives in the first sector. */
 bool NewGameStep()
 {
@@ -292,31 +167,6 @@ bool NewGameStep()
 		return false;
 	}
 	return Land();
-}
-
-
-void PressKey(SDL_Keycode const key, SDL_Keymod const mod = SDL_KMOD_NONE)
-{
-	SDL_KeyboardEvent e{};
-	e.key = key;
-	e.mod = mod;
-	KeyDown(&e);
-	KeyUp(&e);
-}
-
-
-/** Has the given screen been shown without interruption for some frames? */
-bool IsSettledIn(ScreenID const screen)
-{
-	static int frames = 0;
-	if (guiCurrentScreen != screen)
-	{
-		frames = 0;
-		return false;
-	}
-	if (++frames < 30) return false;
-	frames = 0;
-	return true;
 }
 
 
@@ -388,8 +238,20 @@ void CheckRefused(ST::string const& save, ST::string const& refusal)
 }
 
 
+/** Save the running game as if it came from another version of Unfinished Business. */
+void SaveWithVersion(ST::string const& name, int32_t const version)
+{
+	int32_t const current = g_gameStates.Get<int32_t>("ub.version");
+	g_gameStates.Set("ub.version", version);
+	bool const saved = SaveGame(name, name);
+	g_gameStates.Set("ub.version", current);
+	Check(saved, "the game can be saved");
+}
+
+
 /** The game goes on after a round trip through a savegame. Savegames of Jagged
- * Alliance 2 are refused on every way to load them and don't harm the game. */
+ * Alliance 2 are refused on every way to load them and don't harm the game. So
+ * are those of other versions of Unfinished Business. */
 bool SaveLoadStep()
 {
 	static enum { START, LANDING, LOADED, QUICK_LOAD, QUICK_LOAD_REFUSED, LOAD_SCREEN,
@@ -426,6 +288,10 @@ bool SaveLoadStep()
 			Check(DescribeGame() == expected, ST::format("the loaded game is {}, not {}", expected, DescribeGame()));
 
 			CheckRefused(GivenSave(), "This game was saved in Jagged Alliance 2 and cannot be loaded in Unfinished Business.");
+			SaveWithVersion("outdated", 1);
+			CheckRefused("outdated", "This game was saved with an older version of Unfinished Business and cannot be loaded anymore.");
+			SaveWithVersion("newer", 3);
+			CheckRefused("newer", "This game was saved with a newer version of Unfinished Business and cannot be loaded.");
 
 			// The same savegame again, the way a player loads it. The name of the quick
 			// save doesn't say what is in the file.
@@ -569,12 +435,49 @@ bool UBSaveRefusedStep()
 }
 
 
+std::multiset<UINT16> CarriedItems(SOLDIERTYPE const& s)
+{
+	std::multiset<UINT16> items;
+	CFOR_EACH_SOLDIER_INV_SLOT(i, s)
+	{
+		if (i->ubNumberOfObjects != 0) items.insert(i->usItem);
+	}
+	return items;
+}
+
+
+/** How many piles of an item can the player pick up in a sector that is not loaded? */
+size_t CountItems(SGPSector const& sector, UINT16 const item)
+{
+	size_t n = 0;
+	for (WORLDITEM const& wi : LoadWorldItemsFromTempItemFile(sector))
+	{
+		if (wi.fExists && wi.bVisible == VISIBLE && wi.usFlags & WORLD_ITEM_REACHABLE && wi.o.usItem == item) ++n;
+	}
+	return n;
+}
+
+
+bool IsEquipmentOnItsWay()
+{
+	for (STRATEGICEVENT const* i = gpEventList; i; i = i->next)
+	{
+		if (i->ubCallbackID == EVENT_MERC_LEAVE_EQUIP_IN_OMERTA) return true;
+		if (i->ubCallbackID == EVENT_MERC_LEAVE_EQUIP_IN_DRASSEN) return true;
+	}
+	return false;
+}
+
+
 /** A merc who is neither in the start sector nor in a town can leave the team
- * while the enemy holds the airport. */
+ * while the enemy holds the airport. The player can choose where the equipment
+ * goes, but in Unfinished Business it stays where the merc is. */
 bool MercLeavesStep()
 {
 	static enum { START, LANDING, ASKED, GONE } phase = START;
 	static ProfileID const leaver = static_cast<ProfileID>(NUM_HIRED - 2);
+	static std::multiset<UINT16> equipment;
+	static SGPSector next;
 	switch (phase)
 	{
 		case START:
@@ -590,9 +493,11 @@ bool MercLeavesStep()
 			SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(leaver);
 			Check(s != nullptr, "the merc is on the team");
 			// The second squad walks one sector to the east
-			SGPSector const next = gWorldSector + SGPSector(1, 0);
+			next = gWorldSector + SGPSector(1, 0);
 			PlaceGroupInSector(*GetGroup(s->ubGroupID), gWorldSector, next, false);
 			Check(s->sSector == next, ST::format("the merc is in {}, not {}", next, s->sSector));
+			equipment = CarriedItems(*s);
+			Check(!equipment.empty(), "the merc carries something");
 			MakeCharacterDialogueEventContractEnding(*s, false);
 			phase = ASKED;
 			return false;
@@ -600,15 +505,28 @@ bool MercLeavesStep()
 
 		case ASKED:
 			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
-			Check(gMsgBox.usFlags == MSG_BOX_FLAG_GENERIC, "the player can choose where the equipment goes");
-			// These buttons have no keys. The second one is the start sector.
-			gMsgBox.bHandled = MSG_BOX_RETURN_2;
+			if (UB::IsActive())
+			{
+				Check(gMsgBox.usFlags == MSG_BOX_FLAG_OK, "the player is told that the merc leaves, not asked");
+				PressKey(SDLK_RETURN);
+			}
+			else
+			{
+				Check(gMsgBox.usFlags == MSG_BOX_FLAG_GENERIC, "the player can choose where the equipment goes");
+				// These buttons have no keys. The second one is the start sector.
+				gMsgBox.bHandled = MSG_BOX_RETURN_2;
+			}
 			phase = GONE;
 			return false;
 
 		case GONE:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(!FindSoldierByProfileIDOnPlayerTeam(leaver), "the merc has left the team");
+			for (UINT16 const item : UB::IsActive() ? equipment : std::multiset<UINT16>{})
+			{
+				Check(CountItems(next, item) == equipment.count(item), ST::format("item {} is in {}", item, next));
+			}
+			Check(IsEquipmentOnItsWay() != UB::IsActive(), "equipment is shipped only in Arulco");
 			return true;
 	}
 	return false;
@@ -984,6 +902,7 @@ constexpr Test TESTS[] = {
 	{ "takesector", TakeSectorStep },
 	{ "quietweek", QuietWeekStep },
 	{ "alldown", AllDownStep },
+	{ "economy", EconomyStep },
 };
 
 
