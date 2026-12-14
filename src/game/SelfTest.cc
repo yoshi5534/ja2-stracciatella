@@ -5,6 +5,8 @@
 #include "FileMan.h"
 #include "GameInstance.h"
 #include "Game_Clock.h"
+#include "Game_Event_Hook.h"
+#include "Game_Events.h"
 #include "Game_Init.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
@@ -14,6 +16,7 @@
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
+#include "Meanwhile.h"
 #include "Merc_Contract.h"
 #include "Merc_Hiring.h"
 #include "MessageBoxScreen.h"
@@ -549,6 +552,58 @@ bool MercLeavesStep()
 }
 
 
+bool IsCutsceneScheduled()
+{
+	for (STRATEGICEVENT const* i = gpEventList; i; i = i->next)
+	{
+		if (i->ubCallbackID == EVENT_MEANWHILE) return true;
+	}
+	return false;
+}
+
+
+/** The first battle leads to a cutscene in Arulco, but not in Unfinished
+ * Business, where the game just goes on. */
+bool FirstBattleStep()
+{
+	static enum { START, LANDING, AFTER } phase = START;
+	switch (phase)
+	{
+		case START:
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (!Land()) return false;
+			// The game does this after the first battle, whether it is won or lost.
+			// In a town such as Omerta the cutscene waits for the second call.
+			HandleFirstBattleEndingWhileInTown(gWorldSector, FALSE);
+			HandleFirstBattleEndingWhileInTown(gWorldSector, FALSE);
+			// The helicopter is still flying, so the cutscene cannot start here
+			if (!UB::IsActive())
+			{
+				Check(IsCutsceneScheduled(), "a cutscene is scheduled");
+				return true;
+			}
+			WarpGameTime(10 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
+			phase = AFTER;
+			return false;
+
+		case AFTER:
+			// The cutscene announces itself with a message box
+			if (guiCurrentScreen == MSG_BOX_SCREEN) PressKey(SDLK_RETURN);
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(!IsCutsceneScheduled() && !gfInMeanwhile, "there is no cutscene");
+			CheckArrival();
+			return true;
+	}
+	return false;
+}
+
+
 constexpr Test TESTS[] = {
 	{ "maps", MapsStep },
 	{ "load", LoadStep },
@@ -556,6 +611,7 @@ constexpr Test TESTS[] = {
 	{ "saveload", SaveLoadStep },
 	{ "saveload-prelanding", SaveLoadPrelandingStep },
 	{ "mercleaves", MercLeavesStep },
+	{ "firstbattle", FirstBattleStep },
 };
 
 

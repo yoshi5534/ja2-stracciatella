@@ -36,6 +36,7 @@
 #include "Strategic_AI.h"
 #include "Tactical_Save.h"
 #include "Text.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -169,6 +170,9 @@ static NPC_SAVE_INFO* GetFreeNPCSave(void)
 
 void ScheduleMeanwhileEvent(const SGPSector& sector, UINT16 const trigger_event, UINT8 const meanwhile_id, UINT8 const npc, UINT32 const time)
 {
+	// All cutscenes play in Arulco, Unfinished Business has no maps for them
+	if (UB::IsActive()) return;
+
 	// event scheduled to happen before, ignore
 	if (GetMeanWhileFlag(meanwhile_id)) return;
 
