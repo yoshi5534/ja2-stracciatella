@@ -47,14 +47,15 @@ mkdir -p -- "$tmp_root" && tmp_root=$(abs_dir "$tmp_root") && home=$(mktemp -d "
 trap 'rm -rf -- "$home"; rmdir -- "$tmp_root" 2>/dev/null' EXIT
 mkdir -p "$home/.ja2/SavedGames" "$home/tmp" || exit 1
 
-{
+# Write the settings, with or without Unfinished Business
+write_settings() {
 	printf '{\n\t"game_dir": %s,\n' "$(json_string "$game_dir")"
-	if [ -n "$ub_dir" ]; then
+	if [ "$1" = ub ]; then
 		printf '\t"mods": ["unfinished-business"],\n'
 		printf '\t"unfinished_business_dir": %s,\n' "$(json_string "$ub_dir")"
 	fi
 	printf '\t"resversion": "ENGLISH",\n\t"nosound": true\n}\n'
-} > "$home/.ja2/ja2.json" || exit 1
+} > "$home/.ja2/ja2.json"
 
 save_name=
 if [ -n "$save" ]; then
@@ -63,26 +64,42 @@ if [ -n "$save" ]; then
 	cp -- "$save" "$home/.ja2/SavedGames/$save_name.sav" || exit 1
 fi
 
+# Run one test and end the script if it fails
+run_test() {
+	HOME=$home TMPDIR=$home/tmp \
+		SDL_VIDEO_DRIVER=offscreen SDL_AUDIO_DRIVER=dummy \
+		JA2_SELFTEST=$1 JA2_SELFTEST_SAVE=$save_name JA2_SELFTEST_ISOLATED=1 \
+		timeout -k 10 300 ./ja2 > "$home/output.txt" 2>&1
+	local status=$?
+
+	grep '^SELFTEST ' "$home/output.txt"
+	if [ $status -eq 0 ] && grep -qxF "SELFTEST PASS $1" "$home/output.txt"; then
+		return
+	fi
+
+	if [ $status -eq 124 ] || [ $status -eq 137 ]; then
+		echo "Self test '$1' timed out" >&2
+	else
+		echo "Self test '$1' failed, the game exited with code $status" >&2
+	fi
+	if [ -s "$home/tmp/ja2.log" ]; then
+		tail -n 40 "$home/tmp/ja2.log" >&2
+	else
+		tail -n 40 "$home/output.txt" >&2
+	fi
+	exit 1
+}
+
 cd -- "$build" || exit 1
-HOME=$home TMPDIR=$home/tmp \
-	SDL_VIDEO_DRIVER=offscreen SDL_AUDIO_DRIVER=dummy \
-	JA2_SELFTEST=$test_name JA2_SELFTEST_SAVE=$save_name JA2_SELFTEST_ISOLATED=1 \
-	timeout -k 10 300 ./ja2 > "$home/output.txt" 2>&1
-status=$?
-
-grep '^SELFTEST ' "$home/output.txt"
-if [ $status -eq 0 ] && grep -qxF "SELFTEST PASS $test_name" "$home/output.txt"; then
-	exit 0
-fi
-
-if [ $status -eq 124 ] || [ $status -eq 137 ]; then
-	echo "Self test '$test_name' timed out" >&2
+if [ "$test_name" = ubsave-refused ]; then
+	# Jagged Alliance 2 gets a save that Unfinished Business has just written
+	[ -n "$ub_dir" ] || missing "Unfinished Business data directory, $test_name needs it"
+	write_settings ub || exit 1
+	run_test ubsave
+	write_settings ja2 || exit 1
+elif [ -n "$ub_dir" ]; then
+	write_settings ub || exit 1
 else
-	echo "Self test '$test_name' failed, the game exited with code $status" >&2
+	write_settings ja2 || exit 1
 fi
-if [ -s "$home/tmp/ja2.log" ]; then
-	tail -n 40 "$home/tmp/ja2.log" >&2
-else
-	tail -n 40 "$home/output.txt" >&2
-fi
-exit 1
+run_test "$test_name"

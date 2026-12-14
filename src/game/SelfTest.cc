@@ -351,6 +351,25 @@ void CheckAutomaticSaves()
 }
 
 
+/** Loading a save of the other campaign fails and doesn't harm the running game. */
+void CheckRefused(ST::string const& save, ST::string const& refusal)
+{
+	ST::string const before = DescribeGame();
+	ST::string error;
+	try
+	{
+		LoadSavedGame(save);
+	}
+	catch (std::runtime_error const& e)
+	{
+		error = e.what();
+	}
+	Check(error == refusal, ST::format("loading is refused, not \"{}\"", error));
+	CheckArrival();
+	Check(DescribeGame() == before, "the game is unchanged after a refused load");
+}
+
+
 /** The game goes on after a round trip through a savegame. Savegames of Jagged
  * Alliance 2 are refused on every way to load them and don't harm the game. */
 bool SaveLoadStep()
@@ -358,7 +377,6 @@ bool SaveLoadStep()
 	static enum { START, LANDING, LOADED, QUICK_LOAD, QUICK_LOAD_REFUSED, LOAD_SCREEN,
 		LOAD_SCREEN_REFUSED, LEAVING, BACK } phase = START;
 	static ST::string expected;
-	constexpr char refusal[] = "This game was saved in Jagged Alliance 2 and cannot be loaded in Unfinished Business.";
 	switch (phase)
 	{
 		case START:
@@ -389,18 +407,7 @@ bool SaveLoadStep()
 			CheckArrival();
 			Check(DescribeGame() == expected, ST::format("the loaded game is {}, not {}", expected, DescribeGame()));
 
-			ST::string error;
-			try
-			{
-				LoadSavedGame(GivenSave());
-			}
-			catch (std::runtime_error const& e)
-			{
-				error = e.what();
-			}
-			Check(error == refusal, ST::format("loading is refused, not \"{}\"", error));
-			CheckArrival();
-			Check(DescribeGame() == expected, "the game is unchanged after a refused load");
+			CheckRefused(GivenSave(), "This game was saved in Jagged Alliance 2 and cannot be loaded in Unfinished Business.");
 
 			// The same savegame again, the way a player loads it. The name of the quick
 			// save doesn't say what is in the file.
@@ -503,6 +510,44 @@ bool SaveLoadPrelandingStep()
 			return Land();
 	}
 	return false;
+}
+
+
+/** Write the Unfinished Business save for UBSaveRefusedStep(). */
+bool UBSaveStep()
+{
+	static bool started = false;
+	if (!started)
+	{
+		Check(UB::IsActive(), "Unfinished Business is active");
+		StartNewGame();
+		HireMercs(0, NUM_HIRED);
+		SetPendingNewScreen(MAP_SCREEN);
+		started = true;
+		return false;
+	}
+	if (!Land()) return false;
+	Check(SaveGame("ubsave", "ubsave"), "the game can be saved");
+	return true;
+}
+
+
+/** Jagged Alliance 2 refuses the save of UBSaveStep() and goes on unharmed. */
+bool UBSaveRefusedStep()
+{
+	static bool started = false;
+	if (!started)
+	{
+		Check(!UB::IsActive(), "Unfinished Business is not active");
+		StartNewGame();
+		HireMercs(0, NUM_HIRED);
+		SetPendingNewScreen(MAP_SCREEN);
+		started = true;
+		return false;
+	}
+	if (!Land()) return false;
+	CheckRefused("ubsave", "This game was saved in Unfinished Business and cannot be loaded in Jagged Alliance 2.");
+	return true;
 }
 
 
@@ -610,6 +655,8 @@ constexpr Test TESTS[] = {
 	{ "newgame", NewGameStep },
 	{ "saveload", SaveLoadStep },
 	{ "saveload-prelanding", SaveLoadPrelandingStep },
+	{ "ubsave", UBSaveStep },
+	{ "ubsave-refused", UBSaveRefusedStep },
 	{ "mercleaves", MercLeavesStep },
 	{ "firstbattle", FirstBattleStep },
 };
