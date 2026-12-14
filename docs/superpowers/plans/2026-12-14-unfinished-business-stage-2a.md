@@ -244,7 +244,7 @@ EXPECT_EQ(UB::ProgressFor({H7, L15_3}), 100);
 - Consumes: Schalter `mine_income`, `town_loyalty`, `militia`, `bobby_ray`, `insurance`, `medical_deposits`, `equipment_shipment`, `helicopter`.
 - Produces: `bool UB::CanArriveIn(SGPSector const&)` in `UB_Campaign.h`: passierbar und im Besitz des Spielers.
 
-- [ ] **Step 1: Failing Selbsttest `economy`** mit UB:
+- [x] **Step 1: Failing Selbsttest `economy`** mit UB:
   - Einnehmen von H8 und I11 startet keine Loyalität, keinen Bericht über eine Befreiung, keine Mine und platziert keine Minenarbeiter.
   - `MilitiaTrainingAllowedInSector` ist für alle UB-Sektoren false, der Milizknopf auf der Karte ist abgeschaltet.
   - `GoToWebPage` für Bobby Ray und Versicherung führt auf keine benutzbare Seite.
@@ -253,9 +253,9 @@ EXPECT_EQ(UB::ProgressFor({H7, L15_3}), 100);
   - Landezone: H7 (besetzt vom Spieler) erlaubt, H9 (Feind) und A9 (gesperrt) abgelehnt, auch beim automatischen Umlenken.
 
   Ohne UB: Kaution ist an, Milizausbildung in Drassen erlaubt, die Frage nach dem Ort der Ausrüstung kommt.
-- [ ] **Step 2: Fehlschlag prüfen, umsetzen, grün.** Webseiten verschwinden aus Lesezeichen und AIM-Verweisen oder zeigen die vorhandene Seite „nicht erreichbar“, wie in UB. Die Minen werden beim Spielstart als leer geführt, ohne die Auswahlschleifen in `InitializeMines` auszuführen.
-- [ ] **Step 3: Review Focus 5:** `UB::STATE_VERSION` wird 2. `GetLoadRefusal` lehnt UB-Spielstände mit älterer Version ab, bevor das laufende Spiel angetastet wird: `This game was saved with an older version of Unfinished Business and cannot be loaded anymore.` Ist die Version vor dem eigentlichen Laden nicht lesbar, dient die Versionsnummer der Mod im Manifest (`0.2.0`) dazu. Unit-Test und Selbsttest mit einem selbst erzeugten alten Spielstand.
-- [ ] **Step 4: Commit** `Switch off income, militia and the Arulco web sites in Unfinished Business`.
+- [x] **Step 2: Fehlschlag prüfen, umsetzen, grün.** Webseiten verschwinden aus Lesezeichen und AIM-Verweisen oder zeigen die vorhandene Seite „nicht erreichbar“, wie in UB. Die Minen werden beim Spielstart als leer geführt, ohne die Auswahlschleifen in `InitializeMines` auszuführen.
+- [x] **Step 3: Review Focus 5:** `UB::STATE_VERSION` wird 2. `GetLoadRefusal` lehnt UB-Spielstände mit älterer Version ab, bevor das laufende Spiel angetastet wird: `This game was saved with an older version of Unfinished Business and cannot be loaded anymore.` Ist die Version vor dem eigentlichen Laden nicht lesbar, dient die Versionsnummer der Mod im Manifest (`0.2.0`) dazu. Unit-Test und Selbsttest mit einem selbst erzeugten alten Spielstand.
+- [x] **Step 4: Commit** `Switch off income, militia and the Arulco web sites in Unfinished Business`.
 
 ### Task 6: Karte und Radar
 
@@ -267,20 +267,20 @@ EXPECT_EQ(UB::ProgressFor({H7, L15_3}), 100);
 - Consumes: Weltdaten (Task 2), Gegner (Task 3).
 - Produces: –
 
-- [ ] **Step 1: Failing Test:** Ein Sektor, den UB sperrt, lässt sich auf der Karte nicht auswählen und nicht als Ziel setzen; die 14 passierbaren schon. Für J14, K14 und L15 gilt das nur in ihrer Untergrundebene.
-- [ ] **Step 2:** `SectorIsPassable`/Auswahl aus den Bewegungskosten ableiten statt aus einer festen Liste, sofern die Liste noch fest ist.
-- [ ] **Step 3:** PATCH164: Untergrundebenen der Karte zeigen entdeckte Gegner wie die Oberfläche. Nur mit UB, weil JA2 unverändert bleibt.
-- [ ] **Step 4:** PATCH118: Hat eine UB-Karte kein Radarbild im Archiv (K16), wird das Radarbild aus der Karte verkleinert erzeugt oder, falls die Karte keins enthält, ein leeres Bild gezeigt. Nie das Bild aus Arulco. Was die Originaldatei enthält, zuerst prüfen und im Bericht festhalten.
-- [ ] **Step 5: Grün, Commit** `Show the map of Unfinished Business`.
+- [x] **Step 1: Failing Test:** Ein Sektor, den UB sperrt, lässt sich auf der Karte nicht auswählen und nicht als Ziel setzen; die 14 passierbaren schon. Für J14, K14 und L15 gilt das nur in ihrer Untergrundebene.
+- [x] **Step 2:** `SectorIsPassable`/Auswahl aus den Bewegungskosten ableiten statt aus einer festen Liste, sofern die Liste noch fest ist.
+- [x] **Step 3:** PATCH164: Untergrundebenen der Karte zeigen entdeckte Gegner wie die Oberfläche. Nur mit UB, weil JA2 unverändert bleibt.
+- [x] **Step 4:** PATCH118: Hat eine UB-Karte kein Radarbild im Archiv (K16), wird das Radarbild aus der Karte verkleinert erzeugt oder, falls die Karte keins enthält, ein leeres Bild gezeigt. Nie das Bild aus Arulco. Was die Originaldatei enthält, zuerst prüfen und im Bericht festhalten.
+- [x] **Step 5: Grün, Commit** `Show the map of Unfinished Business`.
 
 ### Task 7: Alle Sektoren betreten, Abnahme
 
 **Files:**
 - Modify: `src/game/SelfTest.cc`, `docs/unfinished-business/progress.md`, `docs/unfinished-business/README.md`
 
-- [ ] **Step 1: Selbsttest `sectors`:** Trupp landet, dann nacheinander in jeden der 23 Sektoren (15 an der Oberfläche einschließlich K16, acht im Untergrund) setzen und ihn in der taktischen Ansicht über den normalen Weg betreten. Je Sektor: geladen, Trupp im Sektor, 50 Frames ohne Fehler, Zahl der Gegner im Sektor gleich der strategischen Zahl (höchstens `MAX_STRATEGIC_TEAM_SIZE`). Auf leicht und schwer.
-- [ ] **Step 2:** Gefundene Fehler beheben, jeweils eigener Commit.
-- [ ] **Step 3: Marsch:** Der Trupp geht über den normalen Reisebefehl von H7 über H8, H9, I9, I10, I11, I12, J12 nach J13. Gegner werden vor jedem Schritt entfernt. Er kommt überall an.
-- [ ] **Step 4:** `progress.md`: Status aller betroffenen Patches (013–016, 045, 046, 051, 055–057, 100–104, 108–113, 118, 125, 126, 128, 130, 131, 135, 164), bekannte Grenzen aus diesem Plan. `README.md`: Stand, Sichtprüfung, neue Selbsttests. Beispielpfade wie `/pfad/zu/JA2`.
-- [ ] **Step 5: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein vorhandener JA2-Spielstand lädt.
-- [ ] **Step 6: Commit** `Document the world of Unfinished Business`.
+- [x] **Step 1: Selbsttest `sectors`:** Trupp landet, dann nacheinander in jeden der 23 Sektoren (15 an der Oberfläche einschließlich K16, acht im Untergrund) setzen und ihn in der taktischen Ansicht über den normalen Weg betreten. Je Sektor: geladen, Trupp im Sektor, 50 Frames ohne Fehler, Zahl der Gegner im Sektor gleich der strategischen Zahl (höchstens `MAX_STRATEGIC_TEAM_SIZE`). Auf leicht und schwer. (Umgesetzt als zwei Selbsttests: `sectors` und `sectors-hard`.)
+- [x] **Step 2:** Gefundene Fehler beheben, jeweils eigener Commit.
+- [x] **Step 3: Marsch:** Der Trupp geht über den normalen Reisebefehl von H7 über H8, H9, I9, I10, I11, I12, J12 nach J13. Gegner werden vor jedem Schritt entfernt. Er kommt überall an.
+- [x] **Step 4:** `progress.md`: Status aller betroffenen Patches (013–016, 045, 046, 051, 055–057, 100–104, 108–113, 118, 125, 126, 128, 130, 131, 135, 164), bekannte Grenzen aus diesem Plan. `README.md`: Stand, Sichtprüfung, neue Selbsttests. Beispielpfade wie `/pfad/zu/JA2`.
+- [x] **Step 5: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein vorhandener JA2-Spielstand lädt.
+- [x] **Step 6: Commit** `Document the world of Unfinished Business`.

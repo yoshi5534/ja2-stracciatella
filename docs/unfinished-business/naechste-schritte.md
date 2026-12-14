@@ -61,6 +61,8 @@ Prüfung, am Ende eine Prüfung des ganzen Branches.
 - `quietweek` prüft Gegnergruppen nur am Ende. Für Etappe 3 und 4 anpassen, dann gibt es Quests
   und Figuren.
 - Kein Test für die Gefangennahme bei automatisch berechneten Gefechten (2b).
+- Söldner-Zitate, die in einem feindlichen Sektor beginnen, endeten in den Selbsttests ohne Bildschirm
+  nicht auf der Kartenansicht (der Test `sectors` wartet darauf). Nicht untersucht.
 
 ## 5. Etappe 2b
 
@@ -69,6 +71,9 @@ Sektor, mindestens vier Stunden Abstand, Prüfung alle 5/3/2 Stunden je nach Sch
 PATCH127, 189, 191, 167 und die Gegnerstärke nach PATCH136.
 
 - Ein Sektor, den der Gegner erobert, bleibt wie im Original „im Besitz“, solange Gegner darin sind.
+- Der Schalter `town_loyalty` lässt `CheckIfEntireTownHasBeenLiberated` vor
+  `UpdateLastDayOfPlayerActivity` zurückkehren (Buchführung der Strategie-KI). Solange `queen_ai` aus
+  ist, schadet das nicht; muss entflochten werden, wenn 2b die Strategie-KI einschaltet.
 - `EvolveQueenPriorityPhase` fragt beim Laden den Fortschritt ab, bevor der Zustand gelesen ist.
 
 ## 6. Original-Projekt

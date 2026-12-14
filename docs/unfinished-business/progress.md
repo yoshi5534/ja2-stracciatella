@@ -10,9 +10,11 @@ Stand: Ende von Etappe 2a (Welt ohne Arulco), Dezember 2026. Anleitung: [README.
   Etappe 2b).
 - Tunnel und Komplex (J14, K14, K15, L15) sind von J13 aus zu Fuß noch nicht erreichbar, das
   Kraftwerk gehört zu Etappe 3. Die Selbsttests setzen den Trupp dort ab.
-- K16 lässt sich auf der Karte nicht auswählen. Nur der Selbsttest `sectors` betritt den Sektor.
-- Die Karte L15_B3 hat nur 27 Plätze für Gegner. UB setzt dort auf leicht und auf schwer 28 ein,
+- K16 lässt sich auf der Karte nicht auswählen. Nur die Selbsttests `sectors` und `sectors-hard` betreten den Sektor.
+- Die Karte L15_B3 hat nur 27 Plätze für Gegner. UB setzt dort auf allen drei Schwierigkeiten 28 ein,
   einer davon erscheint in der taktischen Ansicht nicht.
+- Ein neues Spiel legt jetzt eine leere Historie-Datei an, statt sie zu löschen (`History.cc`). Das
+  gilt auch für JA2 und ist dort harmlos.
 - UB hat für K16 kein Radarbild: `RADARMAPS.SLF` enthält kein `K16.STI`, und `K16.DAT` enthält
   kein eingebettetes Bild. Das Radar bleibt dort leer. Früher brach das Laden des Radarbilds mit
   einer Ausnahme ab, das Bild aus Arulco erschien nie.
