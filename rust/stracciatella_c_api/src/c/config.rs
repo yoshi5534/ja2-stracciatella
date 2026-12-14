@@ -394,6 +394,7 @@ mod tests {
             r##"{
   "game_dir": "",
   "save_game_dir": "",
+  "unfinished_business_dir": "",
   "mods": [],
   "res": "100x100",
   "brightness": -1.0,
