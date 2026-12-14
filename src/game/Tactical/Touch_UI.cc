@@ -388,6 +388,8 @@ void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32 reason) {
 
 void TacticalTouchUICancelCallback(GUI_BUTTON*, UINT32 reason) {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) {
+		// An item in hand would lock most of the interface
+		CancelItemPointer();
 		ForgetTouchAttack();
 		ResetCurrentCursorTarget();
 		guiPendingOverrideEvent = I_CHANGE_TO_IDLE;
@@ -557,8 +559,31 @@ class TacticalTouchActionBar {
 		}
 };
 
+// While an item is in hand most buttons and the other mercs can't be used, and
+// dropping or giving it away may need more action points than there are left.
+// With touch input there is no other obvious way to put it back.
+class TacticalTouchPutBackButton {
+	public:
+		TacticalTouchPutBackButton() {
+			auto const x = gViewportRegion.RegionBottomRightX - TACTICAL_TOUCH_UI_BUTTON_SIZE;
+			auto const y = gViewportRegion.RegionBottomRightY - TACTICAL_TOUCH_UI_BUTTON_SIZE;
+			buttons.add("X", ICON_CANCEL, x, y, TacticalTouchUICancelCallback);
+		}
+
+		~TacticalTouchPutBackButton() {
+			buttons.clear();
+			SetRenderFlags(RENDER_FLAG_FULL);
+		}
+
+		void markDirty() const { buttons.markDirty(); }
+
+	private:
+		TouchButtonSet buttons;
+};
+
 bool gfTouchActionBarAllowed = false;
 std::unique_ptr<TacticalTouchActionBar> gTouchActionBar;
+std::unique_ptr<TacticalTouchPutBackButton> gTouchPutBackButton;
 
 }
 
@@ -568,6 +593,7 @@ void AllowTacticalTouchActionBar(bool const allow) {
 	// panel, so rebuild them when the panel changes. Otherwise they would end
 	// up below the (bigger) bottom panel after switching panels (#2488).
 	gTouchActionBar.reset();
+	gTouchPutBackButton.reset();
 	HideTacticalTouchUI();
 	if (!allow) {
 		gfTouchShowLineOfSight = false;
@@ -580,6 +606,14 @@ void UpdateTacticalTouchActionBar() {
 	if (!gfTouchActionBarAllowed || !gfIsUsingTouch) return;
 	if (!gTouchActionBar) gTouchActionBar = std::make_unique<TacticalTouchActionBar>();
 	gTouchActionBar->update();
+
+	// The buttons for confirming something have a cancel button of their own
+	if (gpItemPointer && !gTacticalTouchUI) {
+		if (!gTouchPutBackButton) gTouchPutBackButton = std::make_unique<TacticalTouchPutBackButton>();
+		gTouchPutBackButton->markDirty();
+	} else {
+		gTouchPutBackButton.reset();
+	}
 }
 
 GridNo GetTouchDisplayGridNo() {
