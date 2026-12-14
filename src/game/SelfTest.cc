@@ -221,6 +221,7 @@ void CheckArrival()
 	}
 	Check(!gfTacticalDoHeliRun && !gfFirstHeliRun, "no helicopter is coming");
 	Check(gCurrentUIMode != LOCKUI_MODE, "the user interface is not locked");
+	Check(!StrategicMap[start.AsStrategicIndex()].fEnemyControlled, "the start sector belongs to the player");
 	Check(giTimeCompressMode == TIME_COMPRESS_X1 && !GamePaused(), "time passes at normal speed");
 	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 1, "ub.version is 1");
 }

@@ -3,6 +3,7 @@
 #include "Game_Clock.h"
 #include "GameScreen.h"
 #include "Overhead.h"
+#include "Player_Command.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
 #include "Strategic.h"
@@ -36,6 +37,8 @@ void UB::PlaceAtCrashSite(SOLDIERTYPE& s)
 void UB::BeginAtCrashSite()
 {
 	SyncStrategicTurnTimes();
+	// Nobody fought for this sector, so it doesn't count as a victory
+	SetThisSectorAsPlayerControlled(CRASH_SITE_SECTOR, FALSE);
 	// Show the crash site instead of one of the mercs
 	gfGameScreenLocateToSoldier = FALSE;
 	InternalLocateGridNo(CRASH_SITE_VIEW_GRIDNO, TRUE);
