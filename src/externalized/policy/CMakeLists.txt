@@ -1,9 +1,14 @@
 file(GLOB LOCAL_JA2_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
+if (WITH_UNITTESTS)
+    set(LOCAL_JA2_UNITTESTS ${CMAKE_CURRENT_SOURCE_DIR}/DefaultGamePolicy_unittest.cc)
+endif()
+
 set(JA2_SOURCES
     ${JA2_SOURCES}
     ${LOCAL_JA2_HEADERS}
     ${CMAKE_CURRENT_SOURCE_DIR}/DefaultGamePolicy.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/DefaultIMPPolicy.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/DefaultStrategicAIPolicy.cc
+    ${LOCAL_JA2_UNITTESTS}
     PARENT_SCOPE
 )

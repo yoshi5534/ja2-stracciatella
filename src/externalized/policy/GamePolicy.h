@@ -125,6 +125,23 @@ public:
 	uint16_t start_sector;        // Starting sector
 	bool reveal_start_sector;     // Should the start sector radar map be shown at start
 
+	// Features of the Arulco campaign (campaign.features), all vanilla true. False switches the feature off.
+	bool campaign_queen_ai;            // Strategic AI of the queen, garrisons, patrols
+	bool campaign_meanwhiles;          // Cutscenes
+	bool campaign_arulco_events;       // Arulco quests, daily NPC events, Enrico's e-mails, Mike, Iggy, Madlab
+	bool campaign_terrorists;          // Terrorists, Carmen, assassins
+	bool campaign_creatures;           // Creatures
+	bool campaign_bloodcat_ambushes;   // Ambushes while travelling
+	bool campaign_prisoners;           // Offer to surrender, capture
+	bool campaign_mine_income;         // Mines, foremen, income
+	bool campaign_town_loyalty;        // Loyalty
+	bool campaign_militia;             // Militia training
+	bool campaign_bobby_ray;           // Bobby Ray's
+	bool campaign_insurance;           // Insurance
+	bool campaign_medical_deposits;    // Medical deposit
+	bool campaign_equipment_shipment;  // Shipping the equipment of departing mercs
+	bool campaign_helicopter;          // Skyrider and the airport
+
 	uint8_t suppression_fire_modifier; // Scales AP loss from suppression (numerator of the AP-loss formula); vanilla 6, 0 disables AP loss
 	uint16_t suppression_fire_reaction_threshold; // Numerator of the stance-reaction threshold; vanilla 130, 0 = always react (1.13 behaviour), higher = more resistant
 

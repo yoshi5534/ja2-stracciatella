@@ -266,7 +266,71 @@
 
     //  Is the start sector revealed at game start?
     //  vanilla settings: true
-    "start_sector_revealed": true
+    "start_sector_revealed": true,
+
+    //  Features of the Arulco campaign. false switches a feature off and everything that depends on it.
+    //  Most probably you do not need to change these unless you are running a full conversion mod.
+    "features": {
+      //  Strategic AI of the queen: garrisons, patrols and the reinforcements they send.
+      //  vanilla setting: true
+      "queen_ai": true,
+
+      //  Cutscenes (meanwhile scenes).
+      //  vanilla setting: true
+      "meanwhiles": true,
+
+      //  Arulco quests, daily NPC events, Enrico's e-mails, Mike, Iggy and Madlab.
+      //  vanilla setting: true
+      "arulco_events": true,
+
+      //  Terrorists, Carmen and the assassins.
+      //  vanilla setting: true
+      "terrorists": true,
+
+      //  Creatures.
+      //  vanilla setting: true
+      "creatures": true,
+
+      //  Bloodcat ambushes while travelling.
+      //  vanilla setting: true
+      "bloodcat_ambushes": true,
+
+      //  The offer to surrender and the capture of mercs.
+      //  vanilla setting: true
+      "prisoners": true,
+
+      //  Mines, mine foremen and the income from them.
+      //  vanilla setting: true
+      "mine_income": true,
+
+      //  Town loyalty.
+      //  vanilla setting: true
+      "town_loyalty": true,
+
+      //  Militia training.
+      //  vanilla setting: true
+      "militia": true,
+
+      //  Bobby Ray's.
+      //  vanilla setting: true
+      "bobby_ray": true,
+
+      //  Insurance.
+      //  vanilla setting: true
+      "insurance": true,
+
+      //  The medical deposit.
+      //  vanilla setting: true
+      "medical_deposits": true,
+
+      //  Shipping the equipment of departing mercs.
+      //  vanilla setting: true
+      "equipment_shipment": true,
+
+      //  Skyrider and the airport.
+      //  vanilla setting: true
+      "helicopter": true
+    }
   },
 
   //  Scales AP loss from suppression fire (numerator of the AP-loss formula); set to 0 if you want to disable suppression completely.

@@ -8,5 +8,80 @@
     "op": "replace",
     "path": "/campaign/start_sector_revealed",
     "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/queen_ai",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/meanwhiles",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/arulco_events",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/terrorists",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/creatures",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/bloodcat_ambushes",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/prisoners",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/mine_income",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/town_loyalty",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/militia",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/bobby_ray",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/insurance",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/medical_deposits",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/equipment_shipment",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/campaign/features/helicopter",
+    "value": false
   }
 ]

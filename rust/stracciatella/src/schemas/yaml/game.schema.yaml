@@ -556,6 +556,119 @@ properties:
           Whether the start sector is revealed
 
           Vanilla setting: `true`
+      features:
+        type: object
+        title: Campaign features
+        description: |
+          Features of the Arulco campaign. `false` switches a feature off and everything that depends on it.
+          A missing key keeps the vanilla behaviour.
+        properties:
+          queen_ai:
+            type: boolean
+            title: Queen ai
+            description: |
+              Strategic AI of the queen: garrisons, patrols and the reinforcements they send.
+
+              Vanilla setting: `true`
+          meanwhiles:
+            type: boolean
+            title: Meanwhiles
+            description: |
+              Cutscenes (meanwhile scenes).
+
+              Vanilla setting: `true`
+          arulco_events:
+            type: boolean
+            title: Arulco events
+            description: |
+              Arulco quests, daily NPC events, Enrico's e-mails, Mike, Iggy and Madlab.
+
+              Vanilla setting: `true`
+          terrorists:
+            type: boolean
+            title: Terrorists
+            description: |
+              Terrorists, Carmen and the assassins.
+
+              Vanilla setting: `true`
+          creatures:
+            type: boolean
+            title: Creatures
+            description: |
+              Creatures.
+
+              Vanilla setting: `true`
+          bloodcat_ambushes:
+            type: boolean
+            title: Bloodcat ambushes
+            description: |
+              Bloodcat ambushes while travelling.
+
+              Vanilla setting: `true`
+          prisoners:
+            type: boolean
+            title: Prisoners
+            description: |
+              The offer to surrender and the capture of mercs.
+
+              Vanilla setting: `true`
+          mine_income:
+            type: boolean
+            title: Mine income
+            description: |
+              Mines, mine foremen and the income from them.
+
+              Vanilla setting: `true`
+          town_loyalty:
+            type: boolean
+            title: Town loyalty
+            description: |
+              Town loyalty.
+
+              Vanilla setting: `true`
+          militia:
+            type: boolean
+            title: Militia
+            description: |
+              Militia training.
+
+              Vanilla setting: `true`
+          bobby_ray:
+            type: boolean
+            title: Bobby ray
+            description: |
+              Bobby Ray's.
+
+              Vanilla setting: `true`
+          insurance:
+            type: boolean
+            title: Insurance
+            description: |
+              Insurance.
+
+              Vanilla setting: `true`
+          medical_deposits:
+            type: boolean
+            title: Medical deposits
+            description: |
+              The medical deposit.
+
+              Vanilla setting: `true`
+          equipment_shipment:
+            type: boolean
+            title: Equipment shipment
+            description: |
+              Shipping the equipment of departing mercs.
+
+              Vanilla setting: `true`
+          helicopter:
+            type: boolean
+            title: Helicopter
+            description: |
+              Skyrider and the airport.
+
+              Vanilla setting: `true`
+        additionalProperties: false
     required:
       - start_sector
       - start_sector_revealed

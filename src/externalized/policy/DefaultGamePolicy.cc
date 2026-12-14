@@ -105,6 +105,24 @@ DefaultGamePolicy::DefaultGamePolicy(const JsonValue& json)
 	start_sector = SGPSector::FromShortString(!sector_string.empty() ? sector_string : "A9").AsByte();
 	reveal_start_sector = campaign.getOptionalBool("start_sector_revealed", false);
 
+	// Optional, so that data without the object keeps the vanilla behaviour
+	auto features = campaign.has("features") ? campaign["features"].toObject() : JsonValue::deserialize("{}").toObject();
+	campaign_queen_ai = features.getOptionalBool("queen_ai", true);
+	campaign_meanwhiles = features.getOptionalBool("meanwhiles", true);
+	campaign_arulco_events = features.getOptionalBool("arulco_events", true);
+	campaign_terrorists = features.getOptionalBool("terrorists", true);
+	campaign_creatures = features.getOptionalBool("creatures", true);
+	campaign_bloodcat_ambushes = features.getOptionalBool("bloodcat_ambushes", true);
+	campaign_prisoners = features.getOptionalBool("prisoners", true);
+	campaign_mine_income = features.getOptionalBool("mine_income", true);
+	campaign_town_loyalty = features.getOptionalBool("town_loyalty", true);
+	campaign_militia = features.getOptionalBool("militia", true);
+	campaign_bobby_ray = features.getOptionalBool("bobby_ray", true);
+	campaign_insurance = features.getOptionalBool("insurance", true);
+	campaign_medical_deposits = features.getOptionalBool("medical_deposits", true);
+	campaign_equipment_shipment = features.getOptionalBool("equipment_shipment", true);
+	campaign_helicopter = features.getOptionalBool("helicopter", true);
+
 	suppression_fire_modifier = gp.getOptionalUInt("suppression_fire_modifier", 6);
 	suppression_fire_reaction_threshold = gp.getOptionalUInt("suppression_fire_reaction_threshold", 130);
 }
