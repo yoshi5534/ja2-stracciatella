@@ -14,6 +14,7 @@
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
+#include "Merc_Contract.h"
 #include "Merc_Hiring.h"
 #include "MessageBoxScreen.h"
 #include "Options_Screen.h"
@@ -27,6 +28,7 @@
 #include "Soldier_Find.h"
 #include "Soldier_Profile.h"
 #include "Strategic.h"
+#include "Strategic_Movement.h"
 #include "StrategicMap.h"
 #include "UB_GameStart.h"
 #include "UnfinishedBusiness.h"
@@ -501,12 +503,59 @@ bool SaveLoadPrelandingStep()
 }
 
 
+/** A merc who is neither in the start sector nor in a town can leave the team
+ * while the enemy holds the airport. */
+bool MercLeavesStep()
+{
+	static enum { START, LANDING, ASKED, GONE } phase = START;
+	static ProfileID const leaver = static_cast<ProfileID>(NUM_HIRED - 2);
+	switch (phase)
+	{
+		case START:
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+		{
+			if (!Land()) return false;
+			SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(leaver);
+			Check(s != nullptr, "the merc is on the team");
+			// The second squad walks one sector to the east
+			SGPSector const next = gWorldSector + SGPSector(1, 0);
+			PlaceGroupInSector(*GetGroup(s->ubGroupID), gWorldSector, next, false);
+			Check(s->sSector == next, ST::format("the merc is in {}, not {}", next, s->sSector));
+			MakeCharacterDialogueEventContractEnding(*s, false);
+			phase = ASKED;
+			return false;
+		}
+
+		case ASKED:
+			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
+			Check(gMsgBox.usFlags == MSG_BOX_FLAG_GENERIC, "the player can choose where the equipment goes");
+			// These buttons have no keys. The second one is the start sector.
+			gMsgBox.bHandled = MSG_BOX_RETURN_2;
+			phase = GONE;
+			return false;
+
+		case GONE:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(!FindSoldierByProfileIDOnPlayerTeam(leaver), "the merc has left the team");
+			return true;
+	}
+	return false;
+}
+
+
 constexpr Test TESTS[] = {
 	{ "maps", MapsStep },
 	{ "load", LoadStep },
 	{ "newgame", NewGameStep },
 	{ "saveload", SaveLoadStep },
 	{ "saveload-prelanding", SaveLoadPrelandingStep },
+	{ "mercleaves", MercLeavesStep },
 };
 
 

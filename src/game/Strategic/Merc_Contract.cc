@@ -774,7 +774,9 @@ static void NotifyPlayerOfMercDepartureAndPromptEquipmentPlacement(SOLDIERTYPE& 
 		gzUserDefinedButton1 = town_sector;
 		gzUserDefinedButton2 = SGPSector(elsewhere).AsShortString();
 
-		ST::string town = GCM->getTown(GetTownIdForSector(elsewhere))->nameLocative;
+		// The start sector doesn't have to be part of a town
+		UINT8 const town_id = GetTownIdForSector(elsewhere);
+		ST::string town = town_id != BLANK_SECTOR ? GCM->getTown(town_id)->nameLocative : gzUserDefinedButton2;
 		ST::string text = sex == MALE ? str_he_leaves_where_drop_equipment : str_she_leaves_where_drop_equipment;
 		msg = st_format_printf(text, s.name, town_sector, town, gzUserDefinedButton2);
 		flags = add_rehire_button ? MSG_BOX_FLAG_GENERICCONTRACT : MSG_BOX_FLAG_GENERIC;
