@@ -6,6 +6,8 @@
 #include "GameInstance.h"
 #include "ItemModel.h"
 #include "Items.h"
+#include "AmmoTypeModel.h"
+#include "MagazineModel.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -68,6 +70,9 @@ void ExtractObject(DataReader& d, OBJECTTYPE* const o)
 			{
 				o->usGunAmmoItem  = DefaultMagazineOrNone(o->usItem);
 				o->ubGunShotsLeft = 0;
+				o->bGunAmmoStatus = 100;
+				o->ubGunAmmoType  = o->usGunAmmoItem != NONE ?
+					GCM->getItem(o->usGunAmmoItem)->asAmmo()->ammoType->index : 0;
 				// Without one the gun could not be reloaded, so it is ignored as well
 				drop = o->usGunAmmoItem == NONE;
 			}

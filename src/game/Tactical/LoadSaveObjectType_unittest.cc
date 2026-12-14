@@ -5,8 +5,11 @@
 #include "GameInstance.h"
 #include "Item_Types.h"
 #include "ItemModel.h"
+#include "AmmoTypeModel.h"
+#include "MagazineModel.h"
 #include "Items.h"
 #include "LoadSaveObjectType.h"
+#include "Weapons.h"
 
 #include <memory>
 #include <utility>
@@ -39,6 +42,8 @@ protected:
 		gun.bGunStatus        = 100;
 		gun.usGunAmmoItem     = CLIP9_15;
 		gun.ubGunShotsLeft    = 15;
+		gun.ubGunAmmoType     = AMMO_MONSTER;
+		gun.bGunAmmoStatus    = 37;
 		uint8_t data[36]{};
 		{
 			DataWriter d{data};
@@ -78,6 +83,9 @@ TEST_F(LoadSaveObjectTypeTest, undefinedAmmoInAGunIsIgnored)
 	// Empty, but with a magazine to reload, like any empty gun
 	EXPECT_EQ(loaded.ubGunShotsLeft, 0);
 	EXPECT_EQ(loaded.usGunAmmoItem, DefaultMagazine(GLOCK_17));
+	// The foreign ammo type and status are gone, as for a new empty gun
+	EXPECT_EQ(loaded.ubGunAmmoType, GCM->getItem(DefaultMagazine(GLOCK_17))->asAmmo()->ammoType->index);
+	EXPECT_EQ(loaded.bGunAmmoStatus, 100);
 	ASSERT_NE(GCM->getItem(loaded.usGunAmmoItem, ItemSystem::nothrow), nullptr);
 	EXPECT_TRUE(GCM->getItem(loaded.usGunAmmoItem)->isAmmo());
 }
