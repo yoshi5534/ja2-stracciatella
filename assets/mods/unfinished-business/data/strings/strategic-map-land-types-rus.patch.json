@@ -1,0 +1,32 @@
+[
+  {
+    "op": "replace",
+    "path": "/39",
+    "value": "Abandoned Mine"
+  },
+  {
+    "op": "add",
+    "path": "/40",
+    "value": "Complex"
+  },
+  {
+    "op": "add",
+    "path": "/41",
+    "value": "Guard Post"
+  },
+  {
+    "op": "add",
+    "path": "/42",
+    "value": "Crash Site"
+  },
+  {
+    "op": "add",
+    "path": "/43",
+    "value": "PowerPlant"
+  },
+  {
+    "op": "add",
+    "path": "/44",
+    "value": "Mountains"
+  }
+]
