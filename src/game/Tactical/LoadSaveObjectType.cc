@@ -5,7 +5,9 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "ItemModel.h"
+#include "Items.h"
 #include <algorithm>
+#include <stdexcept>
 
 
 /** Returns false if the item had to be replaced */
@@ -21,9 +23,24 @@ static bool ReplaceInvalidItem(UINT16 & usItem)
 	return true;
 }
 
+/** NONE for a gun that has no magazine of its own */
+static UINT16 DefaultMagazineOrNone(UINT16 const gun)
+{
+	try
+	{
+		return DefaultMagazine(gun);
+	}
+	catch (std::logic_error const&)
+	{
+		return NONE;
+	}
+}
+
+
 void ExtractObject(DataReader& d, OBJECTTYPE* const o)
 {
 	size_t start = d.getConsumed();
+	bool drop = false;
 	EXTR_U16(d, o->usItem)
 	EXTR_U8(d, o->ubNumberOfObjects)
 	EXTR_SKIP(d, 1)
@@ -45,8 +62,15 @@ void ExtractObject(DataReader& d, OBJECTTYPE* const o)
 			EXTR_U16(d, o->usGunAmmoItem)
 			EXTR_I8(d, o->bGunAmmoStatus)
 			EXTR_SKIP(d, 5)
-			// The ammo in the gun is ignored like any other undefined item, the gun is empty then
-			if (!ReplaceInvalidItem(o->usGunAmmoItem)) o->ubGunShotsLeft = 0;
+			// The ammo in the gun is ignored like any other undefined item. The gun is
+			// empty then, but keeps a magazine to reload with, like any empty gun.
+			if (!ReplaceInvalidItem(o->usGunAmmoItem))
+			{
+				o->usGunAmmoItem  = DefaultMagazineOrNone(o->usItem);
+				o->ubGunShotsLeft = 0;
+				// Without one the gun could not be reloaded, so it is ignored as well
+				drop = o->usGunAmmoItem == NONE;
+			}
 			break;
 
 		case IC_KEY:
@@ -113,6 +137,13 @@ extract_status:
 	EXTR_U8(d, o->fUsed)
 	EXTR_SKIP(d, 2)
 	Assert(d.getConsumed() == start + 36);
+
+	if (drop)
+	{
+		SLOGW("Item (index {}) has no ammo that is defined and will be ignored", o->usItem);
+		*o = OBJECTTYPE{};
+		return;
+	}
 
 	// Check and remove invalid items in attachment slots
 	for (UINT16 & i : o->usAttachItem)
