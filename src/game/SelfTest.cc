@@ -2,6 +2,7 @@
 #include "SelfTest_Economy.h"
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
 #include "AI.h"
@@ -70,7 +71,7 @@ using namespace SelfTest;
 namespace
 {
 
-/** Limit for reaching the main menu, and again for the test itself */
+/** Limit for reaching the main menu, and again for most tests */
 constexpr int MAX_FRAMES = 3000;
 constexpr size_t NUM_UB_MAPS = 24;
 
@@ -80,6 +81,8 @@ struct Test
 	/** Called once per frame, starting in the main menu. Returns true when the
 	 * test has passed and throws when it has failed. */
 	bool (*step)();
+	/** Limit for the test itself */
+	int max_frames = MAX_FRAMES;
 };
 
 
@@ -927,6 +930,10 @@ constexpr Test TESTS[] = {
 	{ "quietweek", QuietWeekStep },
 	{ "alldown", AllDownStep },
 	{ "economy", EconomyStep },
+	// 23 sectors take more frames than the other tests
+	{ "sectors", [] { return SectorsStep(DIF_LEVEL_EASY); }, 3 * MAX_FRAMES },
+	{ "sectors-hard", [] { return SectorsStep(DIF_LEVEL_HARD); }, 3 * MAX_FRAMES },
+	{ "march", MarchStep },
 };
 
 
@@ -964,10 +971,11 @@ void SelfTest::Update()
 			throw std::runtime_error("the tests overwrite savegames, please use tools/selftest.sh");
 		}
 		Test const& test = FindTest(name);
-		if (++frames > MAX_FRAMES)
+		int const max_frames = started ? test.max_frames : MAX_FRAMES;
+		if (++frames > max_frames)
 		{
 			throw std::runtime_error(ST::format("not finished after {} frames, current screen is {}",
-				MAX_FRAMES, static_cast<int>(guiCurrentScreen)).c_str());
+				max_frames, static_cast<int>(guiCurrentScreen)).c_str());
 		}
 		if (!started)
 		{
