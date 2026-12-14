@@ -1,0 +1,94 @@
+/*
+ * The towns of Unfinished Business.
+ *
+ * Mines, profiles and savegames refer to the towns of Arulco by number and name, so all of them have to stay. Unfinished
+ * Business uses two of them, the others have no sectors. The names are in strings/strategic-map-town-names-*.json.
+ *
+ * A townPoint of 0, 0 means that the map doesn't show the name.
+ */
+[
+	{
+		"townId": 1,
+		"internalName": "OMERTA",
+		"sectors": [],
+		"townPoint": { "x": 0, "y": 0 },
+		"isMilitiaTrainingAllowed": false
+	},
+	{
+		"townId": 2,
+		"internalName": "DRASSEN",
+		"sectors": [],
+		"townPoint": { "x": 0, "y": 0 },
+		"isMilitiaTrainingAllowed": false
+	},
+	{
+		"townId": 3,
+		"internalName": "ALMA",
+		"sectors": [],
+		"townPoint": { "x": 0, "y": 0 },
+		"isMilitiaTrainingAllowed": false
+	},
+	{
+		"townId": 4,
+		"internalName": "GRUMM",
+		"sectors": [],
+		"townPoint": { "x": 0, "y": 0 },
+		"isMilitiaTrainingAllowed": false
+	},
+	{
+		"townId": 5,
+		"internalName": "TIXA",
+		"sectors": [],
+		"townPoint": { "x": 0, "y": 0 },
+		"isMilitiaTrainingAllowed": false
+	},
+	{
+		"townId": 6,
+		"internalName": "CAMBRIA",
+		"sectors": [],
+		"townPoint": { "x": 0, "y": 0 },
+		"isMilitiaTrainingAllowed": false
+	},
+	{
+		"townId": 7,
+		"internalName": "SAN_MONA",
+		"sectors": [],
+		"townPoint": { "x": 0, "y": 0 },
+		"isMilitiaTrainingAllowed": false
+	},
+	{ // Varrez
+		"townId": 8,
+		"internalName": "ESTONI",
+		"sectors": [ "H11", "I10", "I11" ],
+		"townPoint": { "x": 100, "y": 80 },
+		"isMilitiaTrainingAllowed": false
+	},
+	{
+		"townId": 9,
+		"internalName": "ORTA",
+		"sectors": [],
+		"townPoint": { "x": 0, "y": 0 },
+		"isMilitiaTrainingAllowed": false
+	},
+	{ // The abandoned mine. The map doesn't show its name.
+		"townId": 10,
+		"internalName": "BALIME",
+		"sectors": [ "I13" ],
+		"townPoint": { "x": 0, "y": 0 },
+		"isMilitiaTrainingAllowed": false
+	},
+	{
+		"townId": 11,
+		"internalName": "MEDUNA",
+		"sectors": [],
+		"townPoint": { "x": 0, "y": 0 },
+		"isMilitiaTrainingAllowed": false
+	},
+	{
+		"townId": 12,
+		"internalName": "CHITZENA",
+		"sectors": [],
+		"townPoint": { "x": 0, "y": 0 },
+		"isMilitiaTrainingAllowed": false
+	}
+]

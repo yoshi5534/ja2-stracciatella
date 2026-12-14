@@ -32,6 +32,9 @@ BOOLEAN IsTownFound(INT8 const bTownID)
 		return FALSE;
 	}
 
+	// This town is not part of the campaign
+	if (town->sectorIDs.empty()) return FALSE;
+
 	if (isSecretFound.find(town->getBaseSector().AsByte()) == isSecretFound.end())
 	{
 		// town is always known to the player
@@ -78,6 +81,9 @@ void SetTownAsFound(INT8 const bTownID, BOOLEAN const fFound)
 		SLOGW("Town #{} is not defined", bTownID);
 		return;
 	}
+
+	// This town is not part of the campaign
+	if (town->sectorIDs.empty()) return;
 
 	SetSectorSecretAsFound(town->getBaseSector().AsByte(), fFound);
 }

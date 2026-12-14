@@ -1,0 +1,19 @@
+/**
+ * Sectors of Unfinished Business with a special name. strategic-map-traversibility-ratings.patch.json adds the new land types.
+ */
+[
+    { "sector": "H7", "landType": "CRASH_SITE" },
+    { "sector": "H8", "landType": "MOUNTAINS" },
+    { "sector": "H9", "landType": "GUARD_POST" },
+    { "sector": "J13", "landType": "POWER_PLANT" },
+    { "sector": "K15", "landType": "FINAL_COMPLEX" },
+    { "sector": "K16", "landType": "S" },
+    { "sector": "I13", "sectorLevel": 1, "landType": "ABANDONED_MINE" },
+    { "sector": "J13", "sectorLevel": 1, "landType": "ABANDONED_MINE" },
+    { "sector": "J14", "sectorLevel": 1, "landType": "TUNNEL" },
+    { "sector": "K14", "sectorLevel": 1, "landType": "TUNNEL" },
+    { "sector": "K15", "sectorLevel": 1, "landType": "FINAL_COMPLEX" },
+    { "sector": "K15", "sectorLevel": 2, "landType": "FINAL_COMPLEX" },
+    { "sector": "L15", "sectorLevel": 2, "landType": "FINAL_COMPLEX" },
+    { "sector": "L15", "sectorLevel": 3, "landType": "FINAL_COMPLEX" }
+]

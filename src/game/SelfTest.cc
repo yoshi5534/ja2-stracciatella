@@ -1,4 +1,5 @@
 #include "SelfTest.h"
+#include "SelfTest_World.h"
 
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
@@ -50,6 +51,8 @@
 
 extern BOOLEAN gfTacticalDoHeliRun;
 extern BOOLEAN gfFirstHeliRun;
+
+using SelfTest::Check;
 
 namespace
 {
@@ -135,12 +138,6 @@ bool LoadStep()
 		return false;
 	}
 	return guiCurrentScreen == MAP_SCREEN || guiCurrentScreen == GAME_SCREEN;
-}
-
-
-void Check(bool const ok, ST::string const& expectation)
-{
-	if (!ok) throw std::runtime_error(("expected: " + expectation).c_str());
 }
 
 
@@ -649,6 +646,15 @@ bool FirstBattleStep()
 }
 
 
+/** The strategic map shows the world of the active campaign. */
+bool WorldStep()
+{
+	StartNewGame();
+	SelfTest::CheckWorld();
+	return true;
+}
+
+
 constexpr Test TESTS[] = {
 	{ "maps", MapsStep },
 	{ "load", LoadStep },
@@ -659,6 +665,7 @@ constexpr Test TESTS[] = {
 	{ "ubsave-refused", UBSaveRefusedStep },
 	{ "mercleaves", MercLeavesStep },
 	{ "firstbattle", FirstBattleStep },
+	{ "world", WorldStep },
 };
 
 

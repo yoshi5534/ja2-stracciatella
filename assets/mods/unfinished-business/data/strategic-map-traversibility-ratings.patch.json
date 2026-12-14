@@ -1,0 +1,32 @@
+[
+  {
+    "op": "add",
+    "path": "/ABANDONED_MINE",
+    "value": 39
+  },
+  {
+    "op": "add",
+    "path": "/FINAL_COMPLEX",
+    "value": 40
+  },
+  {
+    "op": "add",
+    "path": "/GUARD_POST",
+    "value": 41
+  },
+  {
+    "op": "add",
+    "path": "/CRASH_SITE",
+    "value": 42
+  },
+  {
+    "op": "add",
+    "path": "/POWER_PLANT",
+    "value": 43
+  },
+  {
+    "op": "add",
+    "path": "/MOUNTAINS",
+    "value": 44
+  }
+]

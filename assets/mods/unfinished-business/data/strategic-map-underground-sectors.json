@@ -1,0 +1,66 @@
+/*
+ * The underground sectors of Unfinished Business, from "Ja25 Strategic Ai.c".
+ *
+ * The number of enemies is numTroops + Random(numTroopsVariance), so the variance itself is never reached. Each list has
+ * the values for the three difficulty levels. Missing ones are 0.
+ */
+[
+	{ // Abandoned mine
+		"sector": "I13",
+		"sectorLevel": 1
+	},
+	{ // Below the power plant
+		"sector": "J13",
+		"sectorLevel": 1
+	},
+	{ // Tunnels
+		"sector": "J14",
+		"sectorLevel": 1
+	},
+	{
+		"sector": "K14",
+		"sectorLevel": 1
+	},
+	{ // Complex
+		"sector": "K15",
+		"sectorLevel": 1,
+		"numTroops": [14, 14, 15],
+		"numTroopsVariance": [6, 4, 4],
+		"numElites": [0, 4, 6],
+		"numElitesVariance": [0, 3, 4]
+	},
+	{
+		"sector": "K15",
+		"sectorLevel": 2,
+		"numTroops": [10, 15, 12],
+		"numTroopsVariance": [3, 2, 3],
+		"numElites": [0, 5, 10],
+		"numElitesVariance": [0, 2, 2]
+	},
+	{
+		"sector": "L15",
+		"sectorLevel": 2,
+		"numTroops": [12, 17, 10],
+		"numTroopsVariance": [2, 2, 3],
+		"numElites": [1, 5, 14],
+		"numElitesVariance": [2, 2, 2]
+	},
+	{
+		"sector": "L15",
+		"sectorLevel": 3,
+		"numTroops": [26, 20, 13],
+		"numElites": [2, 8, 15]
+	},
+	{ // Not in Unfinished Business, but the game insists on these
+		"sector": "E13",
+		"sectorLevel": 1
+	},
+	{
+		"sector": "H9",
+		"sectorLevel": 1
+	},
+	{
+		"sector": "H4",
+		"sectorLevel": 2
+	}
+]

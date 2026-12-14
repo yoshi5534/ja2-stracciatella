@@ -1,0 +1,4 @@
+// The map of I10 is the only one with bloodcats
+[
+	{ "sector": "I10", "bloodCatPlacements": 5 }
+]

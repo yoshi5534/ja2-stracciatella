@@ -7,6 +7,9 @@
 
 void InitMapScreenInterfaceMap();
 
+/** Does the strategic map show the name of this town? */
+bool IsTownNameShown(INT8 town);
+
 // functions
 void DrawMapIndexBigMap( BOOLEAN fSelectedCursorIsYellow );
 //void DrawMapIndexSmallMap( BOOLEAN fSelectedCursorIsYellow );

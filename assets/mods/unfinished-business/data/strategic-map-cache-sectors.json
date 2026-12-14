@@ -1,0 +1,6 @@
+// There are no weapon caches in Unfinished Business
+{
+    "sectors": [],
+    "numTroops": [ 0, 0, 0 ],
+    "numTroopsVariance": [ 0, 0, 0 ]
+}

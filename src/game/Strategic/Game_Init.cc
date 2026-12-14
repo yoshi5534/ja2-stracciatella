@@ -133,7 +133,8 @@ void InitBloodCatSectors()
 	{
 		UINT8 sectorId = spawns->sectorId;
 		INT8 spawnsCount = spawns->getSpawnsByDifficulty(gGameOptions.ubDifficultyLevel);
-		SectorInfo[ sectorId ].bBloodCatPlacements = spawnsCount;
+		// The map may have more placements than there are bloodcats
+		if (SectorInfo[ sectorId ].bBloodCatPlacements == 0) SectorInfo[ sectorId ].bBloodCatPlacements = spawnsCount;
 		SectorInfo[ sectorId ].bBloodCats = spawnsCount;
 	}
 }

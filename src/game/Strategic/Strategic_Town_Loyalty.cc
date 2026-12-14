@@ -795,7 +795,9 @@ INT32 GetNumberOfWholeTownsUnderControlButExcludeCity( INT8 bCityToExclude )
 // is the ENTIRE town under player control?
 INT32 IsTownUnderCompleteControlByPlayer( INT8 bTownId )
 {
-	return GetTownSectorSize(bTownId) == GetTownSectorsUnderControl(bTownId);
+	UINT8 const n_sectors = GetTownSectorSize(bTownId);
+	// A town without sectors is not part of the campaign
+	return n_sectors != 0 && n_sectors == GetTownSectorsUnderControl(bTownId);
 }
 
 

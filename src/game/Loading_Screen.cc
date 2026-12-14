@@ -12,6 +12,9 @@
 #include "Random.h"
 #include "SAM_Sites.h"
 #include "Strategic_Movement.h"
+#include "Tactical_Save.h"
+#include "UB_World.h"
+#include "UnfinishedBusiness.h"
 #include "VSurface.h"
 #include "Video.h"
 #include "UILayout.h"
@@ -25,9 +28,14 @@ UINT8 gubLastLoadingScreenID = LOADINGSCREEN_NOTHING;
 UINT8 GetLoadScreenID(const SGPSector& sector)
 {
 	bool  const night     = NightTime();
-	UINT8 const sector_id = sector.AsByte();
-	
-	if (DidGameJustStart()) return LOADINGSCREEN_HELI;
+	UINT8       sector_id = sector.AsByte();
+
+	if (UB::IsActive())
+	{
+		bool const visited_h8 = GetSectorFlagStatus(SGPSector(8, 8), SF_ALREADY_VISITED);
+		sector_id = UB::LoadingScreenSector(sector, visited_h8).AsByte();
+	}
+	else if (DidGameJustStart()) return LOADINGSCREEN_HELI;
 
 	const LoadingScreen* screen = GCM->getLoadingScreenForSector(sector_id, sector.z, night);
 	if (screen != NULL)

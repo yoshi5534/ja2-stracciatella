@@ -44,6 +44,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/SaveLoadGame_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SaveLoadGameStates_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_World.cc
     )
 endif()
 

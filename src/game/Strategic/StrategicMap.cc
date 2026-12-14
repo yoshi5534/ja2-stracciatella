@@ -1209,8 +1209,10 @@ ST::string GetSectorLandTypeString(UINT8 const ubSectorID, UINT8 const ubSectorZ
 		}
 	}
 
-	// special facilities
-	if (ubSectorZ > 0 || fDetailed)
+	INT8 const town_name_id = StrategicMap[SGPSector(ubSectorID).AsStrategicIndex()].bNameId;
+
+	// special facilities, those in a town only show up in detail
+	if (ubSectorZ > 0 || fDetailed || town_name_id == BLANK_SECTOR)
 	{
 		int16_t landType = GCM->getSectorLandType(ubSectorID, ubSectorZ);
 		if (landType >= 0)
@@ -1219,7 +1221,6 @@ ST::string GetSectorLandTypeString(UINT8 const ubSectorID, UINT8 const ubSectorZ
 		}
 	}
 
-	INT8 const town_name_id = StrategicMap[SGPSector(ubSectorID).AsStrategicIndex()].bNameId;
 	if (town_name_id != BLANK_SECTOR)
 	{	// show town name
 		return GCM->getTown(town_name_id)->name;

@@ -1,0 +1,29 @@
+/**
+ * The loading screens of Unfinished Business, from GetLoadScreenID in "Loading Screen.c".
+ *
+ * H7 shows the screen of H8 once that sector has been visited. I10 and I11 are missing because towns choose between two
+ * screens, which is what the game does with a town that is not listed.
+ */
+[
+    {"sector": "H7", "night": "HELICRASH", "day": "HELICRASH"},
+    {"sector": "H8", "night": "NIGHTSNOW", "day": "DAYSNOW"},
+    {"sector": "H9", "night": "NIGHTGUARDPOST", "day": "DAYGUARDPOST"},
+    {"sector": "H10", "night": "NIGHTPINE", "day": "DAYPINE"},
+    {"sector": "H11", "night": "NIGHTGENERIC", "day": "DAYGENERIC"},
+    {"sector": "I9", "night": "NIGHTPINE", "day": "DAYPINE"},
+    {"sector": "I12", "night": "NIGHTWILD", "day": "DAYWILD"},
+    {"sector": "I13", "night": "NIGHTABANDONEDMINE", "day": "DAYABANDONEDMINE"},
+    {"sector": "J11", "night": "NIGHTWILD", "day": "DAYWILD"},
+    {"sector": "J12", "night": "NIGHTFOREST", "day": "DAYFOREST"},
+    {"sector": "J13", "night": "NIGHTPOWERPLANT", "day": "DAYPOWERPLANT"},
+    {"sector": "K15", "night": "NIGHTCOMPLEX", "day": "DAYCOMPLEX"},
+    {"sector": "K16", "night": "NIGHTPINE", "day": "DAYPINE"},
+    {"sector": "I13", "sectorLevel": 1, "night": "MINE", "day": "MINE"},
+    {"sector": "J13", "sectorLevel": 1, "night": "MINE", "day": "MINE"},
+    {"sector": "J14", "sectorLevel": 1, "night": "TUNNELS", "day": "TUNNELS"},
+    {"sector": "K14", "sectorLevel": 1, "night": "TUNNELS", "day": "TUNNELS"},
+    {"sector": "K15", "sectorLevel": 1, "night": "BASEMENTGENERIC", "day": "BASEMENTGENERIC"},
+    {"sector": "K15", "sectorLevel": 2, "night": "COMPLEXBASEMENT", "day": "COMPLEXBASEMENT"},
+    {"sector": "L15", "sectorLevel": 2, "night": "COMPLEXBASEMENT", "day": "COMPLEXBASEMENT"},
+    {"sector": "L15", "sectorLevel": 3, "night": "BASEMENTGENERIC", "day": "BASEMENTGENERIC"}
+]

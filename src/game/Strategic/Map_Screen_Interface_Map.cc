@@ -608,6 +608,16 @@ void GetScreenXYFromMapXY(const SGPSector& sMap, INT16 *psX, INT16 *psY)
 	*psY = (sMap.y * MAP_GRID_Y) + MAP_VIEW_START_Y;
 }
 
+bool IsTownNameShown(INT8 const town)
+{
+	// skip Orta/Tixa until found
+	if (!IsTownFound(town)) return false;
+
+	SGPPoint const& point = pTownPoints[town];
+	return point.iX != 0 || point.iY != 0;
+}
+
+
 // display the town names and loyalty on the screen
 static void ShowTownText(void)
 {
@@ -618,8 +628,7 @@ static void ShowTownText(void)
 
 	for (INT8 town = FIRST_TOWN; town < NUM_TOWNS; ++town)
 	{
-		// skip Orta/Tixa until found
-		if (!IsTownFound(town)) continue;
+		if (!IsTownNameShown(town)) continue;
 
 		UINT16 x = MAP_VIEW_START_X + MAP_GRID_X;
 		UINT16 y = MAP_VIEW_START_Y + MAP_GRID_Y;

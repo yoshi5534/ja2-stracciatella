@@ -1,0 +1,27 @@
+[
+  {
+    "op": "test",
+    "path": "/4/profile",
+    "value": "MADLAB"
+  },
+  {
+    "op": "replace",
+    "path": "/4/sectors",
+    "value": [
+      "H16",
+      "E4"
+    ]
+  },
+  {
+    "op": "test",
+    "path": "/7/profile",
+    "value": "GABBY"
+  },
+  {
+    "op": "replace",
+    "path": "/7/sectors",
+    "value": [
+      "I4"
+    ]
+  }
+]

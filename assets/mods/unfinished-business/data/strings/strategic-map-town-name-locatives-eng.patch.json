@@ -1,0 +1,12 @@
+[
+  {
+    "op": "replace",
+    "path": "/8",
+    "value": "Varrez"
+  },
+  {
+    "op": "replace",
+    "path": "/10",
+    "value": "Abandoned Mine"
+  }
+]

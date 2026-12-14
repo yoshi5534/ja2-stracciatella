@@ -1,0 +1,114 @@
+[
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "HELICRASH",
+      "filename": "/ls_helicrash.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "DAYSNOW",
+      "filename": "/ls_snow_day1.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "NIGHTSNOW",
+      "filename": "/ls_snow_night1.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "DAYGUARDPOST",
+      "filename": "/ls_guardpostday.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "NIGHTGUARDPOST",
+      "filename": "/ls_guardpostnight.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "DAYABANDONEDMINE",
+      "filename": "/ls_mineday.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "NIGHTABANDONEDMINE",
+      "filename": "/ls_minenight.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "DAYPOWERPLANT",
+      "filename": "/ls_powerplantday.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "NIGHTPOWERPLANT",
+      "filename": "/ls_powerplantnight.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "DAYCOMPLEX",
+      "filename": "/ls_missleday.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "NIGHTCOMPLEX",
+      "filename": "/ls_misslenight.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "TUNNELS",
+      "filename": "/ls_tunnels.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "COMPLEXBASEMENT",
+      "filename": "/ls_complexbsmnt.sti"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "BASEMENTGENERIC",
+      "filename": "/ls_basement_generic.sti"
+    }
+  }
+]

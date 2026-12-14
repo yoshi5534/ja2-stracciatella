@@ -1,0 +1,41 @@
+[
+  {
+    "op": "test",
+    "path": "/2/entranceSector",
+    "value": "I14"
+  },
+  {
+    "op": "replace",
+    "path": "/2/mineSectors",
+    "value": [
+      [
+        "I14",
+        1
+      ]
+    ]
+  },
+  {
+    "op": "test",
+    "path": "/3/entranceSector",
+    "value": "H8"
+  },
+  {
+    "op": "replace",
+    "path": "/3/entranceSector",
+    "value": "G8"
+  },
+  {
+    "op": "replace",
+    "path": "/3/mineSectors",
+    "value": [
+      [
+        "G8",
+        1
+      ],
+      [
+        "G9",
+        1
+      ]
+    ]
+  }
+]

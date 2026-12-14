@@ -1,0 +1,18 @@
+#pragma once
+
+#include <string_theory/string>
+
+#include <stdexcept>
+
+/** The self test of the world data. See SelfTest.h, only for builds with unit tests. */
+namespace SelfTest
+{
+	inline void Check(bool const ok, ST::string const& expectation)
+	{
+		if (!ok) throw std::runtime_error(("expected: " + expectation).c_str());
+	}
+
+	/** The strategic map of a new game that has just been set up shows the world
+	 * of the active campaign. Throws if it doesn't. */
+	void CheckWorld();
+}
