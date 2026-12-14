@@ -65,11 +65,16 @@ cmake --build /pfad/zum/build -j$(nproc)
 
 ## Sichtprüfung
 
+Karten an der Oberfläche gibt es nur für H7 bis H11, I9 bis I13, J11 bis J13, K15 und K16. Von H7
+aus geht es also nur nach Osten, nach H8. Wer G7, H6, I7 oder einen anderen Sektor ohne Karte
+betritt, beendet damit das Programm. Vorher speichern.
+
 - [ ] Ein neues Spiel beginnt ohne das Arulco-Intro.
 - [ ] Söldner lassen sich anheuern.
 - [ ] Zeit laufen lassen: Der Trupp steht neben dem Wrack in H7.
 - [ ] Der Trupp lässt sich bewegen.
-- [ ] Speichern und Laden klappt, danach steht der Trupp wie vorher in H7.
+- [ ] Der Trupp kann nach H8 gehen.
+- [ ] Speichern und Laden klappt, danach steht der Trupp wie vorher da.
 
 Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war. Das ist ein Fehler, den JA2 auch
 ohne UB hat.
@@ -77,7 +82,8 @@ ohne UB hat.
 ## Selbsttest
 
 `tools/selftest.sh` startet das Spiel ohne Fenster und Ton mit den Originaldaten und eigenem,
-temporärem `HOME`. Der Build braucht `WITH_UNITTESTS=ON`.
+temporärem `HOME`. Der Build braucht `WITH_UNITTESTS=ON`. Ohne das Skript laufen die Tests nicht,
+denn sie überschreiben Spielstände.
 
 ```sh
 BUILD=/pfad/zum/build
@@ -90,11 +96,18 @@ tools/selftest.sh $BUILD $JA2 $UB maps
 tools/selftest.sh $BUILD $JA2 $UB newgame
 tools/selftest.sh $BUILD $JA2 $UB saveload $SAVE
 tools/selftest.sh $BUILD $JA2 $UB saveload-prelanding
+tools/selftest.sh $BUILD $JA2 $UB mercleaves
+tools/selftest.sh $BUILD $JA2 $UB firstbattle
+
+# Erst UB, dann JA2 mit dem Spielstand von UB
+tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
 
 # Gegenprobe mit reinem JA2
 tools/selftest.sh $BUILD $JA2 - newgame
 tools/selftest.sh $BUILD $JA2 - load $SAVE
 tools/selftest.sh $BUILD $JA2 - saveload-prelanding
+tools/selftest.sh $BUILD $JA2 - mercleaves
+tools/selftest.sh $BUILD $JA2 - firstbattle
 ```
 
 | Test | Prüft |
@@ -103,6 +116,9 @@ tools/selftest.sh $BUILD $JA2 - saveload-prelanding
 | `newgame` | Acht Söldner anheuern, Zeit laufen lassen, Ankunft prüfen. |
 | `saveload` | Nach der Landung speichern und laden. Ein JA2-Spielstand wird abgelehnt, und das laufende Spiel bleibt erhalten. |
 | `saveload-prelanding` | Vor der Landung speichern, laden und weiter anheuern. |
+| `mercleaves` | Ein Söldner verlässt außerhalb des Startsektors das Team, während der Feind den Flughafen hält. |
+| `firstbattle` | Nach dem ersten Kampf plant JA2 eine Zwischensequenz. Mit UB kommt keine. |
+| `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 
 `SAVE` ist ein beliebiger JA2-Spielstand. Exit-Code 0 heißt bestanden, 1 fehlgeschlagen, 77

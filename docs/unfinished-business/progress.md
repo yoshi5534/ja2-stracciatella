@@ -6,8 +6,15 @@ Stand: Ende von Etappe 1 (neues Spiel bis H7), Dezember 2026. Anleitung: [README
 
 **Strategie und Sektoren**
 - Arulco-Strategie, -Städte, -E-Mails und -Händler sind noch aktiv (Etappen 2 und 4).
-- Die Bewegungskosten sind noch die von Arulco (PATCH110, Etappe 2). Wer einen Sektor ohne
-  UB-Karte betritt, bekommt einen Ladefehler, nie eine Arulco-Karte.
+- Die Bewegungskosten sind noch die von Arulco (PATCH110, Etappe 2). Die Söldner kommen deshalb
+  auch in Sektoren, für die UB keine Karte hat. Wird so ein Sektor geladen, beendet sich das
+  Programm mit einer Fehlermeldung und legt vorher den Notspielstand `Error` an. Eine Arulco-Karte
+  erscheint nie. Welche Sektoren eine Karte haben, steht in der [Anleitung](README.md#sichtprüfung).
+- Zwischensequenzen („Meanwhiles“) sind bis Etappe 2 ganz abgeschaltet, weil alle in Arulco
+  spielen. Ihre Folgen fallen auch weg: Die Königin schickt nach dem ersten Kampf keine Truppen
+  los. Sie wacht erst nach einigen Siegen auf, oder sobald eine Feindgruppe ihr Ziel erreicht.
+- Gefangene Söldner kommen nach I13 oder N7 wie in JA2. Für N7 hat UB keine Karte, von dort kann
+  man sie nicht befreien.
 - `K16.DAT` hat als einzige Karte kein UB-Radarbild. UB liest es aus der Kartendatei (PATCH118,
   Etappe 2). Bis dahin erscheint das Radarbild von Arulco.
 - `I10A.DAT` wird im Spiel nie geladen. Nur der Selbsttest prüft die Karte.
@@ -71,7 +78,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH020 | c41920c5 | TileEngine/Tileset | add tileset enum entries | schon vorhanden | `World_Tileset_Enums.h` |
 | PATCH025 | c8b1c1c8 | Engine/TileEngine | add hack necessary to render the fan in J13 | offen | Etappe 3 (Ventilator). `Z_AWARE_DYNAMIC_TILE` (PATCH024) fehlt auch |
 | PATCH055 | 0dee07fd | Engine/DisableFeature | no strategic ai | offen | Etappe 2, Schalter. Die KI der Königin läuft noch |
-| PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | offen | Teilweise: Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). Es fehlen Jerry und die Absturzszene, Etappe 5 |
+| PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | offen | Teilweise: Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). H7 gehört nach der Landung dem Spieler (db7dc2518). Es fehlen Jerry und die Absturzszene, Etappe 5 |
 | PATCH061 | 805fd3a2 | Data | renamed some resource files | offen | Teilweise: Die Karten kommen aus dem UB-Ordner (391142fca). Die Gegenstandstexte aus `ITMDSC25.EDT` fehlen, Etappe 4 |
 | PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Etappe 3 |
 | PATCH110 | 5d7b2b7f | Data | DATA - update strategic movement costs | offen | Etappe 2. Datei vorhanden, enthält die Werte von Arulco |
@@ -82,7 +89,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH118 | 8490de54 | Map | MAP - new map minor version and radarmap handling | offen | Etappe 2. Format 27 und Radarbild aus der Karte fehlen. Die Originalkarten haben Format 26 |
 | PATCH119 | a9d2a98a | TileEngine/Tileset | MAP - handling of JA25 new tilesets | schon vorhanden | `WorldDef.cc` |
 | PATCH120 | e3baf3c7 | TileEngine/Tileset | TILESET - handle new default tileset | schon vorhanden | `WorldDef.cc`, `GetDefaultTileset` |
-| PATCH121 | 8fb81ae1 | Campaign/StartSeq | special handling for sector H7 | erledigt | e2485020f |
+| PATCH121 | 8fb81ae1 | Campaign/StartSeq | special handling for sector H7 | erledigt | e2485020f, 8da0f4132 |
 | PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | offen | Etappe 3 |
 | PATCH127 | 06b484eb | StrategicAI | SAI - update sector status | offen | Etappe 2 |
 | PATCH127 | 802bb5cc | StrategicAI | SAI - Strategic AI 2.5 | offen | Etappe 2 |
@@ -104,7 +111,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | Patch | Vorlage | Bereich | Beschreibung | Status | Commit oder Grund |
 |---|---|---|---|---|---|
 | PATCH006 | 45ecca24 | Data | add new sounds | offen | Etappe 4 |
-| PATCH013 | 3a1f55d9 | DisableFeature | no meanwhiles | offen | Etappe 2, Schalter |
+| PATCH013 | 3a1f55d9 | DisableFeature | no meanwhiles | offen | Teilweise: Mit UB wird keine Zwischensequenz mehr geplant (31eed03fc). Der Schalter fehlt, Etappe 2 |
 | PATCH014 | 0bb5e26b | DisableFeature | no medical deposits | offen | Etappe 2, Schalter |
 | PATCH015 | 588051ec | DisableFeature | no insurance | offen | Etappe 2, Schalter |
 | PATCH016 | 91cf4f8c | Campaign/Civ | decrease penalty for killing civillians | offen | Etappe 5. Abzug ist −5 statt −1 |
