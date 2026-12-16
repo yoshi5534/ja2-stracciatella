@@ -75,17 +75,12 @@ static INT8 GetCurrentMercForDisplayCoverStance(void);
 
 void DisplayCoverOfSelectedGridNo()
 {
-	//if the cursor is in a the tactical map
-	DisplayCoverOfGridNo(guiCurrentCursorGridNo);
-}
-
-
-void DisplayCoverOfGridNo(GridNo const sGridNo)
-{
 	SOLDIERTYPE const* const sel = GetSelectedMan();
 	//Only allowed in if there is someone selected
 	if (!sel) return;
 
+	//if the cursor is in a the tactical map
+	GridNo const sGridNo = guiCurrentCursorGridNo;
 	if (sGridNo == NOWHERE) return;
 
 	INT8 const bStance = GetCurrentMercForDisplayCoverStance();
@@ -446,18 +441,15 @@ static void CalculateVisibleToSoldierAroundGridno(INT16 sTargetGridNo, int bSear
 
 void DisplayGridNoVisibleToSoldierGrid( )
 {
-	//if the cursor is in a the tactical map
-	DisplayGridNoVisibleToSoldierAtGridNo(guiCurrentCursorGridNo);
-}
+	//INT8 bStance;
 
-
-void DisplayGridNoVisibleToSoldierAtGridNo(GridNo const sGridNo)
-{
 	const SOLDIERTYPE* const sel = GetSelectedMan();
 	//Only allowed in if there is someone selected
 	if (sel == NULL)
 		return;
 
+	//if the cursor is in a the tactical map
+	const GridNo sGridNo = guiCurrentCursorGridNo;
 	if (sGridNo != NOWHERE)
 	{
 		//if the gridno is different then the last one that was displayed

@@ -1147,30 +1147,28 @@ void GetPolledKeyboardInput(UIEventKind* puiNewEvent)
 
 	}
 
-	if (_KeyDown(SDLK_DELETE) || gfTouchShowCover)
+	if (_KeyDown(SDLK_DELETE))
 	{
-		if (_KeyDown(SDLK_DELETE)) DisplayCoverOfSelectedGridNo();
-		else DisplayCoverOfGridNo(GetTouchDisplayGridNo());
+		DisplayCoverOfSelectedGridNo( );
 
 		fDeleteDown = TRUE;
 	}
 
-	if (!_KeyDown(SDLK_DELETE) && !gfTouchShowCover && fDeleteDown)
+	if (!_KeyDown(SDLK_DELETE) && fDeleteDown)
 	{
 		RemoveCoverOfSelectedGridNo();
 
 		fDeleteDown = FALSE;
 	}
 
-	if ((_KeyDown(SDLK_END) && !_KeyDown(SHIFT)) || gfTouchShowLineOfSight)
+	if (_KeyDown(SDLK_END) && !_KeyDown(SHIFT))
 	{
-		if (_KeyDown(SDLK_END)) DisplayGridNoVisibleToSoldierGrid();
-		else DisplayGridNoVisibleToSoldierAtGridNo(GetTouchDisplayGridNo());
+		DisplayGridNoVisibleToSoldierGrid( );
 
 		fEndDown = TRUE;
 	}
 
-	if (!_KeyDown(SDLK_END) && !gfTouchShowLineOfSight && fEndDown)
+	if (!_KeyDown(SDLK_END) && fEndDown)
 	{
 		RemoveVisibleGridNoAtSelectedGridNo();
 

@@ -32,8 +32,6 @@
 
 #define TACTICAL_TOUCH_UI_BUTTON_SIZE 36
 
-bool gfTouchShowLineOfSight = false;
-bool gfTouchShowCover = false;
 
 namespace {
 
@@ -53,11 +51,11 @@ constexpr TouchIcon ICON_SQUAD{ "cursors/groupcursor.sti", 0 };
 constexpr TouchIcon ICON_STAND{ "cursors/cur_walk.sti", 0 };
 constexpr TouchIcon ICON_CROUCH{ "cursors/cur_swat.sti", 0 };
 constexpr TouchIcon ICON_PRONE{ "cursors/cur_pron.sti", 0 };
-constexpr TouchIcon ICON_CLIMB{ "sti/interface/touch-climb.sti", 0 };
-constexpr TouchIcon ICON_LINE_OF_SIGHT{ "sti/interface/touch-line-of-sight.sti", 0 };
+// The buttons of the inventory panel for climbing and changing the level
+constexpr TouchIcon ICON_CLIMB{ "interface/inventory_buttons.sti", 3 };
+constexpr TouchIcon ICON_LEVEL{ "interface/inventory_buttons.sti", 9 };
 constexpr TouchIcon ICON_QUICK_SAVE{ "sti/interface/touch-quick-save.sti", 0 };
 constexpr TouchIcon ICON_QUICK_LOAD{ "sti/interface/touch-quick-load.sti", 0 };
-constexpr TouchIcon ICON_COVER{ "sti/interface/touch-cover.sti", 0 };
 constexpr TouchIcon ICON_SWAP{ "cursors/cur_swit.sti", 0 };
 
 // A set of touch buttons that owns the icons shown on them
@@ -486,18 +484,9 @@ static void TouchActionClimbCallback(GUI_BUTTON*, UINT32 reason) {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP && GetSelectedMan()) ClimbUpOrDown();
 }
 
-static void TouchActionLineOfSightCallback(GUI_BUTTON*, UINT32 reason) {
-	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
-	gfTouchShowLineOfSight = !gfTouchShowLineOfSight;
-	// Both displays use the same markers, so only show one of them
-	if (gfTouchShowLineOfSight) gfTouchShowCover = false;
-}
-
-static void TouchActionCoverCallback(GUI_BUTTON*, UINT32 reason) {
-	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
-	gfTouchShowCover = !gfTouchShowCover;
-	// Both displays use the same markers, so only show one of them
-	if (gfTouchShowCover) gfTouchShowLineOfSight = false;
+static void TouchActionLevelCallback(GUI_BUTTON*, UINT32 reason) {
+	// Like the TAB key: no level change with an item in hand
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP && !gpItemPointer) UIHandleChangeLevel(NULL);
 }
 
 static void TouchActionQuickSaveCallback(GUI_BUTTON*, UINT32 reason) {
@@ -526,13 +515,12 @@ class TacticalTouchActionBar {
 			auto y = gViewportRegion.RegionBottomRightY - TACTICAL_TOUCH_UI_BUTTON_SIZE;
 			auto const next = [&y]() { auto const current = y; y -= TACTICAL_TOUCH_UI_BUTTON_SIZE; return current; };
 
-			cover        = buttons.add("Cov",   ICON_COVER,         x, next(), TouchActionCoverCallback);
-			lineOfSight  = buttons.add("LOS",   ICON_LINE_OF_SIGHT, x, next(), TouchActionLineOfSightCallback);
-			climb        = buttons.add("Climb", ICON_CLIMB,         x, next(), TouchActionClimbCallback);
-			prone        = buttons.add("Prone", ICON_PRONE,         x, next(), TouchActionProneCallback);
-			crouch       = buttons.add("Crch",  ICON_CROUCH,        x, next(), TouchActionCrouchCallback);
-			stand        = buttons.add("Stand", ICON_STAND,         x, next(), TouchActionStandCallback);
-			squad        = buttons.add("Squad", ICON_SQUAD,         x, next(), TouchActionSquadCallback);
+			level  = buttons.add("Level", ICON_LEVEL,  x, next(), TouchActionLevelCallback);
+			climb  = buttons.add("Climb", ICON_CLIMB,  x, next(), TouchActionClimbCallback);
+			prone  = buttons.add("Prone", ICON_PRONE,  x, next(), TouchActionProneCallback);
+			crouch = buttons.add("Crch",  ICON_CROUCH, x, next(), TouchActionCrouchCallback);
+			stand  = buttons.add("Stand", ICON_STAND,  x, next(), TouchActionStandCallback);
+			squad  = buttons.add("Squad", ICON_SQUAD,  x, next(), TouchActionSquadCallback);
 
 			// Saving and loading are kept apart from the actions at the top of the
 			// view, so that they are not touched by accident
@@ -556,13 +544,13 @@ class TacticalTouchActionBar {
 			setEnabled(crouch, has_merc);
 			setEnabled(prone, has_merc);
 			setEnabled(climb, has_merc);
-			setToggled(lineOfSight, gfTouchShowLineOfSight);
-			setToggled(cover, gfTouchShowCover);
+			// Shown pressed while the upper level is viewed, like the panel button
+			setToggled(level, gsInterfaceLevel > 0);
 		}
 
 	private:
 		TouchButtonSet buttons;
-		GUIButtonRef squad, stand, crouch, prone, climb, lineOfSight, cover;
+		GUIButtonRef squad, stand, crouch, prone, climb, level;
 
 		static void setEnabled(GUIButtonRef const& b, bool const enabled) {
 			if (b->Enabled() != enabled) EnableButton(b, enabled);
@@ -611,10 +599,6 @@ void AllowTacticalTouchActionBar(bool const allow) {
 	gTouchActionBar.reset();
 	gTouchPutBackButton.reset();
 	HideTacticalTouchUI();
-	if (!allow) {
-		gfTouchShowLineOfSight = false;
-		gfTouchShowCover = false;
-	}
 }
 
 void UpdateTacticalTouchActionBar() {
@@ -630,13 +614,4 @@ void UpdateTacticalTouchActionBar() {
 	} else {
 		gTouchPutBackButton.reset();
 	}
-}
-
-GridNo GetTouchDisplayGridNo() {
-	// While a destination or target is waiting for confirmation the cursor is
-	// kept on it (see ShowTacticalTouchUI), so show the display for that tile:
-	// how covered the merc would be there / what he could see from there.
-	if (gTacticalTouchUI && guiCurrentCursorGridNo != NOWHERE) return guiCurrentCursorGridNo;
-	SOLDIERTYPE const* const sel = GetSelectedMan();
-	return sel ? sel->sGridNo : NOWHERE;
 }

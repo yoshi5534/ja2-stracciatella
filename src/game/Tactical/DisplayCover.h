@@ -5,8 +5,6 @@
 
 
 void DisplayCoverOfSelectedGridNo(void);
-// Like DisplayCoverOfSelectedGridNo() but around the given gridno instead of the cursor
-void DisplayCoverOfGridNo(GridNo);
 void RemoveCoverOfSelectedGridNo(void);
 
 void DisplayRangeToTarget(SOLDIERTYPE* pSoldier, INT16 sTargetGridNo);
@@ -14,8 +12,6 @@ void DisplayRangeToTarget(SOLDIERTYPE* pSoldier, INT16 sTargetGridNo);
 
 void RemoveVisibleGridNoAtSelectedGridNo(void);
 void DisplayGridNoVisibleToSoldierGrid(void);
-// Like DisplayGridNoVisibleToSoldierGrid() but for the given gridno instead of the cursor
-void DisplayGridNoVisibleToSoldierAtGridNo(GridNo);
 
 void ChangeSizeOfDisplayCover( INT32 iNewSize );
 
