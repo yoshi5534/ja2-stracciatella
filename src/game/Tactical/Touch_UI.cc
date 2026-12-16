@@ -51,9 +51,8 @@ constexpr TouchIcon ICON_SQUAD{ "cursors/groupcursor.sti", 0 };
 constexpr TouchIcon ICON_STAND{ "cursors/cur_walk.sti", 0 };
 constexpr TouchIcon ICON_CROUCH{ "cursors/cur_swat.sti", 0 };
 constexpr TouchIcon ICON_PRONE{ "cursors/cur_pron.sti", 0 };
-// The buttons of the inventory panel for climbing and changing the level
-constexpr TouchIcon ICON_CLIMB{ "interface/inventory_buttons.sti", 3 };
-constexpr TouchIcon ICON_LEVEL{ "interface/inventory_buttons.sti", 9 };
+constexpr TouchIcon ICON_CLIMB{ "sti/interface/touch-climb.sti", 0 };
+constexpr TouchIcon ICON_LEVEL{ "sti/interface/touch-level.sti", 0 };
 constexpr TouchIcon ICON_QUICK_SAVE{ "sti/interface/touch-quick-save.sti", 0 };
 constexpr TouchIcon ICON_QUICK_LOAD{ "sti/interface/touch-quick-load.sti", 0 };
 constexpr TouchIcon ICON_SWAP{ "cursors/cur_swit.sti", 0 };
