@@ -1,15 +1,17 @@
 # Nächste Schritte
 
-Stand: 14. Dezember 2026, spät abends. Die Arbeit ist hier unterbrochen. Nichts läuft mehr. Die
-letzten Commits von Etappe 2a sind noch nicht gepusht.
+Stand: 16. Dezember 2026. Etappe 2a ist fertig und gepusht.
+
+Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
+eine der beiden Richtungen.
 
 ## Überblick
 
 | # | Schritt | Wer | Stand |
 |---|---|---|---|
-| 1 | iPad-Version testen (Branch `ios-port`) | yoshi5534 | IPA ist gebaut, Test offen |
-| 2 | Fehler aus dem iPad-Test beheben | Claude | wartet auf 1 |
-| 3 | Etappe 2a fertigstellen | Claude | Tasks 1–7 fertig, Prüfung des ganzen Branches offen |
+| 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
+| 2 | Fehler aus dem iPad-Test beheben | Claude | laufend, auf `ios-port` |
+| 3 | Etappe 2a fertigstellen | Claude | fertig |
 | 4 | UB unter Linux ausprobieren | yoshi5534 | Etappe 1 jederzeit, 2a nach Schritt 3 |
 | 5 | Etappe 2b: Gegenangriffe | Claude | noch kein Plan |
 | 6 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
@@ -44,8 +46,8 @@ Prüfung, am Ende eine Prüfung des ganzen Branches.
 - [x] **Task 5: Geld, Verträge, Landezone.** 7474e2d43
 - [x] **Task 6: Karte und Radar.** 7e115da31
 - [x] **Task 7: alle 23 Sektoren betreten, Doku, Abnahme.**
-- [ ] `ios-port` in den Branch mergen (Touch-Korrekturen, Schnellladen).
-- [ ] Prüfung des ganzen Branches.
+- [x] Prüfung des ganzen Branches.
+- `ios-port` wird nicht gemergt, die beiden Branches bleiben getrennt.
 
 **Entscheidungen bisher**
 - Texte nur auf Englisch. Die neuen Geländenamen stehen mit englischem Text in allen Sprachen, weil
