@@ -71,6 +71,42 @@ static BOOLEAN fAutoEndBandageButtonCreated = FALSE;
 static void BeginAutoBandageCallBack(MessageBoxReturnValue);
 
 
+static void ForceAutoBandageFullRefresh()
+{
+	SetRenderFlags(RENDER_FLAG_FULL);
+	InvalidateScreen();
+	fInterfacePanelDirty = DIRTYLEVEL2;
+}
+
+
+static INT16 ClampAutoBandageCoord(INT32 const value, INT32 const minValue, INT32 maxValue)
+{
+	if (maxValue < minValue) maxValue = minValue;
+	return static_cast<INT16>(std::clamp(value, minValue, maxValue));
+}
+
+
+// Center the panel horizontally, but keep it on screen
+static INT16 CalculateAutoBandagePanelX(INT32 const panelWidth)
+{
+	return ClampAutoBandageCoord((SCREEN_WIDTH - panelWidth) / 2, 4, SCREEN_WIDTH - panelWidth - 4);
+}
+
+
+// Center the panel including its decorations above and below the faces in the
+// tactical view, but keep the decorations on screen and above the bottom panel
+static INT16 CalculateAutoBandagePanelY(INT32 const faceRowsHeight)
+{
+	constexpr INT32 TOP_DECORATION_HEIGHT    = 18;
+	constexpr INT32 BOTTOM_DECORATION_HEIGHT = 44;
+
+	INT32 const visualHeight = TOP_DECORATION_HEIGHT + faceRowsHeight + BOTTOM_DECORATION_HEIGHT;
+	INT32 const tacticalHeight = INV_INTERFACE_START_Y;
+	INT32 const centeredY = (tacticalHeight - visualHeight) / 2 + TOP_DECORATION_HEIGHT;
+	return ClampAutoBandageCoord(centeredY, TOP_DECORATION_HEIGHT, tacticalHeight - faceRowsHeight - BOTTOM_DECORATION_HEIGHT);
+}
+
+
 void BeginAutoBandage( )
 {
 	BOOLEAN fFoundAGuy = FALSE;
@@ -214,6 +250,8 @@ BOOLEAN HandleAutoBandage( )
 	{
 		if ( gfBeginningAutoBandage )
 		{
+			ForceAutoBandageFullRefresh();
+
 			//Shadow area
 			FRAME_BUFFER->ShadowRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 			InvalidateScreen( );
@@ -310,6 +348,7 @@ void AutoBandage( BOOLEAN fStart )
 		MSYS_DefineRegion(&gAutoBandageRegion, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_HIGHEST - 1, CURSOR_NORMAL, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK);
 
 		gfBeginningAutoBandage = TRUE;
+		ForceAutoBandageFullRefresh();
 
 	}
 	else
@@ -363,8 +402,7 @@ void AutoBandage( BOOLEAN fStart )
 		// clear faces for auto bandage
 		RemoveFacesForAutoBandage( );
 
-		SetRenderFlags( RENDER_FLAG_FULL );
-		fInterfacePanelDirty = DIRTYLEVEL2;
+		ForceAutoBandageFullRefresh();
 
 		if( gfAutoBandageFailed )
 		{
@@ -551,8 +589,8 @@ static void DisplayAutoBandageUpdatePanel(void)
 	iTotalPixelsWide = TACT_UPDATE_MERC_FACE_X_WIDTH * iNumberDoctorsWide;
 
 	// now get the x and y position for the box
-	sXPosition = (SCREEN_WIDTH          - iTotalPixelsWide) / 2;
-	sYPosition = (INV_INTERFACE_START_Y - iTotalPixelsHigh) / 2;
+	sXPosition = CalculateAutoBandagePanelX(iTotalPixelsWide);
+	sYPosition = CalculateAutoBandagePanelY(iTotalPixelsHigh);
 
 	const SGPVObject* const hBackGroundHandle = guiUpdatePanelTactical;
 
@@ -753,8 +791,11 @@ static void DisplayAutoBandageUpdatePanel(void)
 	EnableButton(iEndAutoBandageButton[1], !complete);
 
 	// now make sure it goes to the screen
-	InvalidateRegion(sXPosition - 4, sYPosition - 18, (INT16)(sXPosition + iTotalPixelsWide + 4),
-				(INT16)(sYPosition + iTotalPixelsHigh));
+	InvalidateRegion(
+		ClampAutoBandageCoord(sXPosition - 4, 0, SCREEN_WIDTH),
+		ClampAutoBandageCoord(sYPosition - 18, 0, SCREEN_HEIGHT),
+		ClampAutoBandageCoord(sXPosition + iTotalPixelsWide + 4, 0, SCREEN_WIDTH),
+		ClampAutoBandageCoord(sYPosition + iTotalPixelsHigh, 0, SCREEN_HEIGHT));
 }
 
 
