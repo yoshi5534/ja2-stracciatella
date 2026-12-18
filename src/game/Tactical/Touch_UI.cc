@@ -31,6 +31,9 @@
 #include <string_theory/format>
 
 #define TACTICAL_TOUCH_UI_BUTTON_SIZE 36
+// The buttons on the right start a bit above the bottom of the tactical view.
+// Directly at the edge a touch meant for the lowest button often hit the map.
+#define TACTICAL_TOUCH_UI_RIGHT_LIFT 16
 
 
 namespace {
@@ -114,6 +117,14 @@ class TouchButtonSet {
 
 }
 
+// Position of the lowest button on the right of the tactical view
+static SGPPoint RightTouchButtonsBottom() {
+	return SGPPoint{
+		static_cast<UINT16>(gViewportRegion.RegionBottomRightX - TACTICAL_TOUCH_UI_BUTTON_SIZE),
+		static_cast<UINT16>(gViewportRegion.RegionBottomRightY - TACTICAL_TOUCH_UI_BUTTON_SIZE - TACTICAL_TOUCH_UI_RIGHT_LIFT)
+	};
+}
+
 void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32);
 void TacticalTouchUICancelCallback(GUI_BUTTON*, UINT32);
 
@@ -177,8 +188,9 @@ void TacticalTouchUI::changeCursor(UINT16 const crsr) {
 
 void TacticalTouchUI::rebuiltButtons() {
 	buttons.clear();
-	auto const x = gViewportRegion.RegionBottomRightX - TACTICAL_TOUCH_UI_BUTTON_SIZE;
-	auto y = gViewportRegion.RegionBottomRightY - TACTICAL_TOUCH_UI_BUTTON_SIZE;
+	SGPPoint const bottom = RightTouchButtonsBottom();
+	INT16 const x = bottom.iX;
+	INT16 y = bottom.iY;
 
 	buttons.add("Do", ICON_DO, x, y, TacticalTouchUIConfirmCallback);
 	y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
@@ -568,9 +580,9 @@ class TacticalTouchActionBar {
 class TacticalTouchPutBackButton {
 	public:
 		TacticalTouchPutBackButton() {
-			auto const x = gViewportRegion.RegionBottomRightX - TACTICAL_TOUCH_UI_BUTTON_SIZE;
-			auto const y = gViewportRegion.RegionBottomRightY - TACTICAL_TOUCH_UI_BUTTON_SIZE;
-			buttons.add("X", ICON_CANCEL, x, y, TacticalTouchUICancelCallback);
+			// Same place as the confirm button of the touch UI
+			SGPPoint const bottom = RightTouchButtonsBottom();
+			buttons.add("X", ICON_CANCEL, bottom.iX, bottom.iY, TacticalTouchUICancelCallback);
 		}
 
 		~TacticalTouchPutBackButton() {
