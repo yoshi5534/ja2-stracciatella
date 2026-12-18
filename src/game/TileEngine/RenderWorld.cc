@@ -19,6 +19,7 @@
 #include "Render_Dirty.h"
 #include "Render_Fun.h"
 #include "RenderWorld.h"
+#include "Touch_UI.h"
 #include "Rotting_Corpses.h"
 #include "Shading.h"
 #include "Soldier_Find.h"
@@ -1535,12 +1536,21 @@ next_tile:
 }; // class RenderTiles
 
 
+// Video scrolling moves what is already on the screen and only renders the
+// newly exposed strip. Touch buttons lie on top of the tactical view, so they
+// would be moved along and leave copies of themselves behind. Render the whole
+// view instead while they are shown.
+static bool UseVideoScroll()
+{
+	return gfDoVideoScroll && !IsTacticalTouchUIShown();
+}
+
 // memcpy's the background to the new scroll position, and renders the missing strip
 // via the RenderStaticWorldRect. Dynamic stuff will be updated on the next frame
 // by the normal render cycle
 static void ScrollBackground(INT16 sScrollXIncrement, INT16 sScrollYIncrement)
 {
-	if (!gfDoVideoScroll)
+	if (!UseVideoScroll())
 	{
 		// Clear z-buffer
 		std::fill_n(gpZBuffer, gsVIEWPORT_END_Y * SCREEN_WIDTH, LAND_Z_LEVEL);
@@ -1747,7 +1757,7 @@ void RenderStaticWorldRect(INT16 sLeft, INT16 sTop, INT16 sRight, INT16 sBottom,
 
 	ResetRenderParameters();
 
-	if (!gfDoVideoScroll) InvalidateRegionEx(sLeft, sTop, sRight, sBottom);
+	if (!UseVideoScroll()) InvalidateRegionEx(sLeft, sTop, sRight, sBottom);
 }
 
 

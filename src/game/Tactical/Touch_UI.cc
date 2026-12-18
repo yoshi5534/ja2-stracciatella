@@ -600,6 +600,10 @@ void AllowTacticalTouchActionBar(bool const allow) {
 	HideTacticalTouchUI();
 }
 
+bool IsTacticalTouchUIShown() {
+	return gTacticalTouchUI || gTouchActionBar || gTouchPutBackButton;
+}
+
 void UpdateTacticalTouchActionBar() {
 	if (gTacticalTouchUI) gTacticalTouchUI->markDirty();
 	if (!gfTouchActionBarAllowed || !gfIsUsingTouch) return;

@@ -23,3 +23,6 @@ void RegisterViewPortPointerPosition(INT16 x, INT16 y);
 // It is only shown while a tactical panel exists and touch input is used.
 void AllowTacticalTouchActionBar(bool allow);
 void UpdateTacticalTouchActionBar();
+
+// Whether any touch buttons lie on top of the tactical view
+bool IsTacticalTouchUIShown();
