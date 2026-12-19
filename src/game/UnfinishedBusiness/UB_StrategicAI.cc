@@ -240,6 +240,9 @@ static void SendAttackers(UB::AttackState& state, size_t const target, UINT8 con
 
 	state.en_route[target] = true;
 	state.gridno = approach.gridno;
+	// Retreat stays forbidden also when AttackGridNo() later falls back to the
+	// map edge (plan decision 2). The original does the same: it forbids
+	// retreat whenever the rule names a tile.
 	if (approach.gridno != NOWHERE) gfCantRetreatInPBI = TRUE;
 }
 

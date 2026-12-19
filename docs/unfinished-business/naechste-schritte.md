@@ -17,13 +17,17 @@ eine der beiden Richtungen.
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
 [Plan](../superpowers/plans/2026-12-14-unfinished-business-stage-2a.md)) und Etappe 2b
 (Gegenangriffe und Gegnerstärke, [Plan](../superpowers/plans/2026-12-19-unfinished-business-stage-2b.md),
-c715a297f bis 5dea570ec) sind fertig. Was dabei entschieden wurde und welche Grenzen bleiben,
+ef7d8af9d..150eeb510 und dem Korrekturcommit danach) sind fertig. Was dabei entschieden wurde und welche Grenzen bleiben,
 steht in [progress.md](progress.md).
 
 ## 1. iPad-Test
 
 Der Test der iPad-Version läuft getrennt auf dem Branch `ios-port` weiter. Er wird nicht in UB
 gemergt.
+
+## 2. UB unter Linux ausprobieren
+
+Die Sichtprüfung steht im [README](README.md). Sie ist jederzeit möglich.
 
 ## 3. Etappe 3: Hauptquest
 
@@ -32,7 +36,26 @@ von UB: das Kraftwerk mit Lüfter und elektrischem Zaun, der Tunnel, der Komplex
 (`QUEST_DESTROY_MISSLES`), das Ende und die Videos, die dafür umgewandelt und abgespielt werden
 müssen. Fertig ist die Etappe, wenn sich die Hauptquest von H7 bis zum Abspann ohne Cheats
 abschließen lässt. Dazu gehören die Angriffe der Gegner im Untergrund (K15-1, K15-2, L15-2) und
-ihr Verhalten in Tunnel und Komplex, die Etappe 2b ausgelassen hat. Die betroffenen Patches stehen in [progress.md](progress.md) mit „Etappe 3“.
+ihr Verhalten in Tunnel und Komplex, die Etappe 2b ausgelassen hat. Die betroffenen Patches
+stehen in [progress.md](progress.md) mit „Etappe 3“.
+
+### Voraussetzungen aus Etappe 2b
+
+Diese Stolperfallen wirken heute nicht, weil Angriffe nie einen Sektor im Untergrund treffen.
+Sobald Etappe 3 das ändert, müssen sie behoben sein:
+
+- `src/game/Strategic/Queen_Command.cc` um Zeile 1029: Der Rückfall auf den Kartenrand wirft
+  einen `logic_error` für Gruppen, die nur die Ebene (z) wechseln. Im Untergrund gibt es keinen
+  Rand. Dort das Feld ohne Begehbarkeitsprüfung behalten oder ein anderes Ausweichfeld wählen.
+- `Queen_Command.cc` um Zeile 316 bis 319: `PrepareEnemyForUndergroundBattle` ruft nie
+  `HandleArrivalOfReinforcements` auf. Ein Angriffsfeld wird im Untergrund weder benutzt noch
+  verbraucht.
+- `src/game/UnfinishedBusiness/UB_StrategicAI.cc` um Zeile 253: `OccupySector` schreibt in
+  `SectorInfo`. Für einen Sektor im Untergrund würde das den Sektor an der Oberfläche
+  überschreiben. Dafür braucht es `FindUnderGroundSector`.
+- `UB_StrategicAI.cc` um Zeile 228 bis 232: `SendAttackers` baut Herkunfts- und Zielsektor ohne
+  Ebene (z). Es gibt keine Wahl der Ebene wie `Ja25SAI_DetermineWhichLevelToAttackFrom` und
+  keine sofortige Kampfvorschau wie im Original.
 
 ## Zurückgestellt, nicht dringend
 

@@ -14,7 +14,11 @@ struct SOLDIERINITNODE
 	SOLDIERINITNODE* next;
 	BASIC_SOLDIERCREATE_STRUCT basicPlacement;
 	/** The placement holds a soldier who was in the sector before and comes back
-	 * from the temp file, see NewWayOfLoadingEnemySoldiersFromTempFile(). Not saved. */
+	 * from the temp file, see NewWayOfLoadingEnemySoldiersFromTempFile(). Not saved.
+	 * Not cleared when the node's detailed placement is deleted
+	 * (EvaluateDeathEffectsToSoldierInitList,
+	 * StripEnemyDetailedPlacementsIfSectorWasPlayerLiberated). Unreachable in UB
+	 * while queen_ai is off; revisit if that switch is ever turned on. */
 	bool restored = false;
 };
 

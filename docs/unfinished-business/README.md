@@ -86,10 +86,14 @@ Komplex (J14, K14, K15, L15) sind von J13 aus noch nicht erreichbar, das kommt m
 - [ ] Eine Woche warten: keine Zwischensequenz, keine E-Mail von Enrico. Gegnertrupps sind nur
   unterwegs, wenn sie einen Sektor des Spielers angreifen.
 - [ ] Nach der Landung in H7 bleiben und die Zeit laufen lassen: Um 7:10 Uhr greifen Gegner aus H8
-  an.
-- [ ] H8 einnehmen und dort warten: Nach einigen Stunden greifen Gegner aus H9 an.
+  an. Das geschieht nur, solange H7 geladen ist und Söldner dort stehen, und wieder jeden Morgen,
+  solange H8 mehr als einen Soldaten einer Sorte hat.
+- [ ] H8 einnehmen und dort warten: Angriffe auf einen eingenommenen Sektor kommen nach einem halben
+  bis zwei Tagen, auf schwer am schnellsten. Sie kommen nur, wenn der Trupp stehen bleibt: Jede
+  Bewegung setzt die Wartezeit zurück.
 - [ ] Einen eingenommenen Sektor verlassen und warten: Die Gegner nehmen ihn ein. Kehrt der Trupp
-  zurück, suchen sie ihn.
+  zurück, sind die meisten Gegner wie vorher (in H9 kann einer der 20 Elitesoldaten neu sein, siehe
+  [progress.md](progress.md)).
 - [ ] Speichern und Laden klappt, danach steht der Trupp wie vorher da.
 
 Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war. Das ist ein Fehler, den JA2 auch
@@ -176,7 +180,7 @@ tools/selftest.sh $BUILD $JA2 - strength-hard
 | `attack-i11` | Ist I11 der vorderste Sektor des Spielers, greift über Tage niemand an. Nur mit UB. |
 | `h7attack` | Um 7:10 Uhr greifen Gegner aus H8 die Absturzstelle an, H8 hat entsprechend weniger. Ohne UB gibt es diesen Angriff nicht. |
 | `h7attack-travelling` | Hat der Trupp H7 vor 7:10 Uhr verlassen, greift niemand an. Nur mit UB. |
-| `strength` | Der Trupp betritt auf leicht H9 voller Elitesoldaten. Mit UB sind ihre Werte und Erfahrungsstufen die des Originals, ohne UB wie bisher. Nach Verlassen und Rückkehr sind sie wie vorher. |
+| `strength` | Der Trupp betritt auf leicht H9 voller Elitesoldaten. Mit UB sind ihre Werte und Erfahrungsstufen die des Originals, ohne UB wie bisher. Nach Verlassen und Rückkehr sind die meisten wie vorher, einer der 20 Elitesoldaten in H9 kann neu sein. |
 | `strength-hard` | Dasselbe auf schwer. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
