@@ -71,9 +71,9 @@
 **Interfaces:**
 - Produces: Selbsttest `mapsurvey`, der für J13, J13-1, J14-1, K14-1, K15, K15-1, K15-2, L15-2, L15-3 je Karte ausgibt: alle Ausgänge (Feld → Zielsektor, Zielfeld), Türen mit Schloss und Schlüsselnummer, Gegenstände mit Aktion (Feld, Aktion, Frequenz), Schalter, Strukturen vom Typ `FIFTHOSTRUCT` mit Untertyp, Platzierungen mit Profil (Feld, Profil, Team) und die Gegenstände in deren Ausrüstung, Gegenstände auf dem Boden mit Nummern über dem, was `items.json` kennt.
 
-- [ ] **Step 1:** Selbsttest schreiben, der jede Karte mit `LoadWorld` lädt und die Liste ausgibt (nur lesen, nichts prüfen außer: Karte lädt). Gegenstände, die der Lader heute verwirft (`World_Items.cc`), vor dem Verwerfen mitschreiben.
-- [ ] **Step 2:** Laufen lassen und die Ergebnisse in `docs/unfinished-business/kartendaten.md` festhalten. Darin müssen die offenen Fragen beantwortet sein: Ausgänge K14-1 → K15-1 und zwischen den Ebenen des Komplexes; wo der Schalter der verstärkten Tür (Aktion 28) liegt; Feld und Frequenz der Aktion 29 in L15-3; ob Morris (Profil 75) in L15-3 per Profil platziert ist und ob er Gegenstand 336 trägt; was J13-1 und I13-1 zum Weg beitragen; ob der Ventilator auf 10980 als `FIFTHOSTRUCT` Untertyp 1 vorliegt. Die Datei enthält nur Zahlen und Beschreibungen, keine Kartendaten.
-- [ ] **Step 3: Commit** `Survey the maps of the Unfinished Business main quest`.
+- [x] **Step 1:** Selbsttest schreiben, der jede Karte mit `LoadWorld` lädt und die Liste ausgibt (nur lesen, nichts prüfen außer: Karte lädt). Gegenstände, die der Lader heute verwirft (`World_Items.cc`), vor dem Verwerfen mitschreiben.
+- [x] **Step 2:** Laufen lassen und die Ergebnisse in `docs/unfinished-business/kartendaten.md` festhalten. Darin müssen die offenen Fragen beantwortet sein: Ausgänge K14-1 → K15-1 und zwischen den Ebenen des Komplexes; wo der Schalter der verstärkten Tür (Aktion 28) liegt; Feld und Frequenz der Aktion 29 in L15-3; ob Morris (Profil 75) in L15-3 per Profil platziert ist und ob er Gegenstand 336 trägt; was J13-1 und I13-1 zum Weg beitragen; ob der Ventilator auf 10980 als `FIFTHOSTRUCT` Untertyp 1 vorliegt. Die Datei enthält nur Zahlen und Beschreibungen, keine Kartendaten.
+- [x] **Step 3: Commit** `Survey the maps of the Unfinished Business main quest`.
 
 ### Task 2: Zustand und Quest
 
@@ -90,11 +90,11 @@
 - `void StartMainQuest();`
 - Konstanten: `QUEST_DESTROY_MISSLES = 23`, `FACT_FAN_STOPPPED = 422`, `FAN_GRIDNO = 10980`, `FAN_EXIT_GRIDNO = 10979`, `TUNNEL_ARRIVAL_GRIDNO = 19749`
 
-- [ ] **Step 1: Failing Unit-Tests:** Züge je Schwierigkeit, die neun Felder (und Nachbarn nicht), Speichern und Laden des Zustands.
-- [ ] **Step 2: Implementieren, grün.** Quest 23 startet beim neuen Spiel nur mit UB; JA2 bleibt bei seinen Quests.
-- [ ] **Step 3: Geld in H9 und I10** beim ersten Betreten, wie im Original; Selbsttest prüft die Beträge.
-- [ ] **Step 4:** `STATE_VERSION` 4, Mod-Version `0.4.0`; Selbsttests `newgame`, `saveload`, `ubsave-refused` anpassen.
-- [ ] **Step 5: Commit** `Start the main quest of Unfinished Business`.
+- [x] **Step 1: Failing Unit-Tests:** Züge je Schwierigkeit, die neun Felder (und Nachbarn nicht), Speichern und Laden des Zustands.
+- [x] **Step 2: Implementieren, grün.** Quest 23 startet beim neuen Spiel nur mit UB; JA2 bleibt bei seinen Quests.
+- [x] **Step 3: Geld in H9 und I10** beim ersten Betreten, wie im Original; Selbsttest prüft die Beträge.
+- [x] **Step 4:** `STATE_VERSION` 4, Mod-Version `0.4.0`; Selbsttests `newgame`, `saveload`, `ubsave-refused` anpassen.
+- [x] **Step 5: Commit** `Start the main quest of Unfinished Business`.
 
 ### Task 3: Ventilator anhalten
 
@@ -105,11 +105,11 @@
 **Interfaces:**
 - `void UB::OnSoldierDied(SOLDIERTYPE const&);`, `void UB::OnTurnEnded();`, `void UB::OnCombatEnded();`, `void UB::ApplyFanToLoadedMap();`
 
-- [ ] **Step 1: Failing Selbsttest `fan`:** J13 im Rundenkampf laden, die markierten Gegner bis auf 2 töten → Fakt 422, Ausgang auf 10979 nach J14-1/19749, Grafik Untertyp 7. Nach 2 Zügen (schwer 1) und beim Kampfende ist der Ausgang weg; erneutes Töten hält ihn nicht mehr an. Ohne UB: kein Fakt, kein Ausgang.
-- [ ] **Step 2: Umsetzen** nach `Ja25_Tactical.c:380-529, 637-650, 1076-1150, 1469-1526`. Änderungen an der Karte über `ApplyMapChangesToMapTempFile`, damit sie das Verlassen des Sektors überstehen.
-- [ ] **Step 3: Review Focus 1 und 3** als Teil von `fan`.
-- [ ] **Step 4: Zaun-Schock** (Entscheidung 3, PATCH202): Drahtschere am Zaun in J13 schockt statt zu schneiden; Selbsttest.
-- [ ] **Step 5: Commit** `Let the fan of the power plant stop`.
+- [x] **Step 1: Failing Selbsttest `fan`:** J13 im Rundenkampf laden, die markierten Gegner bis auf 2 töten → Fakt 422, Ausgang auf 10979 nach J14-1/19749, Grafik Untertyp 7. Nach 2 Zügen (schwer 1) und beim Kampfende ist der Ausgang weg; erneutes Töten hält ihn nicht mehr an. Ohne UB: kein Fakt, kein Ausgang.
+- [x] **Step 2: Umsetzen** nach `Ja25_Tactical.c:380-529, 637-650, 1076-1150, 1469-1526`. Änderungen an der Karte über `ApplyMapChangesToMapTempFile`, damit sie das Verlassen des Sektors überstehen.
+- [x] **Step 3: Review Focus 1 und 3** als Teil von `fan`.
+- [x] **Step 4: Zaun-Schock** (Entscheidung 3, PATCH202): Drahtschere am Zaun in J13 schockt statt zu schneiden; Selbsttest.
+- [x] **Step 5: Commit** `Let the fan of the power plant stop`.
 
 ### Task 4: Ventilator sprengen und Tunnelgegner
 
@@ -119,16 +119,16 @@
 **Interfaces:**
 - `void UB::OnExplosionDamage(GridNo, INT8 level);`, `void UB::OnLeavingSector(SGPSector const& to);`, `void UB::AddTunnelEnemies();`
 
-- [ ] **Step 1: Failing Selbsttest `fanblast`:** Sprengladung auf 10980 → dauerhafter Ausgang, Tunnelgegner in J14-1 und K14-1 mit den Zahlen des Originals je Schwierigkeit, Kennzeichen „Lärm am Tunneltor“. Speichern, laden, J13 verlassen und wieder betreten: Ausgang offen (Review Focus 2). Durch den Ausgang nach J14-1: „gesprengt“ vermerkt. Ohne UB: Explosion an der Stelle ohne Folgen außer den normalen.
-- [ ] **Step 2: Umsetzen**, Gegner im Untergrund über `FindUnderGroundSector` setzen (nicht `SectorInfo`). Entscheidung 5 (Tunnel-2-Fehler) umsetzen.
-- [ ] **Step 3:** Prüfen, ob der Ventilator mit gewöhnlichen Sprengmitteln überhaupt Schaden nimmt (Struktur-Daten des Tilesets). Falls nicht: wie das Original es löst, im Bericht festhalten und nachbauen.
-- [ ] **Step 4: Commit** `Let the fan of the power plant be blown up`.
+- [x] **Step 1: Failing Selbsttest `fanblast`:** Sprengladung auf 10980 → dauerhafter Ausgang, Tunnelgegner in J14-1 und K14-1 mit den Zahlen des Originals je Schwierigkeit, Kennzeichen „Lärm am Tunneltor“. Speichern, laden, J13 verlassen und wieder betreten: Ausgang offen (Review Focus 2). Durch den Ausgang nach J14-1: „gesprengt“ vermerkt. Ohne UB: Explosion an der Stelle ohne Folgen außer den normalen.
+- [x] **Step 2: Umsetzen**, Gegner im Untergrund über `FindUnderGroundSector` setzen (nicht `SectorInfo`). Entscheidung 5 (Tunnel-2-Fehler) umsetzen.
+- [x] **Step 3:** Prüfen, ob der Ventilator mit gewöhnlichen Sprengmitteln überhaupt Schaden nimmt (Struktur-Daten des Tilesets). Falls nicht: wie das Original es löst, im Bericht festhalten und nachbauen.
+- [x] **Step 4: Commit** `Let the fan of the power plant be blown up`.
 
 ### Task 5: Dokumentation und Abnahme
 
 **Files:**
 - Modify: `docs/unfinished-business/progress.md`, `README.md`, `naechste-schritte.md`
 
-- [ ] **Step 1:** `progress.md`: Status der betroffenen Patches, Entscheidungen 1 bis 5, bekannte Grenzen. `README.md`: neue Selbsttests, Sichtprüfung für J13. `naechste-schritte.md`: 3a erledigt, nächster Schritt 3b.
-- [ ] **Step 2: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein JA2-Spielstand lädt.
-- [ ] **Step 3: Commit** `Document the power plant of Unfinished Business`.
+- [x] **Step 1:** `progress.md`: Status der betroffenen Patches, Entscheidungen 1 bis 5, bekannte Grenzen. `README.md`: neue Selbsttests, Sichtprüfung für J13. `naechste-schritte.md`: 3a erledigt, nächster Schritt 3b.
+- [x] **Step 2: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein JA2-Spielstand lädt.
+- [x] **Step 3: Commit** `Document the power plant of Unfinished Business`.
