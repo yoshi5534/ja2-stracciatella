@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Isometric_Utils.h"
 #include "Types.h"
 
 #include <array>
@@ -34,6 +35,18 @@ namespace UB
 	/** Time between two checks for an attack */
 	UINT32 MinutesBetweenChecks(UINT8 difficulty);
 
+	/** Where the attackers of a sector come from */
+	struct AttackApproach
+	{
+		/** INSERTION_CODE_EAST or INSERTION_CODE_SOUTH */
+		UINT8 direction;
+		/** The tile all of them arrive at instead of the edge, NOWHERE for none */
+		GridNo gridno;
+	};
+
+	/** How the enemies attack a sector on the surface, an index into AttackRules(). */
+	AttackApproach ApproachOf(size_t target);
+
 	/** What the strategic AI remembers. Sectors are indices into AttackRules(). */
 	struct AttackState
 	{
@@ -49,6 +62,8 @@ namespace UB
 		UINT32 counter = 0;
 		/** The enemies in this sector seek the mercs at once */
 		std::optional<size_t> seek;
+		/** The tile the attackers of last_target arrive at, NOWHERE for the edge */
+		GridNo gridno = NOWHERE;
 
 		bool operator==(AttackState const&) const = default;
 	};
@@ -84,4 +99,23 @@ namespace UB
 	/** A sector changes its owner. Resets the times and chances unless it is a
 	 * sector of the campaign with enemies in it. */
 	void NoteOwnerChanged(SGPSector const& sector, bool had_enemies);
+
+	/** Check for an attack and start it. Call it once per frame. */
+	void UpdateStrategicAI();
+
+	/** An enemy group has arrived. If it was an attack, the next one may come. */
+	void OnAttackersArrived(GROUP const& group);
+
+	/** The tile the attackers arrive at in the loaded sector. NOWHERE if they
+	 * come from the edge, also if the tile cannot be walked on there. */
+	GridNo AttackGridNo();
+
+	/** Enemies have arrived in the loaded sector, the tile is used up. */
+	void ForgetAttackGridNo();
+
+	/** Do the enemies in the sector seek the mercs when it is entered? */
+	bool ShouldEnemiesSeek(SGPSector const& sector);
+
+	/** The enemies in the loaded sector go to find the mercs. Only once for each attack. */
+	void LetEnemiesSeek();
 }

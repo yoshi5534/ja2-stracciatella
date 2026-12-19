@@ -44,6 +44,8 @@
 #include "Tactical_Save.h"
 #include "Text.h"
 #include "Town_Militia.h"
+#include "UB_StrategicAI.h"
+#include "UnfinishedBusiness.h"
 #include "Video.h"
 #include <algorithm>
 #include <iterator>
@@ -732,6 +734,12 @@ static BOOLEAN CheckConditionsForBattle(GROUP* pGroup)
 		gubEnemyEncounterCode = NO_ENCOUNTER_CODE;
 	}
 
+	// The strategic AI of Unfinished Business has just invaded the loaded sector
+	if (UB::IsActive() && UB::ShouldEnemiesSeek(gWorldSector))
+	{
+		gubEnemyEncounterCode = ENEMY_INVASION_CODE;
+	}
+
 	HandleOtherGroupsArrivingSimultaneously(gSector);
 
 	FOR_EACH_PLAYER_GROUP(i)
@@ -1182,6 +1190,9 @@ void GroupArrivedAtSector(GROUP& g, BOOLEAN const check_for_battle, BOOLEAN cons
 	g.fBetweenSectors     = FALSE;
 	fMapPanelDirty        = TRUE;
 	fMapScreenBottomDirty = TRUE;
+
+	// Before the battle, which may remove the group
+	if (UB::IsActive()) UB::OnAttackersArrived(g);
 
 	bool group_destroyed = false;
 	if (g.fPlayer)

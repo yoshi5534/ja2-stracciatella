@@ -2,6 +2,8 @@
 
 #include "Game_Clock.h"
 #include "SaveLoadGameStates.h"
+#include "Strategic.h"
+#include "Strategic_Movement.h"
 #include "UB_Campaign.h"
 #include "UB_StrategicAI.h"
 
@@ -71,6 +73,26 @@ TEST(UBStrategicAI, checksComeSoonerOnHigherDifficulty)
 	EXPECT_EQ(UB::MinutesBetweenChecks(1), 300u);
 	EXPECT_EQ(UB::MinutesBetweenChecks(2), 180u);
 	EXPECT_EQ(UB::MinutesBetweenChecks(3), 120u);
+}
+
+TEST(UBStrategicAI, attackersComeAsInTheOriginal)
+{
+	struct { char const* sector; UINT8 direction; GridNo gridno; } const expected[] = {
+		{ "H7",  INSERTION_CODE_EAST,  17522 },
+		{ "H8",  INSERTION_CODE_EAST,  17522 },
+		{ "H9",  INSERTION_CODE_EAST,  17522 },
+		{ "H10", INSERTION_CODE_SOUTH, NOWHERE },
+		{ "I10", INSERTION_CODE_EAST,  17522 },
+		{ "I13", INSERTION_CODE_SOUTH, NOWHERE },
+		{ "J13", INSERTION_CODE_SOUTH, 20741 },
+		{ "K15", INSERTION_CODE_EAST,  7277 },
+	};
+	for (auto const& e : expected)
+	{
+		UB::AttackApproach const approach = UB::ApproachOf(IndexOf(SGPSector::FromShortString(e.sector)));
+		EXPECT_EQ(approach.direction, e.direction) << e.sector;
+		EXPECT_EQ(approach.gridno, e.gridno) << e.sector;
+	}
 }
 
 TEST(UBStrategicAI, theFurthestSectorOnTheSurfaceIsAttacked)
@@ -223,6 +245,7 @@ TEST_F(UBAttackState, isSavedInTheGameStates)
 	state.last_target = 7;
 	state.counter = 3;
 	state.seek = 11;
+	state.gridno = 17522;
 	UB::SaveAttackState(state);
 
 	ST::string const saved = g_gameStates.Serialize();
@@ -259,6 +282,7 @@ TEST_F(UBAttackState, changeOfOwnerResetsTheChances)
 	state.last_check = 200;
 	state.counter = 2;
 	state.seek = 1;
+	state.gridno = 17522;
 	UB::SaveAttackState(state);
 
 	guiGameClock = 3000 * 60;
@@ -270,6 +294,7 @@ TEST_F(UBAttackState, changeOfOwnerResetsTheChances)
 	expected.last_battle = 3000;
 	expected.last_check = 3000;
 	expected.seek.reset();
+	expected.gridno = NOWHERE;
 	EXPECT_EQ(UB::LoadAttackState(), expected);
 
 	// Otherwise they start again
@@ -299,4 +324,37 @@ TEST_F(UBAttackState, sectorsOfTheCampaignWithEnemiesDoNotCount)
 	expected.last_battle = 3000;
 	expected.last_check = 3000;
 	EXPECT_EQ(UB::LoadAttackState(), expected);
+}
+
+TEST_F(UBAttackState, enemiesSeekOnlyInTheAttackedSector)
+{
+	EXPECT_FALSE(UB::ShouldEnemiesSeek(H8));
+
+	UB::AttackState state;
+	state.seek = IndexOf(H8);
+	UB::SaveAttackState(state);
+	EXPECT_TRUE(UB::ShouldEnemiesSeek(H8));
+	EXPECT_FALSE(UB::ShouldEnemiesSeek(H9));
+	EXPECT_FALSE(UB::ShouldEnemiesSeek(SGPSector(8, 8, 1)));
+}
+
+TEST_F(UBAttackState, arrivalAllowsTheNextAttack)
+{
+	UB::AttackState state;
+	state.en_route[IndexOf(H8)] = true;
+	state.en_route[IndexOf(H9)] = true;
+	UB::SaveAttackState(state);
+
+	GROUP group{};
+	group.ubSector = H8;
+	group.ubMoveType = ONE_WAY;
+	UB::OnAttackersArrived(group);
+	state.en_route[IndexOf(H8)] = false;
+	EXPECT_EQ(UB::LoadAttackState(), state);
+
+	// Mercs are no attackers
+	group.ubSector = H9;
+	group.fPlayer = TRUE;
+	UB::OnAttackersArrived(group);
+	EXPECT_EQ(UB::LoadAttackState(), state);
 }

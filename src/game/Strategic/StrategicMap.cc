@@ -101,6 +101,7 @@
 #include "Town_Militia.h"
 #include "Types.h"
 #include "UILayout.h"
+#include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
 #include "VSurface.h"
@@ -667,6 +668,12 @@ void PrepareLoadedSector()
 	}
 
 	SLOGD("Current Time is: {}", GetWorldTotalMin());
+
+	// The enemies who have taken the sector back in Unfinished Business go to find the mercs
+	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME) && UB::ShouldEnemiesSeek(gWorldSector))
+	{
+		UB::LetEnemiesSeek();
+	}
 
 	AllTeamsLookForAll( TRUE );
 }

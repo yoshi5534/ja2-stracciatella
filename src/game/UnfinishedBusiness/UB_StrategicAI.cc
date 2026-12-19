@@ -1,12 +1,25 @@
 #include "UB_StrategicAI.h"
 
+#include "Campaign_Types.h"
 #include "Game_Clock.h"
+#include "Game_Event_Hook.h"
 #include "GameSettings.h"
+#include "Map_Information.h"
+#include "OppList.h"
+#include "Overhead.h"
+#include "Player_Command.h"
+#include "PreBattle_Interface.h"
+#include "Random.h"
 #include "SaveLoadGameStates.h"
+#include "Soldier_Control.h"
+#include "Soldier_Macros.h"
+#include "Strategic.h"
+#include "Strategic_Movement.h"
 #include "StrategicMap.h"
 #include "UB_Campaign.h"
 
 #include <algorithm>
+#include <iterator>
 
 static char const CHANCE_KEY[]      = "ub.sai.chance";
 static char const EN_ROUTE_KEY[]    = "ub.sai.en_route";
@@ -16,6 +29,11 @@ static char const LAST_TARGET_KEY[] = "ub.sai.last_target";
 static char const COUNTER_KEY[]     = "ub.sai.counter";
 /** The sector whose enemies seek the mercs, -1 for none */
 static char const SEEK_KEY[]        = "ub.sai.seek";
+/** The tile the attackers arrive at, -1 for none */
+static char const GRIDNO_KEY[]      = "ub.sai.gridno";
+
+/** No attack within four hours after a battle */
+static constexpr UINT32 MINUTES_AFTER_BATTLE = 4 * 60;
 
 static constexpr UB::AttackRule ATTACK_RULES[] = {
 	// base, random, increase, minimum
@@ -91,6 +109,8 @@ UB::AttackState UB::LoadAttackState()
 		int32_t const seek = g_gameStates.Get<int32_t>(SEEK_KEY);
 		if (0 <= seek && size_t(seek) < NUM_ATTACK_RULES) state.seek = size_t(seek);
 	}
+	int32_t const gridno = g_gameStates.HasKey(GRIDNO_KEY) ? g_gameStates.Get<int32_t>(GRIDNO_KEY) : -1;
+	if (0 <= gridno && gridno < WORLD_MAX) state.gridno = GridNo(gridno);
 	return state;
 }
 
@@ -104,6 +124,7 @@ void UB::SaveAttackState(AttackState const& state)
 	g_gameStates.Set(LAST_TARGET_KEY, int32_t(state.last_target));
 	g_gameStates.Set(COUNTER_KEY, int32_t(state.counter));
 	g_gameStates.Set(SEEK_KEY, state.seek ? int32_t(*state.seek) : int32_t(-1));
+	g_gameStates.Set(GRIDNO_KEY, state.gridno == NOWHERE ? int32_t(-1) : int32_t(state.gridno));
 }
 
 
@@ -168,5 +189,193 @@ void UB::NoteOwnerChanged(SGPSector const& sector, bool const had_enemies)
 		chance = state.seek ? chance / 2 : 0;
 	}
 	state.seek.reset();
+	state.gridno = NOWHERE;
 	SaveAttackState(state);
+}
+
+
+UB::AttackApproach UB::ApproachOf(size_t const target)
+{
+	// SAI.c 1946-2030, only the sectors on the surface
+	SGPSector const& sector = ATTACK_RULES[target].sector;
+	if (sector == SGPSector(10,  8) || sector == SGPSector(13, 9)) return { INSERTION_CODE_SOUTH, NOWHERE };
+	if (sector == SGPSector(13, 10)) return { INSERTION_CODE_SOUTH, 20741 };
+	// Through the door in the south west
+	if (sector == SGPSector(15, 11)) return { INSERTION_CODE_EAST, 7277 };
+	return { INSERTION_CODE_EAST, 17522 };
+}
+
+
+/** Are all mercs on their way between two sectors? Also if there are none. */
+static bool AreAllMercsTravelling()
+{
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		GROUP const* const g = GetGroup(s->ubGroupID);
+		if (g && !g->fBetweenSectors) return false;
+	}
+	return true;
+}
+
+
+/** There are mercs in the sector: the attackers come from the neighbour and
+ * arrive at once. SAI.c HandleAddingEnemiesToSector() */
+static void SendAttackers(UB::AttackState& state, size_t const target, UINT8 const n)
+{
+	SGPSector const& sector = ATTACK_RULES[target].sector;
+	UB::AttackApproach const approach = UB::ApproachOf(target);
+	SGPSector const from = approach.direction == INSERTION_CODE_SOUTH ?
+		SGPSector(sector.x, sector.y + 1) : SGPSector(sector.x + 1, sector.y);
+
+	GROUP& g = *CreateNewEnemyGroupDepartingFromSector(from.AsByte(), 0, n, 0);
+	g.ubNext = SGPSector(sector.x, sector.y);
+	g.uiTraverseTime = 1;
+	g.pEnemyGroup->ubIntention = ASSAULT;
+	g.ubMoveType = ONE_WAY;
+	g.fBetweenSectors = TRUE;
+	g.setArrivalTime(GetWorldTotalMin() + 1);
+	AddStrategicEvent(EVENT_GROUP_ARRIVAL, g.uiArrivalTime, g.ubGroupID);
+	gubEnemyEncounterCode = ENEMY_INVASION_CODE;
+
+	state.en_route[target] = true;
+	state.gridno = approach.gridno;
+	if (approach.gridno != NOWHERE) gfCantRetreatInPBI = TRUE;
+}
+
+
+/** Nobody is in the sector: the attackers take the place of the enemies there.
+ * SAI.c HandleAddEnemiesToSectorPlayerIsntIn() */
+static void OccupySector(size_t const target, UINT8 const n)
+{
+	SGPSector const& sector = ATTACK_RULES[target].sector;
+	gubEnemyEncounterCode = ENEMY_INVASION_CODE;
+	SECTORINFO& info = SectorInfo[sector.AsByte()];
+	info.ubNumAdmins = 0;
+	info.ubNumTroops = n;
+	info.ubNumElites = 0;
+	// As in the original, the strategic AI goes on counting the sector as the
+	// player's, because there are enemies in it now. See SetSectorOwned().
+	SetThisSectorAsEnemyControlled(sector);
+}
+
+
+void UB::UpdateStrategicAI()
+{
+	// SAI.c 2050-2188
+	if (gTacticalStatus.uiFlags & INCOMBAT) return;
+	AttackState state = LoadAttackState();
+	UINT32 const now = GetWorldTotalMin();
+	if (now < state.last_battle + MINUTES_AFTER_BATTLE) return;
+	if (now < state.last_check + MinutesBetweenChecks(gGameOptions.ubDifficultyLevel)) return;
+	state.last_check = now;
+
+	std::optional<size_t> const target = AttackTarget(OwnedSectors());
+	if (!target || RaiseAttackChance(state, *target, Random(120)) != AttackDecision::Attack ||
+		// The attack is used up
+		AreAllMercsTravelling())
+	{
+		SaveAttackState(state);
+		return;
+	}
+
+	AttackRule const& rule = ATTACK_RULES[*target];
+	UINT8 const n = AttackSize(rule, state.counter, Random(rule.random + 2 * state.counter));
+	if (n != 0)
+	{
+		if (PlayerMercsInSector(rule.sector))
+		{
+			SendAttackers(state, *target, n);
+		}
+		else
+		{
+			OccupySector(*target, n);
+		}
+		state.seek = *target;
+	}
+	SaveAttackState(state);
+}
+
+
+void UB::OnAttackersArrived(GROUP const& group)
+{
+	// Strategic Movement.c 1945-1958
+	if (group.fPlayer || !GroupAtFinalDestination(&group)) return;
+	auto const rule = std::find_if(std::begin(ATTACK_RULES), std::end(ATTACK_RULES),
+		[&](AttackRule const& r) { return r.sector == group.ubSector; });
+	if (rule == std::end(ATTACK_RULES)) return;
+
+	AttackState state = LoadAttackState();
+	size_t const i = rule - std::begin(ATTACK_RULES);
+	if (!state.en_route[i]) return;
+	state.en_route[i] = false;
+	SaveAttackState(state);
+}
+
+
+GridNo UB::AttackGridNo()
+{
+	AttackState const state = LoadAttackState();
+	if (state.gridno == NOWHERE || ATTACK_RULES[state.last_target].sector != gWorldSector) return NOWHERE;
+	// Unlike the original only if somebody can stand on the tile there, see the plan
+	if (!GridNoOnVisibleWorldTile(state.gridno) || !IsLocationSittableExcludingPeople(state.gridno, FALSE)) return NOWHERE;
+	return state.gridno;
+}
+
+
+void UB::ForgetAttackGridNo()
+{
+	AttackState state = LoadAttackState();
+	state.gridno = NOWHERE;
+	SaveAttackState(state);
+}
+
+
+bool UB::ShouldEnemiesSeek(SGPSector const& sector)
+{
+	// SAI.c GetSectorEnemyIsToImmediatelySeekEnemyIn()
+	AttackState const state = LoadAttackState();
+	return state.seek && ATTACK_RULES[*state.seek].sector == sector;
+}
+
+
+/** Where the enemies go to find the mercs. SAI.c GetGridNoEnemyWillSeekWhenAttacking(),
+ * the tiles of J14-1 and K14-1 come with stage 3. */
+static GridNo GridNoToSeek()
+{
+	GridNo const center = gMapInformation.sCenterGridNo;
+	if (center != -1 && center != 0) return center;
+
+	// Ja25_Tactical.c RandomSoldierIdForAnyMercInSector()
+	std::vector<SOLDIERTYPE const*> mercs;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->bInSector && s->bLife >= CONSCIOUSNESS && !IsMechanical(*s))
+		{
+			mercs.push_back(s);
+		}
+	}
+	return mercs.empty() ? NOWHERE : mercs[Random(UINT32(mercs.size()))]->sGridNo;
+}
+
+
+void UB::LetEnemiesSeek()
+{
+	// SAI.c SetEnemiesToFindThePlayerMercs()
+	AttackState state = LoadAttackState();
+	state.seek.reset();
+	SaveAttackState(state);
+
+	GridNo const gridno = GridNoToSeek();
+	if (gridno == NOWHERE) return;
+	FOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+	{
+		if (s->bLife < OKLIFE || !s->bInSector) continue;
+		// Send them to the center of the map, roughly
+		s->sNoiseGridno  = gridno;
+		s->bNoiseLevel   = 0;
+		s->ubNoiseVolume = MAX_MISC_NOISE_DURATION / 2;
+		s->bAlertStatus  = STATUS_YELLOW;
+		s->bHasKeys      = TRUE;
+		s->bOrders       = SEEKENEMY;
+	}
 }

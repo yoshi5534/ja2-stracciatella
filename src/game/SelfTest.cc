@@ -1,4 +1,5 @@
 #include "SelfTest.h"
+#include "SelfTest_Attacks.h"
 #include "SelfTest_Economy.h"
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
@@ -677,6 +678,14 @@ bool QuietWeekStep()
 			expected = DescribeCampaign();
 			// In the afternoon, when the club and the museum of Arulco are open
 			end = ((GetWorldDay() + (UB::IsActive() ? 8 : 2)) * 24 + 16) * 60;
+			if (UB::IsActive())
+			{
+				// The attacks of Unfinished Business have tests of their own. Until the end
+				// the strategic AI waits as after a battle.
+				UB::AttackState state = UB::LoadAttackState();
+				state.last_battle = end;
+				UB::SaveAttackState(state);
+			}
 			phase = WAITING;
 			return false;
 
@@ -944,6 +953,11 @@ constexpr Test TESTS[] = {
 	{ "sectors", [] { return SectorsStep(DIF_LEVEL_EASY); }, 3 * MAX_FRAMES },
 	{ "sectors-hard", [] { return SectorsStep(DIF_LEVEL_HARD); }, 3 * MAX_FRAMES },
 	{ "march", MarchStep },
+	{ "counterattack", CounterattackStep },
+	{ "attack-travelling", AttackWhileTravellingStep },
+	{ "attack-saveload", AttackSaveLoadStep },
+	{ "attack-edge", AttackFromTheEdgeStep },
+	{ "attack-i11", QuietFrontStep },
 };
 
 

@@ -77,6 +77,7 @@
 #include "Town_Militia.h"
 #include "TownModel.h"
 #include "UB_Campaign.h"
+#include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "Video.h"
 #include "VObject.h"
@@ -2071,6 +2072,8 @@ ScreenID MapScreenHandle(void)
 		// handle exiting from mapscreen due to both exit button clicks and keyboard equivalents
 		HandleExitsFromMapScreen( );
 	}
+
+	if (UB::IsActive()) UB::UpdateStrategicAI();
 
 
 	return( MAP_SCREEN );

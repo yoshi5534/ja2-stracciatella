@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <cassert>
+#include <iterator>
 #include <stdexcept>
 
 #include "Creature_Spreading.h"
@@ -37,6 +39,8 @@
 #include "Vehicles.h"
 #include "Logger.h"
 #include "JAScreens.h"
+#include "UB_StrategicAI.h"
+#include "UnfinishedBusiness.h"
 
 //The sector information required for the strategic AI.  Contains the number of enemy troops,
 //as well as intentions, etc.
@@ -1004,20 +1008,42 @@ static void AddEnemiesToBattle(GROUP const& g, UINT8 const strategic_insertion_c
 	SLOGD("Enemy reinforcements have arrived! ({} admins, {} troops, {} elite)",
 				n_admins, n_troops, n_elites);
 
+	// The attackers of Unfinished Business may all come to one tile instead of an
+	// edge. As in the original, the tile is used up either way.
+	GridNo attack_gridno = NOWHERE;
+	if (UB::IsActive())
+	{
+		attack_gridno = UB::AttackGridNo();
+		UB::ForgetAttackGridNo();
+	}
+	UINT8 const insertion_code = attack_gridno != NOWHERE ? UINT8(INSERTION_CODE_GRIDNO) : strategic_insertion_code;
+
 	UINT8 desired_direction;
-	switch (strategic_insertion_code)
+	switch (insertion_code)
 	{
 		case INSERTION_CODE_NORTH: desired_direction = SOUTHEAST; break;
 		case INSERTION_CODE_EAST:  desired_direction = SOUTHWEST; break;
 		case INSERTION_CODE_SOUTH: desired_direction = NORTHWEST; break;
 		case INSERTION_CODE_WEST:  desired_direction = NORTHEAST; break;
-		default: throw std::logic_error("Invalid direction passed to AddEnemiesToBattle()");
+		default:
+			if (attack_gridno == NOWHERE) throw std::logic_error("Invalid direction passed to AddEnemiesToBattle()");
+			desired_direction = NORTHEAST;
+			break;
 	}
 
 	UINT8            n_total   = n_admins + n_troops + n_elites;
 	UINT8            curr_slot = 0;
 	MAPEDGEPOINTINFO edgepoint_info;
-	ChooseMapEdgepoints(&edgepoint_info, strategic_insertion_code, n_total);
+	if (attack_gridno != NOWHERE)
+	{
+		edgepoint_info.ubNumPoints = static_cast<UINT8>(std::size(edgepoint_info.sGridNo));
+		edgepoint_info.ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
+		std::fill(std::begin(edgepoint_info.sGridNo), std::end(edgepoint_info.sGridNo), attack_gridno);
+	}
+	else
+	{
+		ChooseMapEdgepoints(&edgepoint_info, strategic_insertion_code, n_total);
+	}
 	while (n_total != 0)
 	{
 		UINT32       const roll = Random(n_total--);
@@ -1037,7 +1063,7 @@ static void AddEnemiesToBattle(GROUP const& g, UINT8 const strategic_insertion_c
 		}
 		else
 		{ // No edgepoints left, so put him at the entrypoint
-			s.ubStrategicInsertionCode = strategic_insertion_code;
+			s.ubStrategicInsertionCode = insertion_code;
 		}
 		UpdateMercInSector(s, gWorldSector);
 	}

@@ -54,6 +54,7 @@
 #include "Render_Dirty.h"
 #include "VSurface.h"
 #include "UILayout.h"
+#include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include <optional>
 #include <utility>
@@ -200,6 +201,9 @@ void InitPreBattleInterface(GROUP* const battle_group, bool const persistent_pbi
 			gfEnteringMapScreen                          = TRUE;
 			gfEnteringMapScreenToEnterPreBattleInterface = TRUE;
 			gfUsePersistantPBI                           = TRUE;
+			// Unfinished Business: the map marks the battle before the prebattle
+			// interface opens, also when it is the first battle of the game
+			if (UB::IsActive() && battle_group) gubPBSector = battle_group->ubSector;
 			return;
 		}
 
@@ -1043,6 +1047,9 @@ static void GoToSectorCallback(GUI_BUTTON* btn, UINT32 reason)
 			SetCurrentWorldSector(gubPBSector);
 
 			KillPreBattleInterface();
+
+			// The attackers of Unfinished Business go to find the mercs
+			if (UB::IsActive() && UB::ShouldEnemiesSeek(gWorldSector)) UB::LetEnemiesSeek();
 		}
 	}
 }

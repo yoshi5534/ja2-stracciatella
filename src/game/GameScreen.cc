@@ -48,6 +48,7 @@
 #include "Logger.h"
 #include "GameSettings.h"
 #include "UB_GameStart.h"
+#include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include <SDL3/SDL_pixels.h>
 
@@ -288,6 +289,8 @@ ScreenID MainGameScreenHandle(void)
 			return( GAME_SCREEN );
 		#endif
 	}
+
+	if (UB::IsActive()) UB::UpdateStrategicAI();
 
 	if ( gfBeginEndTurn )
 	{
