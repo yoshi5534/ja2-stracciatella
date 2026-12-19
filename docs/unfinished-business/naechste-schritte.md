@@ -1,6 +1,6 @@
 # Nächste Schritte
 
-Stand: 16. Dezember 2026. Etappe 2a ist fertig und gepusht.
+Stand: 19. Dezember 2026. Etappe 2b ist fertig, aber noch nicht gepusht.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -10,75 +10,49 @@ eine der beiden Richtungen.
 | # | Schritt | Wer | Stand |
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
-| 2 | Fehler aus dem iPad-Test beheben | Claude | laufend, auf `ios-port` |
-| 3 | Etappe 2a fertigstellen | Claude | fertig |
-| 4 | UB unter Linux ausprobieren | yoshi5534 | Etappe 1 jederzeit, 2a nach Schritt 3 |
-| 5 | Etappe 2b: Gegenangriffe | Claude | noch kein Plan |
-| 6 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
+| 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
+| 3 | Etappe 3: Hauptquest | Claude | noch kein Plan |
+| 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
+
+**Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
+[Plan](../superpowers/plans/2026-12-14-unfinished-business-stage-2a.md)) und Etappe 2b
+(Gegenangriffe und Gegnerstärke, [Plan](../superpowers/plans/2026-12-19-unfinished-business-stage-2b.md),
+c715a297f bis 5dea570ec) sind fertig. Was dabei entschieden wurde und welche Grenzen bleiben,
+steht in [progress.md](progress.md).
 
 ## 1. iPad-Test
 
-Nötig ist mindestens Commit `820ced70f` auf `ios-port`, zu erkennen an zwei Disketten oben in der
-linken Leiste. Ab `8189fbaa5` baut der Stand mit Clang ohne Nacharbeit.
+Der Test der iPad-Version läuft getrennt auf dem Branch `ios-port` weiter. Er wird nicht in UB
+gemergt.
 
-- [x] Im Rundenmodus mehrmals auf denselben Gegner schießen, auch am Bildrand
-- [ ] Dasselbe in Echtzeit (das ist noch nie getestet worden)
-- [ ] Nach dem Schießen ein ganz anderes Feld antippen
-- [x] Einen Gegenstand mit der Hand aufheben
-- [x] Ein Magazin nehmen, Inventar schließen, mit dem X zurücklegen
-- [ ] Schnellspeichern, Spiel neu starten, schnellladen
+## 3. Etappe 3: Hauptquest
 
-Auf `ios-port` liegen neue lokale Commits aus dem iPad-Test, die noch auf dem iPad getestet werden
-müssen: Schnellspeichern und -laden abgesetzt von den anderen Knöpfen, ein neues Symbol zum
-Klettern, die Auswahl des Trupps bleibt beim Scrollen erhalten, und ein Knopf zum Tauschen der
-Plätze statt des wechselnden Cursors.
+Nach dem [Entwurf](../superpowers/specs/2026-12-13-unfinished-business-design.md) die Hauptquest
+von UB: das Kraftwerk mit Lüfter und elektrischem Zaun, der Tunnel, der Komplex, die Raketen
+(`QUEST_DESTROY_MISSLES`), das Ende und die Videos, die dafür umgewandelt und abgespielt werden
+müssen. Fertig ist die Etappe, wenn sich die Hauptquest von H7 bis zum Abspann ohne Cheats
+abschließen lässt. Dazu gehören die Angriffe der Gegner im Untergrund (K15-1, K15-2, L15-2) und
+ihr Verhalten in Tunnel und Komplex, die Etappe 2b ausgelassen hat. Die betroffenen Patches stehen in [progress.md](progress.md) mit „Etappe 3“.
 
-Der iOS-Workflow auf GitHub bekommt manchmal lange keinen Mac. Ein Job, der mit null Schritten
-fehlschlägt, hat nur keinen Rechner bekommen: neu starten oder von Hand mit dem anderen
-`runner` starten.
+## Zurückgestellt, nicht dringend
 
-## 3. Etappe 2a fertigstellen
-
-Plan: [Etappe 2a](../superpowers/plans/2026-12-14-unfinished-business-stage-2a.md). Dort sind die
-erledigten Schritte abgehakt. Umsetzung wie bisher: pro Task ein Agent, danach eine unabhängige
-Prüfung, am Ende eine Prüfung des ganzen Branches.
-
-- [x] **Task 5: Geld, Verträge, Landezone.** 7474e2d43
-- [x] **Task 6: Karte und Radar.** 7e115da31
-- [x] **Task 7: alle 23 Sektoren betreten, Doku, Abnahme.**
-- [x] Prüfung des ganzen Branches.
-- `ios-port` wird nicht gemergt, die beiden Branches bleiben getrennt.
-
-**Entscheidungen bisher**
-- Texte nur auf Englisch. Die neuen Geländenamen stehen mit englischem Text in allen Sprachen, weil
-  die Karte sonst abstürzt.
-- Varrez benutzt die Nummer von Estoni, die verlassene Mine die von Balime. Alle anderen Städte
-  behalten ihre Nummer, haben aber keine Sektoren.
-- Wo UB für Hin- und Rückweg verschiedene Kosten hat, gilt der höhere Wert.
-- H7, H9, J13 und K15 zeigen ihren Namen sofort, nicht erst nach einem Besuch.
-
-**Zurückgestellt, nicht dringend**
 - Selbsttest `world` prüft nur „passierbar/gesperrt“, nicht die Geländeart, und Blutkatzen nur auf
   leicht.
-- `quietweek` prüft Gegnergruppen nur am Ende. Für Etappe 3 und 4 anpassen, dann gibt es Quests
-  und Figuren.
-- Kein Test für die Gefangennahme bei automatisch berechneten Gefechten (2b).
+- `quietweek` prüft Gegnergruppen nur am Ende und hält die Angriffe von UB zurück. Für Etappe 3
+  und 4 anpassen, dann gibt es Quests und Figuren.
+- Kein Test für die Gefangennahme bei automatisch berechneten Gefechten.
+- Kein Test für einen verlorenen Kampf im angegriffenen Sektor.
 - Söldner-Zitate, die in einem feindlichen Sektor beginnen, endeten in den Selbsttests ohne Bildschirm
   nicht auf der Kartenansicht (der Test `sectors` wartet darauf). Nicht untersucht.
+- Kehrt der Trupp nach H9 zurück, ersetzt UB einen der 20 Elitesoldaten durch einen neuen (siehe
+  [progress.md](progress.md)). Nicht untersucht.
+- `SelfTest_Attacks.cc` ist mit etwa 1040 Zeilen groß geworden.
+- Etappe 2b benutzt eine eigene Strategie-KI, der Schalter `queen_ai` bleibt aus. Wird er je
+  eingeschaltet, gilt: Der Schalter `town_loyalty` lässt `CheckIfEntireTownHasBeenLiberated` vor
+  `UpdateLastDayOfPlayerActivity` zurückkehren (Buchführung der Strategie-KI von JA2), und
+  `EvolveQueenPriorityPhase` fragt beim Laden den Fortschritt ab, bevor der Zustand gelesen ist.
 
-## 5. Etappe 2b
-
-Vorlage ist `Ja25 Strategic Ai.c`: Angriff auf H7 um 7:10 Uhr, Angriffe nach Wahrscheinlichkeit je
-Sektor, mindestens vier Stunden Abstand, Prüfung alle 5/3/2 Stunden je nach Schwierigkeit. Dazu
-PATCH127, 189, 191, 167 und die Gegnerstärke nach PATCH136.
-
-- Ein Sektor, den der Gegner erobert, bleibt wie im Original „im Besitz“, solange Gegner darin sind.
-- Der Schalter `town_loyalty` lässt `CheckIfEntireTownHasBeenLiberated` vor
-  `UpdateLastDayOfPlayerActivity` zurückkehren (Buchführung der Strategie-KI). Solange `queen_ai` aus
-  ist, schadet das nicht; muss entflochten werden, wenn 2b die Strategie-KI einschaltet.
-- `EvolveQueenPriorityPhase` fragt beim Laden den Fortschritt ab, bevor der Zustand gelesen ist.
-
-## 6. Original-Projekt
+## 4. Original-Projekt
 
 - Offene Pull Requests: #2597 bis #2605. Bei #2598 (CI) sind die Wünsche des Maintainers umgesetzt.
 - Guter Kandidat für später: `958625ac9` auf `ios-port`, Schnellladen tut vor dem ersten Öffnen eines

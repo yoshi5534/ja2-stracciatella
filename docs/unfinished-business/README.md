@@ -3,11 +3,13 @@
 Mit der Mod `unfinished-business` startet Stracciatella die Kampagne „Jagged Alliance 2:
 Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 
-**Stand: Etappe 2a von 6.** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
+**Stand: Etappe 2b von 6.** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
 kann speichern und laden. Die Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche
 und acht im Untergrund. In jedem stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco
 tritt mehr auf. Einkommen, Miliz, Loyalität, Bobby Ray's, Versicherung und Skyrider gibt es nicht.
-Die Kampagne ist noch nicht spielbar: Gegenangriffe, Quests, Söldner und Gegenstände von UB fehlen.
+Die Gegner greifen an wie in UB: am ersten Morgen um 7:10 Uhr die Absturzstelle, danach den am
+weitesten vorgerückten Sektor des Spielers an der Oberfläche. Sie sind so stark wie in UB.
+Die Kampagne ist noch nicht spielbar: Quests, Söldner und Gegenstände von UB fehlen.
 Was fehlt und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht,
 steht in [naechste-schritte.md](naechste-schritte.md).
 
@@ -81,8 +83,13 @@ Komplex (J14, K14, K15, L15) sind von J13 aus noch nicht erreichbar, das kommt m
 - [ ] Der Milizknopf auf der Karte ist abgeschaltet. Bobby Ray's und die Versicherung zeigen im
   Laptop die Seite „nicht gefunden“.
 - [ ] Die Landezone lässt sich nur in einen Sektor legen, der dem Spieler gehört.
-- [ ] Eine Woche warten: keine Zwischensequenz, keine E-Mail von Enrico, keine Gegnertrupps
-  unterwegs.
+- [ ] Eine Woche warten: keine Zwischensequenz, keine E-Mail von Enrico. Gegnertrupps sind nur
+  unterwegs, wenn sie einen Sektor des Spielers angreifen.
+- [ ] Nach der Landung in H7 bleiben und die Zeit laufen lassen: Um 7:10 Uhr greifen Gegner aus H8
+  an.
+- [ ] H8 einnehmen und dort warten: Nach einigen Stunden greifen Gegner aus H9 an.
+- [ ] Einen eingenommenen Sektor verlassen und warten: Die Gegner nehmen ihn ein. Kehrt der Trupp
+  zurück, suchen sie ihn.
 - [ ] Speichern und Laden klappt, danach steht der Trupp wie vorher da.
 
 Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war. Das ist ein Fehler, den JA2 auch
@@ -116,6 +123,15 @@ tools/selftest.sh $BUILD $JA2 $UB economy
 tools/selftest.sh $BUILD $JA2 $UB sectors
 tools/selftest.sh $BUILD $JA2 $UB sectors-hard
 tools/selftest.sh $BUILD $JA2 $UB march
+tools/selftest.sh $BUILD $JA2 $UB counterattack
+tools/selftest.sh $BUILD $JA2 $UB attack-travelling
+tools/selftest.sh $BUILD $JA2 $UB attack-saveload
+tools/selftest.sh $BUILD $JA2 $UB attack-edge
+tools/selftest.sh $BUILD $JA2 $UB attack-i11
+tools/selftest.sh $BUILD $JA2 $UB h7attack
+tools/selftest.sh $BUILD $JA2 $UB h7attack-travelling
+tools/selftest.sh $BUILD $JA2 $UB strength
+tools/selftest.sh $BUILD $JA2 $UB strength-hard
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -130,6 +146,10 @@ tools/selftest.sh $BUILD $JA2 - world
 tools/selftest.sh $BUILD $JA2 - quietweek
 tools/selftest.sh $BUILD $JA2 - alldown
 tools/selftest.sh $BUILD $JA2 - economy
+tools/selftest.sh $BUILD $JA2 - counterattack
+tools/selftest.sh $BUILD $JA2 - h7attack
+tools/selftest.sh $BUILD $JA2 - strength
+tools/selftest.sh $BUILD $JA2 - strength-hard
 ```
 
 | Test | Prüft |
@@ -149,6 +169,15 @@ tools/selftest.sh $BUILD $JA2 - economy
 | `sectors` | Der Trupp betritt auf leicht alle 23 Sektoren in der taktischen Ansicht. Dort stehen so viele Gegner wie auf der Strategiekarte. Nur mit UB. |
 | `sectors-hard` | Dasselbe auf schwer. Nur mit UB. |
 | `march` | Der Trupp geht mit Reisebefehlen auf der Karte von H7 bis J13. Nur mit UB. |
+| `counterattack` | Der Trupp nimmt H8 ein und wartet. Gegner aus H9 greifen an und kommen auf Feld 17522 an. Später nehmen sie das leere H8 ein und suchen den Trupp, wenn er zurückkommt. Ohne UB greift niemand an. |
+| `attack-travelling` | Ein Angriff, während alle Söldner unterwegs sind, entfällt. Nur mit UB. |
+| `attack-saveload` | Speichern, während Angreifer unterwegs sind, und laden: Der Angriff geht weiter wie vorher. Nur mit UB. |
+| `attack-edge` | Ist das Zielfeld nicht begehbar, kommen die Angreifer vom Rand. Nur mit UB. |
+| `attack-i11` | Ist I11 der vorderste Sektor des Spielers, greift über Tage niemand an. Nur mit UB. |
+| `h7attack` | Um 7:10 Uhr greifen Gegner aus H8 die Absturzstelle an, H8 hat entsprechend weniger. Ohne UB gibt es diesen Angriff nicht. |
+| `h7attack-travelling` | Hat der Trupp H7 vor 7:10 Uhr verlassen, greift niemand an. Nur mit UB. |
+| `strength` | Der Trupp betritt auf leicht H9 voller Elitesoldaten. Mit UB sind ihre Werte und Erfahrungsstufen die des Originals, ohne UB wie bisher. Nach Verlassen und Rückkehr sind sie wie vorher. |
+| `strength-hard` | Dasselbe auf schwer. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 

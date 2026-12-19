@@ -1,13 +1,22 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 2a (Welt ohne Arulco), Dezember 2026. Anleitung: [README.md](README.md).
+Stand: Ende von Etappe 2b (Gegenangriffe und Gegnerstärke), Dezember 2026. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
 
 **Strategie und Sektoren**
-- Es gibt noch keine Gegenangriffe, auch nicht den ersten auf H7 (Etappe 2b). Die Gegner bleiben,
-  wo sie zu Beginn stehen. Ihre Stärke richtet sich noch nach den Regeln von JA2 (PATCH136,
-  Etappe 2b).
+- Die Gegner greifen nur Sektoren an der Oberfläche an. Ist der am weitesten vorgerückte Sektor
+  des Spielers einer im Untergrund, greifen sie nicht an. Angriffe im Untergrund (K15-1, K15-2,
+  L15-2) und das Verhalten in Tunnel und Komplex folgen in Etappe 3.
+- Die Warnung in H8 (ein Söldner rät, nicht zu lange zu bleiben) und John Kulba fehlen (Etappe 5).
+- Ob Söldner in automatisch berechneten Gefechten gefangen genommen werden können, prüft kein Test.
+- Die Werte der Gegner werden auch für Miliz und Blutkatzen angepasst, die auf der Karte stehen,
+  wie im Original. Nur Zivilisten bleiben, wie sie sind.
+- Angreifer, die einen leeren Sektor eingenommen haben, zählen danach als Gegner des Sektors.
+  Betritt der Trupp ihn, entstehen sie aus den Plätzen der Karte und werden dabei angepasst, wie im
+  Original. Angreifer, die gegen den Trupp kämpfen, bleiben unverändert.
+- Fällt ein Angriff vom Zielfeld auf den Rand zurück, weil das Feld nicht begehbar ist, bleibt der
+  Rückzug im Vorkampf-Bildschirm trotzdem verboten, wie im Original.
 - Tunnel und Komplex (J14, K14, K15, L15) sind von J13 aus zu Fuß noch nicht erreichbar, das
   Kraftwerk gehört zu Etappe 3. Die Selbsttests setzen den Trupp dort ab.
 - K16 lässt sich auf der Karte nicht auswählen. Nur die Selbsttests `sectors` und `sectors-hard` betreten den Sektor.
@@ -58,9 +67,47 @@ Stand: Ende von Etappe 2a (Welt ohne Arulco), Dezember 2026. Anleitung: [README.
   ab (7474e2d43).
 - Dead is Dead mit UB ist nur im Code geprüft, nie gespielt.
 
+**Offene Frage**
+- Kehrt der Trupp in UB nach H9 zurück, ersetzt das Spiel regelmäßig einen der 20 Elitesoldaten
+  durch einen neuen. JA2 bringt alle 20 zurück. Gesehen nur mit UB, im Selbsttest `strength`.
+  Etappe 2b verursacht das nicht, der Grund ist noch nicht untersucht.
+
 **Fehler, die JA2 auch ohne UB hat**
 - Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war, und auch nicht nach dem
   Benutzen des Speicherbildschirms.
+
+## Entscheidungen in Etappe 2b
+
+Maßstab ist das Spielgefühl von UB, nicht Bit-Gleichheit. An diesen Stellen weicht Etappe 2b
+bewusst vom Original ab oder hält fest, was das Original tut:
+
+1. **Abstand zwischen Prüfungen:** Das Original würfelt den Zufallsanteil von bis zu 120 Minuten
+   in jedem Bild neu und prüft deshalb praktisch nach dem Grundabstand. Hier gilt genau der
+   Grundabstand: 300, 180 oder 120 Minuten auf leicht, mittel oder schwer.
+2. **Zielfeld 17522:** Das Original schickt alle Angriffe ohne eigenes Feld an der Oberfläche auf
+   Feld 17522. Hier gilt ein Zielfeld nur, wenn es auf der Karte begehbar ist, sonst kommen die
+   Angreifer vom Rand der Angriffsrichtung. Das gilt für jedes Zielfeld, nicht nur für 17522.
+3. **Untergrund:** Angriffe im Untergrund und alles um Tunnel, Lüfter und Komplex gehören zu
+   Etappe 3. Die Gegner greifen nur Sektoren an der Oberfläche an.
+4. **Angriff auf H7:** Das Ereignis um 7:10 Uhr kommt wie im Original jeden Tag, wirkt aber nur,
+   wenn H7 geladen ist und Söldner dort stehen. Eine Gruppe ohne Soldaten entsteht nicht.
+5. **Gegnerstärke:** Die Werte nach Schwierigkeit ändern sich wie im Original für Verwaltung und
+   Elite, nicht für Soldaten, die als Angreifer entstehen, und nicht für Zivilisten. Wer auf der
+   Karte steht, wird wie im Original angepasst, auch normale Soldaten. Für H11 und K16 hat das
+   Original keinen Ortswert, hier gilt der des Nachbarn: H11 wie I11 (19), K16 wie K15 (30).
+6. **H8-Warnung und John Kulba** gehören zu Etappe 5. Das Ereignis für H8 wird nicht eingeplant.
+7. **Eroberter Sektor:** Nimmt der Gegner einen leeren Sektor ein, zählt er für die Strategie-KI
+   und den Fortschritt weiter als Sektor des Spielers, und der nächste Angriff trifft ihn wieder,
+   mit mehr Soldaten als zuvor. Das ist wie im Original und bleibt so. Fühlt es sich im
+   Spiel falsch an, wird es in Etappe 5 neu bewertet.
+8. **Nur einmal stärker:** Im Original werden Werte und Erfahrungsstufe überlebender Gegner bei
+   jedem Betreten des Sektors erneut angepasst: Auf schwer werden sie mit jedem Besuch stärker, auf
+   leicht schwächer. Hier geschieht das je Gegner nur einmal.
+9. **Zielfeld im Spielstand:** Das Original merkt sich das Zielfeld eines Angriffs nur im Speicher,
+   nach dem Laden kämen die Angreifer vom Rand. Hier liegt es im Spielstand (`ub.sai.gridno`).
+
+Der Vorkampf-Bildschirm zeigt einen Angriff außerhalb von Städten als Zusammentreffen, nicht als
+Überfall. Das tut auch das Original.
 
 ## Patches
 
@@ -79,8 +126,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
-| 1 | 7 | 5 | 19 | 0 |
-| 2 | 26 | 2 | 74 | 0 |
+| 1 | 12 | 5 | 14 | 0 |
+| 2 | 29 | 2 | 71 | 0 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -104,10 +151,10 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH120 | e3baf3c7 | TileEngine/Tileset | TILESET - handle new default tileset | schon vorhanden | `WorldDef.cc`, `GetDefaultTileset` |
 | PATCH121 | 8fb81ae1 | Campaign/StartSeq | special handling for sector H7 | erledigt | e2485020f, 8da0f4132 |
 | PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | offen | Etappe 3 |
-| PATCH127 | 06b484eb | StrategicAI | SAI - update sector status | offen | Etappe 2b |
-| PATCH127 | 802bb5cc | StrategicAI | SAI - Strategic AI 2.5 | offen | Etappe 2b |
-| PATCH127 | 838de8af | StrategicAI | SAI - Strategic AI 2.5 | offen | Etappe 2b |
-| PATCH127 | 88f97d74 | StrategicAI | handle update SAI | offen | Etappe 2b |
+| PATCH127 | 06b484eb | StrategicAI | SAI - update sector status | erledigt | Besitz unter `ub.owned_sectors` (39d57ad39). Jeder Besitzwechsel setzt die Zeiten und Wahrscheinlichkeiten der Angriffe zurück (c715a297f) |
+| PATCH127 | 802bb5cc | StrategicAI | SAI - Strategic AI 2.5 | offen | Teilweise: Gegner zu Beginn (39d57ad39), Angriffsregeln (c715a297f), Angriffe an der Oberfläche (9b30d2846), erster Angriff auf H7 (12c2de161). Angriffe im Untergrund, Tunnel und Komplex fehlen, Etappe 3 |
+| PATCH127 | 838de8af | StrategicAI | SAI - Strategic AI 2.5 | erledigt | Ereignis 79, täglich um 7:10 Uhr (12c2de161) |
+| PATCH127 | 88f97d74 | StrategicAI | handle update SAI | erledigt | Prüfung in jedem Bild auf der taktischen und der Kartenansicht (9b30d2846), Zustand beim Spielstart (c715a297f) |
 | PATCH128 | 62538090 | Campaign/Sectors | no omerta | erledigt | Omerta hat in UB keine Sektoren (92e840de2), die Abfrage in `Player_Command.cc` greift nie |
 | PATCH128 | d903dcc0 | Campaign/Sectors | no omerta | erledigt | Wie oben, die Abfrage in `Keys.cc` greift nie |
 | PATCH140 | 9380b39c | Campaign/NPC | Logic related to NPC Morris | offen | Etappe 3 |
@@ -116,8 +163,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH141 | 63ddc4f2 | Campaign/Sectors | PowerGen sector logic | offen | Etappe 3 |
 | PATCH166 | 7f55d90a | Campaign/Sectors | Campaign - sector modification | offen | Etappe 3 |
 | PATCH167 | f894c8d8 | Campaign/Sectors | CAMPAIGN - handling the complex entrance gate | offen | Etappe 3 |
-| PATCH189 | 06787459 | StrategicAI | SAI - supporting gsGridNoForMapEdgePointInfo | offen | Etappe 2b |
-| PATCH191 | e733702d | StrategicAI | SAI - set enemy encounter code on enemy invasion | offen | Etappe 2b |
+| PATCH189 | 06787459 | StrategicAI | SAI - supporting gsGridNoForMapEdgePointInfo | erledigt | 9b30d2846. Das Zielfeld gilt nur, wenn es begehbar ist, sonst der Rand |
+| PATCH191 | e733702d | StrategicAI | SAI - set enemy encounter code on enemy invasion | erledigt | 9b30d2846. Der Vorkampf-Bildschirm macht daraus außerhalb von Städten ein Zusammentreffen, wie im Original |
 
 ### Priorität 2
 
@@ -194,8 +241,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH134 | ca2beb4f | Campaign/Endgame | endgame sequence | offen | Etappe 3 |
 | PATCH134 | e413c286 | Campaign/Endgame | endgame sequence | offen | Etappe 3 |
 | PATCH135 | c6b4f522 | Campaign/Quests | disable some irrelevant vanilla quests and events | erledigt | Schalter `arulco_events` (442078037) |
-| PATCH136 | 1bfb4e0d | StrategicAI | adjustment for enemy difficulty | offen | Etappe 2b |
-| PATCH136 | 2ba45ed0 | StrategicAI | adjust enemy difficulty by team's exp level | offen | Etappe 2b |
+| PATCH136 | 1bfb4e0d | StrategicAI | adjustment for enemy difficulty | erledigt | Ortswerte, Faktoren und Werte nach Schwierigkeit (39e56c6c3), je Gegner nur einmal (5dea570ec). Der Abzug für Mineneinkommen fällt mit dem Schalter `campaign_mine_income` weg, den Bonus für importierte Söldner gibt es nicht |
+| PATCH136 | 2ba45ed0 | StrategicAI | adjust enemy difficulty by team's exp level | erledigt | Erfahrungsstufe nach dem Laden eines Sektors (39e56c6c3), je Gegner nur einmal (5dea570ec) |
 | PATCH139 | d5c98164 | Tactical | TAI - adjust morale handling | offen | Etappe 5 |
 | PATCH142 | ebf63d24 | Campaign/RPC | RPC biggens | offen | Etappe 5 |
 | PATCH143 | 3d8d4c82 | Campaign/RPC | RPC Tex | offen | Etappe 5 |
@@ -209,7 +256,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH161 | 3be358df | Items/Weapons | HAND_CANNON handling | offen | Etappe 4 |
 | PATCH163 | 42c9279a | Engine | camo decay rate | offen | Etappe 5. Abnahme ist 2 statt 3 pro Stunde |
 | PATCH164 | 49e3df81 | Engine | Must take into account the UNDERGROUND sectors | erledigt | Die Karte zeigt Gegner im Untergrund (7e115da31). Was der Spieler weiß, kommt noch aus den Merkern der Oberfläche |
-| PATCH167 | 925bbc3c | TacticalAI | CAMPAIGN - handling SetEnemiesToFindThePlayerMercs | offen | Etappe 2b |
+| PATCH167 | 925bbc3c | TacticalAI | CAMPAIGN - handling SetEnemiesToFindThePlayerMercs | erledigt | 9b30d2846. Nach einem Angriff suchen die Gegner den Trupp, sobald er den Sektor betritt |
 | PATCH168 | 8dd03c89 | Merc/Quotes | part of new gun quote implementation | offen | Etappe 5 |
 | PATCH168 | dfa05d08 | Merc/Quotes | merc quotes for new weapons | offen | Etappe 5 |
 | PATCH169 | 3048cc13 | Merc/Quotes | QUOTE - implement DelayedMercQuote | offen | Etappe 5 |

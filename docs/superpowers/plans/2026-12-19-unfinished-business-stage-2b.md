@@ -115,10 +115,10 @@ Maßstab ist das Spielgefühl von UB, nicht Bit-Gleichheit (Spec).
 - `UINT8 AttackSize(AttackRule const&, UINT32 counter, UINT32 roll);`
 - `void InitAttackState();` (Spielstart) und `void NoteOwnerChanged(SGPSector const&, bool had_enemies);` (Zeiten und Rücksetzen)
 
-- [ ] **Step 1: Failing Unit-Tests:** Tabelle (alle 21 Zeilen), Abstände 300/180/120, Ziel bei H7…J12, nichts im Untergrund und bei leerem Besitz, Zuwachs mit Deckel 60, Mindestwert (H9 greift erst ab 16 an), Zähler und Größe (`AttackSize` mit Zähler 0 und 2), Rücksetzen halbiert nur mit gemerkter Suche, Speichern und Laden des Zustands ergibt denselben Zustand.
-- [ ] **Step 2: Implementieren, grün.** `SetSectorOwned` ruft `NoteOwnerChanged` an der Stelle, an der das Original die Zeiten setzt (auch vor der Prüfung auf Gegner, für Sektoren außerhalb der Tabelle).
-- [ ] **Step 3:** `STATE_VERSION` 3, Mod-Version `0.3.0`; Selbsttests `newgame`, `saveload`, `ubsave-refused` anpassen, alle grün.
-- [ ] **Step 4: Commit** `Add the attack rules of Unfinished Business`.
+- [x] **Step 1: Failing Unit-Tests:** Tabelle (alle 21 Zeilen), Abstände 300/180/120, Ziel bei H7…J12, nichts im Untergrund und bei leerem Besitz, Zuwachs mit Deckel 60, Mindestwert (H9 greift erst ab 16 an), Zähler und Größe (`AttackSize` mit Zähler 0 und 2), Rücksetzen halbiert nur mit gemerkter Suche, Speichern und Laden des Zustands ergibt denselben Zustand.
+- [x] **Step 2: Implementieren, grün.** `SetSectorOwned` ruft `NoteOwnerChanged` an der Stelle, an der das Original die Zeiten setzt (auch vor der Prüfung auf Gegner, für Sektoren außerhalb der Tabelle).
+- [x] **Step 3:** `STATE_VERSION` 3, Mod-Version `0.3.0`; Selbsttests `newgame`, `saveload`, `ubsave-refused` anpassen, alle grün.
+- [x] **Step 4: Commit** `Add the attack rules of Unfinished Business`.
 
 ### Task 2: Gegenangriffe
 
@@ -130,11 +130,11 @@ Maßstab ist das Spielgefühl von UB, nicht Bit-Gleichheit (Spec).
 - Consumes: Task 1.
 - Produces: `void UB::UpdateStrategicAI();` (je Frame), `void UB::OnAttackersArrived(GROUP const&);`, `GridNo UB::AttackGridNo();` (`NOWHERE` wenn keins), `bool UB::ShouldEnemiesSeek(SGPSector const&);`, `void UB::LetEnemiesSeek();`
 
-- [ ] **Step 1: Failing Selbsttest `counterattack`** (UB, schwer): Trupp landet, H8 wird eingenommen (wie `takesector`). Zeit läuft in großen Schritten. Prüfen: vor Ablauf von 4 Stunden nach dem Kampf keine Gruppe; danach höchstens nach 120 Minuten je Prüfung; wenn angegriffen wird, kommt eine Gruppe aus H9 (Osten), nur Soldaten, Größe im erlaubten Bereich, Kampf beginnt in H8 mit `ENEMY_INVASION_CODE`, ohne Rückzug, die Gegner sind auf Feld 17522 oder am Ostrand (Entscheidung 2). Zweiter Teil: Trupp verlässt H8 nach H7; der nächste Angriff ersetzt die Gegnerzahl in H8 und gibt den Sektor dem Gegner. Betritt der Trupp H8 wieder, suchen die Gegner (Befehl SEEKENEMY).
+- [x] **Step 1: Failing Selbsttest `counterattack`** (UB, schwer): Trupp landet, H8 wird eingenommen (wie `takesector`). Zeit läuft in großen Schritten. Prüfen: vor Ablauf von 4 Stunden nach dem Kampf keine Gruppe; danach höchstens nach 120 Minuten je Prüfung; wenn angegriffen wird, kommt eine Gruppe aus H9 (Osten), nur Soldaten, Größe im erlaubten Bereich, Kampf beginnt in H8 mit `ENEMY_INVASION_CODE`, ohne Rückzug, die Gegner sind auf Feld 17522 oder am Ostrand (Entscheidung 2). Zweiter Teil: Trupp verlässt H8 nach H7; der nächste Angriff ersetzt die Gegnerzahl in H8 und gibt den Sektor dem Gegner. Betritt der Trupp H8 wieder, suchen die Gegner (Befehl SEEKENEMY).
   Ohne UB: keine Gruppe, kein Wechsel der Gegnerzahl in acht Stunden.
-- [ ] **Step 2: Fehlschlag prüfen, umsetzen, grün.** Angriffsgruppen über `CreateNewEnemyGroupDepartingFromSector`, Ankunft per `EVENT_GROUP_ARRIVAL`. Das Feld statt Rand (PATCH189) nur, wenn `UB::AttackGridNo()` gilt; JA2 bleibt unverändert.
-- [ ] **Step 3: Review Focus 1 bis 4** als Teile von `counterattack` oder eigene kurze Tests: Angriff während der Reise, Speichern mit Gruppe unterwegs, Verlust des Sektors, I11 als vorderster Sektor.
-- [ ] **Step 4: Commit** `Let the enemies of Unfinished Business attack`.
+- [x] **Step 2: Fehlschlag prüfen, umsetzen, grün.** Angriffsgruppen über `CreateNewEnemyGroupDepartingFromSector`, Ankunft per `EVENT_GROUP_ARRIVAL`. Das Feld statt Rand (PATCH189) nur, wenn `UB::AttackGridNo()` gilt; JA2 bleibt unverändert.
+- [x] **Step 3: Review Focus 1 bis 4** als Teile von `counterattack` oder eigene kurze Tests: Angriff während der Reise, Speichern mit Gruppe unterwegs, Verlust des Sektors, I11 als vorderster Sektor.
+- [x] **Step 4: Commit** `Let the enemies of Unfinished Business attack`.
 
 ### Task 3: Erster Angriff auf H7
 
@@ -144,9 +144,9 @@ Maßstab ist das Spielgefühl von UB, nicht Bit-Gleichheit (Spec).
 **Interfaces:**
 - Produces: `EVENT_UB_ATTACK_START_SECTOR = 79`, `void UB::AttackStartSectorIfStillThere();`
 
-- [ ] **Step 1: Failing Selbsttest `h7attack`:** neues Spiel, Trupp landet und bleibt; spätestens um 7:12 Uhr kommt eine Gruppe aus H8 nach H7, ihre Größe passt zu den abgezogenen Gegnern, H8 hat entsprechend weniger. Zweiter Lauf: der Trupp ist um 7:10 Uhr schon nach H8 unterwegs → kein Angriff. Ohne UB: kein Ereignis 79 in der Warteschlange.
-- [ ] **Step 2: Umsetzen, grün.** Keine Gruppe ohne Soldaten (Entscheidung 4).
-- [ ] **Step 3: Commit** `Attack the crash site in the first morning`.
+- [x] **Step 1: Failing Selbsttest `h7attack`:** neues Spiel, Trupp landet und bleibt; spätestens um 7:12 Uhr kommt eine Gruppe aus H8 nach H7, ihre Größe passt zu den abgezogenen Gegnern, H8 hat entsprechend weniger. Zweiter Lauf: der Trupp ist um 7:10 Uhr schon nach H8 unterwegs → kein Angriff. Ohne UB: kein Ereignis 79 in der Warteschlange.
+- [x] **Step 2: Umsetzen, grün.** Keine Gruppe ohne Soldaten (Entscheidung 4).
+- [x] **Step 3: Commit** `Attack the crash site in the first morning`.
 
 ### Task 4: Gegnerstärke
 
@@ -156,17 +156,17 @@ Maßstab ist das Spielgefühl von UB, nicht Bit-Gleichheit (Spec).
 **Interfaces:**
 - Produces: `UINT8 UB::LocationModifier(SGPSector const&);`, `INT8 UB::ScaleStat(INT8 stat, UINT8 difficulty);`, `INT8 UB::ExpLevelShift(UINT8 difficulty, std::vector<UINT8> const& mercs, std::vector<UINT8> const& enemies);`, `UINT8 UB::ShiftedExpLevel(UINT8 old, INT8 shift);`
 
-- [ ] **Step 1: Failing Unit-Tests:** alle Ortswerte der Tabelle; `ScaleStat` mit Rundung (z. B. 75 leicht → 68, 75 schwer → 83, 95 schwer → 100); `ExpLevelShift` für die Fälle aus `Ja25_Tactical.c`; `ShiftedExpLevel` mit den Grenzen 1, 2 und 10.
-- [ ] **Step 2: Implementieren, nur mit aktivem UB.** JA2 bleibt bei den alten Faktoren und der Entfernung zum Palast.
-- [ ] **Step 3: Selbsttest `strength`:** auf leicht und schwer H9 betreten; Mittelwerte der Treffsicherheit der Elite und der Erfahrungsstufen liegen im erwarteten Bereich; ohne UB unverändert gegenüber dem Stand vor dem Task (Werte vorher aufschreiben).
-- [ ] **Step 4: Commit** `Make the enemies of Unfinished Business as strong as in the original`.
+- [x] **Step 1: Failing Unit-Tests:** alle Ortswerte der Tabelle; `ScaleStat` mit Rundung (z. B. 75 leicht → 68, laut Original 67, 75 schwer → 83, 95 schwer → 100); `ExpLevelShift` für die Fälle aus `Ja25_Tactical.c`; `ShiftedExpLevel` mit den Grenzen 1, 2 und 10.
+- [x] **Step 2: Implementieren, nur mit aktivem UB.** JA2 bleibt bei den alten Faktoren und der Entfernung zum Palast.
+- [x] **Step 3: Selbsttest `strength`:** auf leicht und schwer H9 betreten; Mittelwerte der Treffsicherheit der Elite und der Erfahrungsstufen liegen im erwarteten Bereich; ohne UB unverändert gegenüber dem Stand vor dem Task (Werte vorher aufschreiben).
+- [x] **Step 4: Commit** `Make the enemies of Unfinished Business as strong as in the original`.
 
 ### Task 5: Dokumentation und Abnahme
 
 **Files:**
 - Modify: `docs/unfinished-business/progress.md`, `README.md`, `naechste-schritte.md`
 
-- [ ] **Step 1:** `progress.md`: PATCH127, 136, 167, 189, 191 mit Status, bekannte Grenzen aus diesem Plan, Entscheidungen 1 bis 6.
-- [ ] **Step 2:** `naechste-schritte.md`: 2b erledigt, nächster Schritt Etappe 3.
-- [ ] **Step 3: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein vorhandener JA2-Spielstand lädt.
-- [ ] **Step 4: Commit** `Document the counterattacks of Unfinished Business`.
+- [x] **Step 1:** `progress.md`: PATCH127, 136, 167, 189, 191 mit Status, bekannte Grenzen aus diesem Plan, Entscheidungen 1 bis 6.
+- [x] **Step 2:** `naechste-schritte.md`: 2b erledigt, nächster Schritt Etappe 3.
+- [x] **Step 3: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein vorhandener JA2-Spielstand lädt.
+- [x] **Step 4: Commit** `Document the counterattacks of Unfinished Business`.
