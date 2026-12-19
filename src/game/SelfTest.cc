@@ -51,6 +51,7 @@
 #include "Tactical_Save.h"
 #include "UB_Campaign.h"
 #include "UB_GameStart.h"
+#include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "World_Items.h"
 #include "WorldDef.h"
@@ -169,7 +170,16 @@ bool NewGameStep()
 		started = true;
 		return false;
 	}
-	return Land();
+	if (!Land()) return false;
+	if (UB::IsActive())
+	{
+		// No attack before 11:00 on the first day
+		UB::AttackState const state = UB::LoadAttackState();
+		Check(state.last_battle == 1860 && state.last_check == 1860,
+			ST::format("the strategic AI starts at 1860, not {} and {}", state.last_battle, state.last_check));
+		Check(UB::AttackTarget(UB::OwnedSectors()) == 0u, "the crash site would be attacked");
+	}
+	return true;
 }
 
 

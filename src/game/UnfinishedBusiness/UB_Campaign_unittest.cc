@@ -1,10 +1,12 @@
 #include "gtest/gtest.h"
 
 #include "Campaign_Types.h"
+#include "Game_Clock.h"
 #include "SaveLoadGameStates.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
 #include "UB_Campaign.h"
+#include "UB_StrategicAI.h"
 
 #include <array>
 #include <vector>
@@ -144,6 +146,38 @@ TEST_F(UBOwnedSectors, doNotChangeWhileThereAreEnemies)
 	h8.ubNumElites = 1;
 	UB::SetSectorOwned(H8, false);
 	EXPECT_EQ(UB::OwnedSectors(), (std::vector<SGPSector>{H8}));
+}
+
+TEST_F(UBOwnedSectors, resetTheAttacksAsInTheOriginal)
+{
+	UINT32 const clock = guiGameClock;
+	UB::AttackState state;
+	state.chance[1] = 20;
+	UB::SaveAttackState(state);
+	guiGameClock = 3000 * 60;
+
+	// Enemies in a sector of the campaign: no change at all
+	SectorInfo[H8.AsByte()].ubNumTroops = 1;
+	UB::SetSectorOwned(H8, true);
+	EXPECT_EQ(UB::LoadAttackState(), state);
+
+	// Sectors outside the campaign always count, even with enemies
+	SECTORINFO const h11_info = SectorInfo[H11.AsByte()];
+	SectorInfo[H11.AsByte()].ubNumTroops = 1;
+	UB::SetSectorOwned(H11, true);
+	SectorInfo[H11.AsByte()] = h11_info;
+	UB::AttackState expected;
+	expected.last_battle = 3000;
+	expected.last_check = 3000;
+	EXPECT_EQ(UB::LoadAttackState(), expected);
+
+	UB::SaveAttackState(state);
+	SectorInfo[H8.AsByte()].ubNumTroops = 0;
+	UB::SetSectorOwned(H8, true);
+	EXPECT_EQ(UB::LoadAttackState(), expected);
+	EXPECT_EQ(UB::OwnedSectors(), (std::vector<SGPSector>{H8}));
+
+	guiGameClock = clock;
 }
 
 TEST(UBCampaign, mercsArriveOnlyInPassableSectorsOfThePlayer)

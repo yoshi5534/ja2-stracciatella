@@ -43,7 +43,7 @@ namespace UB
 
 	/** Remember whether the player owns a sector. As in the original game this does
 	 * nothing while there are enemies in the sector, or if it doesn't count for the
-	 * progress. */
+	 * progress. Either way the strategic AI learns of it, see NoteOwnerChanged(). */
 	void SetSectorOwned(SGPSector const& sector, bool owned);
 
 	/** The sectors of CampaignOrder() that the player owns. */

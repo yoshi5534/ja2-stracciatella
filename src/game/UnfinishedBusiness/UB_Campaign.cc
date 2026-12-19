@@ -7,6 +7,7 @@
 #include "SaveLoadGameStates.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement_Costs.h"
+#include "UB_StrategicAI.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -104,7 +105,10 @@ UINT8 UB::ProgressFor(std::vector<SGPSector> const& owned)
 
 void UB::SetSectorOwned(SGPSector const& sector, bool const owned)
 {
-	if (NumEnemiesInAnySector(sector) != 0) return;
+	bool const enemies = NumEnemiesInAnySector(sector) != 0;
+	// Sectors outside the campaign reset the attacks even with enemies in them
+	NoteOwnerChanged(sector, enemies);
+	if (enemies) return;
 
 	std::vector<SGPSector> const before = OwnedSectors();
 	std::vector<ST::string> names;

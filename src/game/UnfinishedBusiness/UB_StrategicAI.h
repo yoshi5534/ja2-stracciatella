@@ -1,0 +1,87 @@
+#pragma once
+
+#include "Types.h"
+
+#include <array>
+#include <optional>
+#include <span>
+#include <vector>
+
+/** The strategic AI of Unfinished Business. It has no garrisons and patrols,
+ * it only attacks the sector of the campaign the player has got furthest to. */
+namespace UB
+{
+	/** How the enemies attack a sector of the campaign */
+	struct AttackRule
+	{
+		SGPSector sector;
+		/** Number of soldiers: base + Random(random) */
+		UINT8 base;
+		UINT8 random;
+		/** Added to the chance of an attack at every check */
+		UINT8 increase;
+		/** No attack while the chance is not above this */
+		UINT8 minimum;
+	};
+
+	constexpr size_t NUM_ATTACK_RULES = 21;
+	/** The highest chance of an attack, out of 120 */
+	constexpr UINT8 MAX_ATTACK_CHANCE = 60;
+
+	/** One rule for each sector of CampaignOrder(), in the same order. */
+	std::span<AttackRule const> AttackRules();
+
+	/** Time between two checks for an attack */
+	UINT32 MinutesBetweenChecks(UINT8 difficulty);
+
+	/** What the strategic AI remembers. Sectors are indices into AttackRules(). */
+	struct AttackState
+	{
+		std::array<UINT8, NUM_ATTACK_RULES> chance{};
+		/** An attack on the sector is on its way */
+		std::array<bool, NUM_ATTACK_RULES> en_route{};
+		/** In minutes of game time */
+		UINT32 last_battle = 0;
+		UINT32 last_check = 0;
+		/** The sector of the last attack. At the start it is H7. */
+		size_t last_target = 0;
+		/** How often in a row the same sector was attacked */
+		UINT32 counter = 0;
+		/** The enemies in this sector seek the mercs at once */
+		std::optional<size_t> seek;
+
+		bool operator==(AttackState const&) const = default;
+	};
+
+	/** The state in the saved game states. Defaults where there is none. */
+	AttackState LoadAttackState();
+	void SaveAttackState(AttackState const& state);
+
+	/** The sector the enemies attack: the one of the campaign the player has
+	 * got furthest to. None if the player owns none, or if it is underground. */
+	std::optional<size_t> AttackTarget(std::vector<SGPSector> const& owned);
+
+	enum class AttackDecision
+	{
+		/** The chance is too low or the roll too high. The chance keeps growing. */
+		NotYet,
+		/** The enemies would attack, but an attack on the target is on its way already */
+		NoAttack,
+		/** The enemies attack. Chance and counter of the target are updated. */
+		Attack,
+	};
+
+	/** One check for an attack on the target. roll is Random(120). */
+	AttackDecision RaiseAttackChance(AttackState& state, size_t target, UINT32 roll);
+
+	/** Number of soldiers of an attack, at most MAX_STRATEGIC_TEAM_SIZE.
+	 * roll is Random(rule.random + 2 * counter). */
+	UINT8 AttackSize(AttackRule const& rule, UINT32 counter, UINT32 roll);
+
+	/** Start of a new game: no attack before the first battle could happen. */
+	void InitAttackState();
+
+	/** A sector changes its owner. Resets the times and chances unless it is a
+	 * sector of the campaign with enemies in it. */
+	void NoteOwnerChanged(SGPSector const& sector, bool had_enemies);
+}

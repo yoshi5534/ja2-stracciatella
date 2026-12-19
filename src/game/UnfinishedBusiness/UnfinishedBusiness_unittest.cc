@@ -36,17 +36,18 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 {
 	using UB::SaveAge;
 	UB::ModList const stage1{{"unfinished-business", "0.1.0"}};
-	UB::ModList const stage2{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.2.0"}};
+	UB::ModList const stage2{{"unfinished-business", "0.2.0"}};
+	UB::ModList const stage3{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.3.0"}};
 
 	SavedGameStates states;
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION);
-	EXPECT_EQ(UB::AgeOfSave(states, stage2), SaveAge::CURRENT);
+	EXPECT_EQ(UB::AgeOfSave(states, stage3), SaveAge::CURRENT);
 	// The version in the game states decides
 	EXPECT_EQ(UB::AgeOfSave(states, stage1), SaveAge::CURRENT);
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION - 1);
-	EXPECT_EQ(UB::AgeOfSave(states, stage2), SaveAge::OLDER);
+	EXPECT_EQ(UB::AgeOfSave(states, stage3), SaveAge::OLDER);
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION + 1);
-	EXPECT_EQ(UB::AgeOfSave(states, stage2), SaveAge::NEWER);
+	EXPECT_EQ(UB::AgeOfSave(states, stage3), SaveAge::NEWER);
 
 	// Without a version that can be read, the version of the mod decides
 	for (SavedGameStates const& unreadable : { SavedGameStates{}, [] {
@@ -56,8 +57,9 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 	}() })
 	{
 		EXPECT_EQ(UB::AgeOfSave(unreadable, stage1), SaveAge::OLDER);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, stage2), SaveAge::OLDER);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.0.9"}}), SaveAge::OLDER);
-		EXPECT_EQ(UB::AgeOfSave(unreadable, stage2), SaveAge::CURRENT);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, stage3), SaveAge::CURRENT);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.10.0"}}), SaveAge::CURRENT);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "1.0"}}), SaveAge::CURRENT);
 	}

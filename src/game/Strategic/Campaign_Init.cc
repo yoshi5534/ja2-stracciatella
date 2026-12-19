@@ -14,6 +14,7 @@
 #include "Types.h"
 #include "UB_Campaign.h"
 #include "UB_GameStart.h"
+#include "UB_StrategicAI.h"
 #include "UndergroundSectorModel.h"
 #include "UnfinishedBusiness.h"
 
@@ -128,6 +129,7 @@ void InitNewCampaign()
 		UB::InitSurfaceEnemies();
 		// The crash site counts as the player's before the squad lands there
 		UB::SetSectorOwned(UB::CRASH_SITE_SECTOR, true);
+		UB::InitAttackState();
 		gStrategicStatus.ubHighestProgress = CurrentPlayerProgressPercentage();
 	}
 }

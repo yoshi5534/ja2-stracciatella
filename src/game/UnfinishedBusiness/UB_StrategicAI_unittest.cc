@@ -1,0 +1,302 @@
+#include "gtest/gtest.h"
+
+#include "Game_Clock.h"
+#include "SaveLoadGameStates.h"
+#include "UB_Campaign.h"
+#include "UB_StrategicAI.h"
+
+#include <array>
+#include <vector>
+
+using UB::AttackDecision;
+
+static SGPSector const H7(7, 8);
+static SGPSector const H8(8, 8);
+static SGPSector const H9(9, 8);
+static SGPSector const H11(11, 8);
+
+static size_t IndexOf(SGPSector const& sector)
+{
+	auto const rules = UB::AttackRules();
+	for (size_t i = 0; i < rules.size(); ++i)
+	{
+		if (rules[i].sector == sector) return i;
+	}
+	ADD_FAILURE() << "no rule for " << sector.AsShortString().c_str();
+	return 0;
+}
+
+TEST(UBStrategicAI, rulesAreThoseOfTheOriginal)
+{
+	struct { char const* sector; INT8 z; std::array<int, 4> numbers; } const expected[] = {
+		// base, random, increase, minimum
+		{ "H7",  0, { 2, 2,  3,  0 } },
+		{ "H8",  0, { 2, 2,  3,  5 } },
+		{ "H9",  0, { 4, 3,  1, 15 } },
+		{ "I9",  0, { 2, 2,  7,  0 } },
+		{ "H10", 0, { 2, 2,  7,  0 } },
+		{ "I10", 0, { 2, 3, 10,  0 } },
+		{ "I11", 0, { 0, 0,  0, 20 } },
+		{ "J11", 0, { 3, 2,  3,  0 } },
+		{ "I12", 0, { 3, 2,  3,  0 } },
+		{ "J12", 0, { 3, 2,  3,  0 } },
+		{ "I13", 0, { 2, 2,  1,  0 } },
+		{ "J13", 0, { 4, 3,  1, 15 } },
+		{ "I13", 1, { 0, 0,  0,  0 } },
+		{ "J13", 1, { 0, 0,  0,  0 } },
+		{ "J14", 1, { 0, 0,  0,  0 } },
+		{ "K14", 1, { 0, 0,  0,  0 } },
+		{ "K15", 0, { 6, 3,  2,  0 } },
+		{ "K15", 1, { 5, 3,  2,  0 } },
+		{ "K15", 2, { 6, 4,  2,  0 } },
+		{ "L15", 2, { 5, 3,  1,  0 } },
+		{ "L15", 3, { 0, 0,  0,  0 } },
+	};
+	auto const rules = UB::AttackRules();
+	auto const order = UB::CampaignOrder();
+	ASSERT_EQ(rules.size(), std::size(expected));
+	ASSERT_EQ(rules.size(), order.size());
+	for (size_t i = 0; i < rules.size(); ++i)
+	{
+		auto const& r = rules[i];
+		EXPECT_EQ(r.sector, SGPSector::FromShortString(expected[i].sector, expected[i].z));
+		EXPECT_EQ(r.sector, order[i]);
+		std::array<int, 4> const numbers{ r.base, r.random, r.increase, r.minimum };
+		EXPECT_EQ(numbers, expected[i].numbers) << expected[i].sector << "-" << int(expected[i].z);
+	}
+}
+
+TEST(UBStrategicAI, checksComeSoonerOnHigherDifficulty)
+{
+	EXPECT_EQ(UB::MinutesBetweenChecks(1), 300u);
+	EXPECT_EQ(UB::MinutesBetweenChecks(2), 180u);
+	EXPECT_EQ(UB::MinutesBetweenChecks(3), 120u);
+}
+
+TEST(UBStrategicAI, theFurthestSectorOnTheSurfaceIsAttacked)
+{
+	EXPECT_EQ(UB::AttackTarget({}), std::nullopt);
+
+	auto const order = UB::CampaignOrder();
+	std::vector<SGPSector> owned;
+	// H7 to J13 are on the surface
+	for (size_t i = 0; i < 12; ++i)
+	{
+		owned.push_back(order[i]);
+		EXPECT_EQ(UB::AttackTarget(owned), i) << order[i].AsShortString().c_str();
+		// The order of the list doesn't matter
+		EXPECT_EQ(UB::AttackTarget({ order[i], H7 }), i);
+	}
+	EXPECT_EQ(UB::AttackTarget({ H11 }), std::nullopt);
+	EXPECT_EQ(UB::AttackTarget({ H7, H11 }), 0u);
+}
+
+TEST(UBStrategicAI, nothingIsAttackedUnderground)
+{
+	EXPECT_EQ(UB::AttackTarget({ H7, SGPSector(13, 9, 1) }), std::nullopt);
+	EXPECT_EQ(UB::AttackTarget({ H7, SGPSector(15, 11, 1) }), std::nullopt);
+	EXPECT_EQ(UB::AttackTarget({ H7, SGPSector(15, 12, 3) }), std::nullopt);
+	// K15 on the surface comes after the tunnels
+	EXPECT_EQ(UB::AttackTarget({ SGPSector(14, 11, 1), SGPSector(15, 11) }), IndexOf(SGPSector(15, 11)));
+}
+
+TEST(UBStrategicAI, theChanceGrowsUpToItsMaximum)
+{
+	size_t const i10 = IndexOf(SGPSector(10, 9));
+	UB::AttackState state;
+	for (int expected : { 10, 20, 30, 40, 50, 60, 60 })
+	{
+		EXPECT_EQ(UB::RaiseAttackChance(state, i10, 119), AttackDecision::NotYet);
+		EXPECT_EQ(state.chance[i10], expected);
+	}
+	// Other sectors don't change
+	EXPECT_EQ(state.chance[i10 - 1], 0);
+}
+
+TEST(UBStrategicAI, noAttackUntilTheChanceIsAboveTheMinimum)
+{
+	size_t const h9 = IndexOf(H9);
+	UB::AttackState state;
+	for (int chance = 1; chance <= 15; ++chance)
+	{
+		EXPECT_EQ(UB::RaiseAttackChance(state, h9, 0), AttackDecision::NotYet);
+		EXPECT_EQ(state.chance[h9], chance);
+	}
+	EXPECT_EQ(UB::RaiseAttackChance(state, h9, 0), AttackDecision::Attack);
+}
+
+TEST(UBStrategicAI, theRollMustBeBelowTheChance)
+{
+	size_t const i10 = IndexOf(SGPSector(10, 9));
+	UB::AttackState state;
+	EXPECT_EQ(UB::RaiseAttackChance(state, i10, 10), AttackDecision::NotYet);
+	EXPECT_EQ(UB::RaiseAttackChance(state, i10, 19), AttackDecision::Attack);
+	EXPECT_EQ(state.chance[i10], 0);
+}
+
+TEST(UBStrategicAI, sectorWithoutChanceIsNeverAttacked)
+{
+	size_t const i11 = IndexOf(SGPSector(11, 9));
+	UB::AttackState state;
+	for (int i = 0; i < 100; ++i)
+	{
+		EXPECT_EQ(UB::RaiseAttackChance(state, i11, 0), AttackDecision::NotYet);
+	}
+	EXPECT_EQ(state.chance[i11], 0);
+}
+
+TEST(UBStrategicAI, noSecondAttackWhileOneIsOnItsWay)
+{
+	size_t const h8 = IndexOf(H8);
+	UB::AttackState state;
+	state.chance[h8] = 30;
+	state.en_route[h8] = true;
+	state.counter = 4;
+	EXPECT_EQ(UB::RaiseAttackChance(state, h8, 0), AttackDecision::NoAttack);
+	EXPECT_EQ(state.chance[h8], 33);
+	EXPECT_EQ(state.counter, 4u);
+	EXPECT_EQ(state.last_target, 0u);
+}
+
+TEST(UBStrategicAI, attacksOnTheSameSectorCount)
+{
+	size_t const h8 = IndexOf(H8);
+	UB::AttackState state;
+	state.chance[h8] = 30;
+	EXPECT_EQ(UB::RaiseAttackChance(state, h8, 0), AttackDecision::Attack);
+	EXPECT_EQ(state.last_target, h8);
+	EXPECT_EQ(state.counter, 0u);
+
+	for (UINT32 expected : { 1, 2 })
+	{
+		state.chance[h8] = 30;
+		EXPECT_EQ(UB::RaiseAttackChance(state, h8, 0), AttackDecision::Attack);
+		EXPECT_EQ(state.counter, expected);
+	}
+
+	// The first target is H7
+	UB::AttackState start;
+	start.chance[0] = 30;
+	EXPECT_EQ(UB::RaiseAttackChance(start, 0, 0), AttackDecision::Attack);
+	EXPECT_EQ(start.counter, 1u);
+}
+
+TEST(UBStrategicAI, attacksGrowWithTheCounter)
+{
+	UB::AttackRule const& h9 = UB::AttackRules()[IndexOf(H9)];
+	// 4 + Random(3)
+	EXPECT_EQ(UB::AttackSize(h9, 0, 0), 4);
+	EXPECT_EQ(UB::AttackSize(h9, 0, 2), 6);
+	// 6 + Random(7)
+	EXPECT_EQ(UB::AttackSize(h9, 2, 0), 6);
+	EXPECT_EQ(UB::AttackSize(h9, 2, 6), 12);
+	// Never more than a team
+	EXPECT_EQ(UB::AttackSize(h9, 10, 30), 20);
+}
+
+class UBAttackState : public testing::Test
+{
+protected:
+	void SetUp() override
+	{
+		g_gameStates.Clear();
+		clock = guiGameClock;
+	}
+	void TearDown() override
+	{
+		g_gameStates.Clear();
+		guiGameClock = clock;
+	}
+	UINT32 clock = 0;
+};
+
+TEST_F(UBAttackState, isSavedInTheGameStates)
+{
+	EXPECT_EQ(UB::LoadAttackState(), UB::AttackState{});
+
+	UB::AttackState state;
+	state.chance[3] = 17;
+	state.chance[20] = 60;
+	state.en_route[5] = true;
+	state.last_battle = 2000;
+	state.last_check = 2100;
+	state.last_target = 7;
+	state.counter = 3;
+	state.seek = 11;
+	UB::SaveAttackState(state);
+
+	ST::string const saved = g_gameStates.Serialize();
+	g_gameStates.Clear();
+	g_gameStates.Deserialize(saved);
+	EXPECT_EQ(UB::LoadAttackState(), state);
+
+	state.seek.reset();
+	UB::SaveAttackState(state);
+	EXPECT_EQ(UB::LoadAttackState(), state);
+}
+
+TEST_F(UBAttackState, newGameWaitsForTheMorningOfTheFirstDay)
+{
+	UB::AttackState old;
+	old.chance[1] = 20;
+	old.counter = 2;
+	UB::SaveAttackState(old);
+
+	UB::InitAttackState();
+	UB::AttackState expected;
+	// Day 1, 7:00
+	expected.last_battle = 1860;
+	expected.last_check = 1860;
+	EXPECT_EQ(UB::LoadAttackState(), expected);
+}
+
+TEST_F(UBAttackState, changeOfOwnerResetsTheChances)
+{
+	UB::AttackState state;
+	state.chance[1] = 21;
+	state.chance[2] = 7;
+	state.last_battle = 100;
+	state.last_check = 200;
+	state.counter = 2;
+	state.seek = 1;
+	UB::SaveAttackState(state);
+
+	guiGameClock = 3000 * 60;
+	UB::NoteOwnerChanged(H8, false);
+	UB::AttackState expected = state;
+	// Halved while the enemies should seek the mercs
+	expected.chance[1] = 10;
+	expected.chance[2] = 3;
+	expected.last_battle = 3000;
+	expected.last_check = 3000;
+	expected.seek.reset();
+	EXPECT_EQ(UB::LoadAttackState(), expected);
+
+	// Otherwise they start again
+	guiGameClock = 3100 * 60;
+	UB::NoteOwnerChanged(H8, false);
+	expected.chance = {};
+	expected.last_battle = 3100;
+	expected.last_check = 3100;
+	EXPECT_EQ(UB::LoadAttackState(), expected);
+}
+
+TEST_F(UBAttackState, sectorsOfTheCampaignWithEnemiesDoNotCount)
+{
+	UB::AttackState state;
+	state.chance[1] = 21;
+	state.last_battle = 100;
+	state.last_check = 200;
+	UB::SaveAttackState(state);
+
+	guiGameClock = 3000 * 60;
+	UB::NoteOwnerChanged(H8, true);
+	EXPECT_EQ(UB::LoadAttackState(), state);
+
+	// Other sectors always do
+	UB::NoteOwnerChanged(H11, true);
+	UB::AttackState expected;
+	expected.last_battle = 3000;
+	expected.last_check = 3000;
+	EXPECT_EQ(UB::LoadAttackState(), expected);
+}

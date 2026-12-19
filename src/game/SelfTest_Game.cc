@@ -112,13 +112,14 @@ void SelfTest::CheckArrival()
 	if (!ub)
 	{
 		Check(!g_gameStates.HasKey("ub.version"), "no Unfinished Business state in the game");
+		Check(!g_gameStates.HasKey("ub.sai.last_battle"), "no state of the strategic AI of Unfinished Business");
 		return;
 	}
 	Check(!gfTacticalDoHeliRun && !gfFirstHeliRun, "no helicopter is coming");
 	Check(gCurrentUIMode != LOCKUI_MODE, "the user interface is not locked");
 	Check(!StrategicMap[start.AsStrategicIndex()].fEnemyControlled, "the start sector belongs to the player");
 	Check(giTimeCompressMode == TIME_COMPRESS_X1 && !GamePaused(), "time passes at normal speed");
-	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 2, "ub.version is 2");
+	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 3, "ub.version is 3");
 	CheckProgress(44);
 }
 
