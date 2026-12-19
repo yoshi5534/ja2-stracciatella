@@ -36,6 +36,8 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "policy/IMPPolicy.h"
+#include "UB_StrategicAI.h"
+#include "UnfinishedBusiness.h"
 
 extern UINT32	guiTimeStampOfCurrentlyExecutingEvent;
 extern BOOLEAN gfPreventDeletionOfAnyEvent;
@@ -312,6 +314,10 @@ BOOLEAN ExecuteStrategicEvent( STRATEGICEVENT *pEvent )
 
 		case EVENT_MERC_SITE_NEW_MERC_AVAILABLE:
 			NewMercsAvailableAtMercSiteCallBack( );
+			break;
+
+		case EVENT_UB_ATTACK_START_SECTOR:
+			if (UB::IsActive()) UB::AttackStartSectorIfStillThere();
 			break;
 	}
 	gfPreventDeletionOfAnyEvent = fOrigPreventFlag;

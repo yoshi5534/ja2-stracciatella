@@ -17,6 +17,7 @@
 #include "Strategic_Movement.h"
 #include "StrategicMap.h"
 #include "UB_Campaign.h"
+#include "UB_GameStart.h"
 
 #include <algorithm>
 #include <iterator>
@@ -293,6 +294,37 @@ void UB::UpdateStrategicAI()
 		state.seek = *target;
 	}
 	SaveAttackState(state);
+}
+
+
+void UB::AttackStartSectorIfStillThere()
+{
+	// SAI.c ShouldEnemiesBeAddedToInitialSector() and AddEnemiesToInitialSectorH7()
+	if (!gfWorldLoaded || gWorldSector != CRASH_SITE_SECTOR || !PlayerMercsInSector(CRASH_SITE_SECTOR)) return;
+
+	// Some of the enemies of the guard post in H8 come over
+	SGPSector const from(CRASH_SITE_SECTOR.x + 1, CRASH_SITE_SECTOR.y);
+	SECTORINFO& info = SectorInfo[from.AsByte()];
+	auto const leaving = [](UINT8 const n) { return UINT8(n > 1 ? n / 3 + Random(3) : 0); };
+	UINT8 const admins = leaving(info.ubNumAdmins);
+	UINT8 const troops = leaving(info.ubNumTroops);
+	UINT8 const elites = leaving(info.ubNumElites);
+	// Unlike the original no group without soldiers, see the plan
+	if (admins + troops + elites == 0) return;
+	info.ubNumAdmins -= admins;
+	info.ubNumTroops -= troops;
+	info.ubNumElites -= elites;
+
+	GROUP& g = *CreateNewEnemyGroupDepartingFromSector(from.AsByte(), admins, troops, elites);
+	g.ubNext = CRASH_SITE_SECTOR;
+	g.uiTraverseTime = 10;
+	g.pEnemyGroup->ubIntention = ASSAULT;
+	g.ubMoveType = ONE_WAY;
+	// As for the other attacks, see SendAttackers()
+	g.fBetweenSectors = TRUE;
+	g.setArrivalTime(GetWorldTotalMin() + 1);
+	// They arrive one second later
+	AddStrategicEventUsingSeconds(EVENT_GROUP_ARRIVAL, GetWorldTotalSeconds() + 1, g.ubGroupID);
 }
 
 

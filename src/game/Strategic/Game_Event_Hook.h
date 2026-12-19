@@ -65,6 +65,8 @@ enum StrategicEventKind
 	EVENT_QUARTER_HOUR_UPDATE                            = 76,
 	EVENT_MERC_MERC_WENT_UP_LEVEL_EMAIL_DELAY            = 77,
 	EVENT_MERC_SITE_NEW_MERC_AVAILABLE                   = 78,
+	// Unfinished Business
+	EVENT_UB_ATTACK_START_SECTOR                         = 79,
 
 	NUMBER_OF_EVENT_TYPES
 };

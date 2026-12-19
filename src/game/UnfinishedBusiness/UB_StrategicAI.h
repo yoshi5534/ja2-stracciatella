@@ -100,6 +100,14 @@ namespace UB
 	 * sector of the campaign with enemies in it. */
 	void NoteOwnerChanged(SGPSector const& sector, bool had_enemies);
 
+	/** In minutes after midnight: every day at 7:10 the enemies attack the
+	 * crash site if the squad is still there. */
+	constexpr UINT32 START_SECTOR_ATTACK_TIME = 7 * 60 + 10;
+
+	/** Some of the enemies of H8 attack the crash site, if the squad stands
+	 * there and the sector is loaded. Called by the daily event. */
+	void AttackStartSectorIfStillThere();
+
 	/** Check for an attack and start it. Call it once per frame. */
 	void UpdateStrategicAI();
 

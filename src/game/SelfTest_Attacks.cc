@@ -6,6 +6,8 @@
 #include "Campaign.h"
 #include "Campaign_Types.h"
 #include "Game_Clock.h"
+#include "Game_Event_Hook.h"
+#include "Game_Events.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "Interface_Panels.h"
@@ -14,6 +16,7 @@
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Edgepoints.h"
+#include "Map_Information.h"
 #include "Map_Screen_Interface_Bottom.h"
 #include "Map_Screen_Interface_Map.h"
 #include "MapScreen.h"
@@ -329,6 +332,80 @@ bool IsBattleOver(int& frames)
 }
 
 
+/** When the daily attack on the crash site comes next, in seconds. 0 if it is not scheduled. */
+UINT32 StartSectorAttackTime()
+{
+	UINT32 time = 0;
+	for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+	{
+		if (e->ubCallbackID != EVENT_UB_ATTACK_START_SECTOR) continue;
+		Check(time == 0, "the attack on the crash site is scheduled once");
+		time = e->uiTimeStamp;
+	}
+	return time;
+}
+
+
+/** 7:10 of today, in minutes */
+UINT32 StartSectorAttackToday()
+{
+	return GetWorldDay() * 24 * 60 + UB::START_SECTOR_ATTACK_TIME;
+}
+
+
+/** The squad of a new game on easy difficulty arrives, and it is not yet 7:10. */
+class Landing
+{
+public:
+	/** Called once per frame, returns true once the squad has arrived. */
+	bool Step()
+	{
+		switch (phase)
+		{
+			case START:
+				SelfTest::StartNewGame(DIF_LEVEL_EASY);
+				SelfTest::HireMercs(0, SelfTest::NUM_HIRED);
+				SetPendingNewScreen(MAP_SCREEN);
+				phase = LANDING;
+				return false;
+
+			case LANDING:
+				if (!SelfTest::Land()) return false;
+				Check(GetWorldTotalMin() < StartSectorAttackToday(),
+					ST::format("the squad has landed before 7:10, not at minute {}", GetWorldTotalMin()));
+				h8 = SectorInfo[H8.AsByte()];
+				return true;
+		}
+		return false;
+	}
+
+	/** The enemies of H8 after the landing */
+	SECTORINFO h8{};
+
+private:
+	enum { START, LANDING } phase = START;
+};
+
+
+/** The enemies of H8 are the same as before */
+void CheckH8Unchanged(SECTORINFO const& before)
+{
+	SECTORINFO const& now = SectorInfo[H8.AsByte()];
+	Check(now.ubNumAdmins == before.ubNumAdmins && now.ubNumTroops == before.ubNumTroops && now.ubNumElites == before.ubNumElites,
+		"the enemies of H8 are the same");
+}
+
+
+/** Jagged Alliance 2 knows no attack on the crash site. */
+bool NoStartSectorAttackStep()
+{
+	static Landing landing;
+	if (!landing.Step()) return false;
+	Check(StartSectorAttackTime() == 0, "the attack on the crash site is not scheduled");
+	return true;
+}
+
+
 /** Jagged Alliance 2: eight hours pass after the landing, the enemies of
  * Unfinished Business don't attack. */
 bool NoCounterattackStep()
@@ -364,9 +441,7 @@ bool NoCounterattackStep()
 			{
 				Check(groups.count(g->ubGroupID) != 0, ST::format("no new enemy group in {}", g->ubSector));
 			}
-			SECTORINFO const& now = SectorInfo[H8.AsByte()];
-			Check(now.ubNumAdmins == h8.ubNumAdmins && now.ubNumTroops == h8.ubNumTroops && now.ubNumElites == h8.ubNumElites,
-				"the enemies of H8 are the same");
+			CheckH8Unchanged(h8);
 			Check(!g_gameStates.HasKey("ub.sai.last_check"), "no state of the strategic AI of Unfinished Business");
 			return true;
 	}
@@ -805,6 +880,161 @@ bool SelfTest::QuietFrontStep()
 			Check(state.last_check > start + 3 * 24 * 60, "the enemies keep checking");
 			return true;
 		}
+	}
+	return false;
+}
+
+
+bool SelfTest::StartSectorAttackStep()
+{
+	if (!UB::IsActive()) return NoStartSectorAttackStep();
+
+	static enum { LANDING, WAITING, ARRIVING, FACING, ENTERING, CLEARING } phase = LANDING;
+	static Landing landing;
+	static UINT8 group;
+	static UINT8 attackers;
+	static int frames;
+	switch (phase)
+	{
+		case LANDING:
+			if (!landing.Step()) return false;
+			Check(StartSectorAttackTime() == StartSectorAttackToday() * 60, "the attack on the crash site comes at 7:10");
+			phase = WAITING;
+			return false;
+
+		case WAITING:
+		{
+			std::vector<GROUP*> const groups = EnemyGroups();
+			if (groups.empty())
+			{
+				Check(GetWorldTotalMin() < StartSectorAttackToday() + 2, "the enemies attack the crash site by 7:12");
+				WarpGameTime(60, WARPTIME_PROCESS_EVENTS_NORMALLY);
+				return false;
+			}
+			Check(GetWorldTotalMin() >= StartSectorAttackToday(), "no attack before 7:10");
+			Check(groups.size() == 1, "one group attacks");
+			GROUP const& g = *groups.front();
+			ENEMYGROUP const& eg = *g.pEnemyGroup;
+			SLOGI("Self test: {} admins, {} troops and {} elites of H8 attack the crash site", eg.ubNumAdmins, eg.ubNumTroops, eg.ubNumElites);
+			Check(g.ubOriginalSector == H8.AsByte() && g.ubNext == H7 && g.ubMoveType == ONE_WAY && eg.ubIntention == ASSAULT,
+				"the attackers come from H8 to fight at the crash site");
+			// n/3 + Random(3) of each kind with more than one soldier in H8
+			SECTORINFO const& before = landing.h8;
+			SECTORINFO const& now = SectorInfo[H8.AsByte()];
+			auto const check = [](char const* const kind, UINT8 const was, UINT8 const left, UINT8 const gone)
+			{
+				Check(was == left + gone, ST::format("{} {} of H8: {} stay and {} attack", was, kind, left, gone));
+				UINT8 const min = was > 1 ? was / 3 : 0;
+				UINT8 const max = was > 1 ? was / 3 + 2 : 0;
+				Check(min <= gone && gone <= max, ST::format("{} to {} {} attack, not {}", min, max, kind, gone));
+			};
+			check("admins", before.ubNumAdmins, now.ubNumAdmins, eg.ubNumAdmins);
+			check("troops", before.ubNumTroops, now.ubNumTroops, eg.ubNumTroops);
+			check("elites", before.ubNumElites, now.ubNumElites, eg.ubNumElites);
+			attackers = eg.ubNumAdmins + eg.ubNumTroops + eg.ubNumElites;
+			Check(attackers != 0, "a group of attackers has soldiers");
+			group = g.ubGroupID;
+			phase = ARRIVING;
+			return false;
+		}
+
+		case ARRIVING:
+		{
+			// They arrive one second after they set off
+			GROUP const* const g = GetGroup(group);
+			Check(g != nullptr, "the attackers are there");
+			if (g->fBetweenSectors)
+			{
+				Check(GetWorldTotalMin() < StartSectorAttackToday() + 2, "the attackers arrive by 7:12");
+				WarpGameTime(60, WARPTIME_PROCESS_EVENTS_NORMALLY);
+				return false;
+			}
+			Check(g->ubSector == H7, ST::format("the attackers have arrived at the crash site, not in {}", g->ubSector));
+			phase = FACING;
+			return false;
+		}
+
+		case FACING:
+			if (!gfPreBattleInterfaceActive || !IsSettledIn(MAP_SCREEN)) return false;
+			Check(gubPBSector == H7, ST::format("the battle is at the crash site, not in {}", gubPBSector));
+			ActivatePreBattleEnterSectorAction();
+			phase = ENTERING;
+			return false;
+
+		case ENTERING:
+		{
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(gWorldSector == H7, ST::format("the battle is at the crash site, not in {}", gWorldSector));
+			Check(gTacticalStatus.fEnemyInSector, "the battle has begun");
+			int n = 0;
+			CFOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+			{
+				if (!s->bInSector || s->bLife <= 0) continue;
+				++n;
+				Check(DistanceToEastEdge(s->sGridNo) <= 5, ST::format("the attacker on tile {} has come from the east", s->sGridNo));
+			}
+			Check(n == attackers, ST::format("{} attackers at the crash site, not {}", attackers, n));
+			KillEnemies();
+			frames = 0;
+			phase = CLEARING;
+			return false;
+		}
+
+		case CLEARING:
+			if (!IsBattleOver(frames)) return false;
+			Check(NumEnemiesInAnySector(H7) == 0 && EnemyGroups().empty(), "the attackers are gone");
+			Check(!StrategicMap[H7.AsStrategicIndex()].fEnemyControlled, "the crash site belongs to the player");
+			CheckOwned({ H7 });
+			Check(StartSectorAttackTime() == (StartSectorAttackToday() + 24 * 60) * 60, "the next attack comes tomorrow at 7:10");
+			return true;
+	}
+	return false;
+}
+
+
+bool SelfTest::StartSectorAttackWhileTravellingStep()
+{
+	static enum { LANDING, MAP, TRAVELLING } phase = LANDING;
+	static Landing landing;
+	switch (phase)
+	{
+		case LANDING:
+			Check(UB::IsActive(), "Unfinished Business is active");
+			if (!landing.Step()) return false;
+			GoToMapScreenFromTactical();
+			phase = MAP;
+			return false;
+
+		case MAP:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			// The squads walk to H8
+			for (GROUP* const g : SquadsIn(H7))
+			{
+				SOLDIERTYPE& s = *g->pPlayerList->pSoldier;
+				PlotPathForCharacter(s, H8, false);
+				RebuildWayPointsForGroupPath(s.pMercPath, *g);
+			}
+			Check(GetWorldTotalMin() < StartSectorAttackToday(), "the squad leaves before 7:10");
+			phase = TRAVELLING;
+			return false;
+
+		case TRAVELLING:
+			// The map of the crash site is unloaded once the squad has left
+			Check(!gfWorldLoaded, ST::format("no map is loaded, not that of {}", gWorldSector));
+			CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				Check(s->fBetweenSectors, ST::format("{} is on the way to H8", s->name));
+			}
+			Check(EnemyGroups().empty(), "no enemy group attacks");
+			CheckH8Unchanged(landing.h8);
+			Check(!gfPreBattleInterfaceActive, "there is no battle");
+			if (GetWorldTotalMin() < StartSectorAttackToday() + 2)
+			{
+				WarpGameTime(60, WARPTIME_PROCESS_EVENTS_NORMALLY);
+				return false;
+			}
+			Check(StartSectorAttackTime() == (StartSectorAttackToday() + 24 * 60) * 60, "the event at 7:10 has passed");
+			return true;
 	}
 	return false;
 }

@@ -5,6 +5,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "GamePolicy.h"
+#include "Game_Event_Hook.h"
 #include "GameSettings.h"
 #include "Strategic_AI.h"
 #include "Strategic_Movement.h"
@@ -130,6 +131,7 @@ void InitNewCampaign()
 		// The crash site counts as the player's before the squad lands there
 		UB::SetSectorOwned(UB::CRASH_SITE_SECTOR, true);
 		UB::InitAttackState();
+		AddEveryDayStrategicEvent(EVENT_UB_ATTACK_START_SECTOR, UB::START_SECTOR_ATTACK_TIME, 0);
 		gStrategicStatus.ubHighestProgress = CurrentPlayerProgressPercentage();
 	}
 }

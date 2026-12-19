@@ -685,6 +685,8 @@ bool QuietWeekStep()
 				UB::AttackState state = UB::LoadAttackState();
 				state.last_battle = end;
 				UB::SaveAttackState(state);
+				// Neither do the enemies of H8 attack the crash site every morning
+				DeleteAllStrategicEventsOfType(EVENT_UB_ATTACK_START_SECTOR);
 			}
 			phase = WAITING;
 			return false;
@@ -958,6 +960,8 @@ constexpr Test TESTS[] = {
 	{ "attack-saveload", AttackSaveLoadStep },
 	{ "attack-edge", AttackFromTheEdgeStep },
 	{ "attack-i11", QuietFrontStep },
+	{ "h7attack", StartSectorAttackStep },
+	{ "h7attack-travelling", StartSectorAttackWhileTravellingStep },
 };
 
 

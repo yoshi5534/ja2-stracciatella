@@ -19,6 +19,13 @@ namespace SelfTest
 	/** If nobody can stand on the tile of the attack, the attackers come from the edge. */
 	bool AttackFromTheEdgeStep();
 
+	/** The squad stays at the crash site after the landing. At 7:10 some of the
+	 * enemies of H8 attack it. Jagged Alliance 2 has no such attack. */
+	bool StartSectorAttackStep();
+
+	/** The squad leaves the crash site before 7:10: no attack. */
+	bool StartSectorAttackWhileTravellingStep();
+
 	/** Nobody attacks I11 when it is the furthest sector of the player. */
 	bool QuietFrontStep();
 }
