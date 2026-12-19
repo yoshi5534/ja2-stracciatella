@@ -30,6 +30,9 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "GameSettings.h"
+#include "UB_EnemyStrength.h"
+#include "UnfinishedBusiness.h"
 
 BOOLEAN gfOriginalList = TRUE;
 
@@ -551,6 +554,13 @@ bool AddPlacementToWorld(SOLDIERINITNODE* const init)
 			// offensive enemies.
 			OkayToUpgradeEliteToSpecialProfiledEnemy(&dp);
 		}
+	}
+
+	// Unfinished Business scales the stats by difficulty. The original does so
+	// for everybody on the map, here civilians stay as they are.
+	if (UB::IsActive() && dp.bTeam != CIV_TEAM)
+	{
+		UB::ScaleStats(dp, gGameOptions.ubDifficultyLevel);
 	}
 
 	if (SOLDIERTYPE* const s = TacticalCreateSoldier(dp))

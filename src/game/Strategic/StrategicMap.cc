@@ -101,6 +101,7 @@
 #include "Town_Militia.h"
 #include "Types.h"
 #include "UILayout.h"
+#include "UB_EnemyStrength.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
@@ -673,6 +674,12 @@ void PrepareLoadedSector()
 	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME) && UB::ShouldEnemiesSeek(gWorldSector))
 	{
 		UB::LetEnemiesSeek();
+	}
+
+	// In Unfinished Business the experience of the enemies depends on that of the mercs
+	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
+	{
+		UB::ShiftEnemyExpLevels();
 	}
 
 	AllTeamsLookForAll( TRUE );

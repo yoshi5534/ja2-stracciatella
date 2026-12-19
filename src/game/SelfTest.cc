@@ -4,6 +4,7 @@
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
 #include "SelfTest_Sectors.h"
+#include "SelfTest_Strength.h"
 #include "SelfTest_World.h"
 
 #include "AI.h"
@@ -962,6 +963,8 @@ constexpr Test TESTS[] = {
 	{ "attack-i11", QuietFrontStep },
 	{ "h7attack", StartSectorAttackStep },
 	{ "h7attack-travelling", StartSectorAttackWhileTravellingStep },
+	{ "strength", [] { return StrengthStep(DIF_LEVEL_EASY); } },
+	{ "strength-hard", [] { return StrengthStep(DIF_LEVEL_HARD); } },
 };
 
 

@@ -41,6 +41,8 @@
 #include "GameInstance.h"
 #include "GamePolicy.h"
 #include "BloodCatSpawnsModel.h"
+#include "UB_EnemyStrength.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
 
@@ -64,6 +66,18 @@
 #define PALACE_SECTOR_Y			16
 
 #define MAX_PALACE_DISTANCE			20
+
+
+// Unfinished Business has no palace and other shares of the difficulty factors
+static int PalaceDistanceFactor()
+{
+	return UB::IsActive() ? UB::LOCATION_FACTOR : DIFF_FACTOR_PALACE_DISTANCE;
+}
+
+static int GameDifficultyFactor()
+{
+	return UB::IsActive() ? UB::DIFFICULTY_FACTOR : DIFF_FACTOR_GAME_DIFFICULTY;
+}
 
 
 Observable<SOLDIERTYPE*> OnSoldierCreated = {};
@@ -1047,7 +1061,7 @@ INT8 CalcDifficultyModifier( UINT8 ubSoldierClass )
 
 
 	// THESE 3 DIFFICULTY FACTORS MUST ALWAYS ADD UP TO 100% EXACTLY!!!
-	Assert((DIFF_FACTOR_PLAYER_PROGRESS + DIFF_FACTOR_PALACE_DISTANCE + DIFF_FACTOR_GAME_DIFFICULTY ) == 100 );
+	Assert((DIFF_FACTOR_PLAYER_PROGRESS + PalaceDistanceFactor() + GameDifficultyFactor()) == 100 );
 
 
 	// adjust for game difficulty level
@@ -1058,18 +1072,18 @@ INT8 CalcDifficultyModifier( UINT8 ubSoldierClass )
 			if ( SOLDIER_CLASS_MILITIA( ubSoldierClass ) )
 			{
 				// +20
-				bDiffModifier += DIFF_FACTOR_GAME_DIFFICULTY;
+				bDiffModifier += GameDifficultyFactor();
 			}
 			break;
 
 		case DIF_LEVEL_MEDIUM:
 			// equally strong militia, enemies, creatures, bloodcats (+10)
-			bDiffModifier += ( DIFF_FACTOR_GAME_DIFFICULTY / 2 );
+			bDiffModifier += ( GameDifficultyFactor() / 2 );
 			break;
 
 		case DIF_LEVEL_HARD:
 			// equally stronger militia/enemies/creatures/bloodcats (+20)
-			bDiffModifier += DIFF_FACTOR_GAME_DIFFICULTY;
+			bDiffModifier += GameDifficultyFactor();
 			break;
 	}
 
@@ -1772,6 +1786,13 @@ SOLDIERTYPE* TacticalCreateEnemySoldier(SoldierClass const sc)
 	pp = SOLDIERCREATE_STRUCT{};
 	CreateDetailedPlacementGivenBasicPlacementInfo(&pp, &bp);
 
+	// Unfinished Business scales the stats by difficulty. The original does so
+	// for troops before their stats are made, so it doesn't change them at all.
+	if (UB::IsActive() && sc != SOLDIER_CLASS_ARMY)
+	{
+		UB::ScaleStats(pp, gGameOptions.ubDifficultyLevel);
+	}
+
 	if (sc == SOLDIER_CLASS_ELITE)
 	{
 		// SPECIAL! Certain events in the game can cause profiled NPCs to become
@@ -1849,11 +1870,11 @@ void RandomizeRelativeLevel( INT8 *pbRelLevel, UINT8 ubSoldierClass )
 	// good, with avg about as lousy as it gets.  Militia are generally unmodified by distance, and never get
 	// bad or great at all.
 
-	// this returns 0 to DIFF_FACTOR_PALACE_DISTANCE (0 to +30)
+	// this returns 0 to PalaceDistanceFactor() (0 to +30, +40 in Unfinished Business)
 	ubLocationModifier = GetLocationModifier( ubSoldierClass );
 
 	// convert to 0 to 10 (divide by 3), the subtract 5 to get a range of -5 to +5
-	bRollModifier = ( INT8 ) ( ubLocationModifier / ( DIFF_FACTOR_PALACE_DISTANCE / 10 ) ) - 5;
+	bRollModifier = ( INT8 ) ( ubLocationModifier / ( PalaceDistanceFactor() / 10 ) ) - 5;
 
 	// roll a number from 0 to 9
 	INT8 bRoll = ( INT8 ) Random( 10 );
@@ -2106,6 +2127,8 @@ static UINT8 GetLocationModifier(UINT8)
 	SGPSector sSector;
 	BOOLEAN fSuccess = GetCurrentBattleSectorXYZ(sSector);
 	Assert( fSuccess );
+
+	if (UB::IsActive()) return UB::LocationModifier(sSector);
 
 	// ignore sSector.z - treat any underground enemies as if they were on the surface!
 	switch (GetTownIdForSector(sSector))
