@@ -57,6 +57,10 @@ INT32 FindWorldItem( UINT16 usItem );
 
 void LoadWorldItemsFromMap(HWFILE);
 
+/** If set, LoadWorldItemsFromMap() calls it with every item it reads from the
+ * map, before it drops or changes any. For the self test. */
+extern void (*gOnMapItemRead)(WORLDITEM const&);
+
 void SaveWorldItemsToMap( HWFILE fp );
 
 void TrashWorldItems(void);

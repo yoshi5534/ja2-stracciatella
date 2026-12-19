@@ -27,6 +27,8 @@
 //Global dynamic array of all of the items in a loaded map.
 std::vector<WORLDITEM> gWorldItems;
 
+void (*gOnMapItemRead)(WORLDITEM const&) = nullptr;
+
 std::vector<WORLDBOMB> gWorldBombs;
 
 
@@ -239,6 +241,7 @@ void LoadWorldItemsFromMap(HWFILE const f)
 		WORLDITEM wi;
 		f->read(&wi, sizeof(wi));
 		OBJECTTYPE& o = wi.o;
+		if (gOnMapItemRead) gOnMapItemRead(wi);
 
 		if (o.usItem == OWNERSHIP) wi.ubNonExistChance = 0;
 

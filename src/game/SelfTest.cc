@@ -3,6 +3,7 @@
 #include "SelfTest_Economy.h"
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_MapSurvey.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_Strength.h"
 #include "SelfTest_World.h"
@@ -939,6 +940,7 @@ bool WorldStep()
 
 constexpr Test TESTS[] = {
 	{ "maps", MapsStep },
+	{ "mapsurvey", MapSurveyStep },
 	{ "load", LoadStep },
 	{ "newgame", NewGameStep },
 	{ "saveload", SaveLoadStep },

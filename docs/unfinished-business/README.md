@@ -113,6 +113,7 @@ SAVE=/pfad/zu/SavedGames/Auto01.sav
 
 # Mit UB
 tools/selftest.sh $BUILD $JA2 $UB maps
+tools/selftest.sh $BUILD $JA2 $UB mapsurvey
 tools/selftest.sh $BUILD $JA2 $UB newgame
 tools/selftest.sh $BUILD $JA2 $UB saveload $SAVE
 tools/selftest.sh $BUILD $JA2 $UB saveload-prelanding
