@@ -1,6 +1,7 @@
 #include "UB_StrategicAI.h"
 
 #include "Campaign_Types.h"
+#include "Debug.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "GameSettings.h"
@@ -480,6 +481,7 @@ static void SendEnemiesIntoTunnel(SGPSector const& sector, UINT8 const n)
 
 	auto const rules = UB::AttackRules();
 	auto const rule = std::find_if(rules.begin(), rules.end(), [&](UB::AttackRule const& r) { return r.sector == sector; });
+	Assert(rule != rules.end());
 	UB::AttackState state = UB::LoadAttackState();
 	state.seek = size_t(rule - rules.begin());
 	UB::SaveAttackState(state);

@@ -105,6 +105,11 @@ namespace UB
 	 * way through it. */
 	void OnCombatEnded();
 
+	/** Mercs have walked to an exit grid and left the sector, others stay. If
+	 * the battle ended while they were on their way through the fan, it runs
+	 * again now. */
+	void OnMercsLeftThroughExitGrid();
+
 	/** The power plant has been loaded, with the changes of the map temp file:
 	 * make the fan and its exit match the state. */
 	void ApplyFanToLoadedMap();

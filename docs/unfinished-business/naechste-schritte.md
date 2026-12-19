@@ -51,7 +51,8 @@ Raketenschalter und Ende, 3d Videos. Für 3b bleiben:
 - „Schon im Komplex“ heißt heute: K15-1 gehört dem Spieler oder Söldner stehen dort (nach der
   Sprengung kommen sonst Gegner in die Tunnel). Das Original fragt, ob K15-1 je befreit wurde. Sobald
   Gegner K15-1 zurückerobern können, braucht es ein eigenes Kennzeichen „je befreit“.
-- Kein Selbsttest für den Zweig K14-1 (Söldner stehen bei der Sprengung in K14-1, Entscheidung 5).
+- Kein Selbsttest für die Sprengung, während Söldner in K14-1 stehen. Entscheidung 5 selbst (das
+  Kennzeichen von K14-1 stellt die Gegner dort an den Eingang) prüft `fanblast`.
 - Die befestigte Tür 11419 hat keinen Eintrag für ein Schloss, und ihre Aktion 28 liegt an der
   Oberfläche in K15 (siehe [kartendaten.md](kartendaten.md)).
 - Morris trägt weder Schlüssel 32 noch Notiz 336. Die Notiz muss Etappe 3c anlegen.

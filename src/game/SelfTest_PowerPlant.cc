@@ -39,6 +39,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <span>
 #include <stdexcept>
 
 using namespace SelfTest;
@@ -313,6 +314,13 @@ constexpr GridNo TUNNEL_ENTRANCE_GRIDNOS[] = {
 	18194, 18354, 18514, 18193, 18353, 18513, 18035, 18034, 18033,
 };
 
+/** The same in K14-1, as in the original */
+constexpr GridNo SECOND_TUNNEL_ENTRANCE_GRIDNOS[] = {
+	4900, 4901, 4902, 4903, 4904, 5060, 5061, 5062, 5063, 5064,
+	5220, 5221, 5222, 5223, 5224, 5380, 5381, 5382, 5383, 5384,
+	5540, 5541, 5542, 5543, 5544, 5700, 5701, 5702, 5703, 5704,
+};
+
 
 /** The enemies the strategic map has for a sector underground */
 UB::EnemyCounts EnemiesIn(SGPSector const& sector)
@@ -418,13 +426,27 @@ int EnemiesOnMap()
 	return n;
 }
 
+
+/** The enemies on the loaded map who stand at most 2 tiles from one of the tiles */
+int EnemiesNear(std::span<GridNo const> const gridnos)
+{
+	int n = 0;
+	CFOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+	{
+		if (!s->bInSector || s->bLife == 0) continue;
+		if (std::any_of(gridnos.begin(), gridnos.end(), [&](GridNo const g) { return PythSpacesAway(s->sGridNo, g) <= 2; })) ++n;
+	}
+	return n;
+}
+
 }
 
 
 bool SelfTest::FanStep(int const difficulty)
 {
 	static enum { START, LANDING, MAP, PLACED, ENTERING, SHOCKED, ARRIVED, PASSING, LOADED_BEFORE_STOP,
-		LOADED_STOPPED, LOADED_AFTER_STOP, LOADED_TO_GO_THROUGH, IN_TUNNEL, BACK_MAP, BACK_PLACED, BACK } phase = START;
+		LOADED_STOPPED, LOADED_AFTER_STOP, LOADED_TO_END_BATTLE, PASSING_AFTER_BATTLE, LOADED_TO_GO_THROUGH, IN_TUNNEL,
+		BACK_MAP, BACK_PLACED, BACK } phase = START;
 	static int frames = 0;
 	static SOLDIERTYPE* passer = nullptr;
 	SGPSector const j13 = UB::POWER_PLANT_SECTOR;
@@ -576,6 +598,32 @@ bool SelfTest::FanStep(int const difficulty)
 			CheckFanRuns("after loading");
 			CheckFanStopsNoMore("after loading");
 
+			// Once more with the fan standing still. The battle ends while a merc walks to the exit.
+			Load("stopped");
+			phase = LOADED_TO_END_BATTLE;
+			return false;
+
+		case LOADED_TO_END_BATTLE:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckFanStopped("after loading");
+			passer = &OtherMerc(0);
+			SendThroughFan(*passer);
+			ExitCombatMode();
+			CheckFanStopped(ST::format("while {} walks to the exit after the battle", passer->name));
+			frames = 0;
+			phase = PASSING_AFTER_BATTLE;
+			return false;
+
+		case PASSING_AFTER_BATTLE:
+			if (gubWaitingForAllMercsToExitCode != 0)
+			{
+				Check(++frames < MAX_FRAMES_PASSING, ST::format("{} gets through the fan", passer->name));
+				return false;
+			}
+			CheckThroughFan(*passer);
+			// The others stay in J13 and see it run again
+			CheckFanRuns(ST::format("after {} got through it after the battle", passer->name));
+
 			// Once more with the fan standing still, and the whole squad goes through it
 			Load("stopped");
 			phase = LOADED_TO_GO_THROUGH;
@@ -637,9 +685,11 @@ bool SelfTest::FanStep(int const difficulty)
 bool SelfTest::FanBlastStep(int const difficulty)
 {
 	static enum { START, LANDING, MAP, PLACED, ENTERING, BLASTING, LOADED_BLOWN, BACK_MAP, BACK_PLACED, BACK, IN_TUNNEL,
-		LOADED_BEFORE_BLAST, PASSING, BLASTING_STOPPED, IN_TUNNEL_AGAIN } phase = START;
+		LOADED_BEFORE_BLAST, PASSING, BLASTING_STOPPED, IN_TUNNEL_AGAIN, SECOND_MAP, SECOND_PLACED, IN_SECOND } phase = START;
 	static int frames = 0;
 	static SOLDIERTYPE* passer = nullptr;
+	// The enemies came into K14-1 while mercs were there (plan decision 5)
+	static bool added_to_second = false;
 	SGPSector const j13 = UB::POWER_PLANT_SECTOR;
 	UB::EnemyCounts const first = FirstTunnelEnemies(difficulty);
 	switch (phase)
@@ -824,7 +874,55 @@ bool SelfTest::FanBlastStep(int const difficulty)
 					[&](GridNo const g) { return PythSpacesAway(s->sGridNo, g) <= 2; });
 				Check(near, ST::format("the enemy on tile {} waits at the entrance of J14-1", s->sGridNo));
 			}
-			return true;
+
+			// Into K14-1. Only the flag of K14-1 moves its enemies to its entrance,
+			// the original asks for the one of J14-1 (plan decision 5).
+			LeaveSector();
+			phase = SECOND_MAP;
+			return false;
+
+		case SECOND_MAP:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			Check(Place(UB::SECOND_TUNNEL_SECTOR, UB::TUNNEL_SECTOR) != 0, "K14-1 has enemies");
+			frames = 0;
+			phase = SECOND_PLACED;
+			return false;
+
+		case SECOND_PLACED:
+			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
+			{
+				Check(++frames < MAX_FRAMES_TALKING, "the squad can enter K14-1");
+				return false;
+			}
+			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+			phase = IN_SECOND;
+			return false;
+
+		case IN_SECOND:
+		{
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckSquadIn(UB::SECOND_TUNNEL_SECTOR);
+			int const enemies = EnemiesOnMap();
+			int const near = EnemiesNear(SECOND_TUNNEL_ENTRANCE_GRIDNOS);
+			SLOGI("Self test: {} of {} enemies in K14-1 at the entrance", near, enemies);
+			Check(enemies > 0, "there are enemies in K14-1");
+			if (added_to_second)
+			{
+				Check(near == enemies, ST::format("all {} enemies wait at the entrance of K14-1, not {}", enemies, near));
+				return true;
+			}
+			Check(near < enemies, "the flag of J14-1 does not move the enemies in K14-1 to the entrance");
+
+			// Once more, as if the enemies had come into K14-1 while mercs were there
+			UB::MainQuestState state = UB::LoadMainQuestState();
+			state.flags &= ~UINT32(UB::MQF_ENEMIES_ADDED_TO_TUNNEL_1);
+			state.flags |= UB::MQF_ENEMIES_ADDED_TO_TUNNEL_2;
+			UB::SaveMainQuestState(state);
+			added_to_second = true;
+			LeaveSector();
+			phase = SECOND_MAP;
+			return false;
+		}
 	}
 	return false;
 }

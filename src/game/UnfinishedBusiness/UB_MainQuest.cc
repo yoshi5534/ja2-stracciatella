@@ -313,15 +313,30 @@ void UB::OnTurnEnded()
 }
 
 
+/** Out of combat the stopped fan runs again where it is */
+static void StartStoppedFanAgain()
+{
+	if (!IsPowerPlantLoaded()) return;
+	UB::MainQuestState state = UB::LoadMainQuestState();
+	if (state.fan != UB::FanState::Stopped) return;
+	StartFanAgain(state);
+	UB::SaveMainQuestState(state);
+}
+
+
 void UB::OnCombatEnded()
 {
-	// Mercs on their way through the fan get through. The fan runs again after
-	// the next turn or when J13 is loaded again.
-	if (!IsPowerPlantLoaded() || IsSquadOnItsWayThroughFan()) return;
-	MainQuestState state = LoadMainQuestState();
-	if (state.fan != FanState::Stopped) return;
-	StartFanAgain(state);
-	SaveMainQuestState(state);
+	// Mercs on their way through the fan get through. The fan runs again once
+	// they have left, or when J13 is loaded again if nobody stays.
+	if (IsSquadOnItsWayThroughFan()) return;
+	StartStoppedFanAgain();
+}
+
+
+void UB::OnMercsLeftThroughExitGrid()
+{
+	if (gTacticalStatus.uiFlags & INCOMBAT) return;
+	StartStoppedFanAgain();
 }
 
 

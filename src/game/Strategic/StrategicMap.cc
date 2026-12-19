@@ -1679,6 +1679,9 @@ void AllMercsWalkedToExitGrid()
 
 		SetDefaultSquadOnSectorEntry( TRUE );
 
+		// The fan of the power plant in Unfinished Business runs again if the
+		// battle has ended while they walked through it
+		if (UB::IsActive()) UB::OnMercsLeftThroughExitGrid();
 	}
 	else
 	{

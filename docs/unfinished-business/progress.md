@@ -123,14 +123,13 @@ Bekannte Grenzen:
   Untertyp 7 im Spiel aussieht, hat noch niemand angesehen.
 - Ein schwacher Sprengstoff, der den laufenden Ventilator nur beschädigt, öffnet den Ausgang, lässt
   aber die Grafik des laufenden Ventilators stehen (wie im Original).
-- Endet der Kampf, während ein Söldner allein durch den Ventilator geht und der Rest in J13
-  bleibt, steht der Ventilator bis zum nächsten Zug oder Laden noch angehalten.
 - Die Kennzeichen „Gegner in Tunnel 1/2“ werden nie gelöscht, wie im Original: Jedes spätere Laden
   des Tunnels (nicht aus einem Spielstand) stellt die Gegner wieder an den Eingang.
 - „Schon im Komplex“ heißt hier: K15-1 gehört dem Spieler oder Söldner stehen dort. Im Original
   zählt, ob K15-1 je befreit war. Siehe [naechste-schritte.md](naechste-schritte.md).
-- Der Zweig „Söldner in K14-1 bei der Sprengung“ (Entscheidung 5) hat keinen Selbsttest. K14-1 ist
-  nur über J14-1 erreichbar, dafür braucht es einen auf zwei Sektoren geteilten Trupp.
+- Entscheidung 5 (nur das Kennzeichen von K14-1 stellt dort die Gegner an den Eingang) prüft
+  `fanblast`. Die Sprengung, während Söldner in K14-1 stehen, hat keinen Selbsttest. K14-1 ist nur
+  über J14-1 erreichbar, dafür braucht es einen auf zwei Sektoren geteilten Trupp.
 - Die Questbeschreibung 23 in der Debug-Liste lautet noch „No 23 Yet“.
 
 ## Entscheidungen in Etappe 2b

@@ -106,7 +106,8 @@ der Rest kommt mit Etappe 3b.
   (Untertyp 7) hat bisher niemand im Spiel angesehen, nur die Selbsttests prüfen den Zustand.
   Achten auf: Der Ventilator ist nicht halb gezeichnet oder verdeckt Söldner, und der Durchgang
   lässt sich anklicken.
-- [ ] J13, Sprengung: Sprengstoff am Ventilator zerstört ihn, der Durchgang bleibt dauerhaft offen,
+- [ ] J13, Sprengung: Sprengstoff am Ventilator beschädigt oder zerstört ihn (ein schwacher
+  beschädigt ihn nur, die Grafik bleibt). Der Durchgang bleibt dauerhaft offen,
   auch nach Speichern, Laden und Verlassen des Sektors. Im Tunnel stehen dann Gegner.
 - [ ] J13, Zaun: Wer den Zaun am Kraftwerk durchschneidet, bekommt einen Stromschlag.
 
@@ -203,9 +204,9 @@ tools/selftest.sh $BUILD $JA2 - fanblast
 | `h7attack-travelling` | Hat der Trupp H7 vor 7:10 Uhr verlassen, greift niemand an. Nur mit UB. |
 | `strength` | Der Trupp betritt auf leicht H9 voller Elitesoldaten. Mit UB sind ihre Werte und Erfahrungsstufen die des Originals, ohne UB wie bisher. Nach Verlassen und Rückkehr sind die meisten wie vorher, einer der 20 Elitesoldaten in H9 kann neu sein. |
 | `strength-hard` | Dasselbe auf schwer. |
-| `fan` | Zaun in J13 gibt einen Stromschlag. Ventilator hält im Kampf an, wenn höchstens zwei markierte Gegner leben, nur einmal je Spiel, läuft nach zwei Zügen und am Kampfende wieder an. Kein Söldner bleibt im Durchgang stehen, Speichern und Laden mitten im Kampf behält den Zustand. Mit `-` (JA2): kein Durchgang, kein Zustand von UB. |
+| `fan` | Zaun in J13 gibt einen Stromschlag. Ventilator hält im Kampf an, wenn höchstens zwei markierte Gegner leben, nur einmal je Spiel, läuft nach zwei Zügen und am Kampfende wieder an (endet der Kampf, während ein Söldner durch ihn geht, sobald dieser durch ist). Kein Söldner bleibt im Durchgang stehen, Speichern und Laden mitten im Kampf behält den Zustand. Mit `-` (JA2): kein Durchgang, kein Zustand von UB. |
 | `fan-hard` | Dasselbe auf schwer: Der Ventilator läuft schon nach einem Zug wieder an. Nur mit UB. |
-| `fanblast` | Sprengstoff am Ventilator öffnet den Durchgang dauerhaft (auch nach Speichern, Laden, Verlassen und Betreten). Gegner im Tunnel J14-1 und K14-1 wie im Original, bei geteiltem Trupp am Eingang. Mit `-` (JA2): kein Durchgang. |
+| `fanblast` | Sprengstoff am Ventilator öffnet den Durchgang dauerhaft (auch nach Speichern, Laden, Verlassen und Betreten). Gegner im Tunnel J14-1 und K14-1 wie im Original, bei geteiltem Trupp am Eingang, in K14-1 nur mit dessen eigenem Kennzeichen (Entscheidung 5). Mit `-` (JA2): kein Durchgang. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 
