@@ -232,6 +232,11 @@ void TacticalTouchUI::rebuiltButtons() {
 std::unique_ptr<TacticalTouchUI> gTacticalTouchUI = nullptr;
 SGPPoint gLastViewPortCursorPosition = SGPPoint{};
 
+// After the touch UI is closed the pointer is still on the button that was
+// touched. Until it moves the cursor stays on the target (see HideTacticalTouchUI).
+static bool     gfCursorKeptOnTarget = false;
+static SGPPoint gKeptCursorPointerPos = SGPPoint{};
+
 // Are there items to pick up on the tile that was touched?
 static bool AreItemsAtCursor() {
 	SOLDIERTYPE const* const sel = GetSelectedMan();
@@ -254,6 +259,7 @@ void ShowTacticalTouchUI(TacticalTouchUIMode mode) {
 		mode = TacticalTouchUIMode::ConfirmMoveToItems;
 	}
 
+	gfCursorKeptOnTarget = false;
 	if (gTacticalTouchUI) {
 		gTacticalTouchUI->changeMode(mode);
 		gTacticalTouchUI->changeCursor(gUICursors[guiCurrentUICursor].usFreeCursorName);
@@ -266,9 +272,30 @@ void ShowTacticalTouchUI(TacticalTouchUIMode mode) {
 
 void HideTacticalTouchUI() {
 	if (gTacticalTouchUI) {
+		bool const pointer_on_ui = gTacticalTouchUI->isPointerOver();
 		gTacticalTouchUI.reset();
-		ClearManualCursorPos();
+		if (pointer_on_ui) {
+			// Confirmed or cancelled with a button. The pointer is on that button,
+			// so letting it count again would move the cursor away from the target
+			// onto the button. In realtime the cursor is still used while the merc
+			// raises the weapon. Keep the cursor on the target until the pointer
+			// moves (see UpdateTacticalTouchActionBar).
+			SetManualCursorPos(gLastViewPortCursorPosition);
+			gfCursorKeptOnTarget = true;
+			gKeptCursorPointerPos = GetMousePos();
+		} else {
+			ClearManualCursorPos();
+		}
 	}
+}
+
+// Let the pointer count again once it was moved after the touch UI was closed
+static void ReleaseCursorKeptOnTarget() {
+	if (!gfCursorKeptOnTarget) return;
+	SGPPoint const pointer = GetMousePos();
+	if (pointer.iX == gKeptCursorPointerPos.iX && pointer.iY == gKeptCursorPointerPos.iY) return;
+	gfCursorKeptOnTarget = false;
+	ClearManualCursorPos();
 }
 
 bool IsPointerOnTacticalTouchUI() {
@@ -617,6 +644,7 @@ bool IsTacticalTouchUIShown() {
 }
 
 void UpdateTacticalTouchActionBar() {
+	ReleaseCursorKeptOnTarget();
 	if (gTacticalTouchUI) gTacticalTouchUI->markDirty();
 	if (!gfTouchActionBarAllowed || !gfIsUsingTouch) return;
 	if (!gTouchActionBar) gTouchActionBar = std::make_unique<TacticalTouchActionBar>();
