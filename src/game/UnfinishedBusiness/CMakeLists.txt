@@ -4,6 +4,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Campaign.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_EnemyStrength.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_GameStart.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/UB_MainQuest.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_StrategicAI.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_World.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UnfinishedBusiness.cc
@@ -15,6 +16,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_Campaign_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_EnemyStrength_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_GameStart_unittest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/UB_MainQuest_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_StrategicAI_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_World_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UnfinishedBusiness_unittest.cc

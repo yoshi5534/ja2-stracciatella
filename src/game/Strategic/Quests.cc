@@ -27,6 +27,8 @@
 #include "StrategicMap.h"
 #include "Tactical_Save.h"
 #include "Town_Militia.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 
 #include <algorithm>
 #include <iterator>
@@ -1162,6 +1164,8 @@ void InitQuestEngine()
 
 	// semi-hack to make the letter quest start right away
 	CheckForQuests( 1 );
+	// Unfinished Business has none of the quests of Arulco, it starts with its own
+	if (UB::IsActive()) UB::StartMainQuest();
 
 	if ( gGameOptions.fSciFi )
 	{

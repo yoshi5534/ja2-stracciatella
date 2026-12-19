@@ -1,5 +1,5 @@
 {
     "name": "Unfinished Business",
     "description": "Enables the Unfinished Business campaign. Requires the original Unfinished Business data files (copy the `data` folder to `Data-UB` next to `Data`, or set `unfinished_business_dir` in ja2.json).",
-    "version": "0.3.0"
+    "version": "0.4.0"
 }

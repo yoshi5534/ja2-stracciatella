@@ -160,8 +160,8 @@ tools/selftest.sh $BUILD $JA2 - strength-hard
 | Test | Prüft |
 |---|---|
 | `maps` | Alle 24 UB-Karten laden. |
-| `newgame` | Acht Söldner anheuern, Zeit laufen lassen, Ankunft prüfen. |
-| `saveload` | Nach der Landung speichern und laden. Ein JA2-Spielstand wird abgelehnt, und das laufende Spiel bleibt erhalten. |
+| `newgame` | Acht Söldner anheuern, Zeit laufen lassen, Ankunft prüfen. Mit UB läuft die Quest „Raketen zerstören“ (23), ohne UB gibt es weder sie noch Fakt 422 noch Zustand von UB. |
+| `saveload` | Nach der Landung speichern und laden, der Zustand der Hauptquest bleibt erhalten. Ein JA2-Spielstand wird abgelehnt, und das laufende Spiel bleibt erhalten. |
 | `saveload-prelanding` | Vor der Landung speichern, laden und weiter anheuern. |
 | `ubsave` | Spielstände älterer und neuerer UB-Versionen werden abgelehnt. |
 | `mercleaves` | Ein Söldner verlässt außerhalb des Startsektors das Team. Mit UB bleibt seine Ausrüstung dort liegen, ohne Frage nach dem Ort. |
@@ -171,7 +171,7 @@ tools/selftest.sh $BUILD $JA2 - strength-hard
 | `quietweek` | Mit UB vergehen acht Tage ohne ein Ereignis aus Arulco, ohne UB beginnt Arulco innerhalb von zwei Tagen. |
 | `alldown` | Zwei Söldner gehen zu Boden. Mit UB gibt es keine Aufgabe und keine Gefangennahme. |
 | `economy` | Mit UB keine Kaution, kein Einkommen, keine Miliz, keine Loyalität, kein Bobby Ray's, keine Versicherung, kein Skyrider. Die Landezone geht nur in eigene Sektoren. |
-| `sectors` | Der Trupp betritt auf leicht alle 23 Sektoren in der taktischen Ansicht. Dort stehen so viele Gegner wie auf der Strategiekarte. Nur mit UB. |
+| `sectors` | Der Trupp betritt auf leicht alle 23 Sektoren in der taktischen Ansicht. Dort stehen so viele Gegner wie auf der Strategiekarte. In H9 und I10 liegt das Geld des Originals. Nur mit UB. |
 | `sectors-hard` | Dasselbe auf schwer. Nur mit UB. |
 | `march` | Der Trupp geht mit Reisebefehlen auf der Karte von H7 bis J13. Nur mit UB. |
 | `counterattack` | Der Trupp nimmt H8 ein und wartet. Gegner aus H9 greifen an und kommen auf Feld 17522 an. Später nehmen sie das leere H8 ein und suchen den Trupp, wenn er zurückkommt. Ohne UB greift niemand an. |
@@ -183,7 +183,7 @@ tools/selftest.sh $BUILD $JA2 - strength-hard
 | `h7attack-travelling` | Hat der Trupp H7 vor 7:10 Uhr verlassen, greift niemand an. Nur mit UB. |
 | `strength` | Der Trupp betritt auf leicht H9 voller Elitesoldaten. Mit UB sind ihre Werte und Erfahrungsstufen die des Originals, ohne UB wie bisher. Nach Verlassen und Rückkehr sind die meisten wie vorher, einer der 20 Elitesoldaten in H9 kann neu sein. |
 | `strength-hard` | Dasselbe auf schwer. |
-| `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten. |
+| `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 
 `SAVE` ist ein beliebiger JA2-Spielstand. Exit-Code 0 heißt bestanden, 1 fehlgeschlagen, 77

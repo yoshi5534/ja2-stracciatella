@@ -102,6 +102,7 @@
 #include "Types.h"
 #include "UILayout.h"
 #include "UB_EnemyStrength.h"
+#include "UB_MainQuest.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
@@ -669,6 +670,12 @@ void PrepareLoadedSector()
 	}
 
 	SLOGD("Current Time is: {}", GetWorldTotalMin());
+
+	// Unfinished Business has money lying in some sectors on the first entry
+	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
+	{
+		UB::PlaceMoneyOfFirstEntry();
+	}
 
 	// The enemies who have taken the sector back in Unfinished Business go to find the mercs
 	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME) && UB::ShouldEnemiesSeek(gWorldSector))

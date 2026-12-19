@@ -37,7 +37,8 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 	using UB::SaveAge;
 	UB::ModList const stage1{{"unfinished-business", "0.1.0"}};
 	UB::ModList const stage2{{"unfinished-business", "0.2.0"}};
-	UB::ModList const stage3{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.3.0"}};
+	UB::ModList const stage2b{{"unfinished-business", "0.3.0"}};
+	UB::ModList const stage3{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.4.0"}};
 
 	SavedGameStates states;
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION);
@@ -58,6 +59,7 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 	{
 		EXPECT_EQ(UB::AgeOfSave(unreadable, stage1), SaveAge::OLDER);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, stage2), SaveAge::OLDER);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, stage2b), SaveAge::OLDER);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.0.9"}}), SaveAge::OLDER);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, stage3), SaveAge::CURRENT);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.10.0"}}), SaveAge::CURRENT);

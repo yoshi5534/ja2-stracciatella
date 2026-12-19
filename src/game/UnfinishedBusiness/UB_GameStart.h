@@ -21,8 +21,9 @@ namespace UB
 
 	/** Version of the Unfinished Business data in the saved game states.
 	 * 2: Without income, militia and the web sites of Arulco.
-	 * 3: With the attacks of the strategic AI. */
-	constexpr int32_t STATE_VERSION = 3;
+	 * 3: With the attacks of the strategic AI.
+	 * 4: With the main quest. */
+	constexpr int32_t STATE_VERSION = 4;
 	constexpr char STATE_VERSION_KEY[] = "ub.version";
 
 	/** The first tile of the crash site that is not taken yet.

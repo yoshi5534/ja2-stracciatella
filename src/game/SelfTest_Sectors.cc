@@ -20,12 +20,15 @@
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
 #include "Strategic_Pathing.h"
+#include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
+#include "World_Items.h"
 #include "WorldDef.h"
 
 #include <string_theory/format>
 
 #include <algorithm>
+#include <vector>
 
 using SelfTest::Check;
 
@@ -101,6 +104,41 @@ int CountEnemyPlacements()
 		if (i->pBasicPlacement->bTeam == ENEMY_TEAM) ++n;
 	}
 	return n;
+}
+
+
+/** The money that lies in H9 and I10 on the first entry is there, with the
+ * amounts of the original for the difficulty. */
+void CheckMoneyOfFirstEntry(SGPSector const& sector, int const difficulty)
+{
+	struct Money { char const* sector; GridNo gridno; UINT32 easy, medium, hard; };
+	static constexpr Money FIRST_ENTRY_MONEY[] = {
+		{ "H9",   9026, 15000, 10000, 7000 },
+		{ "I10", 11894,  8000,  4000, 3000 },
+		{ "I10",  7906, 12000,  6000, 5000 },
+	};
+	ST::string const name = sector.AsLongString();
+	for (Money const& m : FIRST_ENTRY_MONEY)
+	{
+		if (SGPSector::FromShortString(m.sector) != sector) continue;
+		UINT32 const amount = difficulty == DIF_LEVEL_EASY ? m.easy : difficulty == DIF_LEVEL_MEDIUM ? m.medium : m.hard;
+		std::vector<UINT32> found;
+		CFOR_EACH_WORLD_ITEM(wi)
+		{
+			if (wi.sGridNo == m.gridno && wi.o.usItem == MONEY) found.push_back(wi.o.uiMoneyAmount);
+		}
+		Check(found == std::vector<UINT32>{ amount }, ST::format("{} has {} dollars on tile {}, found {} piles of money",
+			name, amount, m.gridno, found.size()));
+	}
+	UB::MainQuestState const state = UB::LoadMainQuestState();
+	if (sector == SGPSector::FromShortString("H9"))
+	{
+		Check((state.flags & UB::MQF_MONEY_IN_H9_PLACED) != 0, "the money of H9 is marked as placed");
+	}
+	if (sector == SGPSector::FromShortString("I10"))
+	{
+		Check((state.flags & UB::MQF_MONEY_IN_I10_PLACED) != 0, "the money of I10 is marked as placed");
+	}
 }
 
 
@@ -232,6 +270,7 @@ bool SelfTest::SectorsStep(int const difficulty)
 			Check(enemies == expected, ST::format("{} enemies in {}, not {}", expected, name, enemies));
 			Check(NumEnemiesInAnySector(sector) == strategic,
 				ST::format("the strategic map still has {} enemies in {}, not {}", strategic, name, NumEnemiesInAnySector(sector)));
+			CheckMoneyOfFirstEntry(sector, difficulty);
 
 			frames = 0;
 			phase = QUIET;

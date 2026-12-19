@@ -54,6 +54,7 @@
 #include "Tactical_Save.h"
 #include "UB_Campaign.h"
 #include "UB_GameStart.h"
+#include "UB_MainQuest.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "World_Items.h"
@@ -161,6 +162,21 @@ bool LoadStep()
 }
 
 
+/** The quest to destroy the missiles runs in Unfinished Business only. Jagged
+ * Alliance 2 has no quest 23, no fact 422 and no state of Unfinished Business. */
+void CheckMainQuest()
+{
+	if (UB::IsActive())
+	{
+		Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTINPROGRESS, "the quest to destroy the missiles is in progress");
+		return;
+	}
+	Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTNOTSTARTED, "Jagged Alliance 2 has not started quest 23");
+	Check(gubFact[FACT_FAN_STOPPPED] == 0, "Jagged Alliance 2 has not set fact 422");
+	Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
+}
+
+
 /** A new game can be started and the squad arrives in the first sector. */
 bool NewGameStep()
 {
@@ -174,8 +190,10 @@ bool NewGameStep()
 		return false;
 	}
 	if (!Land()) return false;
+	CheckMainQuest();
 	if (UB::IsActive())
 	{
+		Check(UB::LoadMainQuestState() == UB::MainQuestState{}, "the fan runs and nothing of the main quest has happened");
 		// No attack before 11:00 on the first day
 		UB::AttackState const state = UB::LoadAttackState();
 		Check(state.last_battle == 1860 && state.last_check == 1860,
@@ -296,6 +314,15 @@ bool SaveLoadStep()
 		case LANDING:
 			if (!Land()) return false;
 			CheckAutomaticSaves();
+			{
+				// Something to compare after loading
+				UB::MainQuestState quest;
+				quest.passage = UB::FanPassage::Stopped;
+				quest.fan_was_stopped = true;
+				quest.turns = 3;
+				quest.flags = UB::MQF_MONEY_IN_H9_PLACED;
+				UB::SaveMainQuestState(quest);
+			}
 			Check(SaveGame("selftest", "selftest"), "the game can be saved");
 			expected = DescribeGame();
 			g_gameStates.Set(UNSAVED, true);
@@ -312,6 +339,7 @@ bool SaveLoadStep()
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckArrival();
 			Check(DescribeGame() == expected, ST::format("the loaded game is {}, not {}", expected, DescribeGame()));
+			CheckMainQuest();
 
 			CheckRefused(GivenSave(), "This game was saved in Jagged Alliance 2 and cannot be loaded in Unfinished Business.");
 			CheckOtherVersionsRefused();
@@ -435,6 +463,7 @@ bool UBSaveStep()
 		return false;
 	}
 	if (!Land()) return false;
+	CheckMainQuest();
 	CheckOtherVersionsRefused();
 	Check(SaveGame("ubsave", "ubsave"), "the game can be saved");
 	return true;
@@ -456,6 +485,7 @@ bool UBSaveRefusedStep()
 	}
 	if (!Land()) return false;
 	CheckRefused("ubsave", "This game was saved in Unfinished Business and cannot be loaded in Jagged Alliance 2.");
+	CheckMainQuest();
 	return true;
 }
 
