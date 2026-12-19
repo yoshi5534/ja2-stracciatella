@@ -43,6 +43,8 @@
 #include "GamePolicy.h"
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -292,6 +294,9 @@ static void EndTurnEvents(void)
 
 	// decay AI warning values from corpses
 	DecayRottingCorpseAIWarnings();
+
+	// The fan of the power plant in Unfinished Business may run again
+	if (UB::IsActive()) UB::OnTurnEnded();
 }
 
 

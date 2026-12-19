@@ -107,3 +107,57 @@ TEST(UBMainQuest, noMoneyElsewhere)
 	}
 	EXPECT_EQ(state.flags, 0u);
 }
+
+TEST(UBMainQuest, fanStopsOnlyOnceAndOnlyInCombat)
+{
+	MainQuestState state;
+	state.turns = 5;
+	EXPECT_FALSE(UB::StopFan(state, false));
+	EXPECT_EQ(state, MainQuestState{ .turns = 5 });
+
+	EXPECT_TRUE(UB::StopFan(state, true));
+	EXPECT_EQ(state.fan, FanState::Stopped);
+	EXPECT_TRUE(state.fan_was_stopped);
+	EXPECT_EQ(state.turn_fan_stopped, 5);
+	// Not again while it stands still
+	EXPECT_FALSE(UB::StopFan(state, true));
+
+	state.fan = FanState::Running;
+	EXPECT_FALSE(UB::StopFan(state, true));
+	EXPECT_EQ(state.fan, FanState::Running);
+
+	MainQuestState blown_up;
+	blown_up.fan = FanState::BlownUp;
+	EXPECT_FALSE(UB::StopFan(blown_up, true));
+	EXPECT_EQ(blown_up.fan, FanState::BlownUp);
+}
+
+TEST(UBMainQuest, stoppedFanRunsAgainAfterTwoTurnsOrOneOnHard)
+{
+	MainQuestState state;
+	state.turns = 3;
+	ASSERT_TRUE(UB::StopFan(state, true));
+	for (UINT8 const difficulty : {DIF_LEVEL_EASY, DIF_LEVEL_MEDIUM, DIF_LEVEL_HARD})
+	{
+		int const turns = difficulty == DIF_LEVEL_HARD ? 1 : 2;
+		for (int i = 0; i != 4; ++i)
+		{
+			MainQuestState later = state;
+			later.turns = state.turns + i;
+			EXPECT_EQ(UB::IsFanDueToRun(later, difficulty), i >= turns) << int(difficulty) << " " << i;
+		}
+	}
+
+	// Only a stopped fan
+	MainQuestState running;
+	running.turns = 10;
+	EXPECT_FALSE(UB::IsFanDueToRun(running, DIF_LEVEL_EASY));
+}
+
+TEST(UBMainQuest, onlyTheFenceOfThePowerPlantIsElectrified)
+{
+	EXPECT_TRUE(UB::IsFenceElectrified(UB::POWER_PLANT_SECTOR));
+	EXPECT_FALSE(UB::IsFenceElectrified(SGPSector(13, 10, 1)));
+	EXPECT_FALSE(UB::IsFenceElectrified(SGPSector(12, 10, 0)));
+	EXPECT_FALSE(UB::IsFenceElectrified(SGPSector(13, 9, 0)));
+}

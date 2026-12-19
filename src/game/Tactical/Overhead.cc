@@ -100,6 +100,8 @@
 #include "Logger.h"
 #include "NewStrings.h"
 #include "Soldier.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
 
@@ -2524,6 +2526,9 @@ void HandleNPCTeamMemberDeath(SOLDIERTYPE* const pSoldierOld)
 	//if the NPC is a dealer, add the dealers items to the ground
 	AddDeadArmsDealerItemsToWorld(pSoldierOld);
 
+	// In Unfinished Business deaths in the power plant may stop the fan
+	if (UB::IsActive()) UB::OnSoldierDied(*pSoldierOld);
+
 	//The queen AI layer must process the event by subtracting forces, etc.
 	ProcessQueenCmdImplicationsOfDeath(pSoldierOld);
 
@@ -4043,6 +4048,9 @@ void ExitCombatMode( )
 	// since this would be the same as what would happen at the end of the turn
 	gTacticalStatus.uiTimeSinceLastOpplistDecay = std::max(UINT32(0), GetWorldTotalSeconds() - TIME_BETWEEN_RT_OPPLIST_DECAYS);
 	NonCombatDecayPublicOpplist( GetWorldTotalSeconds() );
+
+	// The fan of the power plant in Unfinished Business runs again
+	if (UB::IsActive()) UB::OnCombatEnded();
 }
 
 

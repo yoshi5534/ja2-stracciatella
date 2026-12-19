@@ -4,6 +4,7 @@
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
 #include "SelfTest_MapSurvey.h"
+#include "SelfTest_PowerPlant.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_Strength.h"
 #include "SelfTest_World.h"
@@ -997,6 +998,8 @@ constexpr Test TESTS[] = {
 	{ "h7attack-travelling", StartSectorAttackWhileTravellingStep },
 	{ "strength", [] { return StrengthStep(DIF_LEVEL_EASY); } },
 	{ "strength-hard", [] { return StrengthStep(DIF_LEVEL_HARD); } },
+	{ "fan", [] { return FanStep(DIF_LEVEL_EASY); } },
+	{ "fan-hard", [] { return FanStep(DIF_LEVEL_HARD); } },
 };
 
 

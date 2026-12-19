@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Isometric_Utils.h"
+#include "JA2Types.h"
 #include "Types.h"
 
 #include <vector>
@@ -17,6 +18,15 @@ namespace UB
 	constexpr GridNo FAN_EXIT_GRIDNO = 10979;
 	/** Where the squad arrives in J14-1 through the fan */
 	constexpr GridNo TUNNEL_ARRIVAL_GRIDNO = 19749;
+	/** The power plant */
+	constexpr SGPSector POWER_PLANT_SECTOR{13, 10, 0};
+	/** The first level of the tunnel, behind the fan */
+	constexpr SGPSector TUNNEL_SECTOR{14, 10, 1};
+	/** Subtypes of the fan structure FIFTHOSTRUCT */
+	constexpr UINT16 FAN_RUNNING_SUBINDEX = 1;
+	constexpr UINT16 FAN_STOPPED_SUBINDEX = 7;
+	/** The start tiles of the four enemies in J13 whose deaths stop the fan */
+	constexpr GridNo FAN_GUARD_GRIDNOS[] = { 15100, 12220, 14155, 13980 };
 
 	enum class FanState { Running, Stopped, BlownUp };
 
@@ -59,6 +69,35 @@ namespace UB
 
 	/** How many turns the fan stands still before it runs again */
 	UINT8 TurnsFanStaysStopped(UINT8 difficulty);
+
+	/** Stop the fan, if it may: it runs, has never been stopped and there is
+	 * turn-based combat. Returns whether it has stopped. */
+	bool StopFan(MainQuestState& state, bool in_combat);
+
+	/** Has the stopped fan stood still long enough to run again? */
+	bool IsFanDueToRun(MainQuestState const& state, UINT8 difficulty);
+
+	/** A soldier of another team than the player's has died. In the power plant
+	 * the fan may stop. */
+	void OnSoldierDied(SOLDIERTYPE const& s);
+
+	/** A turn of turn-based combat has ended. The stopped fan may run again,
+	 * but not while mercs are on their way through it. */
+	void OnTurnEnded();
+
+	/** Combat has ended. The stopped fan runs again, unless mercs are on their
+	 * way through it. */
+	void OnCombatEnded();
+
+	/** The power plant has been loaded, with the changes of the map temp file:
+	 * make the fan and its exit match the state. */
+	void ApplyFanToLoadedMap();
+
+	/** Cutting the fence of the power plant gives an electric shock. */
+	bool IsFenceElectrified(SGPSector const& sector);
+
+	/** The merc touches the electrified fence with wire cutters. */
+	void ShockFenceCutter(SOLDIERTYPE& s, GridNo gridno);
 
 	/** Is the tile one of the nine of the fan, where an explosion blows it up? */
 	bool IsFanGridNo(GridNo gridno);

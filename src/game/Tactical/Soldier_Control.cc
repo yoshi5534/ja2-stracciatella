@@ -74,6 +74,8 @@
 #include "Tile_Animation.h"
 #include "Timer_Control.h"
 #include "Utilities.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 #include "VObject.h"
 #include "Vehicles.h"
 #include "WCheck.h"
@@ -8270,6 +8272,13 @@ void EVENT_SoldierBeginCutFence( SOLDIERTYPE *pSoldier, INT16 sGridNo, UINT8 ubD
 
 		// SET TARGET GRIDNO
 		pSoldier->sTargetGridNo = sGridNo;
+
+		// The fence of the power plant in Unfinished Business is electrified
+		if (UB::IsActive() && UB::IsFenceElectrified(gWorldSector))
+		{
+			UB::ShockFenceCutter(*pSoldier, sGridNo);
+			return;
+		}
 
 		// CHANGE TO ANIMATION
 		EVENT_InitNewSoldierAnim( pSoldier, CUTTING_FENCE, 0 , FALSE );

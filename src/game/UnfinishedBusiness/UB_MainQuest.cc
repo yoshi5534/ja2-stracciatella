@@ -1,12 +1,26 @@
 #include "UB_MainQuest.h"
 
+#include "Exit_Grids.h"
 #include "GameSettings.h"
 #include "Handle_Items.h"
 #include "Items.h"
+#include "Map_Information.h"
 #include "Facts.h"
+#include "Overhead.h"
 #include "Quests.h"
+#include "Random.h"
+#include "RenderWorld.h"
 #include "SaveLoadGameStates.h"
+#include "SaveLoadMap.h"
+#include "Soldier_Control.h"
+#include "Soldier_Init_List.h"
+#include "Soldier_Tile.h"
+#include "Sound_Control.h"
 #include "StrategicMap.h"
+#include "TileDat.h"
+#include "TileDef.h"
+#include "WorldDef.h"
+#include "WorldMan.h"
 
 #include <algorithm>
 #include <iterator>
@@ -124,4 +138,200 @@ void UB::PlaceMoneyOfFirstEntry()
 		AddItemToPool(m.gridno, &o, VISIBILITY_0, 0, 0, 0);
 	}
 	SaveMainQuestState(state);
+}
+
+
+bool UB::StopFan(MainQuestState& state, bool const in_combat)
+{
+	if (state.fan != FanState::Running || state.fan_was_stopped || !in_combat) return false;
+	state.fan = FanState::Stopped;
+	state.fan_was_stopped = true;
+	state.turn_fan_stopped = state.turns;
+	return true;
+}
+
+
+bool UB::IsFanDueToRun(MainQuestState const& state, UINT8 const difficulty)
+{
+	return state.fan == FanState::Stopped && state.turns >= state.turn_fan_stopped + TurnsFanStaysStopped(difficulty);
+}
+
+
+static bool IsPowerPlantLoaded()
+{
+	return gfWorldLoaded && gWorldSector == UB::POWER_PLANT_SECTOR;
+}
+
+
+/** Replace the fan structure by another subtype. The change goes into the map
+ * temp file, so that it outlasts the sector. */
+static void ChangeFanGraphic(UINT16 const from, UINT16 const to)
+{
+	ApplyMapChangesToMapTempFile app;
+	RemoveStruct(UB::FAN_GRIDNO, GetTileIndexFromTypeSubIndex(FIFTHOSTRUCT, from));
+	AddStructToHead(UB::FAN_GRIDNO, GetTileIndexFromTypeSubIndex(FIFTHOSTRUCT, to));
+}
+
+
+static void RedrawFan()
+{
+	// The exit and the new structure change the way through the fan
+	RecompileLocalMovementCosts(UB::FAN_GRIDNO);
+	gpWorldLevelData[UB::FAN_GRIDNO].uiFlags |= MAPELEMENT_REVEALED;
+	gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
+	SetRenderFlags(RENDER_FLAG_FULL);
+}
+
+
+/** Is the soldier of the placement on this start tile alive? */
+static bool IsAliveFrom(GridNo const start)
+{
+	CFOR_EACH_SOLDIERINITNODE(n)
+	{
+		if (n->pBasicPlacement->usStartingGridNo == start && n->pSoldier && n->pSoldier->bLife >= OKLIFE) return true;
+	}
+	return false;
+}
+
+
+void UB::OnSoldierDied(SOLDIERTYPE const& s)
+{
+	if (!IsPowerPlantLoaded()) return;
+
+	int const alive = std::count_if(std::begin(FAN_GUARD_GRIDNOS), std::end(FAN_GUARD_GRIDNOS), IsAliveFrom);
+
+	// As in the original: is a marked enemy, chosen at random among those alive, the one who died?
+	bool chosen = false;
+	for (int i = 0; i != 50; ++i)
+	{
+		GridNo const g = FAN_GUARD_GRIDNOS[Random(std::size(FAN_GUARD_GRIDNOS))];
+		if (!IsAliveFrom(g)) continue;
+		SOLDIERINITNODE const* const n = FindSoldierInitNodeBySoldier(s);
+		chosen = n && n->pBasicPlacement->usStartingGridNo == g;
+		break;
+	}
+	if (!chosen && alive > 2) return;
+
+	MainQuestState state = LoadMainQuestState();
+	if (!StopFan(state, gTacticalStatus.uiFlags & INCOMBAT)) return;
+	SaveMainQuestState(state);
+	SetFactTrue(FACT_FAN_STOPPPED);
+
+	// The exit goes into the map temp file as well. When the fan runs again, it
+	// stays there and ApplyFanToLoadedMap() removes it, as in the original.
+	{
+		ApplyMapChangesToMapTempFile app;
+		EXITGRID const exit{ TUNNEL_ARRIVAL_GRIDNO, TUNNEL_SECTOR };
+		AddExitGridToWorld(FAN_EXIT_GRIDNO, &exit);
+	}
+	ChangeFanGraphic(FAN_RUNNING_SUBINDEX, FAN_STOPPED_SUBINDEX);
+	RedrawFan();
+}
+
+
+/** Mercs are on their way through the stopped fan: they walk to the exit and
+ * change the sector once all have got there. The exit must not go away before.
+ * J13 has no other exit. */
+static bool IsSquadOnItsWayThroughFan()
+{
+	return gubWaitingForAllMercsToExitCode == WAIT_FOR_MERCS_TO_WALK_TO_GRIDNO;
+}
+
+
+/** A merc can walk onto the exit in the stopped fan and stay there, if he
+ * doesn't leave. Who stands in the fan has to leave it before it runs again,
+ * or he would be stuck in it. He goes to the nearest free tile. */
+static void ClearFan()
+{
+	FOR_EACH_SOLDIER(s)
+	{
+		if (!s->bInSector || s->bLevel != 0 || !UB::IsFanGridNo(s->sGridNo)) continue;
+		GridNo best = NOWHERE;
+		for (GridNo g = 0; g != WORLD_MAX; ++g)
+		{
+			if (UB::IsFanGridNo(g) || PythSpacesAway(s->sGridNo, g) > 5) continue;
+			if (best != NOWHERE && PythSpacesAway(s->sGridNo, g) >= PythSpacesAway(s->sGridNo, best)) continue;
+			if (NewOKDestination(s, g, TRUE, 0)) best = g;
+		}
+		if (best != NOWHERE) TeleportSoldier(*s, best, false);
+	}
+}
+
+
+static void StartFanAgain(UB::MainQuestState& state)
+{
+	state.fan = UB::FanState::Running;
+	ClearFan();
+	ChangeFanGraphic(UB::FAN_STOPPED_SUBINDEX, UB::FAN_RUNNING_SUBINDEX);
+	RemoveExitGridFromWorld(UB::FAN_EXIT_GRIDNO);
+	RedrawFan();
+}
+
+
+void UB::OnTurnEnded()
+{
+	MainQuestState state = LoadMainQuestState();
+	++state.turns;
+	// The fan runs again only where it is, otherwise ApplyFanToLoadedMap() starts
+	// it. It waits for mercs on their way through it until the next turn.
+	if (IsPowerPlantLoaded() && !IsSquadOnItsWayThroughFan() && IsFanDueToRun(state, gGameOptions.ubDifficultyLevel))
+	{
+		StartFanAgain(state);
+	}
+	SaveMainQuestState(state);
+}
+
+
+void UB::OnCombatEnded()
+{
+	// Mercs on their way through the fan get through. The fan runs again after
+	// the next turn or when J13 is loaded again.
+	if (!IsPowerPlantLoaded() || IsSquadOnItsWayThroughFan()) return;
+	MainQuestState state = LoadMainQuestState();
+	if (state.fan != FanState::Stopped) return;
+	StartFanAgain(state);
+	SaveMainQuestState(state);
+}
+
+
+void UB::ApplyFanToLoadedMap()
+{
+	if (!IsPowerPlantLoaded()) return;
+	MainQuestState state = LoadMainQuestState();
+	switch (state.fan)
+	{
+		case FanState::Running:
+			// The map temp file still has the exit of the time the fan stood still
+			RemoveExitGridFromWorld(FAN_EXIT_GRIDNO);
+			RecompileLocalMovementCosts(FAN_GRIDNO);
+			break;
+
+		case FanState::Stopped:
+			// Only a game saved in the battle goes on with the fan standing still.
+			// Otherwise the battle has ended while the squad was elsewhere.
+			if (gTacticalStatus.uiFlags & INCOMBAT) break;
+			StartFanAgain(state);
+			SaveMainQuestState(state);
+			break;
+
+		case FanState::BlownUp:
+			break;
+	}
+}
+
+
+bool UB::IsFenceElectrified(SGPSector const& sector)
+{
+	return sector == POWER_PLANT_SECTOR;
+}
+
+
+void UB::ShockFenceCutter(SOLDIERTYPE& s, GridNo const gridno)
+{
+	// As an electric trap on a door
+	PlayLocationJA2Sample(gridno, DOOR_ELECTRICITY, MIDVOLUME, 1);
+	s.attacker = &s;
+	s.bBeingAttackedCount++;
+	gTacticalStatus.ubAttackBusyCount++;
+	SoldierTakeDamage(&s, 20 + PreRandom(20), 6 + PreRandom(6) * 1000, TAKE_DAMAGE_ELECTRICITY, NULL);
 }

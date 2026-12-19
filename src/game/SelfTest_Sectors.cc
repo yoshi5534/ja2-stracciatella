@@ -76,14 +76,6 @@ constexpr int FRAMES_IN_SECTOR = 50;
 constexpr int MAX_FRAMES_TALKING = 600;
 
 
-SOLDIERTYPE& FirstMerc()
-{
-	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(static_cast<ProfileID>(0));
-	Check(s != nullptr, "the merc is on the team");
-	return *s;
-}
-
-
 int CountEnemiesOnMap()
 {
 	int n = 0;
@@ -141,10 +133,18 @@ void CheckMoneyOfFirstEntry(SGPSector const& sector, int const difficulty)
 	}
 }
 
+}
 
-/** Back to the map. A battle in the sector would keep the squad from entering
- * any other one, so it ends here, as if the squad had slipped away. */
-void LeaveSector()
+
+SOLDIERTYPE& SelfTest::FirstMerc()
+{
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(static_cast<ProfileID>(0));
+	Check(s != nullptr, "the merc is on the team");
+	return *s;
+}
+
+
+void SelfTest::LeaveSector()
 {
 	if (gTacticalStatus.uiFlags & INCOMBAT) ExitCombatMode();
 	gTacticalStatus.fEnemyInSector = FALSE;
@@ -152,9 +152,7 @@ void LeaveSector()
 }
 
 
-/** Place the squad in the sector and select it on the map. Returns the number
- * of enemies the strategic map has for the sector. */
-UINT8 Place(SGPSector const& sector, SGPSector const& from)
+UINT8 SelfTest::Place(SGPSector const& sector, SGPSector const& from)
 {
 	SOLDIERTYPE const& s = FirstMerc();
 	PlaceGroupInSector(*GetGroup(s.ubGroupID), from, sector, false);
@@ -174,8 +172,7 @@ UINT8 Place(SGPSector const& sector, SGPSector const& from)
 }
 
 
-/** The sector is loaded and the squad stands on the map. */
-void CheckSquadIn(SGPSector const& sector)
+void SelfTest::CheckSquadIn(SGPSector const& sector)
 {
 	ST::string const name = sector.AsLongString();
 	Check(gfWorldLoaded && gWorldSector == sector, ST::format("{} is loaded, not {}", name, gWorldSector.AsLongString()));
@@ -189,8 +186,6 @@ void CheckSquadIn(SGPSector const& sector)
 		Check(s->bInSector && 0 <= s->sGridNo && s->sGridNo < WORLD_MAX, ST::format("{} stands on the map of {}", s->name, name));
 	}
 	Check(mercs > 0, ST::format("the squad has entered {}", name));
-}
-
 }
 
 

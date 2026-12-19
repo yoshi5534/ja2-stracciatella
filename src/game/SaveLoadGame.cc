@@ -107,6 +107,7 @@
 #include "Timer_Control.h"
 #include "Types.h"
 #include "UILayout.h"
+#include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 #include "Vehicles.h"
 #include "Video.h"
@@ -1222,6 +1223,10 @@ void LoadSavedGame(const ST::string &saveName)
 		 * resetting a.b.c if we're not in combat. */
 		gTacticalStatus.ubAttackBusyCount = 0;
 	}
+
+	// The fan of the power plant in Unfinished Business, now that the states and
+	// the map temp file are loaded
+	if (UB::IsActive()) UB::ApplyFanToLoadedMap();
 
 	// fix squads
 	CheckSquadMovementGroups();

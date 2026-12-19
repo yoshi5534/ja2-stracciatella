@@ -671,6 +671,13 @@ void PrepareLoadedSector()
 
 	SLOGD("Current Time is: {}", GetWorldTotalMin());
 
+	// The fan of the power plant in Unfinished Business. A loaded game does this
+	// once the states are loaded, see LoadSavedGame().
+	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
+	{
+		UB::ApplyFanToLoadedMap();
+	}
+
 	// Unfinished Business has money lying in some sectors on the first entry
 	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
 	{
