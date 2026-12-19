@@ -1,6 +1,6 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 2b (Gegenangriffe und Gegnerstärke), Dezember 2026. Anleitung: [README.md](README.md).
+Stand: Ende von Etappe 3a (Kraftwerk und Ventilator), Dezember 2026. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -17,8 +17,9 @@ Stand: Ende von Etappe 2b (Gegenangriffe und Gegnerstärke), Dezember 2026. Anle
   Original. Angreifer, die gegen den Trupp kämpfen, bleiben unverändert.
 - Fällt ein Angriff vom Zielfeld auf den Rand zurück, weil das Feld nicht begehbar ist, bleibt der
   Rückzug im Vorkampf-Bildschirm trotzdem verboten, wie im Original.
-- Tunnel und Komplex (J14, K14, K15, L15) sind von J13 aus zu Fuß noch nicht erreichbar, das
-  Kraftwerk gehört zu Etappe 3. Die Selbsttests setzen den Trupp dort ab.
+- Tunnel und Komplex (J14, K14, K15, L15): Von J13 führt der Durchgang durch den Ventilator nach
+  J14-1 (Etappe 3a). Das Tor im Tunnel und der Komplex fehlen noch (Etappe 3b), die
+  Selbsttests setzen den Trupp dort weiter ab.
 - K16 lässt sich auf der Karte nicht auswählen. Nur die Selbsttests `sectors` und `sectors-hard` betreten den Sektor.
 - Die Karte L15_B3 hat nur 27 Plätze für Gegner. UB setzt dort auf allen drei Schwierigkeiten 28 ein,
   einer davon erscheint in der taktischen Ansicht nicht.
@@ -31,7 +32,9 @@ Stand: Ende von Etappe 2b (Gegenangriffe und Gegnerstärke), Dezember 2026. Anle
   Sektors an der Oberfläche.
 - Verschiebt man die Landezone in einen Sektor, der dem Spieler nicht gehört, erscheint noch die
   Meldung von JA2, der Luftraum sei nicht gesichert.
-- `QUEST_DESTROY_MISSLES` gehört zu Etappe 3. Bis dahin ist die Questliste leer.
+- `QUEST_DESTROY_MISSLES` läuft ab Spielstart. Raketenschalter, Morris' Notiz und das Ende fehlen
+  (Etappe 3c). Der Ausgang des Ventilators ist ohne Zitate und Textfenster nicht erklärt, siehe
+  unten.
 - `I10A.DAT` wird im Spiel nie geladen. Nur der Selbsttest prüft die Karte.
 
 **Laptop**
@@ -75,6 +78,60 @@ Stand: Ende von Etappe 2b (Gegenangriffe und Gegnerstärke), Dezember 2026. Anle
 **Fehler, die JA2 auch ohne UB hat**
 - Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war, und auch nicht nach dem
   Benutzen des Speicherbildschirms.
+
+## Etappe 3a: Abweichungen und Grenzen
+
+Entscheidungen des Plans (Zitate und Töne, Fakt 423, Zaun, Darstellung, Tunnel 2) und was bei der
+Umsetzung dazukam:
+
+1. **Keine Söldner-Zitate, keine Textfenster, kein Alarmton, keine Ventilatorgeräusche.** Zitate
+   gehören zu Etappe 5, mit JA2-Söldnern liefen unpassende Sätze.
+2. **Fakt 423** (Biggens im Trupp, Ventilator angehalten) wird nicht gesetzt, Biggens kommt in
+   Etappe 4.
+3. **Zaun-Schock in J13 (PATCH202)** ist übernommen. Der Schock spielt wie im Original den Ton der
+   elektrischen Tür (die Entscheidung 1 schließt nur Alarm und Ventilator aus).
+4. **Darstellung des Ventilators:** nur der Tausch der Grafik (Untertyp 1 und 7) und das
+   Neuzeichnen, nicht die Zeichenreihenfolge (PATCH024/025/041/042/044). Bleibt offen.
+5. **Tunnel 2:** Das Original prüft in K14-1 das Kennzeichen für Tunnel 1 (`strategicmap.c:5513`),
+   ein Fehler. Hier prüft K14-1 das Kennzeichen für Tunnel 2.
+
+Weitere Abweichungen vom Original:
+
+- **Geld:** Das Original hat ein Bit für das Geld in H9 und I10. Hier hat jeder Sektor sein Bit,
+  sonst fehlte das Geld im zweiten Sektor, sobald der erste betreten wurde.
+- **Ventilator und Weg zum Ausgang:** Läuft der Ventilator wieder an, während Söldner zum Ausgang
+  gehen, würde der Sprung keinen Ausgang finden. Deshalb startet er in dieser Zeit nicht neu,
+  sondern nach dem nächsten Zug oder beim nächsten Laden von J13. Steht ein Söldner beim
+  Neustart auf Feld 10979, wird er auf das nächste freie Feld gesetzt (Umkreis 5).
+- **Durchgang:** Wie der Trupp durchkam, wird in `JumpIntoAdjacentSector` vermerkt, nicht im
+  Dialog beim Verlassen des Sektors. Es zählt nur der Weg nach J14-1, wer J13 am Kartenrand
+  verlässt, ist nicht „durchgekommen“.
+- **K14-1:** Die Gegner des zweiten Tunnels stehen auf allen 30 Eintrittsfeldern der Liste, das
+  Original hört nach 26 auf (Assert).
+- **Spielstand:** Das Laden stellt den Ventilator ebenfalls her (`SaveLoadGame.cc`), sonst bliebe
+  der Durchgang nach dem Laden offen.
+
+Bekannte Grenzen:
+
+- **Kein Hinweis für den Spieler.** Ohne Zitate und Textfenster erfährt niemand, dass der
+  Ventilator anhält oder gesprengt werden kann.
+- **Bedingung zum Anhalten:** Die Zufallsbedingung des Originals („ein zufällig gewählter markierter
+  Platz ist belegt und sein Gegner ist der Sterbende“) kann nie zutreffen, denn der Sterbende ist
+  schon nicht mehr am Leben. Sie ist 1:1 übernommen. Praktisch hält der Ventilator an, wenn höchstens
+  zwei markierte Gegner leben. Von den vier Plätzen sind meist nur zwei oder drei besetzt.
+- **Zeichenreihenfolge** des Ventilators (Söldner davor oder dahinter) ist nicht abgestimmt. Wie
+  Untertyp 7 im Spiel aussieht, hat noch niemand angesehen.
+- Ein schwacher Sprengstoff, der den laufenden Ventilator nur beschädigt, öffnet den Ausgang, lässt
+  aber die Grafik des laufenden Ventilators stehen (wie im Original).
+- Endet der Kampf, während ein Söldner allein durch den Ventilator geht und der Rest in J13
+  bleibt, steht der Ventilator bis zum nächsten Zug oder Laden noch angehalten.
+- Die Kennzeichen „Gegner in Tunnel 1/2“ werden nie gelöscht, wie im Original: Jedes spätere Laden
+  des Tunnels (nicht aus einem Spielstand) stellt die Gegner wieder an den Eingang.
+- „Schon im Komplex“ heißt hier: K15-1 gehört dem Spieler oder Söldner stehen dort. Im Original
+  zählt, ob K15-1 je befreit war. Siehe [naechste-schritte.md](naechste-schritte.md).
+- Der Zweig „Söldner in K14-1 bei der Sprengung“ (Entscheidung 5) hat keinen Selbsttest. K14-1 ist
+  nur über J14-1 erreichbar, dafür braucht es einen auf zwei Sektoren geteilten Trupp.
+- Die Questbeschreibung 23 in der Debug-Liste lautet noch „No 23 Yet“.
 
 ## Entscheidungen in Etappe 2b
 
@@ -126,8 +183,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
-| 1 | 12 | 5 | 14 | 0 |
-| 2 | 29 | 2 | 71 | 0 |
+| 1 | 14 | 5 | 12 | 0 |
+| 2 | 30 | 2 | 70 | 0 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -136,11 +193,11 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 |---|---|---|---|---|---|
 | PATCH018 | 4c74b47c | Campaign/StartSeq | introduce START_SECTOR_X and START_SECTOR_Y defines | schon vorhanden | Startsektor kommt aus `game.json`, die Mod setzt H7 (2949bcfbd) |
 | PATCH020 | c41920c5 | TileEngine/Tileset | add tileset enum entries | schon vorhanden | `World_Tileset_Enums.h` |
-| PATCH025 | c8b1c1c8 | Engine/TileEngine | add hack necessary to render the fan in J13 | offen | Etappe 3 (Ventilator). `Z_AWARE_DYNAMIC_TILE` (PATCH024) fehlt auch |
+| PATCH025 | c8b1c1c8 | Engine/TileEngine | add hack necessary to render the fan in J13 | offen | Teilweise: Der Ventilator wechselt seine Grafik und wird neu gezeichnet (6065835ce). Zeichenreihenfolge fehlt, `Z_AWARE_DYNAMIC_TILE` (PATCH024) auch |
 | PATCH055 | 0dee07fd | Engine/DisableFeature | no strategic ai | erledigt | Schalter `queen_ai`: keine Garnisonen, Patrouillen und Pläne der Königin (39d57ad39) |
 | PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | offen | Teilweise: Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). H7 gehört nach der Landung dem Spieler (db7dc2518). Es fehlen Jerry und die Absturzszene, Etappe 5 |
 | PATCH061 | 805fd3a2 | Data | renamed some resource files | offen | Teilweise: Die Karten kommen aus dem UB-Ordner (391142fca). Die Gegenstandstexte aus `ITMDSC25.EDT` fehlen, Etappe 4 |
-| PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Etappe 3 |
+| PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Teilweise: Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f). Rest Etappe 3c |
 | PATCH110 | 5d7b2b7f | Data | DATA - update strategic movement costs | erledigt | 92e840de2. Wo UB für Hin- und Rückweg verschiedene Kosten hat, gilt der höhere Wert |
 | PATCH111 | 9cd5b3a7 | Data | DATA - update SAM air control table | erledigt | Luftraumtabelle nur Nullen (92e840de2) |
 | PATCH112 | 42e4908e | Data | DATA - update town sectors | erledigt | Varrez (H11, I10, I11) und die verlassene Mine (I13), alle anderen Städte ohne Sektoren (92e840de2) |
@@ -150,7 +207,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH119 | a9d2a98a | TileEngine/Tileset | MAP - handling of JA25 new tilesets | schon vorhanden | `WorldDef.cc` |
 | PATCH120 | e3baf3c7 | TileEngine/Tileset | TILESET - handle new default tileset | schon vorhanden | `WorldDef.cc`, `GetDefaultTileset` |
 | PATCH121 | 8fb81ae1 | Campaign/StartSeq | special handling for sector H7 | erledigt | e2485020f, 8da0f4132 |
-| PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | offen | Etappe 3 |
+| PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | offen | Teilweise: Sprengen des Ventilators (a86b311ce). Die Aktionen des Raketenschalters fehlen, Etappe 3c |
 | PATCH127 | 06b484eb | StrategicAI | SAI - update sector status | erledigt | Besitz unter `ub.owned_sectors` (39d57ad39). Jeder Besitzwechsel setzt die Zeiten und Wahrscheinlichkeiten der Angriffe zurück (c715a297f) |
 | PATCH127 | 802bb5cc | StrategicAI | SAI - Strategic AI 2.5 | offen | Teilweise: Gegner zu Beginn (39d57ad39), Angriffsregeln (c715a297f), Angriffe an der Oberfläche (9b30d2846), erster Angriff auf H7 (12c2de161). Angriffe im Untergrund, Tunnel und Komplex fehlen, Etappe 3 |
 | PATCH127 | 838de8af | StrategicAI | SAI - Strategic AI 2.5 | erledigt | Ereignis 79, täglich um 7:10 Uhr (12c2de161) |
@@ -158,10 +215,10 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH128 | 62538090 | Campaign/Sectors | no omerta | erledigt | Omerta hat in UB keine Sektoren (92e840de2), die Abfrage in `Player_Command.cc` greift nie |
 | PATCH128 | d903dcc0 | Campaign/Sectors | no omerta | erledigt | Wie oben, die Abfrage in `Keys.cc` greift nie |
 | PATCH140 | 9380b39c | Campaign/NPC | Logic related to NPC Morris | offen | Etappe 3 |
-| PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | offen | Etappe 3 |
-| PATCH141 | 608bdd8c | Campaign/Sectors | CAMPAIGN - more power generator fan logic | offen | Etappe 3 |
-| PATCH141 | 63ddc4f2 | Campaign/Sectors | PowerGen sector logic | offen | Etappe 3 |
-| PATCH166 | 7f55d90a | Campaign/Sectors | Campaign - sector modification | offen | Etappe 3 |
+| PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | offen | Teilweise: Start, Zustand im Spielstand, Geld in H9 und I10 (9a19a460f). Rest Etappe 3b und 3c |
+| PATCH141 | 608bdd8c | Campaign/Sectors | CAMPAIGN - more power generator fan logic | erledigt | Anhalten, Anlaufen, Sprengen, Durchgang (6065835ce, a86b311ce). Ohne Zitate und Töne, Grafik nur getauscht |
+| PATCH141 | 63ddc4f2 | Campaign/Sectors | PowerGen sector logic | erledigt | Wie oben, dazu Gegner im Tunnel (a86b311ce) |
+| PATCH166 | 7f55d90a | Campaign/Sectors | Campaign - sector modification | offen | Teilweise: Geld in H9 und I10, Ventilator in J13 beim Laden (9a19a460f, 6065835ce). Rest Etappe 3b und 3c |
 | PATCH167 | f894c8d8 | Campaign/Sectors | CAMPAIGN - handling the complex entrance gate | offen | Etappe 3 |
 | PATCH189 | 06787459 | StrategicAI | SAI - supporting gsGridNoForMapEdgePointInfo | erledigt | 9b30d2846. Das Zielfeld gilt nur, wenn es begehbar ist, sonst der Rand |
 | PATCH191 | e733702d | StrategicAI | SAI - set enemy encounter code on enemy invasion | erledigt | 9b30d2846. Der Vorkampf-Bildschirm macht daraus außerhalb von Städten ein Zusammentreffen, wie im Original |
@@ -179,7 +236,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH031 | 647a37b2 | Items/Weapons | deactivate LARGE_CREATURE_GAS | offen | Etappe 4 |
 | PATCH033 | b6afc268 | Engine/TileEngine | play BREAK_LIGHT_IGNITING sound in NewLightEffect() | offen | Etappe 4. Braucht den Ton aus PATCH006 |
 | PATCH043 | 0fd9e964 | Engine | add IsGridNoInRadiusOfSweetSpot() | offen | Etappe 3 |
-| PATCH044 | ec4c3ae6 | TileEngine/SOLDIER_Z | use SOLDIER_Z flag (AKA soldier Z buffer writing) to render soldiers near "The Fan" | offen | Etappe 3. Braucht PATCH041/042 |
+| PATCH044 | ec4c3ae6 | TileEngine/SOLDIER_Z | use SOLDIER_Z flag (AKA soldier Z buffer writing) to render soldiers near "The Fan" | offen | Wie PATCH041. Braucht PATCH041/042 |
 | PATCH045 | 59c65c26 | DisableFeature | no terrorists | erledigt | Schalter `terrorists` (442078037) |
 | PATCH046 | fedc5df4 | DisableFeature | no carmen | erledigt | Schalter `terrorists` (442078037, 7474e2d43) |
 | PATCH050 | 2fea69f3 | DisableFeature | no air raid | schon vorhanden | Luftangriffe gibt es in Stracciatella nicht |
@@ -271,11 +328,11 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH194 | 59c7c187 | Merc/Quotes | play quote on NPC hired | offen | Etappe 5 |
 | PATCH194 | c5401c2b | Merc/Quotes | handling merc new quotes | offen | Etappe 5 |
 | PATCH199 | 5dbe3c16 | Merc/IMP/NewVoice | randomly use new and old IMP merc battle sounds | offen | Etappe 4 |
-| PATCH202 | 64b84903 | Campaign/Sectors | CAMPAIGN - the fences at the power plant are electrified | offen | Etappe 3 |
+| PATCH202 | 64b84903 | Campaign/Sectors | CAMPAIGN - the fences at the power plant are electrified | erledigt | 6065835ce. Mit dem Ton der elektrischen Tür, wie im Original |
 
 ### Aus Priorität 0
 
 | Patch | Vorlage | Bereich | Beschreibung | Status | Commit oder Grund |
 |---|---|---|---|---|---|
-| PATCH041 | 0b53688c | TileEngine/SOLDIER_Z | add SOLDIER_Z flag (AKA soldier Z buffer writing), remove unused SOLDIER_MULTITILE_NZ flag | offen | Etappe 3 (Ventilator). `SOLDIER_Z` gibt es nicht |
-| PATCH042 | 4ddba880 | TileEngine/SOLDIER_Z | handle SOLDIER_Z flag (AKA soldier Z buffer writing) | offen | Etappe 3 (Ventilator). `SOLDIER_Z` gibt es nicht |
+| PATCH041 | 0b53688c | TileEngine/SOLDIER_Z | add SOLDIER_Z flag (AKA soldier Z buffer writing), remove unused SOLDIER_MULTITILE_NZ flag | offen | Zeichenreihenfolge des Ventilators, nicht abgestimmt (3a). `SOLDIER_Z` gibt es nicht |
+| PATCH042 | 4ddba880 | TileEngine/SOLDIER_Z | handle SOLDIER_Z flag (AKA soldier Z buffer writing) | offen | Wie PATCH041. `SOLDIER_Z` gibt es nicht |

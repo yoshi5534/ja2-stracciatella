@@ -13,6 +13,7 @@
 #include "Quests.h"
 #include "Soldier_Profile.h"
 #include "Strategic_Movement.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 
@@ -112,6 +113,12 @@ void SelfTest::CheckNoArulcoEvents()
 
 	for (int i = 0; i < MAX_QUESTS; ++i)
 	{
+		// The main quest of Unfinished Business runs from the start of the game
+		if (i == QUEST_DESTROY_MISSLES && UB::IsActive())
+		{
+			Check(gubQuest[i] == QUESTINPROGRESS, "the main quest is in progress");
+			continue;
+		}
 		Check(gubQuest[i] == QUESTNOTSTARTED, ST::format("quest {} has not started", i));
 	}
 

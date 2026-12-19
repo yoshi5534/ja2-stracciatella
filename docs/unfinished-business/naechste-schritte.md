@@ -1,6 +1,6 @@
 # Nächste Schritte
 
-Stand: 19. Dezember 2026. Etappe 2b ist fertig, aber noch nicht gepusht.
+Stand: 19. Dezember 2026. Etappe 3a ist fertig, aber noch nicht gepusht.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -11,14 +11,16 @@ eine der beiden Richtungen.
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
-| 3 | Etappe 3: Hauptquest | Claude | noch kein Plan |
+| 3 | Etappe 3: Hauptquest (3a fertig, weiter mit 3b) | Claude | 3b noch kein Plan |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
 [Plan](../superpowers/plans/2026-12-14-unfinished-business-stage-2a.md)) und Etappe 2b
 (Gegenangriffe und Gegnerstärke, [Plan](../superpowers/plans/2026-12-19-unfinished-business-stage-2b.md),
 ef7d8af9d..150eeb510 und dem Korrekturcommit danach) sind fertig. Was dabei entschieden wurde und welche Grenzen bleiben,
-steht in [progress.md](progress.md).
+steht in [progress.md](progress.md). Etappe 3a (Kraftwerk und Ventilator,
+[Plan](../superpowers/plans/2026-12-19-unfinished-business-stage-3a.md), c7dbd7583..a86b311ce und
+dem Dokumentationscommit danach) ist ebenfalls fertig.
 
 ## 1. iPad-Test
 
@@ -38,6 +40,23 @@ müssen. Fertig ist die Etappe, wenn sich die Hauptquest von H7 bis zum Abspann 
 abschließen lässt. Dazu gehören die Angriffe der Gegner im Untergrund (K15-1, K15-2, L15-2) und
 ihr Verhalten in Tunnel und Komplex, die Etappe 2b ausgelassen hat. Die betroffenen Patches
 stehen in [progress.md](progress.md) mit „Etappe 3“.
+
+### Etappe 3a: erledigt, offene Punkte für 3b
+
+Fertig sind die Hauptquest ab Spielstart, das Geld in H9 und I10, der Zaun-Schock, Anhalten und
+Sprengen des Ventilators in J13 mit dem Durchgang nach J14-1 und die Gegner in den Tunneln. Aufteilung
+der Etappe: 3a Kraftwerk und Ventilator, 3b Tunnel, Komplex und Angriffe im Untergrund, 3c
+Raketenschalter und Ende, 3d Videos. Für 3b bleiben:
+
+- „Schon im Komplex“ heißt heute: K15-1 gehört dem Spieler oder Söldner stehen dort (nach der
+  Sprengung kommen sonst Gegner in die Tunnel). Das Original fragt, ob K15-1 je befreit wurde. Sobald
+  Gegner K15-1 zurückerobern können, braucht es ein eigenes Kennzeichen „je befreit“.
+- Kein Selbsttest für den Zweig K14-1 (Söldner stehen bei der Sprengung in K14-1, Entscheidung 5).
+- Die befestigte Tür 11419 hat keinen Eintrag für ein Schloss, und ihre Aktion 28 liegt an der
+  Oberfläche in K15 (siehe [kartendaten.md](kartendaten.md)).
+- Morris trägt weder Schlüssel 32 noch Notiz 336. Die Notiz muss Etappe 3c anlegen.
+- Weiter gilt: Sichtprüfung des angehaltenen Ventilators (Untertyp 7) und Abstimmung der
+  Zeichenreihenfolge, siehe [progress.md](progress.md).
 
 ### Voraussetzungen aus Etappe 2b
 

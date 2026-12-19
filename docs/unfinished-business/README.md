@@ -3,13 +3,16 @@
 Mit der Mod `unfinished-business` startet Stracciatella die Kampagne „Jagged Alliance 2:
 Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 
-**Stand: Etappe 2b von 6.** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
+**Stand: Etappe 3a von 6.** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
 kann speichern und laden. Die Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche
 und acht im Untergrund. In jedem stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco
 tritt mehr auf. Einkommen, Miliz, Loyalität, Bobby Ray's, Versicherung und Skyrider gibt es nicht.
 Die Gegner greifen an wie in UB: am ersten Morgen um 7:10 Uhr die Absturzstelle, danach den am
 weitesten vorgerückten Sektor des Spielers an der Oberfläche. Sie sind so stark wie in UB.
-Die Kampagne ist noch nicht spielbar: Quests, Söldner und Gegenstände von UB fehlen.
+Die Hauptquest „Raketen zerstören“ läuft von Spielbeginn an. Im Kraftwerk J13 lässt sich der
+Ventilator im Kampf anhalten oder sprengen, danach führt ein Durchgang in den Tunnel J14-1, wo
+Gegner warten. Die Kampagne ist noch nicht spielbar: Tunnel, Komplex, Raketenschalter, Söldner und
+Gegenstände von UB fehlen.
 Was fehlt und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht,
 steht in [naechste-schritte.md](naechste-schritte.md).
 
@@ -72,7 +75,8 @@ cmake --build /pfad/zum/build -j$(nproc)
 
 Zu Fuß erreichbar sind die Sektoren H7 bis H11, I9 bis I13 und J11 bis J13. Von H7 aus geht es nur
 nach Osten, nach H8. Alle anderen Sektoren lassen sich auf der Karte nicht auswählen. Tunnel und
-Komplex (J14, K14, K15, L15) sind von J13 aus noch nicht erreichbar, das kommt mit Etappe 3.
+Komplex (J14, K14, K15, L15) sind von J13 aus nur durch den Ventilator erreichbar (siehe unten),
+der Rest kommt mit Etappe 3b.
 
 - [ ] Ein neues Spiel beginnt ohne das Arulco-Intro.
 - [ ] Söldner lassen sich anheuern, eine medizinische Kaution verlangt niemand.
@@ -95,6 +99,16 @@ Komplex (J14, K14, K15, L15) sind von J13 aus noch nicht erreichbar, das kommt m
   zurück, sind die meisten Gegner wie vorher (in H9 kann einer der 20 Elitesoldaten neu sein, siehe
   [progress.md](progress.md)).
 - [ ] Speichern und Laden klappt, danach steht der Trupp wie vorher da.
+- [ ] J13, Ventilator: Im Rundenkampf genügt es, die Gegner bis auf höchstens zwei der vier
+  markierten (nahe dem Ventilator) zu töten. Dann sieht der angehaltene Ventilator anders aus als
+  der laufende, und der Trupp kann über das Feld 10979 in den Tunnel J14-1. Nach zwei Zügen (auf
+  schwer einem) und am Ende des Kampfes läuft er wieder, und der Durchgang ist weg. Diese Grafik
+  (Untertyp 7) hat bisher niemand im Spiel angesehen, nur die Selbsttests prüfen den Zustand.
+  Achten auf: Der Ventilator ist nicht halb gezeichnet oder verdeckt Söldner, und der Durchgang
+  lässt sich anklicken.
+- [ ] J13, Sprengung: Sprengstoff am Ventilator zerstört ihn, der Durchgang bleibt dauerhaft offen,
+  auch nach Speichern, Laden und Verlassen des Sektors. Im Tunnel stehen dann Gegner.
+- [ ] J13, Zaun: Wer den Zaun am Kraftwerk durchschneidet, bekommt einen Stromschlag.
 
 Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war. Das ist ein Fehler, den JA2 auch
 ohne UB hat.
@@ -137,6 +151,9 @@ tools/selftest.sh $BUILD $JA2 $UB h7attack
 tools/selftest.sh $BUILD $JA2 $UB h7attack-travelling
 tools/selftest.sh $BUILD $JA2 $UB strength
 tools/selftest.sh $BUILD $JA2 $UB strength-hard
+tools/selftest.sh $BUILD $JA2 $UB fan
+tools/selftest.sh $BUILD $JA2 $UB fan-hard
+tools/selftest.sh $BUILD $JA2 $UB fanblast
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -155,11 +172,14 @@ tools/selftest.sh $BUILD $JA2 - counterattack
 tools/selftest.sh $BUILD $JA2 - h7attack
 tools/selftest.sh $BUILD $JA2 - strength
 tools/selftest.sh $BUILD $JA2 - strength-hard
+tools/selftest.sh $BUILD $JA2 - fan
+tools/selftest.sh $BUILD $JA2 - fanblast
 ```
 
 | Test | Prüft |
 |---|---|
 | `maps` | Alle 24 UB-Karten laden. |
+| `mapsurvey` | Liest die Kartendaten aus, die Etappe 3 braucht (Ventilator, Türen, Schalter, Gegnerplätze), und prüft sie gegen die Annahmen der Mod. Nur mit UB. |
 | `newgame` | Acht Söldner anheuern, Zeit laufen lassen, Ankunft prüfen. Mit UB läuft die Quest „Raketen zerstören“ (23), ohne UB gibt es weder sie noch Fakt 422 noch Zustand von UB. |
 | `saveload` | Nach der Landung speichern und laden, der Zustand der Hauptquest bleibt erhalten. Ein JA2-Spielstand wird abgelehnt, und das laufende Spiel bleibt erhalten. |
 | `saveload-prelanding` | Vor der Landung speichern, laden und weiter anheuern. |
@@ -183,6 +203,9 @@ tools/selftest.sh $BUILD $JA2 - strength-hard
 | `h7attack-travelling` | Hat der Trupp H7 vor 7:10 Uhr verlassen, greift niemand an. Nur mit UB. |
 | `strength` | Der Trupp betritt auf leicht H9 voller Elitesoldaten. Mit UB sind ihre Werte und Erfahrungsstufen die des Originals, ohne UB wie bisher. Nach Verlassen und Rückkehr sind die meisten wie vorher, einer der 20 Elitesoldaten in H9 kann neu sein. |
 | `strength-hard` | Dasselbe auf schwer. |
+| `fan` | Zaun in J13 gibt einen Stromschlag. Ventilator hält im Kampf an, wenn höchstens zwei markierte Gegner leben, nur einmal je Spiel, läuft nach zwei Zügen und am Kampfende wieder an. Kein Söldner bleibt im Durchgang stehen, Speichern und Laden mitten im Kampf behält den Zustand. Mit `-` (JA2): kein Durchgang, kein Zustand von UB. |
+| `fan-hard` | Dasselbe auf schwer: Der Ventilator läuft schon nach einem Zug wieder an. Nur mit UB. |
+| `fanblast` | Sprengstoff am Ventilator öffnet den Durchgang dauerhaft (auch nach Speichern, Laden, Verlassen und Betreten). Gegner im Tunnel J14-1 und K14-1 wie im Original, bei geteiltem Trupp am Eingang. Mit `-` (JA2): kein Durchgang. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 
