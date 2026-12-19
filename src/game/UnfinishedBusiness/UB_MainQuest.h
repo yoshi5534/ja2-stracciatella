@@ -77,6 +77,22 @@ namespace UB
 	/** Has the stopped fan stood still long enough to run again? */
 	bool IsFanDueToRun(MainQuestState const& state, UINT8 difficulty);
 
+	/** Blow up the fan, also when it stands still: the way to the tunnel stays
+	 * open for good. Only once. Returns whether it has been blown up now. */
+	bool BlowUpFan(MainQuestState& state);
+
+	/** The squad goes through the fan: note how. A blown up fan made noise the
+	 * enemies at the tunnel gate have heard. */
+	void NotePassage(MainQuestState& state);
+
+	/** An explosion has damaged a structure on the tile. On the fan it blows it
+	 * up and enemies come into the tunnels. */
+	void OnExplosionDamage(GridNo gridno, INT8 level);
+
+	/** Mercs leave the loaded sector for another one. Through the fan they note
+	 * how they got through. */
+	void OnLeavingSector(SGPSector const& to);
+
 	/** A soldier of another team than the player's has died. In the power plant
 	 * the fan may stop. */
 	void OnSoldierDied(SOLDIERTYPE const& s);

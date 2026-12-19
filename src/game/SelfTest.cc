@@ -1000,6 +1000,7 @@ constexpr Test TESTS[] = {
 	{ "strength-hard", [] { return StrengthStep(DIF_LEVEL_HARD); } },
 	{ "fan", [] { return FanStep(DIF_LEVEL_EASY); } },
 	{ "fan-hard", [] { return FanStep(DIF_LEVEL_HARD); } },
+	{ "fanblast", [] { return FanBlastStep(DIF_LEVEL_MEDIUM); } },
 };
 
 

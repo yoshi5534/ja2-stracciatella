@@ -51,6 +51,8 @@
 #include "TileDef.h"
 #include "Tile_Animation.h"
 #include "Timer_Control.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 #include "Weapons.h"
 #include "WorldDat.h"
 #include "WorldDef.h"
@@ -368,6 +370,9 @@ static bool ExplosiveDamageStructureAtGridNo(STRUCTURE* const pCurrent, STRUCTUR
 		INT16 const sY = CenterY(grid_no);
 		INT8 bDamageReturnVal = DamageStructure(pCurrent, wound_amt, STRUCTURE_DAMAGE_EXPLOSION, grid_no, sX, sY, NULL);
 		if (bDamageReturnVal == STRUCTURE_NOT_DAMAGED) return true;
+
+		// Unfinished Business: is it the fan of the power plant?
+		if (UB::IsActive()) UB::OnExplosionDamage(grid_no, level);
 
 		BOOLEAN fDestroyed = (bDamageReturnVal == STRUCTURE_DESTROYED);
 		OnStructureDamaged(gWorldSector.x, gWorldSector.y, gWorldSector.z, grid_no, pCurrent, wound_amt, fDestroyed);

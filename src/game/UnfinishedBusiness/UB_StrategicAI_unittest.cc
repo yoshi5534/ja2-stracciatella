@@ -1,6 +1,7 @@
 #include "gtest/gtest.h"
 
 #include "Game_Clock.h"
+#include "GameSettings.h"
 #include "SaveLoadGameStates.h"
 #include "Strategic.h"
 #include "Strategic_Movement.h"
@@ -357,4 +358,33 @@ TEST_F(UBAttackState, arrivalAllowsTheNextAttack)
 	group.fPlayer = TRUE;
 	UB::OnAttackersArrived(group);
 	EXPECT_EQ(UB::LoadAttackState(), state);
+}
+
+TEST(UBStrategicAI, tunnelEnemiesAsInTheOriginal)
+{
+	using UB::EnemyCounts;
+	SGPSector const j14(14, 10, 1);
+	SGPSector const k14(14, 11, 1);
+	for (int i = 0; i != 100; ++i)
+	{
+		// The first tunnel sector: admins, troops, elites
+		EXPECT_EQ(UB::TunnelEnemies(j14, DIF_LEVEL_EASY),   (EnemyCounts{ 0, 6, 0 }));
+		EXPECT_EQ(UB::TunnelEnemies(j14, DIF_LEVEL_MEDIUM), (EnemyCounts{ 0, 6, 1 }));
+		EXPECT_EQ(UB::TunnelEnemies(j14, DIF_LEVEL_HARD),   (EnemyCounts{ 0, 4, 4 }));
+
+		// The second one: base + Random(n)
+		EnemyCounts const easy = UB::TunnelEnemies(k14, DIF_LEVEL_EASY);
+		EXPECT_EQ(easy.admins, 0);
+		EXPECT_TRUE(7 <= easy.troops && easy.troops < 9) << int(easy.troops);
+		EXPECT_EQ(easy.elites, 0);
+		EnemyCounts const medium = UB::TunnelEnemies(k14, DIF_LEVEL_MEDIUM);
+		EXPECT_EQ(medium.admins, 0);
+		EXPECT_TRUE(6 <= medium.troops && medium.troops < 8) << int(medium.troops);
+		EXPECT_TRUE(2 <= medium.elites && medium.elites < 4) << int(medium.elites);
+		EnemyCounts const hard = UB::TunnelEnemies(k14, DIF_LEVEL_HARD);
+		EXPECT_EQ(hard.admins, 0);
+		EXPECT_EQ(hard.troops, 6);
+		EXPECT_TRUE(4 <= hard.elites && hard.elites < 7) << int(hard.elites);
+	}
+	EXPECT_EQ((EnemyCounts{ 1, 2, 3 }).Total(), 6);
 }

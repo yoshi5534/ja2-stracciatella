@@ -13,4 +13,12 @@ namespace SelfTest
 	 * the merc who cuts it. In Jagged Alliance 2 nothing of this happens.
 	 * Called once per frame, returns true at the end. */
 	bool FanStep(int difficulty);
+
+	/** The squad blows up the fan of the power plant. The way to the tunnel
+	 * J14-1 stays open, also after saving, loading and coming back, and enemies
+	 * come into the tunnels J14-1 and K14-1. Into the tunnel where mercs are
+	 * they come later and wait at its entrance. Going through, the squad notes
+	 * that it blew the fan up. In Jagged Alliance 2 the explosion has only its
+	 * usual effects. Called once per frame, returns true at the end. */
+	bool FanBlastStep(int difficulty);
 }

@@ -19,6 +19,7 @@
 #include "StrategicMap.h"
 #include "TileDat.h"
 #include "TileDef.h"
+#include "UB_StrategicAI.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
 
@@ -154,6 +155,36 @@ bool UB::StopFan(MainQuestState& state, bool const in_combat)
 bool UB::IsFanDueToRun(MainQuestState const& state, UINT8 const difficulty)
 {
 	return state.fan == FanState::Stopped && state.turns >= state.turn_fan_stopped + TurnsFanStaysStopped(difficulty);
+}
+
+
+bool UB::BlowUpFan(MainQuestState& state)
+{
+	if (state.fan == FanState::BlownUp) return false;
+	state.fan = FanState::BlownUp;
+	// The way the squad gets through from now on, as in the original
+	NotePassage(state);
+	return true;
+}
+
+
+void UB::NotePassage(MainQuestState& state)
+{
+	switch (state.fan)
+	{
+		case FanState::Running:
+			break;
+
+		case FanState::Stopped:
+			state.passage = FanPassage::Stopped;
+			break;
+
+		case FanState::BlownUp:
+			state.passage = FanPassage::BlewUp;
+			// The enemies at the tunnel gate have heard it and are prepared
+			state.flags |= MQF_NOISE_AT_TUNNEL_GATE;
+			break;
+	}
 }
 
 
@@ -317,6 +348,33 @@ void UB::ApplyFanToLoadedMap()
 		case FanState::BlownUp:
 			break;
 	}
+}
+
+
+void UB::OnExplosionDamage(GridNo const gridno, INT8 const level)
+{
+	if (level != 0 || !IsPowerPlantLoaded() || !IsFanGridNo(gridno)) return;
+	MainQuestState state = LoadMainQuestState();
+	if (!BlowUpFan(state)) return;
+	SaveMainQuestState(state);
+	AddTunnelEnemies();
+
+	// The way through stays open for good. A stopped fan has the exit already.
+	{
+		ApplyMapChangesToMapTempFile app;
+		EXITGRID const exit{ TUNNEL_ARRIVAL_GRIDNO, TUNNEL_SECTOR };
+		AddExitGridToWorld(FAN_EXIT_GRIDNO, &exit);
+	}
+	RecompileLocalMovementCosts(FAN_GRIDNO);
+}
+
+
+void UB::OnLeavingSector(SGPSector const& to)
+{
+	if (!IsPowerPlantLoaded() || to != TUNNEL_SECTOR) return;
+	MainQuestState state = LoadMainQuestState();
+	NotePassage(state);
+	SaveMainQuestState(state);
 }
 
 

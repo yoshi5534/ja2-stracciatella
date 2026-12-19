@@ -9,6 +9,7 @@
 #include "Overhead.h"
 #include "Player_Command.h"
 #include "PreBattle_Interface.h"
+#include "Queen_Command.h"
 #include "Random.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
@@ -18,6 +19,8 @@
 #include "StrategicMap.h"
 #include "UB_Campaign.h"
 #include "UB_GameStart.h"
+#include "UB_MainQuest.h"
+#include "WorldMan.h"
 
 #include <algorithm>
 #include <iterator>
@@ -373,10 +376,14 @@ bool UB::ShouldEnemiesSeek(SGPSector const& sector)
 }
 
 
-/** Where the enemies go to find the mercs. SAI.c GetGridNoEnemyWillSeekWhenAttacking(),
- * the tiles of J14-1 and K14-1 come with stage 3. */
-static GridNo GridNoToSeek()
+/** Where the enemies go to find the mercs. SAI.c GetGridNoEnemyWillSeekWhenAttacking() */
+static GridNo GridNoToSeek(SGPSector const& sector)
 {
+	// Where the squad comes into the tunnels
+	if (sector == UB::TUNNEL_SECTOR) return UB::TUNNEL_ARRIVAL_GRIDNO;
+	// The north entrance of K14-1
+	if (sector == UB::SECOND_TUNNEL_SECTOR) return 5978;
+
 	GridNo const center = gMapInformation.sCenterGridNo;
 	if (center != -1 && center != 0) return center;
 
@@ -400,7 +407,7 @@ void UB::LetEnemiesSeek()
 	state.seek.reset();
 	SaveAttackState(state);
 
-	GridNo const gridno = GridNoToSeek();
+	GridNo const gridno = GridNoToSeek(gWorldSector);
 	if (gridno == NOWHERE) return;
 	FOR_EACH_IN_TEAM(s, ENEMY_TEAM)
 	{
@@ -412,5 +419,148 @@ void UB::LetEnemiesSeek()
 		s->bAlertStatus  = STATUS_YELLOW;
 		s->bHasKeys      = TRUE;
 		s->bOrders       = SEEKENEMY;
+	}
+}
+
+
+UB::EnemyCounts UB::TunnelEnemies(SGPSector const& tunnel, UINT8 const difficulty)
+{
+	// SAI.c NumEnemiesToAttackFirstTunnelSector() and NumEnemiesToAttackSecondTunnelSector()
+	if (tunnel == TUNNEL_SECTOR)
+	{
+		switch (difficulty)
+		{
+			case DIF_LEVEL_EASY:   return { 0, 6, 0 };
+			case DIF_LEVEL_MEDIUM: return { 0, 6, 1 };
+			default:               return { 0, 4, 4 };
+		}
+	}
+	switch (difficulty)
+	{
+		case DIF_LEVEL_EASY:   return { 0, UINT8(7 + Random(2)), 0 };
+		case DIF_LEVEL_MEDIUM:
+		{
+			UINT8 const troops = UINT8(6 + Random(2));
+			return { 0, troops, UINT8(2 + Random(2)) };
+		}
+		default:               return { 0, 6, UINT8(4 + Random(3)) };
+	}
+}
+
+
+/** Have the mercs been in the complex? Then they are past the tunnels.
+ * SAI.c HaveMercsEverBeenInComplex(), which asks whether the player has ever
+ * taken K15-1. Here it is whether he owns it now. */
+static bool HaveMercsBeenInComplex()
+{
+	std::vector<SGPSector> const owned = UB::OwnedSectors();
+	return std::find(owned.begin(), owned.end(), UB::COMPLEX_SECTOR) != owned.end() ||
+		PlayerMercsInSector(UB::COMPLEX_SECTOR) != 0;
+}
+
+
+static void SetEnemiesUnderground(SGPSector const& sector, UB::EnemyCounts const& n)
+{
+	// Not SectorInfo, that is for the sectors on the surface
+	UNDERGROUND_SECTORINFO* const u = FindUnderGroundSector(sector);
+	if (!u) return;
+	u->ubNumAdmins = n.admins;
+	u->ubNumTroops = n.troops;
+	u->ubNumElites = n.elites;
+}
+
+
+/** Enemies come into the tunnel the mercs are in. They come when it is loaded
+ * and seek the mercs. SAI.c HandleAddEnemiesToSectorPlayerIsntIn() */
+static void SendEnemiesIntoTunnel(SGPSector const& sector, UINT8 const n)
+{
+	if (!(gTacticalStatus.uiFlags & INCOMBAT)) gubEnemyEncounterCode = ENEMY_INVASION_CODE;
+	SetEnemiesUnderground(sector, { 0, n, 0 });
+	SetThisSectorAsEnemyControlled(sector);
+
+	auto const rules = UB::AttackRules();
+	auto const rule = std::find_if(rules.begin(), rules.end(), [&](UB::AttackRule const& r) { return r.sector == sector; });
+	UB::AttackState state = UB::LoadAttackState();
+	state.seek = size_t(rule - rules.begin());
+	UB::SaveAttackState(state);
+}
+
+
+void UB::AddTunnelEnemies()
+{
+	// SAI.c HandleAddingEnemiesToTunnelMaps()
+	if (HaveMercsBeenInComplex()) return;
+
+	UINT8 const difficulty = gGameOptions.ubDifficultyLevel;
+	bool const in_first  = PlayerMercsInSector(TUNNEL_SECTOR) != 0;
+	bool const in_second = PlayerMercsInSector(SECOND_TUNNEL_SECTOR) != 0;
+	MainQuestState state = LoadMainQuestState();
+	if (!in_first && !in_second)
+	{
+		SetEnemiesUnderground(TUNNEL_SECTOR, TunnelEnemies(TUNNEL_SECTOR, difficulty));
+		SetEnemiesUnderground(SECOND_TUNNEL_SECTOR, TunnelEnemies(SECOND_TUNNEL_SECTOR, difficulty));
+	}
+	else if (!in_second)
+	{
+		SendEnemiesIntoTunnel(TUNNEL_SECTOR, TunnelEnemies(TUNNEL_SECTOR, difficulty).Total());
+		state.flags |= MQF_ENEMIES_ADDED_TO_TUNNEL_1;
+		SetEnemiesUnderground(SECOND_TUNNEL_SECTOR, TunnelEnemies(SECOND_TUNNEL_SECTOR, difficulty));
+	}
+	else
+	{
+		SendEnemiesIntoTunnel(SECOND_TUNNEL_SECTOR, TunnelEnemies(SECOND_TUNNEL_SECTOR, difficulty).Total());
+		state.flags |= MQF_ENEMIES_ADDED_TO_TUNNEL_2;
+	}
+	SaveMainQuestState(state);
+}
+
+
+/** Where the enemies wait at the entrance of J14-1 and K14-1, strategicmap.c */
+static constexpr GridNo FIRST_TUNNEL_ENTRANCE[] = {
+	18200, 18360, 18520,
+	18199, 18359, 18519,
+	18198, 18358, 18518,
+	18197, 18357, 18517,
+	18196, 18356, 18516,
+	18195, 18355, 18515,
+	18194, 18354, 18514,
+	18193, 18353, 18513,
+	18035, 18034, 18033,
+};
+static constexpr GridNo SECOND_TUNNEL_ENTRANCE[] = {
+	4900, 4901, 4902, 4903, 4904,
+	5060, 5061, 5062, 5063, 5064,
+	5220, 5221, 5222, 5223, 5224,
+	5380, 5381, 5382, 5383, 5384,
+	5540, 5541, 5542, 5543, 5544,
+	5700, 5701, 5702, 5703, 5704,
+};
+
+
+/** Put the enemies on the free tiles, one after the other */
+static void MoveEnemiesTo(std::span<GridNo const> const gridnos)
+{
+	auto g = gridnos.begin();
+	FOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+	{
+		while (g != gridnos.end() && WhoIsThere2(*g, 0)) ++g;
+		if (g == gridnos.end()) return;
+		EVENT_SetSoldierPosition(s, *g++, SSP_NONE);
+	}
+}
+
+
+void UB::MoveTunnelEnemiesToEntrance()
+{
+	// strategicmap.c HandleMovingEnemiesCloseToEntranceIn...TunnelMap()
+	UINT32 const flags = LoadMainQuestState().flags;
+	if (gWorldSector == TUNNEL_SECTOR && flags & MQF_ENEMIES_ADDED_TO_TUNNEL_1)
+	{
+		MoveEnemiesTo(FIRST_TUNNEL_ENTRANCE);
+	}
+	// The original asks for the flag of J14-1 here, see plan decision 5
+	else if (gWorldSector == SECOND_TUNNEL_SECTOR && flags & MQF_ENEMIES_ADDED_TO_TUNNEL_2)
+	{
+		MoveEnemiesTo(SECOND_TUNNEL_ENTRANCE);
 	}
 }

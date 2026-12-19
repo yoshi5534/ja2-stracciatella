@@ -4,14 +4,18 @@
 #include "SelfTest_World.h"
 
 #include "Animation_Control.h"
+#include "Campaign_Types.h"
 #include "Exit_Grids.h"
+#include "Explosion_Control.h"
 #include "Facts.h"
 #include "GameScreen.h"
 #include "Game_Clock.h"
 #include "GameLoop.h"
+#include "Item_Types.h"
 #include "Logger.h"
 #include "Map_Screen_Interface_Bottom.h"
 #include "Overhead.h"
+#include "Queen_Command.h"
 #include "Quests.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
@@ -27,6 +31,7 @@
 #include "TileDat.h"
 #include "TileDef.h"
 #include "UB_MainQuest.h"
+#include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "WorldDef.h"
 
@@ -296,6 +301,123 @@ void Save(ST::string const& name)
 	Check(SaveGame(name, name), ST::format("the game can be saved as {}", name));
 }
 
+
+/** Frames until the explosion is over */
+constexpr int MAX_FRAMES_EXPLODING = 600;
+
+/** Where the enemies wait in J14-1 when they came while mercs were there, as
+ * in the original */
+constexpr GridNo TUNNEL_ENTRANCE_GRIDNOS[] = {
+	18200, 18360, 18520, 18199, 18359, 18519, 18198, 18358, 18518,
+	18197, 18357, 18517, 18196, 18356, 18516, 18195, 18355, 18515,
+	18194, 18354, 18514, 18193, 18353, 18513, 18035, 18034, 18033,
+};
+
+
+/** The enemies the strategic map has for a sector underground */
+UB::EnemyCounts EnemiesIn(SGPSector const& sector)
+{
+	UNDERGROUND_SECTORINFO const* const u = FindUnderGroundSector(sector);
+	Check(u != nullptr, ST::format("{} is a sector underground", sector.AsLongString()));
+	return { u->ubNumAdmins, u->ubNumTroops, u->ubNumElites };
+}
+
+
+ST::string ToString(UB::EnemyCounts const& n)
+{
+	return ST::format("{} admins, {} troops, {} elites", n.admins, n.troops, n.elites);
+}
+
+
+/** The enemies that come into J14-1 when the fan is blown up, from the original */
+UB::EnemyCounts FirstTunnelEnemies(int const difficulty)
+{
+	switch (difficulty)
+	{
+		case DIF_LEVEL_EASY:   return { 0, 6, 0 };
+		case DIF_LEVEL_MEDIUM: return { 0, 6, 1 };
+		default:               return { 0, 4, 4 };
+	}
+}
+
+
+/** The enemies that come into K14-1 when the fan is blown up: base + Random(n), from the original */
+void CheckSecondTunnelEnemies(int const difficulty, ST::string const& when)
+{
+	UB::EnemyCounts const n = EnemiesIn(UB::SECOND_TUNNEL_SECTOR);
+	auto const in = [](UINT8 const v, UINT8 const base, UINT8 const random) { return base <= v && v < base + random; };
+	bool const ok =
+		difficulty == DIF_LEVEL_EASY   ? n.admins == 0 && in(n.troops, 7, 2) && n.elites == 0 :
+		difficulty == DIF_LEVEL_MEDIUM ? n.admins == 0 && in(n.troops, 6, 2) && in(n.elites, 2, 2) :
+		n.admins == 0 && n.troops == 6 && in(n.elites, 4, 3);
+	Check(ok, ST::format("K14-1 has the enemies of the original {}, not {}", when, ToString(n)));
+}
+
+
+/** An explosive goes off on the base tile of the fan */
+void BlowUpFan()
+{
+	IgniteExplosion(nullptr, 0, UB::FAN_GRIDNO, TNT, 0);
+}
+
+
+bool IsExplosionOver()
+{
+	return gTacticalStatus.ubAttackBusyCount == 0 && gubElementsOnExplosionQueue == 0;
+}
+
+
+/** The explosion has destroyed the running fan and left its wreck */
+void CheckFanWreck(ST::string const& when)
+{
+	UINT16 const sub = FanSubIndex();
+	Check(sub != UB::FAN_RUNNING_SUBINDEX && sub != UB::FAN_STOPPED_SUBINDEX,
+		ST::format("the wreck of the fan is on tile {} {}, not subtype {}", UB::FAN_GRIDNO, when, sub));
+}
+
+
+/** The fan is blown up and the way to the tunnel open for good. Any damage
+ * counts, as in the original, the fan need not be destroyed. */
+void CheckFanBlownUp(ST::string const& when)
+{
+	EXITGRID exit;
+	Check(GetExitGrid(UB::FAN_EXIT_GRIDNO, &exit), ST::format("there is an exit on tile {} {}", UB::FAN_EXIT_GRIDNO, when));
+	Check(exit.ubGotoSector == UB::TUNNEL_SECTOR && exit.usGridNo == UB::TUNNEL_ARRIVAL_GRIDNO,
+		ST::format("the exit leads to J14-1 tile {} {}, not to {} tile {}",
+		UB::TUNNEL_ARRIVAL_GRIDNO, when, exit.ubGotoSector.AsLongString(), exit.usGridNo));
+	UB::MainQuestState const state = UB::LoadMainQuestState();
+	Check(state.fan == UB::FanState::BlownUp, ST::format("the fan is blown up {}", when));
+	Check(state.passage == UB::FanPassage::BlewUp, ST::format("the squad gets through by blowing up the fan {}", when));
+	Check(state.flags & UB::MQF_NOISE_AT_TUNNEL_GATE, ST::format("the enemies at the tunnel gate have heard it {}", when));
+}
+
+
+/** The whole squad goes through the fan to J14-1 */
+void SquadThroughFan()
+{
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (!s->bInSector) continue;
+		// Close to the fan, where the player clicks on the exit
+		GridNo const g = FindGridNoFromSweetSpot(s, UB::FAN_EXIT_GRIDNO + WORLD_COLS, 5);
+		Check(g != NOWHERE && TeleportSoldier(*s, g, false), ST::format("{} can go to the fan", s->name));
+	}
+	SelectSoldier(&FirstMerc(), SELSOLDIER_FORCE_RESELECT);
+	JumpIntoAdjacentSector(255, JUMP_ALL_LOAD_NEW, UB::FAN_EXIT_GRIDNO);
+}
+
+
+/** The enemies on the loaded map */
+int EnemiesOnMap()
+{
+	int n = 0;
+	CFOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+	{
+		if (s->bInSector && s->bLife > 0) ++n;
+	}
+	return n;
+}
+
 }
 
 
@@ -462,15 +584,8 @@ bool SelfTest::FanStep(int const difficulty)
 		case LOADED_TO_GO_THROUGH:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckFanStopped("after loading");
-			FOR_EACH_IN_TEAM(s, OUR_TEAM)
-			{
-				if (!s->bInSector) continue;
-				// Close to the fan, where the player clicks on the exit
-				GridNo const g = FindGridNoFromSweetSpot(s, UB::FAN_EXIT_GRIDNO + WORLD_COLS, 5);
-				Check(g != NOWHERE && TeleportSoldier(*s, g, false), ST::format("{} can go to the fan", s->name));
-			}
-			SelectSoldier(&FirstMerc(), SELSOLDIER_FORCE_RESELECT);
-			JumpIntoAdjacentSector(255, JUMP_ALL_LOAD_NEW, UB::FAN_EXIT_GRIDNO);
+			Check(UB::LoadMainQuestState().passage == UB::FanPassage::NotYet, "the squad has not got through the fan yet");
+			SquadThroughFan();
 			frames = 0;
 			phase = IN_TUNNEL;
 			return false;
@@ -486,6 +601,7 @@ bool SelfTest::FanStep(int const difficulty)
 				ST::format("the squad arrives near tile {}, not on {}", UB::TUNNEL_ARRIVAL_GRIDNO, FirstMerc().sGridNo));
 			// Nobody was left in J13 to see the fan run again
 			Check(UB::LoadMainQuestState().fan == UB::FanState::Stopped, "the fan in J13 still stands still");
+			Check(UB::LoadMainQuestState().passage == UB::FanPassage::Stopped, "the squad got through the stopped fan");
 			LeaveSector();
 			phase = BACK_MAP;
 			return false;
@@ -511,6 +627,203 @@ bool SelfTest::FanStep(int const difficulty)
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckSquadIn(j13);
 			CheckFanRuns("when the squad comes back");
+			return true;
+	}
+	return false;
+}
+
+
+
+bool SelfTest::FanBlastStep(int const difficulty)
+{
+	static enum { START, LANDING, MAP, PLACED, ENTERING, BLASTING, LOADED_BLOWN, BACK_MAP, BACK_PLACED, BACK, IN_TUNNEL,
+		LOADED_BEFORE_BLAST, PASSING, BLASTING_STOPPED, IN_TUNNEL_AGAIN } phase = START;
+	static int frames = 0;
+	static SOLDIERTYPE* passer = nullptr;
+	SGPSector const j13 = UB::POWER_PLANT_SECTOR;
+	UB::EnemyCounts const first = FirstTunnelEnemies(difficulty);
+	switch (phase)
+	{
+		case START:
+			StartNewGame(difficulty);
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (!Land()) return false;
+			LeaveSector();
+			phase = MAP;
+			return false;
+
+		case MAP:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			Place(j13, SGPSector(12, j13.y));
+			frames = 0;
+			phase = PLACED;
+			return false;
+
+		case PLACED:
+			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
+			{
+				Check(++frames < MAX_FRAMES_TALKING, "the squad can enter J13");
+				return false;
+			}
+			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+			phase = ENTERING;
+			return false;
+
+		case ENTERING:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckSquadIn(j13);
+			if (UB::IsActive())
+			{
+				Check(EnemiesIn(UB::TUNNEL_SECTOR) == UB::EnemyCounts{}, "J14-1 has no enemies yet");
+				Check(EnemiesIn(UB::SECOND_TUNNEL_SECTOR) == UB::EnemyCounts{}, "K14-1 has no enemies yet");
+				Save("beforeblast");
+			}
+			BlowUpFan();
+			frames = 0;
+			phase = BLASTING;
+			return false;
+
+		case BLASTING:
+			if (!IsExplosionOver())
+			{
+				Check(++frames < MAX_FRAMES_EXPLODING, "the explosion is over");
+				return false;
+			}
+			if (!UB::IsActive())
+			{
+				Check(!ExitGridAtGridNo(UB::FAN_EXIT_GRIDNO), ST::format("there is no exit on tile {}", UB::FAN_EXIT_GRIDNO));
+				Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
+				return true;
+			}
+			CheckFanBlownUp("after the explosion");
+			CheckFanWreck("after the explosion");
+			Check(EnemiesIn(UB::TUNNEL_SECTOR) == first, ST::format("J14-1 has the enemies of the original, not {}", ToString(EnemiesIn(UB::TUNNEL_SECTOR))));
+			CheckSecondTunnelEnemies(difficulty, "");
+			Check(!(UB::LoadMainQuestState().flags & (UB::MQF_ENEMIES_ADDED_TO_TUNNEL_1 | UB::MQF_ENEMIES_ADDED_TO_TUNNEL_2)),
+				"no enemies wait at the entrances, nobody was in the tunnels");
+			Save("blown");
+			Load("blown");
+			phase = LOADED_BLOWN;
+			return false;
+
+		case LOADED_BLOWN:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckFanBlownUp("after loading");
+			CheckFanWreck("after loading");
+			LeaveSector();
+			phase = BACK_MAP;
+			return false;
+
+		case BACK_MAP:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			Place(j13, SGPSector(12, j13.y));
+			frames = 0;
+			phase = BACK_PLACED;
+			return false;
+
+		case BACK_PLACED:
+			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
+			{
+				Check(++frames < MAX_FRAMES_TALKING, "the squad can enter J13 again");
+				return false;
+			}
+			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+			phase = BACK;
+			return false;
+
+		case BACK:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckSquadIn(j13);
+			CheckFanBlownUp("when the squad comes back");
+			CheckFanWreck("when the squad comes back");
+			SquadThroughFan();
+			frames = 0;
+			phase = IN_TUNNEL;
+			return false;
+
+		case IN_TUNNEL:
+			if (gWorldSector != UB::TUNNEL_SECTOR || !IsSettledIn(GAME_SCREEN))
+			{
+				Check(++frames < MAX_FRAMES_PASSING, "the squad gets through the fan");
+				return false;
+			}
+			CheckSquadIn(UB::TUNNEL_SECTOR);
+			Check(UB::LoadMainQuestState().passage == UB::FanPassage::BlewUp, "the squad got through by blowing up the fan");
+			Check(EnemiesOnMap() == first.Total(), ST::format("{} enemies are in J14-1, not {}", first.Total(), EnemiesOnMap()));
+
+			// Once more: a merc goes through the stopped fan, then the others blow it up
+			Load("beforeblast");
+			phase = LOADED_BEFORE_BLAST;
+			return false;
+
+		case LOADED_BEFORE_BLAST:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			EnterCombat();
+			StopFanByKilling();
+			passer = &OtherMerc(0);
+			SendThroughFan(*passer);
+			frames = 0;
+			phase = PASSING;
+			return false;
+
+		case PASSING:
+			if (gubWaitingForAllMercsToExitCode != 0)
+			{
+				Check(++frames < MAX_FRAMES_PASSING, ST::format("{} gets through the fan", passer->name));
+				return false;
+			}
+			CheckThroughFan(*passer);
+			Check(UB::LoadMainQuestState().passage == UB::FanPassage::Stopped, "the merc got through the stopped fan");
+			BlowUpFan();
+			frames = 0;
+			phase = BLASTING_STOPPED;
+			return false;
+
+		case BLASTING_STOPPED:
+		{
+			if (!IsExplosionOver())
+			{
+				Check(++frames < MAX_FRAMES_EXPLODING, "the explosion is over");
+				return false;
+			}
+			// The same explosive only damages the stopped fan. That is enough, as in the original.
+			CheckFanBlownUp("after the stopped fan has been blown up");
+			// The enemies come into the tunnel the merc is in, all of them troops
+			UB::EnemyCounts const in_first = EnemiesIn(UB::TUNNEL_SECTOR);
+			Check(in_first == UB::EnemyCounts{ 0, first.Total(), 0 },
+				ST::format("J14-1 has {} troops, not {}", first.Total(), ToString(in_first)));
+			CheckSecondTunnelEnemies(difficulty, "when a merc is in J14-1");
+			Check(UB::LoadMainQuestState().flags & UB::MQF_ENEMIES_ADDED_TO_TUNNEL_1, "the enemies in J14-1 will wait at the entrance");
+			Check(UB::ShouldEnemiesSeek(UB::TUNNEL_SECTOR), "the enemies in J14-1 will seek the mercs");
+			// The fan does not run again
+			for (int i = 0; i != 3; ++i) EndTurn();
+			CheckFanBlownUp("after 3 turns");
+			SquadThroughFan();
+			frames = 0;
+			phase = IN_TUNNEL_AGAIN;
+			return false;
+		}
+
+		case IN_TUNNEL_AGAIN:
+			if (gWorldSector != UB::TUNNEL_SECTOR || !IsSettledIn(GAME_SCREEN))
+			{
+				Check(++frames < MAX_FRAMES_PASSING, "the squad gets through the fan");
+				return false;
+			}
+			CheckSquadIn(UB::TUNNEL_SECTOR);
+			Check(EnemiesOnMap() == first.Total(), ST::format("{} enemies are in J14-1, not {}", first.Total(), EnemiesOnMap()));
+			CFOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+			{
+				if (!s->bInSector || s->bLife == 0) continue;
+				bool const near = std::any_of(std::begin(TUNNEL_ENTRANCE_GRIDNOS), std::end(TUNNEL_ENTRANCE_GRIDNOS),
+					[&](GridNo const g) { return PythSpacesAway(s->sGridNo, g) <= 2; });
+				Check(near, ST::format("the enemy on tile {} waits at the entrance of J14-1", s->sGridNo));
+			}
 			return true;
 	}
 	return false;

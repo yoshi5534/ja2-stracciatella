@@ -684,6 +684,12 @@ void PrepareLoadedSector()
 		UB::PlaceMoneyOfFirstEntry();
 	}
 
+	// The enemies who came into the tunnel of Unfinished Business while mercs were there wait at its entrance
+	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
+	{
+		UB::MoveTunnelEnemiesToEntrance();
+	}
+
 	// The enemies who have taken the sector back in Unfinished Business go to find the mercs
 	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME) && UB::ShouldEnemiesSeek(gWorldSector))
 	{
@@ -1519,6 +1525,9 @@ void JumpIntoAdjacentSector( UINT8 ubTacticalDirection, UINT8 ubJumpCode, INT16 
 
 		gsAdjacentSector = ExitGrid.ubGotoSector;
 	}
+
+	// Unfinished Business notes how the squad got through the fan of the power plant
+	if (UB::IsActive()) UB::OnLeavingSector(gsAdjacentSector);
 
 	// Give guy(s) orders to walk off sector...
 	if( pGroup->fPlayer )

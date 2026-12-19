@@ -121,6 +121,33 @@ namespace UB
 	/** Enemies have arrived in the loaded sector, the tile is used up. */
 	void ForgetAttackGridNo();
 
+	struct EnemyCounts
+	{
+		UINT8 admins;
+		UINT8 troops;
+		UINT8 elites;
+
+		UINT8 Total() const { return admins + troops + elites; }
+		bool operator==(EnemyCounts const&) const = default;
+	};
+
+	/** The second level of the tunnel, between J14-1 and the complex */
+	constexpr SGPSector SECOND_TUNNEL_SECTOR{14, 11, 1};
+	/** The first level of the complex */
+	constexpr SGPSector COMPLEX_SECTOR{15, 11, 1};
+
+	/** The enemies that come into J14-1 or K14-1 when the fan is blown up */
+	EnemyCounts TunnelEnemies(SGPSector const& tunnel, UINT8 difficulty);
+
+	/** The fan has been blown up and the enemies have heard it. They come into
+	 * the tunnels, unless the mercs have been in the complex. Into the tunnel
+	 * the mercs are in they come later, they wait at its entrance. */
+	void AddTunnelEnemies();
+
+	/** J14-1 or K14-1 has been loaded. If the enemies came while mercs were in
+	 * it, they wait at its entrance. */
+	void MoveTunnelEnemiesToEntrance();
+
 	/** Do the enemies in the sector seek the mercs when it is entered? */
 	bool ShouldEnemiesSeek(SGPSector const& sector);
 

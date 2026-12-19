@@ -161,3 +161,49 @@ TEST(UBMainQuest, onlyTheFenceOfThePowerPlantIsElectrified)
 	EXPECT_FALSE(UB::IsFenceElectrified(SGPSector(12, 10, 0)));
 	EXPECT_FALSE(UB::IsFenceElectrified(SGPSector(13, 9, 0)));
 }
+
+TEST(UBMainQuest, blownUpFanStaysOpenAndMakesNoise)
+{
+	MainQuestState state;
+	EXPECT_TRUE(UB::BlowUpFan(state));
+	EXPECT_EQ(state.fan, FanState::BlownUp);
+	EXPECT_EQ(state.passage, FanPassage::BlewUp);
+	EXPECT_TRUE(state.flags & UB::MQF_NOISE_AT_TUNNEL_GATE);
+	// Only once
+	MainQuestState const blown_up = state;
+	EXPECT_FALSE(UB::BlowUpFan(state));
+	EXPECT_EQ(state, blown_up);
+	// The fan does not stop anymore
+	EXPECT_FALSE(UB::StopFan(state, true));
+	EXPECT_FALSE(UB::IsFanDueToRun(state, DIF_LEVEL_EASY));
+}
+
+TEST(UBMainQuest, stoppedFanCanBeBlownUp)
+{
+	MainQuestState state;
+	ASSERT_TRUE(UB::StopFan(state, true));
+	EXPECT_TRUE(UB::BlowUpFan(state));
+	EXPECT_EQ(state.fan, FanState::BlownUp);
+	EXPECT_EQ(state.passage, FanPassage::BlewUp);
+	state.turns += 5;
+	EXPECT_FALSE(UB::IsFanDueToRun(state, DIF_LEVEL_HARD));
+}
+
+TEST(UBMainQuest, passageIsNotedAsTheFanIs)
+{
+	MainQuestState running;
+	UB::NotePassage(running);
+	EXPECT_EQ(running, MainQuestState{});
+
+	MainQuestState stopped;
+	ASSERT_TRUE(UB::StopFan(stopped, true));
+	UB::NotePassage(stopped);
+	EXPECT_EQ(stopped.passage, FanPassage::Stopped);
+	EXPECT_FALSE(stopped.flags & UB::MQF_NOISE_AT_TUNNEL_GATE);
+
+	MainQuestState blown_up;
+	blown_up.fan = FanState::BlownUp;
+	UB::NotePassage(blown_up);
+	EXPECT_EQ(blown_up.passage, FanPassage::BlewUp);
+	EXPECT_TRUE(blown_up.flags & UB::MQF_NOISE_AT_TUNNEL_GATE);
+}
