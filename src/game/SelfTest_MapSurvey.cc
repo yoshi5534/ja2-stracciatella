@@ -4,9 +4,11 @@
 #include "ContentManager.h"
 #include "Exit_Grids.h"
 #include "GameInstance.h"
+#include "Isometric_Utils.h"
 #include "ItemModel.h"
 #include "Keys.h"
 #include "Map_Information.h"
+#include "Overhead.h"
 #include "Quests.h"
 #include "Soldier_Create.h"
 #include "Soldier_Init_List.h"
@@ -37,6 +39,30 @@ namespace
 constexpr SGPSector SECTORS[] = {
 	{ 13, MAP_ROW_J, 0 }, { 13, MAP_ROW_J, 1 }, { 13, MAP_ROW_I, 1 }, { 14, MAP_ROW_J, 1 }, { 14, MAP_ROW_K, 1 },
 	{ 15, MAP_ROW_K, 0 }, { 15, MAP_ROW_K, 1 }, { 15, MAP_ROW_K, 2 }, { 15, MAP_ROW_L, 2 }, { 15, MAP_ROW_L, 3 }
+};
+
+/** Tiles of the tunnel and the complex that the rules of the original use */
+struct ComplexTiles
+{
+	SGPSector sector;
+	/** What stands there, and whether it opens like a door */
+	std::vector<GridNo> structures;
+	/** Whether somebody can stand there */
+	std::vector<GridNo> standing;
+	/** Which placements start there */
+	std::vector<GridNo> placements;
+};
+
+std::vector<ComplexTiles> const COMPLEX_TILES = {
+	// Doors that the paths of enemies avoid (PATCH171)
+	{ { 15, MAP_ROW_K, 0 }, { 13378, 13379 }, {}, {} },
+	// The fortified door, where the strategic AI attacks, where enemies wait
+	// after noise at the tunnel gate and where they stood before
+	{ { 15, MAP_ROW_K, 1 }, { 11418, 11419 },
+		{ 11443, 11739, 15705, 15712, 15233, 15706, 15713, 15234 }, { 13959, 13983, 12543 } },
+	// Where the strategic AI attacks
+	{ { 15, MAP_ROW_K, 2 }, {}, { 19312 }, {} },
+	{ { 15, MAP_ROW_L, 2 }, {}, { 17522 }, {} }
 };
 
 /** The items of the map that is being loaded, as they are in the file */
@@ -207,6 +233,98 @@ void SurveyEntryPoints(ST::string const& map)
 		m.sNorthGridNo, m.sEastGridNo, m.sSouthGridNo, m.sWestGridNo, m.sCenterGridNo, m.sIsolatedGridNo));
 }
 
+
+/** "0x00080005 base openable door", only the names that matter for doors */
+ST::string Flags(StructureFlags const flags)
+{
+	static constexpr std::pair<StructureFlags, char const*> NAMES[] = {
+		{ STRUCTURE_BASE_TILE, "base" }, { STRUCTURE_OPEN, "open" }, { STRUCTURE_OPENABLE, "openable" },
+		{ STRUCTURE_GARAGEDOOR, "garagedoor" }, { STRUCTURE_SLIDINGDOOR, "slidingdoor" }, { STRUCTURE_DOOR, "door" },
+		{ STRUCTURE_DDOOR_LEFT, "ddoor-left" }, { STRUCTURE_DDOOR_RIGHT, "ddoor-right" }, { STRUCTURE_WALL, "wall" },
+		{ STRUCTURE_WALLNWINDOW, "wallnwindow" }, { STRUCTURE_SWITCH, "switch" }, { STRUCTURE_PASSABLE, "passable" }
+	};
+	ST::string s = ST::format("0x{08x}", static_cast<UINT32>(flags));
+	for (auto const& [flag, name] : NAMES)
+	{
+		if (flags & flag) s += ST::format(" {}", name);
+	}
+	return s;
+}
+
+
+void SurveyStructures(ST::string const& map, std::vector<GridNo> const& tiles)
+{
+	for (GridNo const g : tiles)
+	{
+		if (!gpWorldLevelData[g].pStructureHead) Print(map, ST::format("no structure at gridno {}", g));
+		for (STRUCTURE const* s = gpWorldLevelData[g].pStructureHead; s; s = s->pNext)
+		{
+			Print(map, ST::format("structure at gridno {}: flags {}, base at {}, partner {}",
+				g, Flags(s->fFlags), s->fFlags & STRUCTURE_BASE_TILE ? s->sGridNo : s->sBaseGridNo,
+				s->pDBStructureRef->pDBStructure->bPartnerDelta));
+		}
+		DOOR const* const door = FindDoorInfoAtGridNo(g);
+		Print(map, ST::format("gridno {}: interactive tile {}, door table {}", g,
+			gpWorldLevelData[g].uiFlags & MAPELEMENT_INTERACTIVETILE ? 1 : 0,
+			door ? ST::format("locked {}, lock {}", door->fLocked ? 1 : 0, door->ubLockID) : ST::string("none")));
+	}
+
+	// A merc opens a door without a lock in the end by swapping its structure
+	// for the partner (HandleDoorChangeFromGridNo()), try that
+	for (GridNo const g : tiles)
+	{
+		STRUCTURE* const door = FindStructure(g, STRUCTURE_ANYDOOR);
+		if (!door) continue;
+		if (door->fFlags & STRUCTURE_OPEN)
+		{
+			Print(map, ST::format("door at gridno {} is open now", g));
+			continue;
+		}
+		STRUCTURE const* const opened = SwapStructureForPartner(door);
+		Print(map, ST::format("door at gridno {} opened: {}", g,
+			opened ? ST::format("flags {}", Flags(opened->fFlags)) : ST::string("no, it has no partner")));
+	}
+}
+
+
+void SurveyStanding(ST::string const& map, std::vector<GridNo> const& tiles)
+{
+	for (GridNo const g : tiles)
+	{
+		// As UB::AttackGridNo() checks it
+		bool const standing = GridNoOnVisibleWorldTile(g) && IsLocationSittableExcludingPeople(g, FALSE);
+		Print(map, ST::format("gridno {}: somebody can stand there {}", g, standing ? 1 : 0));
+	}
+}
+
+
+void SurveyPlacementsAt(ST::string const& map, std::vector<GridNo> const& tiles)
+{
+	int enemies = 0;
+	CFOR_EACH_SOLDIERINITNODE(n)
+	{
+		BASIC_SOLDIERCREATE_STRUCT const& b = n->basicPlacement;
+		if (b.bTeam == ENEMY_TEAM) ++enemies;
+		if (std::find(tiles.begin(), tiles.end(), b.usStartingGridNo) == tiles.end()) continue;
+		Print(map, ST::format("placement at gridno {}: team {}, class {}, orders {}, priority {}, detailed {}",
+			b.usStartingGridNo, b.bTeam, b.ubSoldierClass, b.bOrders, b.fPriorityExistance ? 1 : 0, b.fDetailedPlacement ? 1 : 0));
+	}
+	Print(map, ST::format("{} enemy placements, looked for placements {}", enemies, Tiles(tiles)));
+}
+
+
+void SurveyComplex(SGPSector const& sector, ST::string const& map)
+{
+	for (ComplexTiles const& c : COMPLEX_TILES)
+	{
+		if (c.sector != sector) continue;
+		SurveyStanding(map, c.standing);
+		if (!c.placements.empty()) SurveyPlacementsAt(map, c.placements);
+		// Last, because it opens doors
+		SurveyStructures(map, c.structures);
+	}
+}
+
 }
 
 
@@ -234,6 +352,7 @@ bool SelfTest::MapSurveyStep()
 		SurveyItems(s);
 		SurveyFans(s);
 		SurveyPlacements(s);
+		SurveyComplex(sector, s);
 	}
 	gOnMapItemRead = nullptr;
 	return true;

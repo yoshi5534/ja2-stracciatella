@@ -1,19 +1,22 @@
 # Kartendaten der Hauptquest
 
-Stand: 19. Dezember 2026. Ergebnis des Selbsttests `mapsurvey` (Etappe 3a, Aufgabe 1) mit den
-Karten von UB. Er lädt J13, J13-1, I13-1, J14-1, K14-1, K15, K15-1, K15-2, L15-2 und L15-3 je
-einmal und gibt aus, was die Hauptquest braucht:
+Stand: 20. Dezember 2026. Ergebnis des Selbsttests `mapsurvey` (Etappe 3a, Aufgabe 1, erweitert in
+Etappe 3b, Aufgabe 1) mit den Karten von UB. Er lädt J13, J13-1, I13-1, J14-1, K14-1, K15, K15-1,
+K15-2, L15-2 und L15-3 je einmal und gibt aus, was die Hauptquest braucht:
 
 ```sh
 tools/selftest.sh $BUILD $JA2 $UB mapsurvey
 ```
 
 Feld heißt Feldnummer (gridno) der Karte. „Aktion“ ist der Wert eines Aktionsgegenstands
-(`ACTION_ITEM`, Gegenstand 234). Die Werte 25 bis 29 gibt es nur in UB, im Fork endet die Liste
-bei 24:
+(`ACTION_ITEM`, Gegenstand 234). Die Werte 25 bis 29 gibt es nur in UB; JA2 endet bei 24. Seit
+Etappe 3b kennt der Fork sie (`Action_Items.h`), sie tun aber außer 28 (Schalter der Tür, Etappe
+3b) noch nichts:
 
 | Aktion | Name im Original |
 |---|---|
+| 25 | `ACTION_ITEM_BIGGENS_BOMBS` (Etappe 4) |
+| 26 | `ACTION_ITEM_BIGGENS_WARNING` (Etappe 4) |
 | 27 | `ACTION_ITEM_SEE_FORTIFIED_DOOR` |
 | 28 | `ACTION_ITEM_OPEN_FORTIFED_DOOR` |
 | 29 | `ACTION_ITEM_SEE_POWER_GEN_FAN` (in J13: Ventilator gesehen, in L15-3: Raketen starten) |
@@ -50,7 +53,8 @@ Oberfläche in K15: Schalter auf Feld 12439, Frequenz 60, Aktion 28 auf Feld 122
 Frequenz. In K15-1 liegt Aktion 27 (Tür gesehen) auf 12 Feldern von 12213 bis 12224.
 
 **Verstärkte Tür 11419 in K15-1:** Auf Feld 11419 steht eine Tür, aber ohne Eintrag in der
-Türtabelle, also ohne Schloss. Verschlossen sind in K15-1 nur die Türen 11118 und 15438
+Türtabelle, also ohne Schloss. Genauer siehe „Fragen aus Etappe 3b“: Es ist ein Garagentor, das
+sich nicht von Hand öffnen lässt. Verschlossen sind in K15-1 nur die Türen 11118 und 15438
 (Schloss 46, Falle 2, Stufe 8); die Schalter der Frequenzen 51 und 52 schalten ihr Schloss um
 (Aktion 20).
 
@@ -74,6 +78,38 @@ J13 liegt.
 **Ventilator:** Auf Feld 10980 in J13 liegt `FIFTHOSTRUCT` mit Untertyp 1, sonst keine Struktur
 dieses Typs in den zehn Karten. Aktion 29 (Ventilator gesehen) liegt in J13 auf 113 Feldern
 zwischen 8732 und 13537.
+
+## Fragen aus Etappe 3b
+
+**Lässt sich die verstärkte Tür 11419 von Hand öffnen?** Nein. Sie ist ein Garagentor
+(`STRUCTURE_GARAGEDOOR`) über zwei Felder: Die Basis steht auf 11419, das zweite Feld ist 11418.
+Ihr fehlt `STRUCTURE_OPENABLE`, die Felder sind keine Interaktionsfelder; ein Söldner bekommt dort
+also keinen Mauszeiger zum Öffnen. Sie hat eine offene Variante (Partner +4): Tauscht man die Struktur gegen den Partner, wie
+es das Spiel beim Öffnen tut, ist sie offen (`STRUCTURE_OPEN`). Öffnen kann sie also nur das
+Spiel, im Original der Schalter in K15 (Aktion 28) über `ModifyDoorStatus`. Ob ein Söldner sie
+aufsprengen kann, prüft der Test nicht.
+
+**Türen 13378 und 13379 in K15:** dasselbe, ein Garagentor ohne Schloss und ohne
+`STRUCTURE_OPENABLE`, Basis auf 13379, Partner +4, auf beiden Feldern zusätzlich ein Dach.
+
+**Felder in K15-1, K15-2 und L15-2:** Auf allen gefragten Feldern kann jemand stehen (geprüft wie
+`UB::AttackGridNo()`, sichtbares Feld und `IsLocationSittableExcludingPeople`):
+
+| Sektor | Felder | Wofür im Original |
+|---|---|---|
+| K15-1 | 11443, 11739 | Angriffsfelder der strategischen KI |
+| K15-1 | 15705, 15712, 15233, 15706, 15713, 15234 | Plätze nahe der Ankunft aus K14-1 (15388), auf die Gegner nach Lärm am Tunneltor gesetzt werden |
+| K15-2 | 19312 | Angriffsfeld, zugleich der Südeingang |
+| L15-2 | 17522 | Angriffsfeld |
+
+**Gegner-Platzierungen auf 13959, 13983, 12543 in K15-1:** Auf allen drei Feldern beginnt eine
+detaillierte Platzierung des Gegnerteams (Team 1, Klasse Armee, Befehl `ONGUARD`); nur die auf
+13983 ist eine Vorrang-Platzierung. Die Karte hat 32 Gegner-Platzierungen. Ob auf 13959 und 12543
+im Spiel ein Gegner steht, hängt also davon ab, wie viele Gegner der Sektor hat.
+
+**Kartenmitte:** K15-2 14961 (Südeingang 19312), L15-2 11579 (Nordeingang 8040), K15-1 13017.
+
+**Ausgänge zwischen den Ebenen:** wie in der Tabelle „Der Weg“; der Test fand keine weiteren.
 
 ## Weitere Funde
 
@@ -100,8 +136,8 @@ zwischen 8732 und 13537.
 | Ventilatorfelder 10978–10980, 10818–10820, 10658–10660 | die Struktur steht auf 10980; ob sie die acht Nachbarfelder mit belegt, prüft der Test nicht (das Original braucht die Felder nur für Explosionen) |
 | Ausgang 10979 nach J14-1, Feld 19749 | nicht in der Karte, wie erwartet: das Spiel legt ihn an |
 | Tunneltor 4742 in K14-1 | stimmt, Tür mit Schloss 45 |
-| verstärkte Tür 11419 in K15-1, Aktion 28 irgendwo | Tür vorhanden, aber ohne Schloss; Aktion 28 liegt in K15 an der Oberfläche, nicht in K15-1 |
+| verstärkte Tür 11419 in K15-1, Aktion 28 irgendwo | Garagentor ohne Schloss, nicht von Hand zu öffnen; Aktion 28 liegt in K15 an der Oberfläche, nicht in K15-1 |
 | Morris (Profil 75) in L15-3 mit Schlüssel 32 und vielleicht Gegenstand 336 | per Profil platziert, aber ohne Schlüssel und ohne 336, auch das Profil hat nichts |
 | Schalter auf 15231 in L15-3 mit Aktion 29 | stimmt: Schalter 15231, Frequenz 52, Aktion 29 auf Feld 15071 |
 | Suchfelder 19749 (J14-1) und 5978 (K14-1) | 5978 ist der Nordeingang von K14-1; 19749 ist kein Eingang von J14-1, nur das Ziel des Ventilatorausgangs |
-| Felder 15705, 15712, 15233 in K15-1 | keine Ausgänge und Eingänge; die Ankunft aus K14-1 ist Feld 15388. Im Original sind es Plätze, auf die Gegner beim Betreten gesetzt werden |
+| Felder 15705, 15712, 15233 in K15-1 | keine Ausgänge und Eingänge; die Ankunft aus K14-1 ist Feld 15388. Im Original sind es Plätze, auf die Gegner beim Betreten gesetzt werden; man kann auf ihnen stehen |

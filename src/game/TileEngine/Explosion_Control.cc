@@ -1920,6 +1920,18 @@ static void PerformItemAction(INT16 sGridNo, OBJECTTYPE* pObj)
 			PlayLocationJA2Sample(sGridNo, KLAXON_ALARM, MIDVOLUME, 5);
 			CallEldinTo( sGridNo );
 			break;
+		case ACTION_ITEM_BIGGENS_BOMBS:
+		case ACTION_ITEM_BIGGENS_WARNING:
+		case ACTION_ITEM_SEE_FORTIFIED_DOOR:
+		case ACTION_ITEM_SEE_POWER_GEN_FAN:
+			// Only the maps of Unfinished Business use these. Biggens and the
+			// missile launch in L15-3 come in later stages; seeing the door or
+			// the fan only makes a merc talk
+			break;
+		case ACTION_ITEM_OPEN_FORTIFED_DOOR:
+			// Only in the maps of Unfinished Business. Task 2 of stage 3b calls
+			// UB::OnFortifiedDoorSwitch() here
+			break;
 		default:
 			// error message here
 			SLOGW("Action item with invalid action in gridno {}!", sGridNo);

@@ -8,6 +8,7 @@ namespace SelfTest
 	 * once and prints what the main quest needs from it: exits, doors and
 	 * locks, action items, switches and bombs, fan structures, placements with
 	 * a profile and their inventory, entry points and items the game does not
-	 * know. Checks nothing but that each map loads. */
+	 * know. For the complex also the doors, tiles and placements that its
+	 * rules use. Checks nothing but that each map loads. */
 	bool MapSurveyStep();
 }
