@@ -4,6 +4,7 @@
 #include "GameSettings.h"
 #include "Overhead.h"
 #include "Soldier_Create.h"
+#include "Soldier_Init_List.h"
 
 #include <algorithm>
 
@@ -177,5 +178,17 @@ void UB::ShiftEnemyExpLevels()
 
 	INT8 const shift = ExpLevelShift(gGameOptions.ubDifficultyLevel, mercs, enemies);
 	if (shift == 0) return;
-	FOR_EACH_IN_TEAM(s, ENEMY_TEAM) s->bExpLevel = ShiftedExpLevel(s->bExpLevel, shift);
+
+	// Unlike the original, soldiers who come back to the sector keep their level,
+	// it has been shifted already
+	std::vector<SOLDIERTYPE const*> restored;
+	CFOR_EACH_SOLDIERINITNODE(i)
+	{
+		if (i->restored && i->pSoldier) restored.push_back(i->pSoldier);
+	}
+	FOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+	{
+		if (std::find(restored.begin(), restored.end(), s) != restored.end()) continue;
+		s->bExpLevel = ShiftedExpLevel(s->bExpLevel, shift);
+	}
 }

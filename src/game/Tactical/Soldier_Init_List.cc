@@ -557,8 +557,9 @@ bool AddPlacementToWorld(SOLDIERINITNODE* const init)
 	}
 
 	// Unfinished Business scales the stats by difficulty. The original does so
-	// for everybody on the map, here civilians stay as they are.
-	if (UB::IsActive() && dp.bTeam != CIV_TEAM)
+	// for everybody on the map, here civilians stay as they are. Soldiers who
+	// come back to the sector have been scaled already, unlike in the original.
+	if (UB::IsActive() && dp.bTeam != CIV_TEAM && !init->restored)
 	{
 		UB::ScaleStats(dp, gGameOptions.ubDifficultyLevel);
 	}

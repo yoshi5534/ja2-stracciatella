@@ -20,12 +20,15 @@
 #include "Soldier_Profile.h"
 #include "Strategic_Movement.h"
 #include "StrategicMap.h"
+#include "Tactical_Save.h"
 #include "UB_EnemyStrength.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 
 #include <algorithm>
+#include <array>
+#include <vector>
 
 using SelfTest::Check;
 
@@ -53,7 +56,7 @@ Expected const JA2_EASY{ 10, 0, 1.0 };
 Expected const JA2_HARD{ 30, 0, 1.0 };
 
 /** Fewer would make the means too random */
-constexpr int MIN_ELITES = 15;
+constexpr int MIN_SOLDIERS = 15;
 /** The ratios of the means differ this much from the scale at most. Rounding
  * moves each placed stat by up to 0.5, the random stats differ more. */
 constexpr double MAX_PLACED_RATIO_ERROR = 0.01;
@@ -81,13 +84,18 @@ void SetMercLevels(INT8 const best)
 }
 
 
-/** Only elites in H9, as many as there can be */
+/** Only elites in H9, as many as there can be. Patrols of Jagged Alliance 2
+ * in H9 would join them, and the game would not keep them in the temp file. */
 void FillH9WithElites()
 {
 	SECTORINFO& info = SectorInfo[H9.AsByte()];
 	info.ubNumAdmins = 0;
 	info.ubNumTroops = 0;
 	info.ubNumElites = MAX_STRATEGIC_TEAM_SIZE;
+	FOR_EACH_GROUP_SAFE(g)
+	{
+		if (!g->fPlayer && g->ubSector == H9) RemoveGroup(*g);
+	}
 }
 
 
@@ -102,23 +110,33 @@ SOLDIERCREATE_STRUCT const* DetailedPlacementOf(SOLDIERTYPE const& s)
 }
 
 
-/** Sums of the stats of a group of elites */
+/** Sums of the stats of a group of soldiers */
 struct Sums
 {
-	int elites = 0;
+	int soldiers = 0;
 	double scaled = 0;
 	double unscaled = 0;
 	double marksmanship = 0;
 
-	void CheckRatio(char const* const group, Expected const& e, double const max_error) const
+	/** Random stats: those that are scaled against those that are not,
+	 * medical, mechanical and explosives */
+	void AddRandom(SOLDIERTYPE const& s)
 	{
-		if (elites == 0) return;
+		++soldiers;
+		scaled       += (s.bMarksmanship + s.bAgility + s.bDexterity + s.bStrength + s.bWisdom + s.bLeadership + s.bLifeMax) / 7.0;
+		unscaled     += (s.bMedical + s.bMechanical + s.bExplosive) / 3.0;
+		marksmanship += s.bMarksmanship;
+	}
+
+	void CheckRatio(char const* const group, double const scale, double const max_error) const
+	{
+		if (soldiers == 0) return;
 		double const ratio = scaled / unscaled;
-		SLOGI("Self test: {} elites with {} stats, marksmanship {.1f}, ratio {.3f}",
-			elites, group, marksmanship / elites, ratio);
-		if (elites < MIN_ELITES) return;
-		Check(e.scale - max_error <= ratio && ratio <= e.scale + max_error,
-			ST::format("the {} stats of the elites are {} times what they would be, not {.3f}", group, e.scale, ratio));
+		SLOGI("Self test: {} {}, marksmanship {.1f}, ratio {.3f}",
+			soldiers, group, marksmanship / soldiers, ratio);
+		if (soldiers < MIN_SOLDIERS) return;
+		Check(scale - max_error <= ratio && ratio <= scale + max_error,
+			ST::format("the stats of the {} are {} times what they would be, not {.3f}", group, scale, ratio));
 	}
 };
 
@@ -155,23 +173,92 @@ void CheckElites(Expected const& e)
 
 		if (dp && dp->bMarksmanship != -1)
 		{
-			++placed.elites;
+			++placed.soldiers;
 			placed.scaled       += s->bMarksmanship;
 			placed.unscaled     += dp->bMarksmanship;
 			placed.marksmanship += s->bMarksmanship;
 		}
 		else
 		{
-			++random.elites;
-			random.scaled       += (s->bMarksmanship + s->bAgility + s->bDexterity + s->bStrength + s->bWisdom + s->bLeadership + s->bLifeMax) / 7.0;
-			random.unscaled     += (s->bMedical + s->bMechanical + s->bExplosive) / 3.0;
-			random.marksmanship += s->bMarksmanship;
+			random.AddRandom(*s);
 		}
 	}
-	placed.CheckRatio("placed", e, MAX_PLACED_RATIO_ERROR);
-	random.CheckRatio("random", e, MAX_RANDOM_RATIO_ERROR);
-	Check(std::max(placed.elites, random.elites) >= MIN_ELITES,
-		ST::format("at least {} elites of one kind in H9, not {} and {}", MIN_ELITES, placed.elites, random.elites));
+	placed.CheckRatio("elites with placed stats", e.scale, MAX_PLACED_RATIO_ERROR);
+	random.CheckRatio("elites with random stats", e.scale, MAX_RANDOM_RATIO_ERROR);
+	Check(std::max(placed.soldiers, random.soldiers) >= MIN_SOLDIERS,
+		ST::format("at least {} elites of one kind in H9, not {} and {}", MIN_SOLDIERS, placed.soldiers, random.soldiers));
+}
+
+
+/** What can change about a soldier: the stats Unfinished Business scales and the level */
+using Strength = std::array<int, 8>;
+
+Strength StrengthOf(SOLDIERTYPE const& s)
+{
+	return { s.bExpLevel, s.bLifeMax, s.bAgility, s.bDexterity, s.bMarksmanship, s.bStrength, s.bWisdom, s.bLeadership };
+}
+
+
+/** The strength of all enemies in the sector who are alive */
+std::vector<Strength> EnemyStrengths()
+{
+	std::vector<Strength> strengths;
+	CFOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+	{
+		if (s->bInSector && s->bLife != 0) strengths.push_back(StrengthOf(*s));
+	}
+	return strengths;
+}
+
+
+/** The enemies who were in the sector before have come back from the temp
+ * file as they were: scaled and shifted only once. The game may put some
+ * new ones in place of a few of them. */
+void CheckReturned(std::vector<Strength> survivors)
+{
+	int returned = 0;
+	CFOR_EACH_SOLDIERINITNODE(i)
+	{
+		SOLDIERTYPE const* const s = i->pSoldier;
+		if (!i->restored || !s || s->bTeam != ENEMY_TEAM || s->bLife == 0) continue;
+		++returned;
+		auto const it = std::find(survivors.begin(), survivors.end(), StrengthOf(*s));
+		Check(it != survivors.end(), ST::format("enemy {} is back with the stats and the level he had", s->ubID));
+		survivors.erase(it);
+	}
+	SLOGI("Self test: {} enemies are back in H9 as they were, {} did not come back", returned, survivors.size());
+	Check(returned >= MIN_SOLDIERS, ST::format("at least {} enemies are back in H9, not {}", MIN_SOLDIERS, returned));
+}
+
+
+/** Troops that the strategic AI sends, to attack or as reinforcements, keep
+ * their stats, as in the original. Administrators get scaled ones. The
+ * enemies of the sector make room for them. */
+void CheckCreatedSoldiers(Expected const& e)
+{
+	FOR_EACH_IN_TEAM(s, ENEMY_TEAM) TacticalRemoveSoldier(*s);
+	Sums troops;
+	Sums admins;
+	for (int i = 0; i < MIN_SOLDIERS; ++i)
+	{
+		SOLDIERTYPE* const troop = TacticalCreateEnemySoldier(SOLDIER_CLASS_ARMY);
+		SOLDIERTYPE* const admin = TacticalCreateEnemySoldier(SOLDIER_CLASS_ADMINISTRATOR);
+		Check(troop && admin, "the strategic AI can create soldiers");
+		troops.AddRandom(*troop);
+		admins.AddRandom(*admin);
+	}
+	troops.CheckRatio("created troops", 1.0, MAX_RANDOM_RATIO_ERROR);
+	admins.CheckRatio("created administrators", e.scale, MAX_RANDOM_RATIO_ERROR);
+}
+
+
+/** Back to the map. A battle in the sector would keep the squad from entering
+ * another one, so it ends here, as if the squad had slipped away. */
+void LeaveSector()
+{
+	if (gTacticalStatus.uiFlags & INCOMBAT) ExitCombatMode();
+	gTacticalStatus.fEnemyInSector = FALSE;
+	GoToMapScreenFromTactical();
 }
 
 }
@@ -179,9 +266,14 @@ void CheckElites(Expected const& e)
 
 bool SelfTest::StrengthStep(int const difficulty)
 {
+	/** H9, H8 to let H9 go, and H9 again */
+	static SGPSector const VISITS[] = { H9, H8, H9 };
 	static enum { START, LANDING, MAP, PLACED, ENTERING } phase = START;
+	static size_t visit = 0;
 	static int frames = 0;
+	static std::vector<Strength> survivors;
 	bool const hard = difficulty == DIF_LEVEL_HARD;
+	Expected const& e = UB::IsActive() ? (hard ? UB_HARD : UB_EASY) : (hard ? JA2_HARD : JA2_EASY);
 	switch (phase)
 	{
 		case START:
@@ -194,18 +286,25 @@ bool SelfTest::StrengthStep(int const difficulty)
 		case LANDING:
 			if (!Land()) return false;
 			// Omerta has enemies in Jagged Alliance 2. They would keep the squad from entering H9.
-			gTacticalStatus.fEnemyInSector = FALSE;
-			GoToMapScreenFromTactical();
+			LeaveSector();
+			SetMercLevels(hard ? 10 : 1);
+			FillH9WithElites();
+			// Nobody in the way back
+			SectorInfo[H8.AsByte()].ubNumAdmins = 0;
+			SectorInfo[H8.AsByte()].ubNumTroops = 0;
+			SectorInfo[H8.AsByte()].ubNumElites = 0;
 			phase = MAP;
 			return false;
 
 		case MAP:
 		{
 			if (!IsSettledIn(MAP_SCREEN)) return false;
-			SetMercLevels(hard ? 10 : 1);
-			FillH9WithElites();
-			PlaceGroupInSector(*GetGroup(FirstMerc().ubGroupID), H8, H9, false);
-			ChangeSelectedMapSector(H9);
+			SGPSector const& sector = VISITS[visit];
+			PlaceGroupInSector(*GetGroup(FirstMerc().ubGroupID), sector == H9 ? H8 : H9, sector, false);
+			// What the map does when the squad has left the loaded sector. With
+			// enemies in it, that ends their battle and keeps them in a temp file.
+			CheckAndHandleUnloadingOfCurrentWorld();
+			ChangeSelectedMapSector(sector);
 			frames = 0;
 			phase = PLACED;
 			return false;
@@ -215,7 +314,7 @@ bool SelfTest::StrengthStep(int const difficulty)
 			// The tactical view opens once nobody is talking anymore
 			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
 			{
-				Check(++frames < MAX_FRAMES_TALKING, "the squad can enter H9");
+				Check(++frames < MAX_FRAMES_TALKING, ST::format("the squad can enter {}", VISITS[visit]));
 				return false;
 			}
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
@@ -225,10 +324,31 @@ bool SelfTest::StrengthStep(int const difficulty)
 		case ENTERING:
 		{
 			if (guiCurrentScreen != GAME_SCREEN) return false;
-			Check(gfWorldLoaded && gWorldSector == H9, ST::format("H9 is loaded, not {}", gWorldSector));
-			bool const ub = UB::IsActive();
-			CheckElites(ub ? (hard ? UB_HARD : UB_EASY) : (hard ? JA2_HARD : JA2_EASY));
-			return true;
+			SGPSector const& sector = VISITS[visit];
+			Check(gfWorldLoaded && gWorldSector == sector, ST::format("{} is loaded, not {}", sector, gWorldSector));
+			switch (visit)
+			{
+				case 0:
+					CheckElites(e);
+					survivors = EnemyStrengths();
+					break;
+
+				case 1:
+					Check(GetSectorFlagStatus(H9, SF_ENEMY_PRESERVED_TEMP_FILE_EXISTS),
+						"the enemies of H9 wait in the temp file");
+					break;
+
+				case 2:
+				{
+					CheckReturned(survivors);
+					CheckCreatedSoldiers(e);
+					return true;
+				}
+			}
+			LeaveSector();
+			++visit;
+			phase = MAP;
+			return false;
 		}
 	}
 	return false;

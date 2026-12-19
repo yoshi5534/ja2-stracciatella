@@ -13,6 +13,9 @@ struct SOLDIERINITNODE
 	SOLDIERINITNODE* prev;
 	SOLDIERINITNODE* next;
 	BASIC_SOLDIERCREATE_STRUCT basicPlacement;
+	/** The placement holds a soldier who was in the sector before and comes back
+	 * from the temp file, see NewWayOfLoadingEnemySoldiersFromTempFile(). Not saved. */
+	bool restored = false;
 };
 
 extern SOLDIERINITNODE *gSoldierInitHead;

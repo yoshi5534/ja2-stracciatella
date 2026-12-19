@@ -23,7 +23,7 @@ namespace UB
 
 	/** Scale the stats the original scales with ScaleStat(): agility, dexterity,
 	 * life, marksmanship, strength, wisdom and leadership. Soldiers with a
-	 * profile stay as they are. */
+	 * profile stay as they are. Call it once per soldier. */
 	void ScaleStats(SOLDIERCREATE_STRUCT& pp, UINT8 difficulty);
 
 	/** By how many levels all enemies of a sector change, given the experience
@@ -36,6 +36,7 @@ namespace UB
 	UINT8 ShiftedExpLevel(UINT8 old, INT8 shift);
 
 	/** Shift the experience levels of the enemies of the sector that has been
-	 * loaded, see ExpLevelShift(). */
+	 * loaded, see ExpLevelShift(). Enemies who come back to the sector from its
+	 * temp file keep theirs: each enemy is shifted only once. */
 	void ShiftEnemyExpLevels();
 }

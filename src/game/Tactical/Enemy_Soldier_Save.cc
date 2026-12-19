@@ -199,6 +199,7 @@ void NewWayOfLoadingEnemySoldiersFromTempFile()
 			// Now replace the map pristine placement info with the temp map file
 			// version.
 			*dp = tempDetailedPlacement;
+			curr->restored = true;
 
 			bp->fPriorityExistance  =  TRUE;
 			bp->bDirection          = dp->bDirection;
