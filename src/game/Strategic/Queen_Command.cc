@@ -310,6 +310,18 @@ static UINT8 NumFreeEnemySlots(void)
 static void PrepareEnemyForUndergroundBattle();
 
 
+void AddEnemyGroupsToUndergroundBattle()
+{
+	FOR_EACH_ENEMY_GROUP(g)
+	{
+		if (g->fVehicle || g->ubSector != gWorldSector) continue;
+		// Adds all groups in the sector
+		HandleArrivalOfReinforcements(g);
+		break;
+	}
+}
+
+
 void PrepareEnemyForSectorBattle()
 {
 	gfPendingEnemies = FALSE;
@@ -320,13 +332,7 @@ void PrepareEnemyForSectorBattle()
 		/* The attackers of Unfinished Business come as a group, also underground
 		 * (Queen Command.c 378-388). Unlike there, they come whenever the sector
 		 * is entered, not only from the prebattle interface. */
-		FOR_EACH_ENEMY_GROUP(g)
-		{
-			if (g->fVehicle || g->ubSector != gWorldSector) continue;
-			// Adds all groups in the sector
-			HandleArrivalOfReinforcements(g);
-			break;
-		}
+		AddEnemyGroupsToUndergroundBattle();
 		return;
 	}
 

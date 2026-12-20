@@ -456,6 +456,11 @@ void SetCurrentWorldSector(const SGPSector& sector)
 		{
 			PrepareEnemyForSectorBattle();
 		}
+		else if (sector.z > 0)
+		{
+			// The attackers of Unfinished Business, while enemies are there already
+			AddEnemyGroupsToUndergroundBattle();
+		}
 		if (gubNumCreaturesAttackingTown != 0 &&
 				sector.z                    == 0 &&
 				gubSectorIDOfCreatureAttack == sector.AsByte())

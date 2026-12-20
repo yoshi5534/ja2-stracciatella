@@ -90,10 +90,38 @@ TEST(UBStrategicAI, attackersComeAsInTheOriginal)
 	};
 	for (auto const& e : expected)
 	{
-		UB::AttackApproach const approach = UB::ApproachOf(IndexOf(SGPSector::FromShortString(e.sector)));
+		SGPSector const sector = SGPSector::FromShortString(e.sector);
+		UB::AttackApproach const approach = UB::ApproachOf(IndexOf(sector), {});
 		EXPECT_EQ(approach.direction, e.direction) << e.sector;
 		EXPECT_EQ(approach.gridno, e.gridno) << e.sector;
+		// From the neighbour in that direction
+		SGPSector const from = e.direction == INSERTION_CODE_SOUTH ?
+			SGPSector(sector.x, sector.y + 1) : SGPSector(sector.x + 1, sector.y);
+		EXPECT_EQ(approach.from, from) << e.sector;
 	}
+}
+
+TEST(UBStrategicAI, attackersComeToATileUndergroundAsInTheOriginal)
+{
+	SGPSector const K15(15, 11);
+	struct { SGPSector sector; GridNo gridno; SGPSector from; } const expected[] = {
+		// From above while the player does not own K15
+		{ SGPSector(15, 11, 1), 11443, SGPSector(15, 11, 2) },
+		{ SGPSector(15, 11, 2), 19312, SGPSector(15, 12, 2) },
+		{ SGPSector(15, 12, 2), 17522, SGPSector(15, 12, 3) },
+	};
+	for (auto const& e : expected)
+	{
+		UB::AttackApproach const approach = UB::ApproachOf(IndexOf(e.sector), { H7 });
+		EXPECT_EQ(approach.direction, INSERTION_CODE_GRIDNO) << e.sector.AsShortString().c_str();
+		EXPECT_EQ(approach.gridno, e.gridno) << e.sector.AsShortString().c_str();
+		EXPECT_EQ(approach.from, e.from) << e.sector.AsShortString().c_str();
+	}
+	// From below to the big door once the player owns K15
+	size_t const k15_1 = IndexOf(SGPSector(15, 11, 1));
+	EXPECT_EQ(UB::ApproachOf(k15_1, { H7, K15 }).gridno, 11739);
+	EXPECT_EQ(UB::ApproachOf(k15_1, { K15, SGPSector(15, 11, 1) }).gridno, 11739);
+	EXPECT_EQ(UB::ApproachOf(k15_1, { SGPSector(15, 11, 1) }).gridno, 11443);
 }
 
 TEST(UBStrategicAI, theFurthestSectorOnTheSurfaceIsAttacked)
@@ -114,13 +142,61 @@ TEST(UBStrategicAI, theFurthestSectorOnTheSurfaceIsAttacked)
 	EXPECT_EQ(UB::AttackTarget({ H7, H11 }), 0u);
 }
 
-TEST(UBStrategicAI, nothingIsAttackedUnderground)
+TEST(UBStrategicAI, theFurthestSectorUndergroundIsAttacked)
 {
-	EXPECT_EQ(UB::AttackTarget({ H7, SGPSector(13, 9, 1) }), std::nullopt);
-	EXPECT_EQ(UB::AttackTarget({ H7, SGPSector(15, 11, 1) }), std::nullopt);
-	EXPECT_EQ(UB::AttackTarget({ H7, SGPSector(15, 12, 3) }), std::nullopt);
-	// K15 on the surface comes after the tunnels
-	EXPECT_EQ(UB::AttackTarget({ SGPSector(14, 11, 1), SGPSector(15, 11) }), IndexOf(SGPSector(15, 11)));
+	auto const order = UB::CampaignOrder();
+	std::vector<SGPSector> owned;
+	for (size_t i = 0; i < order.size(); ++i)
+	{
+		owned.push_back(order[i]);
+		EXPECT_EQ(UB::AttackTarget(owned), i) << order[i].AsShortString().c_str();
+	}
+	// Owning a sector underground doesn't stop the attacks
+	EXPECT_EQ(UB::AttackTarget({ H7, SGPSector(13, 9, 1) }), IndexOf(SGPSector(13, 9, 1)));
+	EXPECT_EQ(UB::AttackTarget({ H7, SGPSector(15, 11) }), IndexOf(SGPSector(15, 11)));
+	EXPECT_EQ(UB::AttackTarget({ SGPSector(15, 11), SGPSector(14, 11, 1) }), IndexOf(SGPSector(15, 11)));
+	EXPECT_EQ(UB::AttackTarget({ H7, SGPSector(15, 11), SGPSector(15, 11, 1) }), IndexOf(SGPSector(15, 11, 1)));
+	EXPECT_EQ(UB::AttackTarget({ SGPSector(15, 11, 2), SGPSector(15, 11, 1) }), IndexOf(SGPSector(15, 11, 2)));
+	EXPECT_EQ(UB::AttackTarget({ H7, SGPSector(15, 12, 2) }), IndexOf(SGPSector(15, 12, 2)));
+}
+
+TEST(UBStrategicAI, theComplexIsAttackedAsInTheOriginal)
+{
+	struct { SGPSector sector; UINT8 base; UINT8 random; UINT8 increase; } const expected[] = {
+		{ SGPSector(15, 11, 1), 5, 3, 2 },
+		{ SGPSector(15, 11, 2), 6, 4, 2 },
+		{ SGPSector(15, 12, 2), 5, 3, 1 },
+	};
+	for (auto const& e : expected)
+	{
+		size_t const i = IndexOf(e.sector);
+		ASSERT_EQ(UB::AttackTarget({ H7, e.sector }), i);
+		UB::AttackRule const& rule = UB::AttackRules()[i];
+		EXPECT_EQ(rule.base, e.base);
+		EXPECT_EQ(rule.random, e.random);
+		EXPECT_EQ(rule.increase, e.increase);
+		UB::AttackState state;
+		UB::AttackDecision decision = AttackDecision::NotYet;
+		for (int check = 0; check < 60 && decision == AttackDecision::NotYet; ++check)
+		{
+			decision = UB::RaiseAttackChance(state, i, 0);
+		}
+		EXPECT_EQ(decision, AttackDecision::Attack) << e.sector.AsShortString().c_str();
+	}
+}
+
+TEST(UBStrategicAI, theTunnelsAndTheLastLevelAreNeverAttacked)
+{
+	for (SGPSector const& sector : { SGPSector(14, 10, 1), SGPSector(14, 11, 1), SGPSector(15, 12, 3) })
+	{
+		size_t const i = IndexOf(sector);
+		ASSERT_EQ(UB::AttackTarget({ H7, sector }), i);
+		UB::AttackState state;
+		for (int check = 0; check < 100; ++check)
+		{
+			EXPECT_EQ(UB::RaiseAttackChance(state, i, 0), AttackDecision::NotYet) << sector.AsShortString().c_str();
+		}
+	}
 }
 
 TEST(UBStrategicAI, theChanceGrowsUpToItsMaximum)

@@ -160,6 +160,10 @@ tools/selftest.sh $BUILD $JA2 $UB fortifieddoor
 tools/selftest.sh $BUILD $JA2 $UB complex
 tools/selftest.sh $BUILD $JA2 $UB undergroundgroup
 tools/selftest.sh $BUILD $JA2 $UB autoresolve-retreat
+tools/selftest.sh $BUILD $JA2 $UB attack-k15-1
+tools/selftest.sh $BUILD $JA2 $UB attack-l15-2
+tools/selftest.sh $BUILD $JA2 $UB attack-underground-empty
+tools/selftest.sh $BUILD $JA2 $UB attack-underground-saveload
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -221,6 +225,10 @@ tools/selftest.sh $BUILD $JA2 - autoresolve-retreat
 | `complex` | Nach Lärm am Tunneltor stehen beim Betreten von K15-1 die Gegner von 13959, 13983, 12543 auf 15705, 15712, 15233, andere füllen auf drei auf (15706, 15713, 15234), jeder höchstens einmal, auch mit nur zwei Gegnern; einmal je Spiel, ohne Lärm nie. K15-1 bleibt „je befreit“ (`ub.liberated`), auch nach Speichern, Laden und Rückeroberung durch die Gegner: Die Sprengung des Ventilators bringt dann keine Gegner mehr in die Tunnel. Nur mit UB. |
 | `undergroundgroup` | Eine Gegnergruppe erscheint in K15-1, während der Trupp dort steht und H7 geladen ist (ohne Strategie-KI). Die Kampfvorschau zählt sie, Zahlen von K15 und L15 bleiben gleich, weder Rückzug noch automatische Berechnung (PATCH109). Im Kampf stehen die Angreifer nahe Feld 11739 und suchen den Trupp; tot ist die Gruppe weg und K15-1 gehört dem Spieler. Ein nicht begehbares Feld gibt das nächste begehbare, ohne Feld kommen sie in die Kartenmitte. Mit `-` (JA2): Kampf im Keller von Tixa mit den Gegnern des Sektors, keine Gruppe. In beiden: an der Oberfläche Rückzug und automatische Berechnung wie bisher. |
 | `autoresolve-retreat` | Gegner kommen zum Trupp in H7. Mit UB weder Rückzug in der Kampfvorschau noch auf dem Bildschirm der automatischen Berechnung (PATCH109). Mit `-` (JA2): Rückzug auf dem Bildschirm der automatischen Berechnung möglich. |
+| `attack-k15-1` | Der Trupp hält K15-1, H7 ist geladen: Die Strategie-KI greift an, die Gruppe steht sofort in K15-1, die Kampfvorschau kommt; im Kampf kommen die Angreifer von oben (Feld 11443) und suchen den Trupp. Gehört K15 dem Spieler, kommen sie von unten ans große Tor (11739), auch wenn K15-1 geladen ist und schon ein Gegner dort steht. Zahlen von K15 und L15 bleiben gleich. Nur mit UB. |
+| `attack-l15-2` | Kein Angriff auf L15-2, während die Söldner den Sektor wechseln; die Prüfung kommt danach. Die Angreifer kommen von Süden (17522). Nur mit UB. |
+| `attack-underground-empty` | Niemand ist in K15-2: Die Gegner nehmen es ohne Gruppe zurück, K15, L15 und die anderen Ebenen behalten ihre Gegner, beim Betreten suchen sie den Trupp. Nur mit UB. |
+| `attack-underground-saveload` | Speichern, während der Trupp in K15-1 den Angreifern gegenübersteht, und laden: dieselbe Gruppe, die Kampfvorschau kommt wieder, nach dem Kampf keine Gruppe. Nur mit UB. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 

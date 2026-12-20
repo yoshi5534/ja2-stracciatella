@@ -2480,7 +2480,9 @@ void LoadStrategicAI(HWFILE const hFile)
 	{
 		if( !pGroup->fPlayer )
 		{
-			if( !pGroup->fBetweenSectors )
+			/* Only Unfinished Business has enemy groups underground: the attackers
+			 * there wait for their battle and are no floating groups. */
+			if( !pGroup->fBetweenSectors && pGroup->ubSector.z == 0 )
 			{
 				if (gWorldSector.z || pGroup->ubSector != gWorldSector)
 				{

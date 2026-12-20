@@ -21,6 +21,9 @@ void GetNumberOfEnemiesInSector(const SGPSector& sSector, UINT8 *pubNumAdmins, U
  * correct number of troops of each type based on the current number in the
  * sector in global focus (gWorldSector) */
 void PrepareEnemyForSectorBattle();
+/* The soldiers of the enemy groups in the loaded sector underground who are
+ * not in the battle yet join it. Only Unfinished Business has such groups. */
+void AddEnemyGroupsToUndergroundBattle();
 
 void AddPossiblePendingEnemiesToBattle(void);
 void EndTacticalBattleForEnemy(void);

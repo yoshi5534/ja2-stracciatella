@@ -38,14 +38,18 @@ namespace UB
 	/** Where the attackers of a sector come from */
 	struct AttackApproach
 	{
-		/** INSERTION_CODE_EAST or INSERTION_CODE_SOUTH */
+		/** INSERTION_CODE_EAST or INSERTION_CODE_SOUTH, underground INSERTION_CODE_GRIDNO */
 		UINT8 direction;
 		/** The tile all of them arrive at instead of the edge, NOWHERE for none */
 		GridNo gridno;
+		/** The neighbour they set off from. Underground the level they come
+		 * from, only for the record: they are in the sector at once. */
+		SGPSector from;
 	};
 
-	/** How the enemies attack a sector on the surface, an index into AttackRules(). */
-	AttackApproach ApproachOf(size_t target);
+	/** How the enemies attack a sector, an index into AttackRules(). Into
+	 * K15-1 they come another way once the player owns K15. */
+	AttackApproach ApproachOf(size_t target, std::vector<SGPSector> const& owned);
 
 	/** What the strategic AI remembers. Sectors are indices into AttackRules(). */
 	struct AttackState
@@ -73,7 +77,7 @@ namespace UB
 	void SaveAttackState(AttackState const& state);
 
 	/** The sector the enemies attack: the one of the campaign the player has
-	 * got furthest to. None if the player owns none, or if it is underground. */
+	 * got furthest to, also underground. None if the player owns none. */
 	std::optional<size_t> AttackTarget(std::vector<SGPSector> const& owned);
 
 	enum class AttackDecision

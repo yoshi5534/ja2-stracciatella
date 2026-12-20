@@ -9,6 +9,7 @@
 #include "SelfTest_Sectors.h"
 #include "SelfTest_Strength.h"
 #include "SelfTest_Underground.h"
+#include "SelfTest_UndergroundAttacks.h"
 #include "SelfTest_World.h"
 
 #include "AI.h"
@@ -1015,6 +1016,10 @@ constexpr Test TESTS[] = {
 	{ "complex", ComplexStep },
 	{ "undergroundgroup", UndergroundGroupStep },
 	{ "autoresolve-retreat", AutoresolveRetreatStep },
+	{ "attack-k15-1", AttackK15_1Step },
+	{ "attack-l15-2", AttackL15_2Step },
+	{ "attack-underground-empty", AttackUndergroundEmptyStep },
+	{ "attack-underground-saveload", AttackUndergroundSaveLoadStep },
 };
 
 

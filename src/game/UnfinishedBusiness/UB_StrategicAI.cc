@@ -138,10 +138,7 @@ std::optional<size_t> UB::AttackTarget(std::vector<SGPSector> const& owned)
 	for (size_t i = std::size(ATTACK_RULES); i-- != 0;)
 	{
 		SGPSector const& sector = ATTACK_RULES[i].sector;
-		if (std::find(owned.begin(), owned.end(), sector) == owned.end()) continue;
-		// Attacks underground come with stage 3
-		if (sector.z != 0) return std::nullopt;
-		return i;
+		if (std::find(owned.begin(), owned.end(), sector) != owned.end()) return i;
 	}
 	return std::nullopt;
 }
@@ -199,15 +196,28 @@ void UB::NoteOwnerChanged(SGPSector const& sector, bool const had_enemies)
 }
 
 
-UB::AttackApproach UB::ApproachOf(size_t const target)
+UB::AttackApproach UB::ApproachOf(size_t const target, std::vector<SGPSector> const& owned)
 {
-	// SAI.c 1946-2030, only the sectors on the surface
+	// SAI.c 1946-2030
 	SGPSector const& sector = ATTACK_RULES[target].sector;
-	if (sector == SGPSector(10,  8) || sector == SGPSector(13, 9)) return { INSERTION_CODE_SOUTH, NOWHERE };
-	if (sector == SGPSector(13, 10)) return { INSERTION_CODE_SOUTH, 20741 };
+	SGPSector const south(sector.x, sector.y + 1);
+	SGPSector const east(sector.x + 1, sector.y);
+	if (sector == SGPSector(10,  8) || sector == SGPSector(13, 9)) return { INSERTION_CODE_SOUTH, NOWHERE, south };
+	if (sector == SGPSector(13, 10)) return { INSERTION_CODE_SOUTH, 20741, south };
 	// Through the door in the south west
-	if (sector == SGPSector(15, 11)) return { INSERTION_CODE_EAST, 7277 };
-	return { INSERTION_CODE_EAST, 17522 };
+	if (sector == SGPSector(15, 11)) return { INSERTION_CODE_EAST, 7277, east };
+	// Underground the level they come from is that of
+	// Ja25SAI_DetermineWhichLevelToAttackFrom(), SAI.c 2403-2436
+	if (sector == COMPLEX_SECTOR)
+	{
+		bool const k15_owned = std::find(owned.begin(), owned.end(), SGPSector(15, 11)) != owned.end();
+		// From above, or from below to the big door
+		return { INSERTION_CODE_GRIDNO, GridNo(k15_owned ? 11739 : 11443), SGPSector(15, 11, 2) };
+	}
+	// From the edge in the south
+	if (sector == SGPSector(15, 11, 2)) return { INSERTION_CODE_GRIDNO, 19312, SGPSector(15, 12, 2) };
+	if (sector == SGPSector(15, 12, 2)) return { INSERTION_CODE_GRIDNO, 17522, SGPSector(15, 12, 3) };
+	return { INSERTION_CODE_EAST, 17522, east };
 }
 
 
@@ -223,16 +233,14 @@ static bool AreAllMercsTravelling()
 }
 
 
-/** There are mercs in the sector: the attackers come from the neighbour and
- * arrive at once. SAI.c HandleAddingEnemiesToSector() */
+/** There are mercs in the sector on the surface: the attackers come from the
+ * neighbour and arrive at once. SAI.c HandleAddingEnemiesToSector() */
 static void SendAttackers(UB::AttackState& state, size_t const target, UINT8 const n)
 {
 	SGPSector const& sector = ATTACK_RULES[target].sector;
-	UB::AttackApproach const approach = UB::ApproachOf(target);
-	SGPSector const from = approach.direction == INSERTION_CODE_SOUTH ?
-		SGPSector(sector.x, sector.y + 1) : SGPSector(sector.x + 1, sector.y);
+	UB::AttackApproach const approach = UB::ApproachOf(target, UB::OwnedSectors());
 
-	GROUP& g = *CreateNewEnemyGroupDepartingFromSector(from.AsByte(), 0, n, 0);
+	GROUP& g = *CreateNewEnemyGroupDepartingFromSector(approach.from.AsByte(), 0, n, 0);
 	g.ubNext = SGPSector(sector.x, sector.y);
 	g.uiTraverseTime = 1;
 	g.pEnemyGroup->ubIntention = ASSAULT;
@@ -263,19 +271,71 @@ GROUP& UB::CreateAttackersIn(SGPSector const& sector, UINT8 const troops)
 }
 
 
+/** There are mercs in the sector underground: the attackers stand in it at
+ * once, and the mercs face them in the prebattle interface. Returns their group.
+ * SAI.c HandleAddingEnemiesToSector() 2258-2319 */
+static GROUP& SendAttackersUnderground(UB::AttackState& state, size_t const target, UINT8 const n)
+{
+	SGPSector const& sector = ATTACK_RULES[target].sector;
+	UB::AttackApproach const approach = UB::ApproachOf(target, UB::OwnedSectors());
+	SLOGD("{} enemies come from {} to tile {} in {}", n, approach.from, approach.gridno, sector);
+	GROUP& g = UB::CreateAttackersIn(sector, n);
+	gubEnemyEncounterCode = ENEMY_INVASION_CODE;
+	state.gridno = approach.gridno;
+	return g;
+}
+
+
+static void SetEnemiesUnderground(SGPSector const& sector, UB::EnemyCounts const& n)
+{
+	// Not SectorInfo, that is for the sectors on the surface
+	UNDERGROUND_SECTORINFO* const u = FindUnderGroundSector(sector);
+	if (!u) return;
+	u->ubNumAdmins = n.admins;
+	u->ubNumTroops = n.troops;
+	u->ubNumElites = n.elites;
+}
+
+
 /** Nobody is in the sector: the attackers take the place of the enemies there.
  * SAI.c HandleAddEnemiesToSectorPlayerIsntIn() */
 static void OccupySector(size_t const target, UINT8 const n)
 {
 	SGPSector const& sector = ATTACK_RULES[target].sector;
 	gubEnemyEncounterCode = ENEMY_INVASION_CODE;
-	SECTORINFO& info = SectorInfo[sector.AsByte()];
-	info.ubNumAdmins = 0;
-	info.ubNumTroops = n;
-	info.ubNumElites = 0;
+	if (sector.z != 0)
+	{
+		SetEnemiesUnderground(sector, { 0, n, 0 });
+	}
+	else
+	{
+		SECTORINFO& info = SectorInfo[sector.AsByte()];
+		info.ubNumAdmins = 0;
+		info.ubNumTroops = n;
+		info.ubNumElites = 0;
+	}
 	// As in the original, the strategic AI goes on counting the sector as the
 	// player's, because there are enemies in it now. See SetSectorOwned().
 	SetThisSectorAsEnemyControlled(sector);
+}
+
+
+/** The group of attackers that stands underground with the mercs, but no
+ * battle has begun: after a saved game has been loaded, or if a prebattle
+ * interface was there already. nullptr if there is none. */
+static GROUP* WaitingAttackers(UB::AttackState const& state)
+{
+	if (!state.seek) return nullptr;
+	SGPSector const& sector = ATTACK_RULES[*state.seek].sector;
+	if (sector.z == 0 || !PlayerMercsInSector(sector)) return nullptr;
+	FOR_EACH_ENEMY_GROUP(g)
+	{
+		ENEMYGROUP const& eg = *g->pEnemyGroup;
+		if (g->ubSector != sector || g->fVehicle) continue;
+		if (eg.ubAdminsInBattle + eg.ubTroopsInBattle + eg.ubElitesInBattle != 0) continue;
+		return g;
+	}
+	return nullptr;
 }
 
 
@@ -284,12 +344,29 @@ void UB::UpdateStrategicAI()
 	// SAI.c 2050-2188
 	if (gTacticalStatus.uiFlags & INCOMBAT) return;
 	AttackState state = LoadAttackState();
+
+	// Unlike the original the mercs face the attackers underground again
+	if (!gfPreBattleInterfaceActive && !gfEnteringMapScreenToEnterPreBattleInterface && !gfTacticalTraversal)
+	{
+		if (GROUP* const g = WaitingAttackers(state))
+		{
+			gubEnemyEncounterCode = ENEMY_INVASION_CODE;
+			InitPreBattleInterface(g, true);
+			return;
+		}
+	}
+
 	UINT32 const now = GetWorldTotalMin();
 	if (now < state.last_battle + MINUTES_AFTER_BATTLE) return;
 	if (now < state.last_check + MinutesBetweenChecks(gGameOptions.ubDifficultyLevel)) return;
-	state.last_check = now;
 
 	std::optional<size_t> const target = AttackTarget(OwnedSectors());
+	// No attack underground while the mercs go from one sector to another:
+	// the prebattle interface would not come up. The check comes afterwards
+	// (plan 3b, decision 2).
+	if (target && ATTACK_RULES[*target].sector.z != 0 && gfTacticalTraversal) return;
+
+	state.last_check = now;
 	if (!target || RaiseAttackChance(state, *target, Random(120)) != AttackDecision::Attack ||
 		// The attack is used up
 		AreAllMercsTravelling())
@@ -300,19 +377,26 @@ void UB::UpdateStrategicAI()
 
 	AttackRule const& rule = ATTACK_RULES[*target];
 	UINT8 const n = AttackSize(rule, state.counter, Random(rule.random + 2 * state.counter));
+	GROUP* battle = nullptr;
 	if (n != 0)
 	{
-		if (PlayerMercsInSector(rule.sector))
+		if (!PlayerMercsInSector(rule.sector))
+		{
+			OccupySector(*target, n);
+		}
+		else if (rule.sector.z == 0)
 		{
 			SendAttackers(state, *target, n);
 		}
 		else
 		{
-			OccupySector(*target, n);
+			battle = &SendAttackersUnderground(state, *target, n);
 		}
 		state.seek = *target;
 	}
 	SaveAttackState(state);
+	// As in the original at once, after the state is saved
+	if (battle) InitPreBattleInterface(battle, true);
 }
 
 
@@ -517,17 +601,6 @@ UB::EnemyCounts UB::TunnelEnemies(SGPSector const& tunnel, UINT8 const difficult
 static bool HaveMercsBeenInComplex()
 {
 	return UB::WasSectorLiberated(UB::COMPLEX_SECTOR) || PlayerMercsInSector(UB::COMPLEX_SECTOR) != 0;
-}
-
-
-static void SetEnemiesUnderground(SGPSector const& sector, UB::EnemyCounts const& n)
-{
-	// Not SectorInfo, that is for the sectors on the surface
-	UNDERGROUND_SECTORINFO* const u = FindUnderGroundSector(sector);
-	if (!u) return;
-	u->ubNumAdmins = n.admins;
-	u->ubNumTroops = n.troops;
-	u->ubNumElites = n.elites;
 }
 
 
