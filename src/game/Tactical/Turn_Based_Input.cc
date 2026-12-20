@@ -2781,8 +2781,12 @@ static void ChangeSoldiersBodyType(SoldierBodyType const ubBodyType, BOOLEAN con
 			case QUEENMONSTER:
 				sel->uiStatusFlags |= SOLDIER_MONSTER;
 				std::fill_n(sel->inv, static_cast<size_t>(NUM_INV_SLOTS), OBJECTTYPE{});
-				AssignCreatureInventory(sel);
-				CreateItem(CREATURE_YOUNG_MALE_SPIT, 100, &sel->inv[HANDPOS]);
+				// The creature items of Jagged Alliance 2 are guns in Unfinished Business
+				if (!UB::IsActive())
+				{
+					AssignCreatureInventory(sel);
+					CreateItem(CREATURE_YOUNG_MALE_SPIT, 100, &sel->inv[HANDPOS]);
+				}
 				SetCurrentTacticalPanelCurrentMerc(sel);
 				break;
 

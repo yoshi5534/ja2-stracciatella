@@ -315,6 +315,18 @@ SOLDIERTYPE* Shooter(size_t const n)
 }
 
 
+/** The n-th merc of the team, wherever they are */
+SOLDIERTYPE* TeamMember(size_t const n)
+{
+	size_t i = 0;
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (i++ == n) return s;
+	}
+	throw std::runtime_error(ST::format("no merc {} on the team", n).c_str());
+}
+
+
 /** Tile a few steps ahead of the merc */
 GridNo TileAhead(SOLDIERTYPE const& s)
 {
@@ -340,16 +352,37 @@ void Fire(SOLDIERTYPE& s, uint16_t const gun, GridNo const target)
 }
 
 
-/** In Unfinished Business no gun at the numbers of a creature attack counts as
- * the tentacles of the queen, which never hit a dying enemy for sure */
-void CheckNoTentacles(SOLDIERTYPE& attacker, SOLDIERTYPE& defender)
+/** Chance of the attacker to stab a dying defender with the item */
+UINT32 ChanceToStabDying(SOLDIERTYPE& attacker, SOLDIERTYPE& defender, uint16_t const item)
 {
 	INT8 const life = defender.bLife;
+	UINT16 const weapon = attacker.usAttackingWeapon;
 	defender.bLife = OKLIFE - 1;
-	attacker.usAttackingWeapon = CREATURE_QUEEN_TENTACLES;
+	attacker.usAttackingWeapon = item;
 	UINT32 const chance = CalcChanceToStab(&attacker, &defender, 0);
 	defender.bLife = life;
-	Check(chance == 100, ST::format("item {} hits a dying merc for sure, not {}%", CREATURE_QUEEN_TENTACLES, chance));
+	attacker.usAttackingWeapon = weapon;
+	return chance;
+}
+
+
+/** Jagged Alliance 2 hits a dying enemy for sure, except with the tentacles of
+ * the queen. Unfinished Business has no such sure hit (Weapons.c of the
+ * original), and its item 47 is the TAR21, no knife, which cannot stab. */
+void CheckStabbingTheDying(SOLDIERTYPE& attacker, SOLDIERTYPE& defender)
+{
+	UINT32 const knife = ChanceToStabDying(attacker, defender, COMBAT_KNIFE);
+	UINT32 const item47 = ChanceToStabDying(attacker, defender, CREATURE_QUEEN_TENTACLES);
+	if (UB::IsActive())
+	{
+		Check(knife < 100, ST::format("a knife does not hit a dying merc for sure, not {}%", knife));
+		Check(item47 == 0, ST::format("item 47 cannot stab, not {}%", item47));
+	}
+	else
+	{
+		Check(knife == 100, ST::format("a knife hits a dying merc for sure, not {}%", knife));
+		Check(item47 < 100, ST::format("the tentacles do not hit a dying merc for sure, not {}%", item47));
+	}
 }
 
 }
@@ -377,8 +410,10 @@ bool SelfTest::ShootingStep()
 
 		case LANDING:
 			if (!Land()) return false;
+			// In Jagged Alliance 2 the helicopter is still on its way, the
+			// mercs need not be in the sector for this
+			CheckStabbingTheDying(*TeamMember(0), *TeamMember(1));
 			if (!UB::IsActive()) return true;
-			CheckNoTentacles(*Shooter(0), *Shooter(1));
 			phase = FIRING;
 			return false;
 

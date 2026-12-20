@@ -3233,7 +3233,8 @@ static UINT32 CalcChanceHTH(SOLDIERTYPE* pAttacker, SOLDIERTYPE* pDefender, UINT
 
 	usInHand = pAttacker->usAttackingWeapon;
 
-	if (!IsQueenTentacles(usInHand) && (pDefender->bLife < OKLIFE || pDefender->bBreath < OKBREATH) )
+	// Unfinished Business has no sure hit on a dying or exhausted defender
+	if (!UB::IsActive() && usInHand != CREATURE_QUEEN_TENTACLES && (pDefender->bLife < OKLIFE || pDefender->bBreath < OKBREATH) )
 	{
 		// there is NO way to miss
 		return( 100 );
