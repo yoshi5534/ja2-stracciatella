@@ -23,7 +23,9 @@ namespace SelfTest
 
 	/** What the data hold as the video of the helicopter crash of Unfinished
 	 * Business: tools/selftest.sh puts a broken file there for most tests,
-	 * the test clip for helicrash. */
+	 * the test clip for helicrash. With the test clip, SPACE starts the time
+	 * compression, is released on the intro screen and pressed once more
+	 * there to stop the video after 700 ms. */
 	enum class HeliCrashVideo { Broken, TestClip };
 
 	/** Let the squad of a new game arrive, starting in the map screen. In

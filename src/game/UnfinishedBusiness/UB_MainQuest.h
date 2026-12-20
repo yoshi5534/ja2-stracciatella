@@ -266,10 +266,9 @@ namespace UB
 	 * broken, the squad enters the crash site without it. */
 	ST::string HeliCrashVideo();
 
-	/** Is the video of the crash due, at the first time compression of a game
-	 * before the squad enters the crash site? If so, it is noted as played:
-	 * it plays once in a game and never after loading a game in which it has
-	 * played. */
+	/** Is the video of the crash due, when the intro screen is about to show
+	 * it? If so, it is noted as played: it plays once in a game and never
+	 * after loading a game in which it has played. */
 	bool TakeHeliCrashVideo();
 
 	/** Has the video of the crash been played in this game? */

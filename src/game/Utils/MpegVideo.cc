@@ -113,3 +113,9 @@ bool MpegVideo::NextFrame(UINT16* dst, UINT32 const pitch)
 	}
 	return true;
 }
+
+
+bool MpegVideo::SkipFrame()
+{
+	return plm_decode_video(m_plm) != nullptr;
+}

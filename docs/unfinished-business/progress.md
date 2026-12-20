@@ -143,9 +143,13 @@ Bei der Umsetzung entschieden:
   `ending-video` bekommen stattdessen den Testclip, `ending-missing` gar keine Datei.
 - **Kann die Karte den Trupp beim ersten Zeitraffer nicht gehen lassen** (etwa weil gerade jemand
   spricht), betritt er H7 ohne Video. Das Video ist dann für dieses Spiel vorbei. Bricht der Ausgang
-  zum Intro-Bildschirm unterwegs ab, geht es beim nächsten Zeitraffer ebenfalls ohne Video weiter.
-  Den Merker `ub.quest.heli_intro_played` brauchen nur diese Fälle: sonst endet der Spielbeginn mit
-  der Landung, und es gibt keinen zweiten ersten Zeitraffer.
+  zum Intro-Bildschirm unterwegs ab, kommt das Video beim nächsten Zeitraffer: Als gespielt gilt es
+  erst, wenn der Intro-Bildschirm es zeigt. Das braucht es auch, weil `StartTimeCompression()` (Leertaste,
+  Klick auf die Uhr) den Spielbeginn zweimal hintereinander behandelt; der zweite Aufruf führte vorher
+  ohne Video nach H7.
+- **Leertaste und ESC auf dem Intro-Bildschirm** wirken mit UB nur, wenn die Taste dort auch
+  gedrückt wurde. Die Leertaste, die auf der Karte den Zeitraffer startet, wird erst auf dem
+  Intro-Bildschirm losgelassen und übersprang sonst sofort das Video. Ohne UB bleibt es wie in JA2.
 - **Spielstände** von Etappe 3c (Mod 0.6.0, Zustand 6) lehnt das Spiel ab, die Mod hat jetzt die
   Version 0.7.0 und den Zustand 7.
 

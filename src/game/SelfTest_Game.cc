@@ -141,6 +141,12 @@ bool SelfTest::Land(HeliCrashVideo const video)
 	static int video_frames = 0;
 	static UINT32 video_first_ms = 0;
 	static UINT32 video_last_ms = 0;
+	// With the test clip, SPACE starts the time compression on the map and is
+	// released on the intro screen. A second SPACE there stops the video.
+	static bool space_held = false;
+	static bool space_pressed = false;
+	// Frames in which the intro screen was on its way but not shown yet
+	static int requested_frames = 0;
 	if (!travelling)
 	{
 		// The screen needs a few frames to set itself up. The game clock of
@@ -150,7 +156,18 @@ bool SelfTest::Land(HeliCrashVideo const video)
 		// there within that second, a player never does.
 		if (guiCurrentScreen != MAP_SCREEN || ++frames < 10 || GetJA2Clock() < 1000) return false;
 		frames = 0;
-		SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
+		if (video == HeliCrashVideo::TestClip)
+		{
+			// As a player starts the game, the release comes later
+			SDL_KeyboardEvent e{};
+			e.key = SDLK_SPACE;
+			KeyDown(&e);
+			space_held = true;
+		}
+		else
+		{
+			SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
+		}
 		travelling = true;
 		return false;
 	}
@@ -160,16 +177,36 @@ bool SelfTest::Land(HeliCrashVideo const video)
 	bool const intro = guiCurrentScreen == INTRO_SCREEN || guiPendingScreen == INTRO_SCREEN;
 	if (intro && !on_intro) ++intro_entries;
 	on_intro = intro;
+	if (intro && guiCurrentScreen != INTRO_SCREEN)
+	{
+		// Should the map still cancel the exit, the video is still due
+		++requested_frames;
+		Check(!UB::WasHeliCrashVideoPlayed(), "the crash counts as played only once the intro screen shows it");
+	}
 	if (guiCurrentScreen == INTRO_SCREEN)
 	{
+		if (space_held)
+		{
+			SDL_KeyboardEvent e{};
+			e.key = SDLK_SPACE;
+			KeyUp(&e);
+			space_held = false;
+		}
 		ST::string const playing = IntroVideoPlaying();
 		Check(playing.empty() || playing == UB::HeliCrashVideo(),
 			ST::format("the intro screen plays nothing but the crash, not {}", playing));
 		if (!playing.empty())
 		{
+			Check(!space_pressed, "SPACE on the intro screen stops the video");
 			UINT32 const now = SDL_GetTicks();
 			if (video_frames++ == 0) video_first_ms = now;
 			video_last_ms = now;
+			// The test clip is 1 s long
+			if (video == HeliCrashVideo::TestClip && now - video_first_ms >= 700)
+			{
+				PressKey(SDLK_SPACE);
+				space_pressed = true;
+			}
 		}
 	}
 
@@ -179,6 +216,7 @@ bool SelfTest::Land(HeliCrashVideo const video)
 		bool const ub = UB::IsActive();
 		Check(intro_entries == (ub ? 1 : 0), ST::format("the intro screen comes {} times on the way to the start sector, not {}",
 			ub ? 1 : 0, intro_entries));
+		Check(!ub || requested_frames > 0, "the test has seen the intro screen on its way");
 		if (video == HeliCrashVideo::Broken)
 		{
 			Check(video_frames == 0, ST::format("no video plays without its file, not in {} frames", video_frames));
@@ -187,9 +225,10 @@ bool SelfTest::Land(HeliCrashVideo const video)
 		{
 			SLOGI("Self test: the crash played in {} frames over {} ms", video_frames, video_last_ms - video_first_ms);
 			Check(video_frames >= 2, ST::format("the video of the crash plays, not in {} frames", video_frames));
-			// The test clip is 1 s long
+			// The SPACE released on the intro screen did not stop it
 			Check(video_last_ms - video_first_ms >= 700,
-				ST::format("the test clip plays for 1 s, not {} ms", video_last_ms - video_first_ms));
+				ST::format("the test clip plays for 700 ms until SPACE, not {} ms", video_last_ms - video_first_ms));
+			Check(space_pressed, "SPACE is pressed during the video");
 		}
 	}
 	if (frames == 0 && UB::IsActive())

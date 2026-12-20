@@ -11,7 +11,9 @@ Szablewski, MIT licensed (see `LICENSE`).
 
 `pl_mpeg.h` is the upstream file with the patches in `patches/` applied
 (`patch -p1 < patches/0001-...` in this folder). Reapply them after an update.
-Every changed line in `pl_mpeg.h` is marked `JA2 patch`.
+Every changed block in `pl_mpeg.h` has a `JA2 patch` comment. Two changed lines
+come right before theirs: `int si` and `int di` in `plm_video_process_macroblock()`
+are signed now (`unsigned int` upstream), for the bounds check below them.
 
 1. `0001-bounds-checks-for-corrupt-video.patch`: corrupt video data must not
    read or write outside the frame buffers (a broken video is skipped by the

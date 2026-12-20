@@ -28,6 +28,10 @@ public:
 	 * false at the end of the video, dst is unchanged then. */
 	bool NextFrame(UINT16* dst, UINT32 pitch);
 
+	/** Decodes the next frame without converting it, for frames that are not
+	 * shown. Returns false at the end of the video. */
+	bool SkipFrame();
+
 	/** Interleaved 16-bit stereo samples at AudioRate(), empty without audio. */
 	std::vector<int16_t> const& Audio() const { return m_audio; }
 	/** Moves the samples out, Audio() is empty afterwards. */

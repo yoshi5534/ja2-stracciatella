@@ -426,7 +426,10 @@ static void MpegSkipFrames(SMKFLIC* const sf, UINT32 const frame_no)
 {
 	while (sf->status == SMK_MORE && sf->frame_no < frame_no)
 	{
-		if (!sf->mpeg->NextFrame(sf->mpeg_frame.data(), sf->mpeg->Width())) sf->status = SMK_DONE;
+		// Only the last of them is shown, the others are only decoded
+		MpegVideo& video = *sf->mpeg;
+		bool const shown = sf->frame_no + 1 == frame_no;
+		if (!(shown ? video.NextFrame(sf->mpeg_frame.data(), video.Width()) : video.SkipFrame())) sf->status = SMK_DONE;
 		sf->frame_no++;
 	}
 }

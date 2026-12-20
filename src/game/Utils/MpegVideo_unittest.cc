@@ -57,6 +57,31 @@ TEST(MpegVideo, decodesAllFrames)
 	EXPECT_EQ(buffer[64], 0xDEAD);
 }
 
+TEST(MpegVideo, skipsFrames)
+{
+	auto shown = MpegVideo::Open(ReadTestClip());
+	auto skipped = MpegVideo::Open(ReadTestClip());
+	ASSERT_NE(shown, nullptr);
+	ASSERT_NE(skipped, nullptr);
+
+	UINT32 const pitch = shown->Width();
+	std::vector<UINT16> expected(pitch * shown->Height(), 0);
+	for (int i = 0; i < 5; ++i) ASSERT_TRUE(shown->NextFrame(expected.data(), pitch));
+
+	// Four frames decoded without converting them, the fifth is the same
+	for (int i = 0; i < 4; ++i) ASSERT_TRUE(skipped->SkipFrame());
+	std::vector<UINT16> buffer(pitch * skipped->Height(), 0);
+	ASSERT_TRUE(skipped->NextFrame(buffer.data(), pitch));
+	EXPECT_EQ(buffer, expected);
+
+	// Skipping reaches the end as decoding does
+	int frames = 5;
+	while (skipped->SkipFrame()) ++frames;
+	EXPECT_GE(frames, 29);
+	EXPECT_LE(frames, 30);
+	EXPECT_FALSE(skipped->NextFrame(buffer.data(), pitch));
+}
+
 TEST(MpegVideo, firstFrameIsRgb565)
 {
 	auto video = MpegVideo::Open(ReadTestClip());

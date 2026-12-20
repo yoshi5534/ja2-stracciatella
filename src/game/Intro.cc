@@ -96,6 +96,13 @@ static INT8 gbIntroScreenMode = -1;
 // there once.
 static bool gfUBSectorEntered = false;
 
+// Unfinished Business: ESC and SPACE pressed down while the intro screen is
+// shown. Only their release acts, not that of a key pressed elsewhere: the
+// SPACE that starts the time compression on the map is released here and
+// would skip the video of the crash.
+static bool gfEscapeDownHere = false;
+static bool gfSpaceDownHere = false;
+
 
 static void EnterIntroScreen(void);
 static void ExitIntroScreen(void);
@@ -141,6 +148,12 @@ static void EnterIntroScreen(void)
 	ClearMainMenu();
 
 	gfUBSectorEntered = false;
+	gfEscapeDownHere = false;
+	gfSpaceDownHere = false;
+
+	// Unfinished Business: the crash plays once in a game, from now on it
+	// counts as played
+	if (gbIntroScreenMode == INTRO_HELI_CRASH) UB::TakeHeliCrashVideo();
 
 	SetCurrentCursorFromDatabase( VIDEO_NO_CURSOR );
 
@@ -209,17 +222,35 @@ static void HandleIntroScreen(void)
 }
 
 
+/** Was the key released now pressed down on the intro screen? Always true
+ * without Unfinished Business, as Jagged Alliance 2 has it. */
+static bool ReleasedHere(bool& down_here)
+{
+	bool const here = down_here || !UB::IsActive();
+	down_here = false;
+	return here;
+}
+
+
 static void GetIntroScreenUserInput(void)
 {
 	InputAtom Event;
 	while( DequeueSpecificEvent(&Event, KEYBOARD_EVENTS) )
 	{
-		if( Event.usEvent == KEY_UP )
+		if (Event.usEvent == KEY_DOWN)
+		{
+			switch (Event.usParam)
+			{
+				case SDLK_ESCAPE: gfEscapeDownHere = true; break;
+				case SDLK_SPACE:  gfSpaceDownHere = true;  break;
+			}
+		}
+		else if( Event.usEvent == KEY_UP )
 		{
 			switch( Event.usParam )
 			{
-				case SDLK_ESCAPE: PrepareToExitIntroScreen(); break;
-				case SDLK_SPACE:  SmkCloseFlic(gpSmackFlic);  break;
+				case SDLK_ESCAPE: if (ReleasedHere(gfEscapeDownHere)) PrepareToExitIntroScreen(); break;
+				case SDLK_SPACE:  if (ReleasedHere(gfSpaceDownHere))  SmkCloseFlic(gpSmackFlic);  break;
 			}
 		}
 	}

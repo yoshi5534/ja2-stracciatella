@@ -73,6 +73,9 @@ Findet es dort keine, bricht der Start mit einer Meldung ab, die den geprüften 
    tools/ub-convert-videos.sh /pfad/zu/UB/data
    ```
 
+   Liegt das passende ffmpeg nicht im `PATH` oder heißt es anders, nennt die Umgebungsvariable
+   `FFMPEG` das Programm: `FFMPEG=/pfad/zu/ffmpeg tools/ub-convert-videos.sh …`.
+
    Standardmäßig landen die Videos im UB-Datenordner, so kommen sie beim Kopieren dieses Ordners
    (etwa aufs iPad) mit. Darf dieser Ordner nicht verändert werden, schreibt
    `--out /pfad/zu/ja2-ub/.ja2/data` sie in den Datenordner des eigenen `HOME`; dort findet das
@@ -319,7 +322,7 @@ tools/selftest.sh $BUILD $JA2 - ending
 | `ending` | Der Raketenschalter in L15-3, im Rundenkampf mit einem Gegner in Sicht benutzt, beendet das Spiel. Ab dem Schalter lässt sich nicht speichern und die Karte bleibt zu. Der Bildschirm blendet aus, kein JA2-Video läuft, alle Söldner in K15 und L15 (jede Ebene, hier auch einer in K15-1) stehen in K16, K16 ist geladen und auf der Karte gewählt, ein Söldner in H7 bleibt dort. Nach 2 s in K16 (Oberfläche gesperrt) folgt der Abspann von UB (`CREDITS.EDT` mit 218 Zeilen), ohne Laptop, und ESC führt ins Hauptmenü. Mit `-` (JA2): das Ende spielt wie bisher `throne_mig.smk`, `heli_flyby.smk` und `heli_sky.smk`, dann den Abspann von JA2 (248 Zeilen) und das Hauptmenü. Das Ende läuft zweimal, das zweite Mal aus einem Spielstand. Das Skript legt eine kaputte `intro/missileending.mpg` in den Datenordner des temporären `HOME` (vor einem echten Video): Das Ende überspringt sie mit einem Log-Eintrag, kein Video läuft, und das zweite Mal kommen LEERTASTE und ESC im ersten Bild des Intro-Bildschirms. `missileswitch` bekommt dieselbe Datei. |
 | `ending-video` | Wie `ending`, mit dem Testclip (`assets/unittests/video/testclip.mpg`) als `intro/missileending.mpg` im Datenordner des temporären `HOME`: Das Video spielt mittig im 640x480-Bereich, schwarz drumherum, das erste Mal etwa 1 s lang, das zweite Mal bricht LEERTASTE es im ersten Bild ab; danach K16 und Abspann. Nur mit UB. |
 | `ending-missing` | Wie `ending`, ohne jede `intro/missileending.mpg`. Liegt das umgewandelte Video in den UB-Daten, wird der Test übersprungen (Exit 77). |
-| `helicrash` | Mit dem Testclip als `intro/intro.mpg` im Datenordner des temporären `HOME`: Der erste Zeitraffer auf der Karte führt zum Intro-Bildschirm, der Clip spielt etwa 1 s, dann steht der Trupp in H7 wie ohne Video. Der nächste Zeitraffer und ein Zeitraffer nach dem Laden eines Spielstands von danach bringen keinen Intro-Bildschirm. Nur mit UB. |
+| `helicrash` | Mit dem Testclip als `intro/intro.mpg` im Datenordner des temporären `HOME`: Die Leertaste startet den ersten Zeitraffer auf der Karte und wird erst auf dem Intro-Bildschirm losgelassen; der Clip spielt trotzdem weiter, als gespielt gilt er erst dort. Nach 700 ms beendet ein erneutes Drücken der Leertaste ihn, dann steht der Trupp in H7 wie ohne Video. Der nächste Zeitraffer und ein Zeitraffer nach dem Laden eines Spielstands von danach bringen keinen Intro-Bildschirm. Nur mit UB. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 

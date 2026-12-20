@@ -3636,7 +3636,10 @@ BOOLEAN HandleTimeCompressWithTeamJackedInAndGearedToGo( void )
 	// Unfinished Business shows the crash of the helicopter first, once in a
 	// game, as the original does. The intro screen enters the start sector.
 	// Should the map not let the squad go now, it enters without the video.
-	if (UB::IsActive() && AllowedToExitFromMapscreenTo(MAP_EXIT_TO_INTRO) && UB::TakeHeliCrashVideo())
+	// The video counts as played once the intro screen shows it: should the
+	// map cancel the exit, it is still due, and StartTimeCompression() comes
+	// here twice when it starts the compression.
+	if (UB::IsActive() && AllowedToExitFromMapscreenTo(MAP_EXIT_TO_INTRO) && !UB::WasHeliCrashVideoPlayed())
 	{
 		SetIntroType(INTRO_HELI_CRASH);
 		RequestTriggerExitFromMapscreen(MAP_EXIT_TO_INTRO);
