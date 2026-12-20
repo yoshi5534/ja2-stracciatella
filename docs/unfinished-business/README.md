@@ -63,6 +63,21 @@ Einstellungen und Spielstände von JA2 unberührt.
 Ohne `unfinished_business_dir` sucht das Spiel die UB-Dateien im Ordner `Data-UB` neben `Data`.
 Findet es dort keine, bricht der Start mit einer Meldung ab, die den geprüften Ordner nennt.
 
+3. Videos umwandeln (einmalig, braucht `ffmpeg` mit Bink-Decoder und `python3`). UB speichert
+   seine Videos im Bink-Format, das das Spiel nicht abspielt. Das Skript liest `INTRO.BIK`
+   (Hubschrauberabsturz) und `MISSILEENDING.BIK` (Raketen am Ende) direkt aus `INTRO.SLF` und
+   schreibt `intro/intro.mpg` und `intro/missileending.mpg` (MPEG-1, zusammen etwa 21 MB):
+
+   ```sh
+   tools/ub-convert-videos.sh /pfad/zu/UB/data
+   ```
+
+   Standardmäßig landen die Videos im UB-Datenordner, so kommen sie beim Kopieren dieses Ordners
+   (etwa aufs iPad) mit. Darf dieser Ordner nicht verändert werden, schreibt
+   `--out /pfad/zu/ja2-ub/.ja2/data` sie in den Datenordner des eigenen `HOME`; dort findet das
+   Spiel sie ebenso. Vorhandene Videos überschreibt das Skript nur mit `--force`, und einen Ordner
+   innerhalb dieses Repositorys lehnt es ab. Fehlen die Videos, läuft das Spiel ohne sie.
+
 ## Starten
 
 ```sh
@@ -296,3 +311,19 @@ tools/selftest.sh $BUILD $JA2 - ending
 `SAVE` ist ein beliebiger JA2-Spielstand. Exit-Code 0 heißt bestanden, 1 fehlgeschlagen, 77
 Daten fehlen. Jeder Test darf höchstens 300 Sekunden laufen. `sectors` und `sectors-hard` brauchen
 je etwa anderthalb Minuten.
+
+### Test des Umwandlungsskripts
+
+```sh
+tools/test-ub-convert-videos.sh
+```
+
+Braucht keine Spieldaten und keinen Build. Der Test baut in einem temporären Ordner (`TMPDIR`
+wählt, wo) ein künstliches `intro.slf` aus zwei Clips, die ffmpeg erzeugt, und prüft
+`tools/ub-convert-videos.sh`: Beide Videos entstehen als MPEG-PS mit MPEG-1-Bild und MP2-Ton, ohne
+liegengebliebene Zwischendateien. Ein zweiter Lauf ohne `--force` lehnt ab und lässt die Dateien
+unberührt, `--force` überschreibt. Ohne `--out` schreibt es in den UB-Ordner, ein vorhandener Ordner
+`Intro` wird benutzt. Ein Ziel im Repository, ein fehlender Eintrag, ein fehlendes `INTRO.SLF`,
+fehlendes ffmpeg, ffmpeg ohne Bink-Decoder und falsche Argumente geben eine Meldung und einen
+Fehlercode. Exit-Code 0 heißt bestanden, 1 fehlgeschlagen, 77 ffmpeg, ffprobe, python3 oder der
+Bink-Decoder fehlen.
