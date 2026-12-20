@@ -13,6 +13,7 @@
 #include "Quests.h"
 #include "Soldier_Profile.h"
 #include "Strategic_Movement.h"
+#include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
@@ -145,6 +146,8 @@ void SelfTest::CheckNoArulcoEvents()
 	{
 		MERCPROFILESTRUCT const& p = profile->getStruct();
 		if (!profile->isNPCorRPC() && !profile->isVehicle()) continue;
+		// Morris of Unfinished Business, who has the profile of Deidranna until stage 4
+		if (profile->getID() == UB::MORRIS_PROFILE && p.sSector == UB::MISSILE_SECTOR) continue;
 		if (p.sSector.IsValid() && IsInWorld(p.sSector)) placed += ST::format(" {} ({}) in {}", p.zNickname, profile->getID(), p.sSector);
 	}
 	Check(placed.empty(), ST::format("no character of Arulco in the world, not{}", placed));
