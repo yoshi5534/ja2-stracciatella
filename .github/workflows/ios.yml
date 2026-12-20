@@ -9,6 +9,12 @@ name: iOS
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner image
+        type: choice
+        default: macos-15
+        options: [ macos-15, macos-15-intel ]
   push:
     branches:
       - ios-port
@@ -18,9 +24,9 @@ on:
 jobs:
   ios:
     name: iOS IPA
-    # The arm64 runners (macos-15) are often unavailable for a long time;
-    # the Intel runners can build for iOS (arm64) just as well.
-    runs-on: macos-15-intel
+    # Both can build for iOS (arm64). Sometimes one kind isn't available for
+    # hours, then start the workflow by hand with the other one.
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     steps:
     - name: Checkout
       uses: actions/checkout@v5
