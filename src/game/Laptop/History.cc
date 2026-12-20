@@ -21,6 +21,7 @@
 #include "ContentManager.h"
 #include "TownModel.h"
 #include "GameInstance.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -530,6 +531,13 @@ static ST::string GetQuestEndedString(UINT8 ubQuestValue);
 static ST::string GetQuestStartedString(UINT8 ubQuestValue);
 
 
+ST::string GetHistoryText(const UINT8 ubCode, const UINT8 ubSecondCode)
+{
+	HistoryUnit const h{ ubCode, ubSecondCode, 0, SGPSector(), NULL };
+	return ProcessHistoryTransactionString(&h);
+}
+
+
 static ST::string ProcessHistoryTransactionString(const HistoryUnit* h)
 {
 	const UINT8 code = h->ubCode;
@@ -756,17 +764,25 @@ UINT32 GetTimeQuestWasStarted(const UINT8 ubCode)
 }
 
 
+/* Unfinished Business has the texts of its quests in quests25.edt. Its
+ * quests.edt, like that of Jagged Alliance 2, ends before quest 23. */
+static char const* QuestTextFile()
+{
+	return UB::IsActive() ? BINARYDATADIR "/quests25.edt" : BINARYDATADIR "/quests.edt";
+}
+
+
 static ST::string GetQuestStartedString(const UINT8 ubQuestValue)
 {
 	// open the file and copy the string
-	return GCM->loadEncryptedString(BINARYDATADIR "/quests.edt", HISTORY_QUEST_TEXT_SIZE * ubQuestValue * 2, HISTORY_QUEST_TEXT_SIZE);
+	return GCM->loadEncryptedString(QuestTextFile(), HISTORY_QUEST_TEXT_SIZE * ubQuestValue * 2, HISTORY_QUEST_TEXT_SIZE);
 }
 
 
 static ST::string GetQuestEndedString(const UINT8 ubQuestValue)
 {
 	// open the file and copy the string
-	return GCM->loadEncryptedString(BINARYDATADIR "/quests.edt", HISTORY_QUEST_TEXT_SIZE * (ubQuestValue * 2 + 1), HISTORY_QUEST_TEXT_SIZE);
+	return GCM->loadEncryptedString(QuestTextFile(), HISTORY_QUEST_TEXT_SIZE * (ubQuestValue * 2 + 1), HISTORY_QUEST_TEXT_SIZE);
 }
 
 static INT32 GetNumberOfHistoryPages(void)

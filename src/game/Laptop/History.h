@@ -3,6 +3,8 @@
 
 #include "Types.h"
 
+#include <string_theory/string>
+
 void GameInitHistory(void);
 void EnterHistory(void);
 void ExitHistory(void);
@@ -95,5 +97,8 @@ enum{
 
 void AddHistoryToPlayersLog(UINT8 ubCode, UINT8 ubSecondCode, UINT32 uiDate, const SGPSector& sector);
 UINT32 GetTimeQuestWasStarted( UINT8 ubCode );
+
+/** The text of a history record, as the history page shows it */
+ST::string GetHistoryText(UINT8 ubCode, UINT8 ubSecondCode);
 
 #endif

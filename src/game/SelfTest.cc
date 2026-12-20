@@ -21,6 +21,7 @@
 #include "Campaign_Types.h"
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
+#include "Directories.h"
 #include "FileMan.h"
 #include "GameInstance.h"
 #include "Game_Clock.h"
@@ -31,6 +32,7 @@
 #include "GameScreen.h"
 #include "GameSettings.h"
 #include "Handle_UI.h"
+#include "History.h"
 #include "Input.h"
 #include "JAScreens.h"
 #include "Logger.h"
@@ -211,6 +213,64 @@ bool NewGameStep()
 			ST::format("the strategic AI starts at 1860, not {} and {}", state.last_battle, state.last_check));
 		Check(UB::AttackTarget(UB::OwnedSectors()) == 0u, "the crash site would be attacked");
 	}
+	return true;
+}
+
+
+/** Code and second code of every record in the history */
+std::vector<std::pair<UINT8, UINT8>> HistoryRecords()
+{
+	AutoSGPFile f(GCM->tempFiles()->openForReading(HISTORY_DATA_FILE));
+	std::vector<std::pair<UINT8, UINT8>> records;
+	// Code, second code, date, sector x, y, z and a byte of padding
+	BYTE record[12];
+	for (auto left = f->size(); left >= sizeof(record); left -= sizeof(record))
+	{
+		f->read(record, sizeof(record));
+		records.emplace_back(record[0], record[1]);
+	}
+	return records;
+}
+
+
+/** The history shows the start and the end of the quest to destroy the
+ * missiles. Unfinished Business has the texts of its quests in quests25.edt,
+ * its quests.edt ends before quest 23 like that of Jagged Alliance 2 (decision
+ * 9 of stage 3c). Jagged Alliance 2 still takes the texts of its last quest,
+ * the one to free Shank, from quests.edt. */
+bool HistoryStep()
+{
+	static bool started = false;
+	if (!started)
+	{
+		StartNewGame();
+		HireMercs(0, NUM_HIRED);
+		SetPendingNewScreen(MAP_SCREEN);
+		started = true;
+		return false;
+	}
+	if (!Land()) return false;
+	SGPSector const nowhere(-1, -1);
+	UINT8 const quest = UB::IsActive() ? QUEST_DESTROY_MISSLES : QUEST_FREE_SHANK;
+	// Unfinished Business has started its quest already
+	if (!UB::IsActive()) StartQuest(quest, nowhere);
+	EndQuest(quest, nowhere);
+
+	int quest_records = 0;
+	for (auto const& [code, second_code] : HistoryRecords())
+	{
+		// Every record of the page, not only those of the quest
+		ST::string const text = GetHistoryText(code, second_code);
+		if (second_code != quest || (code != HISTORY_QUEST_STARTED && code != HISTORY_QUEST_FINISHED)) continue;
+		++quest_records;
+		Check(!text.empty(), ST::format("the history has a text for record {} of quest {}", code, quest));
+		if (UB::IsActive()) continue;
+		// 80 characters per line, two lines per quest
+		UINT32 const line = quest * 2 + (code == HISTORY_QUEST_FINISHED ? 1 : 0);
+		Check(text == GCM->loadEncryptedString(BINARYDATADIR "/quests.edt", 80 * line, 80),
+			ST::format("the text for record {} of quest {} comes from quests.edt", code, quest));
+	}
+	Check(quest_records == 2, ST::format("the history has the start and the end of quest {}, not {} records", quest, quest_records));
 	return true;
 }
 
@@ -990,6 +1050,7 @@ constexpr Test TESTS[] = {
 	{ "mapsurvey", MapSurveyStep },
 	{ "load", LoadStep },
 	{ "newgame", NewGameStep },
+	{ "history", HistoryStep },
 	{ "saveload", SaveLoadStep },
 	{ "saveload-prelanding", SaveLoadPrelandingStep },
 	{ "ubsave", UBSaveStep },
