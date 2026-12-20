@@ -2178,7 +2178,7 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 		// Unfinished Business (PATCH161): the cannon ball mostly stays on the tile of the target
 		if (pFirer->inv[HANDPOS].usItem == UB::HAND_CANNON && UB::IsActive() && Random(20) > 0)
 		{
-			CreateItem(UB::CLIP_CANNON_BALL, pBullet->ubItemStatus, &Object);
+			CreateItem(UB::CLIP_CANNON_BALL, (INT8)pBullet->ubItemStatus, &Object);
 			AddItemToPool(tgt.sGridNo, &Object, INVISIBLE, tgt.bLevel, 0, 0);
 			NotifySoldiersToLookforItems();
 		}

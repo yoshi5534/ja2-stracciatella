@@ -9,6 +9,7 @@
 #include "ContentManager.h"
 #include "Directories.h"
 #include "EncryptedString.h"
+#include "ExplosiveModel.h"
 #include "GameInstance.h"
 #include "GameLoop.h"
 #include "Isometric_Utils.h"
@@ -29,7 +30,6 @@
 #include "UB_Items.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
-#include "ExplosiveModel.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
 #include "WorldMan.h"
@@ -390,8 +390,8 @@ void CheckItemRules()
 	Check(AttachObject(nullptr, &watch, &wire) && watch.usItem == DETONATOR,
 		"copper wire turns the wristwatch into a detonator");
 
-	// PATCH033, PATCH006: the break lights and the flare make a sound when they light up
-	for (uint16_t const index : { uint16_t(BREAK_LIGHT), UB::GL_FLARE })
+	// PATCH033, PATCH006: every light makes a sound when it lights up
+	for (uint16_t const index : { uint16_t(BREAK_LIGHT), uint16_t(TRIP_FLARE), UB::GL_FLARE })
 	{
 		auto const* const light = GCM->getExplosive(index)->getLightEffect();
 		Check(light && light->sound == "sounds/breaklight.wav", ST::format("item {} sounds like a break light", index));

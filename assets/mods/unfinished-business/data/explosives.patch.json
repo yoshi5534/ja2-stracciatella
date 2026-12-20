@@ -47,6 +47,16 @@
   },
   {
     "op": "test",
+    "path": "/12/internalName",
+    "value": "TRIP_FLARE"
+  },
+  {
+    "op": "add",
+    "path": "/12/lightEffect/sound",
+    "value": "sounds/breaklight.wav"
+  },
+  {
+    "op": "test",
     "path": "/15/internalName",
     "value": "BREAK_LIGHT"
   },

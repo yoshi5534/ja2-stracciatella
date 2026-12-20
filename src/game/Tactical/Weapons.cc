@@ -885,7 +885,9 @@ UINT8 SilencedVolume(OBJECTTYPE const& gun, UINT8 const ubVolume)
 	if (UB::IsActive())
 	{
 		// Unfinished Business (PATCH177): the VAL is silenced without a silencer,
-		// silencers count with their status
+		// silencers count with their status. The original looked at the gun in
+		// HANDPOS; like the JA2 code here, this is the gun that fires, which only
+		// differs when two pistols fire and the second has the silencer.
 		INT8 bStatus = -1;
 		if (bSilencerPos != NO_SLOT)
 		{
