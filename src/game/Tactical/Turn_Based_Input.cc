@@ -72,6 +72,7 @@
 #include "Button_System.h"
 #include "Items.h"
 #include "GameMode.h"
+#include "UnfinishedBusiness.h"
 
 #include "Logger.h"
 #include "ContentManager.h"
@@ -1875,7 +1876,8 @@ static void HandleModCtrl(UINT32 const key, UIEventKind* const new_event)
 			break;
 
 		case 'w':
-			if (CHEATER_CHEAT_LEVEL())
+			// Unfinished Business has no flamethrower, its number is the hand cannon
+			if (CHEATER_CHEAT_LEVEL() && !UB::IsActive())
 			{
 				SOLDIERTYPE* const sel = GetSelectedMan();
 				if (sel) CreateItem(FLAMETHROWER, 100, &sel->inv[HANDPOS]);

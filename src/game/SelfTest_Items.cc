@@ -1,28 +1,42 @@
 #include "SelfTest_Items.h"
+#include "SelfTest_Game.h"
 #include "SelfTest_World.h"
 
 #include "AmmoTypeModel.h"
+#include "Bullets.h"
 #include "CalibreModel.h"
 #include "ContentManager.h"
 #include "Directories.h"
 #include "EncryptedString.h"
 #include "GameInstance.h"
+#include "GameLoop.h"
+#include "Isometric_Utils.h"
 #include "ItemModel.h"
 #include "Items.h"
 #include "Logger.h"
+#include "LOS.h"
 #include "MagazineModel.h"
+#include "Overhead.h"
+#include "ScreenIDs.h"
 #include "SGPFile.h"
+#include "SmokeEffectModel.h"
+#include "SmokeEffects.h"
+#include "Soldier_Control.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
 #include "WeaponModels.h"
+#include "Weapons.h"
+#include "WorldMan.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
 
+#include <iterator>
 #include <map>
+#include <stdexcept>
 #include <vector>
 
-using SelfTest::Check;
+using namespace SelfTest;
 
 namespace
 {
@@ -249,6 +263,157 @@ void CheckJA2Items()
 	}
 }
 
+
+/** Guns of Unfinished Business at the numbers of creature attacks and of the
+ * flamethrower of Jagged Alliance 2 */
+uint16_t const UB_GUNS_AT_JA2_NUMBERS[]{ 43, 47, 48, 57, 63 };
+
+
+/** Does any weapon leave the large gas of the creature queen where it misses? */
+bool AnyWeaponLeavesLargeCreatureGas()
+{
+	for (uint16_t index = 1; index != MAXITEMS; ++index)
+	{
+		ItemModel const* const item = GCM->getItem(index, ItemSystem::nothrow);
+		WeaponModel const* const w = item ? item->asWeapon() : nullptr;
+		if (w && w->usSmokeEffect == LARGE_CREATURE_GAS) return true;
+	}
+	return false;
+}
+
+
+/** What the guns at these numbers fire, without a merc */
+void CheckBullets()
+{
+	if (UB::IsActive())
+	{
+		for (uint16_t const gun : UB_GUNS_AT_JA2_NUMBERS)
+		{
+			Check(BulletFlagsOfWeapon(gun) == 0, ST::format("item {} fires ordinary bullets", gun));
+		}
+		Check(!AnyWeaponLeavesLargeCreatureGas(), "no weapon leaves the large gas of the creatures");
+	}
+	else
+	{
+		Check(BulletFlagsOfWeapon(FLAMETHROWER) == BULLET_FLAG_FLAME, "the flamethrower fires flames");
+		Check(BulletFlagsOfWeapon(CREATURE_QUEEN_SPIT) == BULLET_FLAG_CREATURE_SPIT, "the queen spits");
+		Check(BulletFlagsOfWeapon(CREATURE_INFANT_SPIT) == BULLET_FLAG_CREATURE_SPIT, "the infant spits");
+		Check(AnyWeaponLeavesLargeCreatureGas(), "the spit of the queen leaves the large gas of the creatures");
+	}
+}
+
+
+/** The n-th merc of the squad who can fire */
+SOLDIERTYPE* Shooter(size_t const n)
+{
+	size_t i = 0;
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->bInSector && s->bLife >= OKLIFE && i++ == n) return s;
+	}
+	throw std::runtime_error(ST::format("no merc {} in the sector to fire", n).c_str());
+}
+
+
+/** Tile a few steps ahead of the merc */
+GridNo TileAhead(SOLDIERTYPE const& s)
+{
+	GridNo g = s.sGridNo;
+	for (int i = 0; i != 4; ++i) g = NewGridNo(g, DirectionInc(s.bDirection));
+	return g;
+}
+
+
+/** The merc fires the gun once, as HandleItem() fires a tossed weapon,
+ * without the animation */
+void Fire(SOLDIERTYPE& s, uint16_t const gun, GridNo const target)
+{
+	CreateItem(gun, 100, &s.inv[HANDPOS]);
+	s.ubAttackingHand   = HANDPOS;
+	s.usAttackingWeapon = gun;
+	s.bTargetLevel      = 0;
+	s.bDoBurst          = 0;
+	s.bAimTime          = 0;
+	s.target            = WhoIsThere2(target, 0);
+	gTacticalStatus.ubAttackBusyCount++;
+	Check(FireWeapon(&s, target) == FireWeaponResult::FIRED, ST::format("item {} fires", gun));
+}
+
+
+/** In Unfinished Business no gun at the numbers of a creature attack counts as
+ * the tentacles of the queen, which never hit a dying enemy for sure */
+void CheckNoTentacles(SOLDIERTYPE& attacker, SOLDIERTYPE& defender)
+{
+	INT8 const life = defender.bLife;
+	defender.bLife = OKLIFE - 1;
+	attacker.usAttackingWeapon = CREATURE_QUEEN_TENTACLES;
+	UINT32 const chance = CalcChanceToStab(&attacker, &defender, 0);
+	defender.bLife = life;
+	Check(chance == 100, ST::format("item {} hits a dying merc for sure, not {}%", CREATURE_QUEEN_TENTACLES, chance));
+}
+
+}
+
+
+/** Mercs fire the guns of Unfinished Business at the numbers of the creature
+ * attacks and the flamethrower: ordinary bullets, no flames, no creature gas.
+ * Jagged Alliance 2 keeps the flamethrower and the creature attacks. */
+bool SelfTest::ShootingStep()
+{
+	static enum { START, LANDING, FIRING, FLYING } phase = START;
+	static size_t next = 0;
+	static SOLDIERTYPE* shooter = nullptr;
+	static GridNo target = NOWHERE;
+	static int frames = 0;
+	switch (phase)
+	{
+		case START:
+			CheckBullets();
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (!Land()) return false;
+			if (!UB::IsActive()) return true;
+			CheckNoTentacles(*Shooter(0), *Shooter(1));
+			phase = FIRING;
+			return false;
+
+		case FIRING:
+		{
+			if (next == std::size(UB_GUNS_AT_JA2_NUMBERS)) return true;
+			shooter = Shooter(next);
+			target = TileAhead(*shooter);
+			Check(target != shooter->sGridNo, ST::format("there is a tile ahead of {}", shooter->name));
+			Fire(*shooter, UB_GUNS_AT_JA2_NUMBERS[next], target);
+			frames = 0;
+			phase = FLYING;
+			return false;
+		}
+
+		case FLYING:
+		{
+			if (gTacticalStatus.ubAttackBusyCount != 0 || guiNumBullets != 0)
+			{
+				Check(++frames < 500, "the shot is over");
+				return false;
+			}
+			uint16_t const gun = UB_GUNS_AT_JA2_NUMBERS[next];
+			OBJECTTYPE const& o = shooter->inv[HANDPOS];
+			Check(o.usItem == gun && o.ubGunShotsLeft == GCM->getWeapon(gun)->ubMagSize - 1,
+				ST::format("item {} has fired one round", gun));
+			Check(o.ubGunAmmoType != AMMO_MONSTER, ST::format("item {} fires no creature spit", gun));
+			Check(GetSmokeEffectOnTile(target, 0) == SmokeEffectID::NOTHING,
+				ST::format("item {} leaves no gas", gun));
+			++next;
+			phase = FIRING;
+			return false;
+		}
+	}
+	return false;
 }
 
 

@@ -44,6 +44,7 @@
 #include "Soldier_Macros.h"
 #include "SmokeEffects.h"
 #include "Auto_Resolve.h"
+#include "UnfinishedBusiness.h"
 
 #include "ContentManager.h"
 #include "GameInstance.h"
@@ -3216,6 +3217,14 @@ void ShotMiss(const BULLET* const b)
 }
 
 
+/** Is it the tentacles of the creature queen? Unfinished Business has no
+ * creatures, its number is the TAR21. */
+static bool IsQueenTentacles(UINT16 const usItem)
+{
+	return usItem == CREATURE_QUEEN_TENTACLES && !UB::IsActive();
+}
+
+
 static UINT32 CalcChanceHTH(SOLDIERTYPE* pAttacker, SOLDIERTYPE* pDefender, UINT8 ubAimTime, UINT8 ubMode, bool skipSafetyCheck = false)
 {
 	UINT16 usInHand;
@@ -3224,7 +3233,7 @@ static UINT32 CalcChanceHTH(SOLDIERTYPE* pAttacker, SOLDIERTYPE* pDefender, UINT
 
 	usInHand = pAttacker->usAttackingWeapon;
 
-	if ( (usInHand != CREATURE_QUEEN_TENTACLES ) && (pDefender->bLife < OKLIFE || pDefender->bBreath < OKBREATH) )
+	if (!IsQueenTentacles(usInHand) && (pDefender->bLife < OKLIFE || pDefender->bBreath < OKBREATH) )
 	{
 		// there is NO way to miss
 		return( 100 );
@@ -3383,7 +3392,7 @@ static UINT32 CalcChanceHTH(SOLDIERTYPE* pAttacker, SOLDIERTYPE* pDefender, UINT
 	if ((iDefRating > 0) && (pDefender->bBreath < 100))
 		iDefRating -= (iDefRating * (100 - pDefender->bBreath)) / 200;
 
-	if (usInHand == CREATURE_QUEEN_TENTACLES &&
+	if (IsQueenTentacles(usInHand) &&
 	    (pDefender->ubBodyType == LARVAE_MONSTER ||	pDefender->ubBodyType == INFANT_MONSTER))
 	{
 		// try to prevent queen from killing the kids, ever!
@@ -3392,7 +3401,7 @@ static UINT32 CalcChanceHTH(SOLDIERTYPE* pAttacker, SOLDIERTYPE* pDefender, UINT
 
 	if (gAnimControl[ pDefender->usAnimState ].ubEndHeight < ANIM_STAND)
 	{
-		if (usInHand == CREATURE_QUEEN_TENTACLES)
+		if (IsQueenTentacles(usInHand))
 		{
 			if ( gAnimControl[ pDefender->usAnimState ].ubEndHeight == ANIM_PRONE )
 			{

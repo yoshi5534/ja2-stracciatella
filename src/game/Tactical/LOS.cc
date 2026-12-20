@@ -33,6 +33,7 @@
 #include "Points.h"
 #include "Smell.h"
 #include "Text.h"
+#include "UnfinishedBusiness.h"
 
 #include "CalibreModel.h"
 #include "ContentManager.h"
@@ -3198,6 +3199,42 @@ static INT8 FireBullet(BULLET* pBullet, BOOLEAN fFake)
 }
 
 
+UINT16 BulletFlagsOfWeapon(UINT16 const usHandItem)
+{
+	UINT16 usBulletFlags = 0;
+	auto weapon = GCM->getWeapon(usHandItem);
+	// Check if we need to set bullet flags for weapons
+	if (weapon->calibre && weapon->calibre->monsterWeapon)
+	{
+		usBulletFlags |= BULLET_FLAG_CREATURE_SPIT;
+	}
+	else if (weapon->getItemClass() == IC_THROWING_KNIFE)
+	{
+		usBulletFlags |= BULLET_FLAG_KNIFE;
+		if (weapon->getItemIndex() == BLOODY_THROWING_KNIFE)
+			usBulletFlags |= BULLET_FLAG_BLOODY;
+	}
+	else if (usHandItem == ROCKET_LAUNCHER)
+	{
+		usBulletFlags |= BULLET_FLAG_MISSILE;
+	}
+	else if (usHandItem == TANK_CANNON)
+	{
+		usBulletFlags |= BULLET_FLAG_TANK_CANNON;
+	}
+	else if (usHandItem == ROCKET_RIFLE || usHandItem == AUTO_ROCKET_RIFLE)
+	{
+		usBulletFlags |= BULLET_FLAG_SMALL_MISSILE;
+	}
+	else if (usHandItem == FLAMETHROWER && !UB::IsActive())
+	{
+		// Unfinished Business has no flamethrower, its number is the hand cannon
+		usBulletFlags |= BULLET_FLAG_FLAME;
+	}
+	return usBulletFlags;
+}
+
+
 INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const FLOAT dEndY, const FLOAT dEndZ, const UINT16 usHandItem, INT16 sHitBy, const BOOLEAN fBuckshot, const BOOLEAN fFake)
 {
 	// fFake indicates that we should set things up for a call to ChanceToGetThrough
@@ -3256,32 +3293,9 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 	ubShots = 1;
 
 	auto weapon = GCM->getWeapon(usHandItem);
-	// Check if we need to set bullet flags for weapons
-	if (weapon->calibre && weapon->calibre->monsterWeapon)
+	usBulletFlags = BulletFlagsOfWeapon(usHandItem);
+	if (usBulletFlags & BULLET_FLAG_FLAME)
 	{
-		usBulletFlags |= BULLET_FLAG_CREATURE_SPIT;
-	}
-	else if (weapon->getItemClass() == IC_THROWING_KNIFE)
-	{
-		usBulletFlags |= BULLET_FLAG_KNIFE;
-		if (weapon->getItemIndex() == BLOODY_THROWING_KNIFE)
-			usBulletFlags |= BULLET_FLAG_BLOODY;
-	}
-	else if (usHandItem == ROCKET_LAUNCHER)
-	{
-		usBulletFlags |= BULLET_FLAG_MISSILE;
-	}
-	else if (usHandItem == TANK_CANNON)
-	{
-		usBulletFlags |= BULLET_FLAG_TANK_CANNON;
-	}
-	else if (usHandItem == ROCKET_RIFLE || usHandItem == AUTO_ROCKET_RIFLE)
-	{
-		usBulletFlags |= BULLET_FLAG_SMALL_MISSILE;
-	}
-	else if (usHandItem == FLAMETHROWER)
-	{
-		usBulletFlags |= BULLET_FLAG_FLAME;
 		ubSpreadIndex = 2;
 	}
 

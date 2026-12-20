@@ -25,6 +25,10 @@ typedef INT32 FIXEDPT;
 #define	OK_CHANCE_TO_GET_THROUGH		10
 
 
+/** The BULLET_FLAG_* of the bullets the weapon fires: creature spit, knife,
+ * missile, flame and so on, 0 for an ordinary bullet. */
+UINT16 BulletFlagsOfWeapon(UINT16 usHandItem);
+
 INT8 FireBulletGivenTarget( SOLDIERTYPE * pFirer, FLOAT dEndX, FLOAT dEndY, FLOAT dEndZ, UINT16 usHandItem, INT16 sHitBy, BOOLEAN fBuckshot, BOOLEAN fFake );
 
 INT32 SoldierToSoldierLineOfSightTest(const SOLDIERTYPE* pStartSoldier, const SOLDIERTYPE* pEndSoldier, UINT8 ubTileSightLimit, INT8 bAware);

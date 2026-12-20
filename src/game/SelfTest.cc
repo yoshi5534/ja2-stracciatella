@@ -1239,6 +1239,7 @@ constexpr Test TESTS[] = {
 	{ "history", HistoryStep },
 	{ "profiles", ProfilesStep },
 	{ "items", ItemsStep },
+	{ "shooting", ShootingStep },
 	{ "saveload", SaveLoadStep },
 	{ "saveload-prelanding", SaveLoadPrelandingStep },
 	{ "ubsave", UBSaveStep },
