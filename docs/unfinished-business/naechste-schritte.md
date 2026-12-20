@@ -1,6 +1,6 @@
 # Nächste Schritte
 
-Stand: 20. Dezember 2026. Etappe 3c ist fertig, weiter mit 3d.
+Stand: 20. Dezember 2026. Etappe 3 ist abgeschlossen (3a bis 3d), weiter mit Etappe 4.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -11,7 +11,7 @@ eine der beiden Richtungen.
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
-| 3 | Etappe 3: Hauptquest (3a, 3b und 3c fertig, weiter mit 3d) | Claude | 3d noch kein Plan |
+| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | noch kein Plan |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -22,9 +22,11 @@ steht in [progress.md](progress.md). Etappe 3a (Kraftwerk und Ventilator,
 [Plan](../superpowers/plans/2026-12-19-unfinished-business-stage-3a.md), c7dbd7583..a86b311ce und
 dem Dokumentationscommit danach), Etappe 3b (Tunnel, Komplex und Angriffe im Untergrund,
 [Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-3b.md), 66654390b..951341580 und
-dem Dokumentationscommit danach) und Etappe 3c (Raketenschalter und Ende,
+dem Dokumentationscommit danach), Etappe 3c (Raketenschalter und Ende,
 [Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-3c.md), 3e15f824f..11408fedc und
-dem Dokumentationscommit danach) sind ebenfalls fertig.
+dem Dokumentationscommit danach) und Etappe 3d (Videos,
+[Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-3d.md), fcfcfacb4..8d02bec95 und
+dem Dokumentationscommit danach) sind ebenfalls fertig. Damit ist Etappe 3 abgeschlossen.
 
 ## 1. iPad-Test
 
@@ -35,39 +37,34 @@ gemergt.
 
 Die Sichtprüfung steht im [README](README.md). Sie ist jederzeit möglich.
 
-## 3. Etappe 3: Hauptquest
+## 3. Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler
 
-Nach dem [Entwurf](../superpowers/specs/2026-12-13-unfinished-business-design.md) die Hauptquest
-von UB: das Kraftwerk mit Lüfter und elektrischem Zaun, der Tunnel, der Komplex, die Raketen
-(`QUEST_DESTROY_MISSLES`), das Ende und die Videos, die dafür umgewandelt und abgespielt werden
-müssen. Fertig ist die Etappe, wenn sich die Hauptquest von H7 bis zum Abspann ohne Cheats
-abschließen lässt. Die Angriffe der Gegner im Untergrund (K15-1, K15-2, L15-2) und ihr Verhalten
-in Tunnel und Komplex, die Etappe 2b ausgelassen hat, sind mit 3b erledigt. Die betroffenen
-Patches stehen in [progress.md](progress.md) mit „Etappe 3“, „Etappe 3c“ oder „Etappe 3d“.
+Etappe 3 ist abgeschlossen: Die Hauptquest lässt sich von H7 bis zum Abspann ohne Cheats spielen,
+mit dem Video des Absturzes vor H7 und dem der Raketen am Ende (3d). Was in 3d entschieden wurde und
+welche Grenzen bleiben, steht in [progress.md](progress.md) unter „Etappe 3d“.
 
-### Etappe 3c: erledigt, weiter mit 3d
+Weiter geht es nach dem [Entwurf](../superpowers/specs/2026-12-13-unfinished-business-design.md)
+mit Etappe 4: die Söldner von UB (`JA25PROF.DAT`), ihre Regeln fürs Anheuern, Waffen und
+Gegenstände (`ITMDSC25.EDT`, die fehlenden Gegenstände 67, 68, 116 bis 118 und 120) und die
+Händler. Fertig ist sie, wenn alles UB-Inventar verfügbar ist und die UB-Regeln fürs Anheuern
+gelten. Dabei bekommt Morris sein eigenes Profil statt Deidrannas.
 
-Aufteilung der Etappe: 3a Kraftwerk und Ventilator, 3b Tunnel, Komplex und Angriffe im Untergrund,
-3c Raketenschalter und Ende, 3d Videos. Fertig sind in 3c Morris mit seiner Notiz (Gegenstand 336
-aus der Mod), das Textfenster beim Aufheben, das Schaltpult in L15-3, der Raketenschalter mit
-dem einmaligen Druckschalter auf Feld 12068, das Ende über K16 bis zum Abspann von UB und die
-Questtexte im Verlauf. Was dabei entschieden wurde und welche Grenzen bleiben, steht in
-[progress.md](progress.md) unter „Etappe 3c“.
+Vor dem Plan für Etappe 4:
 
-Für 3d:
+- **iOS-Build in der CI:** `gh workflow run ios.yml --ref feature/unfinished-business` starten und
+  prüfen, dass pl_mpeg und `MpegVideo` mit clang ohne Fehler übersetzen. Hier ist nur gcc
+  geprüft.
+- **Sichtprüfung der Videos** (siehe [README](README.md)): Videos einmal umwandeln, dann Bild und
+  Ton beider Videos ansehen und anhören, auch den Abbruch mit einer Taste. Die Selbsttests laufen
+  ohne Ton.
 
-- **Videos umwandeln:** Ein Skript holt die vier Bink-Videos aus `INTRO.SLF` und wandelt sie
-  einmal mit ffmpeg um, ein kleiner freier Abspieler spielt sie (Abschnitt 6 im
-  [Entwurf](../superpowers/specs/2026-12-13-unfinished-business-design.md)). Ein fehlendes Video
-  wird übersprungen.
-- **Video des Endes:** `UB::EndingVideo()` liefert bisher nichts, das Intro überspringt dann das
-  Video. 3d trägt dort `MISSILEENDING.BIK` ein.
-- Die anderen Videos (`INTRO.BIK`, `SPLASHSCREEN.BIK`, `IPLYLOGO.BIK`) nach dem Entwurf.
-
-Offene Punkte aus 3a bis 3c:
+Offene Punkte aus Etappe 3:
 
 - Sichtprüfung von Notiz, Textfenster, Schaltpult, Schalter, Ausblenden, K16 und Abspann (siehe
   [README](README.md)). Hintergrund und Lage der Gesichter im Abspann sind die von JA2.
+- Ein Video, das erst in der Mitte beschädigt ist, spielt bis zum Ende weiter und zeigt verrauschte
+  Bilder, statt abzubrechen. pl_mpeg ist dafür lokal geändert (Grenzprüfungen), ein Update muss den
+  Patch in `dependencies/lib-pl_mpeg/patches` wieder anwenden.
 - Kein Test dafür, dass die 2 Sekunden nach dem Schalter ablaufen, während ein Gegner einen
   Unterbrechungszug hat. Das muss von Hand geprüft werden: Schalter betätigen, während ein Gegner
   einen Unterbrechungszug bekommt, und darauf achten, dass das Ende trotzdem nach 2 Sekunden

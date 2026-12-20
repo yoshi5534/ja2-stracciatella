@@ -3,7 +3,7 @@
 Mit der Mod `unfinished-business` startet Stracciatella die Kampagne „Jagged Alliance 2:
 Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 
-**Stand: Etappe 3c von 6.** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
+**Stand: Etappe 3 von 6 (3a bis 3d) abgeschlossen.** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
 kann speichern und laden. Die Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche
 und acht im Untergrund. In jedem stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco
 tritt mehr auf. Einkommen, Miliz, Loyalität, Bobby Ray's, Versicherung und Skyrider gibt es nicht.
@@ -15,9 +15,10 @@ Gegner warten. Durch den Tunnel und das Tor in K14-1 kommt der Trupp in den Komp
 L15-2) bis L15-3. Lärm am Tor warnt die Gegner im Komplex, der Schalter in K15 öffnet die
 befestigte Tür in K15-1, und die Gegner greifen auch im Untergrund an. In L15-3 trägt Morris
 seine Notiz. Wer sie aufhebt, öffnet das Schaltpult, der Schalter dahinter zerstört die Raketen,
-und das Spiel endet über K16 mit dem Abspann von UB. Die Hauptquest lässt sich also von H7 bis zum
-Abspann spielen, aber ohne die Videos des Endes (Etappe 3d) und ohne Söldner, Gegenstände, Texte
-und Zitate von UB (Etappe 4 und 5).
+und das Spiel endet über K16 mit dem Abspann von UB. Sind die Videos umgewandelt (Einrichten,
+Schritt 3), spielt vor der Ankunft in H7 der Absturz des Hubschraubers und am Ende das Video der
+Raketen. Die Hauptquest lässt sich also von H7 bis zum Abspann spielen, aber noch ohne Söldner,
+Gegenstände, Texte und Zitate von UB (Etappe 4 und 5).
 Was fehlt und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht,
 steht in [naechste-schritte.md](naechste-schritte.md).
 
@@ -78,6 +79,11 @@ Findet es dort keine, bricht der Start mit einer Meldung ab, die den geprüften 
    Spiel sie ebenso. Vorhandene Videos überschreibt das Skript nur mit `--force`, und einen Ordner
    innerhalb dieses Repositorys lehnt es ab. Fehlen die Videos, läuft das Spiel ohne sie.
 
+   Für das iPad (später, Etappe 6): Dort gibt es kein ffmpeg. Die Videos also vorher am Rechner
+   umwandeln und dann den UB-Datenordner samt Unterordner `intro` als `Data-UB` neben `Data` in den
+   Ordner der App kopieren. Wer mit `--out` umgewandelt hat, legt diesen Ordner `intro` in den
+   kopierten UB-Datenordner.
+
 ## Starten
 
 ```sh
@@ -100,7 +106,13 @@ dann geht es in der taktischen Ansicht weiter.
 
 - [ ] Ein neues Spiel beginnt ohne das Arulco-Intro.
 - [ ] Söldner lassen sich anheuern, eine medizinische Kaution verlangt niemand.
-- [ ] Zeit laufen lassen: Der Trupp steht neben dem Wrack in H7.
+- [ ] Zeit laufen lassen: Das Video des Absturzes spielt mit Ton, mittig im Bild, oben und unten
+  schwarz. Danach steht der Trupp neben dem Wrack in H7. Beim nächsten Zeitraffer und nach dem
+  Laden eines Spielstands kommt das Video nicht wieder.
+- [ ] Ein neues Spiel, beim Video des Absturzes eine Taste drücken oder klicken: Das Video bricht
+  ab, der Ton verstummt sofort, der Trupp steht in H7.
+- [ ] Beide Videos: Bild und Ton laufen gleich schnell und bis zum Ende, ohne Ruckeln, Streifen
+  oder Farbfehler. Ohne umgewandelte Videos kommt keins, und das Spiel läuft weiter.
 - [ ] Die Karte zeigt nur die UB-Sektoren mit ihren Namen, Varrez als einzige Stadt und keine Minen.
 - [ ] Der Trupp kann nach H8 gehen und trifft dort auf Gegner.
 - [ ] Ohne Gegner geht der Trupp von H7 über H8, H9, I9, I10, I11, I12 und J12 nach J13.
@@ -157,7 +169,8 @@ dann geht es in der taktischen Ansicht weiter.
 - [ ] Schalter benutzen (Ja auf die Frage): Die Aufzugtüren gehen auf, die Söldner laufen hin, die
   Oberfläche ist gesperrt. Nach etwa 2 Sekunden blendet der Bildschirm aus, auch im Rundenkampf.
   Speichern und Karte gehen in dieser Zeit nicht.
-- [ ] Ende: Ohne Video blendet K16 ein, dort stehen die Söldner aus K15 und L15. Söldner in
+- [ ] Ende: Das Video der Raketen spielt (mit Ton, eine Taste bricht es ab), ohne Video geht es
+  gleich weiter. Dann blendet K16 ein, dort stehen die Söldner aus K15 und L15. Söldner in
   anderen Sektoren fehlen dort. Nach etwa 2 Sekunden folgt der Abspann von UB. Achten auf: Texte,
   Hintergrund und Gesichter des Abspanns passen (Hintergrund und Lage der Gesichter sind die von
   JA2). ESC führt ins Hauptmenü.
@@ -225,6 +238,7 @@ tools/selftest.sh $BUILD $JA2 $UB missileswitch
 tools/selftest.sh $BUILD $JA2 $UB ending
 tools/selftest.sh $BUILD $JA2 $UB ending-video
 tools/selftest.sh $BUILD $JA2 $UB ending-missing
+tools/selftest.sh $BUILD $JA2 $UB helicrash
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -262,10 +276,10 @@ tools/selftest.sh $BUILD $JA2 - ending
 | `boot` | Mit UB spielt der Start kein Video, wie im Original; das Sirtech-Logo kommt. Mit `-` (JA2): der Start spielt `splashscreen.smk` wie bisher, dann das Logo. |
 | `maps` | Alle 24 UB-Karten laden. |
 | `mapsurvey` | Liest die Kartendaten aus, die Etappe 3 braucht (Ventilator, Türen, Schalter, Gegnerplätze), und prüft sie gegen die Annahmen der Mod. Nur mit UB. |
-| `newgame` | Acht Söldner anheuern, Zeit laufen lassen, Ankunft prüfen. Mit UB läuft die Quest „Raketen zerstören“ (23), ohne UB gibt es weder sie noch Fakt 422 noch Zustand von UB. |
+| `newgame` | Acht Söldner anheuern, Zeit laufen lassen, Ankunft prüfen. Mit UB kommt auf dem Weg nach H7 einmal der Intro-Bildschirm, ohne Video (das Skript legt für jeden Test außer `helicrash` eine kaputte `intro/intro.mpg` in den Datenordner des temporären `HOME`), ohne UB nicht. Mit UB läuft die Quest „Raketen zerstören“ (23), ohne UB gibt es weder sie noch Fakt 422 noch Zustand von UB. |
 | `history` | Nach der Landung endet die Hauptquest. Mit UB zeigt der Verlauf im Laptop Start und Ende von Quest 23 mit Texten aus `QUESTS25.EDT` der UB-Daten, ohne Fehler. Mit `-` (JA2): Start und Ende von Quest 22 (Shank befreien) mit den Texten aus `quests.edt` wie bisher. |
 | `saveload` | Nach der Landung speichern und laden, der Zustand der Hauptquest bleibt erhalten. Ein JA2-Spielstand wird abgelehnt, und das laufende Spiel bleibt erhalten. |
-| `saveload-prelanding` | Vor der Landung speichern, laden und weiter anheuern. |
+| `saveload-prelanding` | Vor der Landung speichern, laden und weiter anheuern. Mit UB kommt der Intro-Bildschirm des Absturzes erst beim ersten Zeitraffer nach dem Laden, einmal. |
 | `ubsave` | Spielstände älterer und neuerer UB-Versionen werden abgelehnt. |
 | `mercleaves` | Ein Söldner verlässt außerhalb des Startsektors das Team. Mit UB bleibt seine Ausrüstung dort liegen, ohne Frage nach dem Ort. |
 | `firstbattle` | Nach dem ersten Kampf plant JA2 eine Zwischensequenz. Mit UB kommt keine. |
@@ -305,6 +319,7 @@ tools/selftest.sh $BUILD $JA2 - ending
 | `ending` | Der Raketenschalter in L15-3, im Rundenkampf mit einem Gegner in Sicht benutzt, beendet das Spiel. Ab dem Schalter lässt sich nicht speichern und die Karte bleibt zu. Der Bildschirm blendet aus, kein JA2-Video läuft, alle Söldner in K15 und L15 (jede Ebene, hier auch einer in K15-1) stehen in K16, K16 ist geladen und auf der Karte gewählt, ein Söldner in H7 bleibt dort. Nach 2 s in K16 (Oberfläche gesperrt) folgt der Abspann von UB (`CREDITS.EDT` mit 218 Zeilen), ohne Laptop, und ESC führt ins Hauptmenü. Mit `-` (JA2): das Ende spielt wie bisher `throne_mig.smk`, `heli_flyby.smk` und `heli_sky.smk`, dann den Abspann von JA2 (248 Zeilen) und das Hauptmenü. Das Ende läuft zweimal, das zweite Mal aus einem Spielstand. Das Skript legt eine kaputte `intro/missileending.mpg` in den Datenordner des temporären `HOME` (vor einem echten Video): Das Ende überspringt sie mit einem Log-Eintrag, kein Video läuft, und das zweite Mal kommen LEERTASTE und ESC im ersten Bild des Intro-Bildschirms. `missileswitch` bekommt dieselbe Datei. |
 | `ending-video` | Wie `ending`, mit dem Testclip (`assets/unittests/video/testclip.mpg`) als `intro/missileending.mpg` im Datenordner des temporären `HOME`: Das Video spielt mittig im 640x480-Bereich, schwarz drumherum, das erste Mal etwa 1 s lang, das zweite Mal bricht LEERTASTE es im ersten Bild ab; danach K16 und Abspann. Nur mit UB. |
 | `ending-missing` | Wie `ending`, ohne jede `intro/missileending.mpg`. Liegt das umgewandelte Video in den UB-Daten, wird der Test übersprungen (Exit 77). |
+| `helicrash` | Mit dem Testclip als `intro/intro.mpg` im Datenordner des temporären `HOME`: Der erste Zeitraffer auf der Karte führt zum Intro-Bildschirm, der Clip spielt etwa 1 s, dann steht der Trupp in H7 wie ohne Video. Der nächste Zeitraffer und ein Zeitraffer nach dem Laden eines Spielstands von danach bringen keinen Intro-Bildschirm. Nur mit UB. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 

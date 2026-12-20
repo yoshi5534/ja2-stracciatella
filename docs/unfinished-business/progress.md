@@ -1,6 +1,7 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 3c (Raketenschalter und Ende), Dezember 2026. Anleitung: [README.md](README.md).
+Stand: Ende von Etappe 3d (Videos), Dezember 2026. Damit ist Etappe 3 abgeschlossen. Anleitung:
+[README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -18,8 +19,8 @@ Stand: Ende von Etappe 3c (Raketenschalter und Ende), Dezember 2026. Anleitung: 
   Rückzug im Vorkampf-Bildschirm trotzdem verboten, wie im Original.
 - Tunnel und Komplex (J14, K14, K15, L15): Der Trupp kommt von J13 durch den Ventilator nach
   J14-1 (Etappe 3a) und von dort durch das Tor und den Komplex bis L15-3 (Etappe 3b). Dort steht
-  Morris mit seiner Notiz, der Raketenschalter beendet das Spiel (Etappe 3c). Die Videos des Endes
-  fehlen (Etappe 3d).
+  Morris mit seiner Notiz, der Raketenschalter beendet das Spiel (Etappe 3c). Das Video der
+  Raketen spielt am Ende, sobald es umgewandelt ist (Etappe 3d).
 - K16 lässt sich auf der Karte nicht auswählen. Das Spiel betritt den Sektor nur am Ende, sonst
   nur die Selbsttests `sectors` und `sectors-hard`.
 - Die Karte L15_B3 hat nur 27 Plätze für Gegner. UB setzt dort auf allen drei Schwierigkeiten 28 ein,
@@ -45,7 +46,8 @@ Stand: Ende von Etappe 3c (Raketenschalter und Ende), Dezember 2026. Anleitung: 
   Etappe 4 und 5.
 
 **Spielstart**
-- Jerry, Absturzszene und Absturzanimation fehlen (Etappe 5).
+- Jerry, Absturzszene und Absturzanimation fehlen (Etappe 5). Das Video des Absturzes spielt seit
+  Etappe 3d beim ersten Zeitraffer, aber ohne Jerrys Satz davor.
 - Wer nach dem Spielstart angeheuert wird und in H7 ankommt, kommt noch mit dem
   JA2-Hubschrauber (Etappe 5).
 
@@ -80,6 +82,86 @@ Stand: Ende von Etappe 3c (Raketenschalter und Ende), Dezember 2026. Anleitung: 
 **Fehler, die JA2 auch ohne UB hat**
 - Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war, und auch nicht nach dem
   Benutzen des Speicherbildschirms.
+- In der ersten Sekunde nach dem Programmstart läuft die Spieluhr der taktischen Ansicht mit
+  einer Sekunde je Bild statt in Echtzeit (`UpdateClock()` rechnet dann mit einem Unterlauf). Ein
+  Spieler kommt nie so schnell in die taktische Ansicht, die Selbsttests warten deshalb vor dem
+  ersten Zeitraffer diese Sekunde ab.
+
+## Etappe 3d: Abweichungen und Grenzen
+
+Videos ([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-3d.md), fcfcfacb4..8d02bec95
+und der Dokumentationscommit danach). UB spielt seine beiden Videos: den Absturz des Hubschraubers
+(`INTRO.BIK`) vor der Ankunft in H7 und die Raketen (`MISSILEENDING.BIK`) am Ende. Das Spiel kann
+kein Bink abspielen. `tools/ub-convert-videos.sh` wandelt die beiden Videos deshalb einmal in
+MPEG-1 um (siehe [README](README.md)), und der kleine freie Decoder `pl_mpeg` spielt sie ab. Fehlt
+ein Video oder ist es kaputt, geht das Spiel ohne es weiter und schreibt das ins Log.
+
+Was aus den Patches dazukam:
+
+- **PATCH058** (Ausgang von der Strategiekarte zum Intro-Bildschirm): übernommen als
+  `MAP_EXIT_TO_INTRO`. Nur UB benutzt ihn, für das Video des Absturzes.
+- **PATCH146** (neue Videos): Die beiden Videos, die UB benutzt, spielen nach der Umwandlung. Die
+  übrigen in `INTRO.SLF` (`SPLASHSCREEN.BIK`, `IPLYLOGO.BIK`) spielt auch das Original nie.
+
+Entscheidungen des Plans:
+
+1. **Ablage:** Das Skript schreibt standardmäßig in den UB-Datenordner, so kommen die Videos beim
+   Kopieren dieses Ordners mit. `--out` wählt einen anderen Ordner, etwa den Datenordner des eigenen
+   `HOME`. Im Spiel heißen sie `intro/intro.mpg` und `intro/missileending.mpg`. Ein Ziel im
+   Repository lehnt das Skript ab.
+2. **Nur die zwei Videos**, die UB benutzt (`INTRO.BIK`, `MISSILEENDING.BIK`).
+3. **Umwandlung:** MPEG-1 mit `-q:v 3 -g 15 -bf 2 -r 30`, Ton MP2 mit 192 kbit/s, Container MPEG-PS.
+   Das Skript liest die Videos mit ffmpeg direkt aus `INTRO.SLF`, ohne sie auszupacken. Zusammen
+   sind sie etwa 21 MB groß.
+4. **Testclip:** Ein winziger selbst erzeugter Clip (Testbild und Sinuston von ffmpeg, kein
+   Spielmaterial) liegt in `assets/unittests/video/`, der Befehl dazu steht daneben. Unit- und
+   Selbsttests brauchen so kein ffmpeg.
+5. **Bild und Ton:** 640x300, senkrecht in der Mitte des 640x480-Bereichs wie im Original, der Rest
+   schwarz. Der Ton geht als 16 Bit über denselben Weg wie bei den Smacker-Videos.
+6. **Kein Video beim Programmstart:** UB zeigt nur das Sirtech-Logo, wie das Original.
+7. **Absturz:** wie im Original beim ersten Zeitraffer auf der Karte: Karte, Intro-Bildschirm mit
+   dem Video, dann H7. Danach geht es genau so weiter wie bisher ohne Video. Das Video spielt
+   einmal je Spiel und nie beim Laden (`ub.quest.heli_intro_played`). Jerrys Satz davor kommt in
+   Etappe 5.
+8. **`SmkCloseFlic(nullptr)`:** Eine Taste im ersten Bild nach einem gescheiterten Öffnen führte
+   zum Absturz. Das ist behoben, auch für JA2, das sich sonst nicht ändert.
+
+Bei der Umsetzung entschieden:
+
+- **pl_mpeg lokal geändert:** Auf beschädigten Daten las und schrieb der Decoder außerhalb seiner
+  Bildspeicher. Grenzprüfungen verhindern das jetzt (e553d857b, beschrieben in
+  `dependencies/lib-pl_mpeg/patches`). Ein Unit-Test spielt 100 beschädigte Kopien des Testclips
+  mit fester Saat ab.
+- **Kaputte Videos** werden nur abgelehnt, wenn schon der Anfang nicht lesbar ist. Ist erst die
+  Mitte beschädigt, spielt das Video bis zum Ende weiter und zeigt dort verrauschte Bilder, statt
+  abzubrechen.
+- **Das letzte Bild** eines Videos fehlt, wenn es nach einem B-Bild kommt (Grenze von pl_mpeg, beim
+  Testclip 29 von 30 Bildern). Das sind 33 ms.
+- **Die Selbsttests** legen für jeden Test ein kaputtes `intro/intro.mpg` und für die Tests des
+  Endes ein kaputtes `intro/missileending.mpg` in den Datenordner des temporären `HOME`. So prüfen
+  sie den Weg ohne Video, auch wenn die echten Daten die Videos enthalten. `helicrash` und
+  `ending-video` bekommen stattdessen den Testclip, `ending-missing` gar keine Datei.
+- **Kann die Karte den Trupp beim ersten Zeitraffer nicht gehen lassen** (etwa weil gerade jemand
+  spricht), betritt er H7 ohne Video. Das Video ist dann für dieses Spiel vorbei. Bricht der Ausgang
+  zum Intro-Bildschirm unterwegs ab, geht es beim nächsten Zeitraffer ebenfalls ohne Video weiter.
+  Den Merker `ub.quest.heli_intro_played` brauchen nur diese Fälle: sonst endet der Spielbeginn mit
+  der Landung, und es gibt keinen zweiten ersten Zeitraffer.
+- **Spielstände** von Etappe 3c (Mod 0.6.0, Zustand 6) lehnt das Spiel ab, die Mod hat jetzt die
+  Version 0.7.0 und den Zustand 7.
+
+Bekannte Grenzen:
+
+- **Ton nicht getestet:** Die Selbsttests laufen ohne Ton. Dass der Ton läuft und bei einer Taste
+  stoppt, zeigt nur die Sichtprüfung im [README](README.md).
+- **iOS:** Ob pl_mpeg und `MpegVideo` mit clang ohne Fehler übersetzen, prüft erst die CI
+  (`ios.yml` von Hand auf diesem Branch starten). Hier ist nur gcc mit `-Werror=narrowing`
+  geprüft.
+- **Kleinigkeiten aus den Reviews:** Der Unit-Test mit den beschädigten Kopien prüft nur, dass
+  nichts abstürzt; Speicherfehler zeigt er erst mit AddressSanitizer. Ob der Ton-Decoder eine Datei lesen kann, wird beim Öffnen
+  nicht geprüft. Das Skript bricht bei einem Fehler ab, lässt aber ein schon fertiges erstes Video
+  liegen; der nächste Lauf braucht dann `--force`. Ob ein Ziel im Repository liegt, erkennt es an
+  seinem eigenen Ort, nicht über git. Der Test des Skripts braucht GNU-Werkzeuge (`stat -c`,
+  `date -d`). Die Umgebungsvariable `FFMPEG` (anderes ffmpeg) steht nur im Kopf des Skripts.
 
 ## Etappe 3c: Abweichungen und Grenzen
 
@@ -153,7 +235,8 @@ Bekannte Grenzen:
   von UB.
 - **Kein Laptop und keine Abschiedszitate** am Ende (Etappe 5). Nach K16 folgt immer gleich der
   Abspann.
-- **Kein Video des Endes** bis Etappe 3d. Der Bildschirm blendet aus und K16 wieder ein.
+- **Kein Video des Endes** bis Etappe 3d. Der Bildschirm blendet aus und K16 wieder ein. Seit 3d
+  spielt dazwischen das Video, wenn es umgewandelt ist.
 - **Die Zeiger auf Schaltpult und Feld 14744** nach dem Lesen der Notiz: Der zweite kommt nach
   3 Sekunden Echtzeit, nicht Spielzeit.
 - **Morris** sagt nichts, wenn er die Söldner sieht, verletzt oder stirbt (Etappe 5).
@@ -371,7 +454,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
 | 1 | 16 | 5 | 10 | 0 |
-| 2 | 32 | 2 | 68 | 0 |
+| 2 | 34 | 2 | 66 | 0 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -382,7 +465,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH020 | c41920c5 | TileEngine/Tileset | add tileset enum entries | schon vorhanden | `World_Tileset_Enums.h` |
 | PATCH025 | c8b1c1c8 | Engine/TileEngine | add hack necessary to render the fan in J13 | offen | Teilweise: Der Ventilator wechselt seine Grafik und wird neu gezeichnet (6065835ce). Zeichenreihenfolge fehlt, `Z_AWARE_DYNAMIC_TILE` (PATCH024) auch |
 | PATCH055 | 0dee07fd | Engine/DisableFeature | no strategic ai | erledigt | Schalter `queen_ai`: keine Garnisonen, Patrouillen und Pläne der Königin (39d57ad39) |
-| PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | offen | Teilweise: Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). H7 gehört nach der Landung dem Spieler (db7dc2518). Es fehlen Jerry und die Absturzszene, Etappe 5 |
+| PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | offen | Teilweise: Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). H7 gehört nach der Landung dem Spieler (db7dc2518). Das Video des Absturzes spielt beim ersten Zeitraffer (8d02bec95). Es fehlen Jerry und die Absturzszene, Etappe 5 |
 | PATCH061 | 805fd3a2 | Data | renamed some resource files | offen | Teilweise: Die Karten kommen aus dem UB-Ordner (391142fca). Die Gegenstandstexte aus `ITMDSC25.EDT` fehlen, Etappe 4 |
 | PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Teilweise: Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f), endet am Raketenschalter (ed4726654), Texte im Questverlauf aus `QUESTS25.EDT` (e4a305847). Die anderen Quests von UB Etappe 4 und 5 |
 | PATCH110 | 5d7b2b7f | Data | DATA - update strategic movement costs | erledigt | 92e840de2. Wo UB für Hin- und Rückweg verschiedene Kosten hat, gilt der höhere Wert |
@@ -402,7 +485,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH128 | 62538090 | Campaign/Sectors | no omerta | erledigt | Omerta hat in UB keine Sektoren (92e840de2), die Abfrage in `Player_Command.cc` greift nie |
 | PATCH128 | d903dcc0 | Campaign/Sectors | no omerta | erledigt | Wie oben, die Abfrage in `Keys.cc` greift nie |
 | PATCH140 | 9380b39c | Campaign/NPC | Logic related to NPC Morris | offen | Teilweise: Morris in L15-3 mit seiner Notiz (3e15f824f), Notiz öffnet das Schaltpult (b373443f3). Seine Zitate Etappe 5 |
-| PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | offen | Teilweise: Start, Zustand im Spielstand, Geld in H9 und I10 (9a19a460f), Schalter und Ende bis zum Abspann (ed4726654, 646a5bd0c). Die Videos des Endes Etappe 3d, Laptop und Abschiedszitate Etappe 5 |
+| PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | offen | Teilweise: Start, Zustand im Spielstand, Geld in H9 und I10 (9a19a460f), Schalter und Ende bis zum Abspann (ed4726654, 646a5bd0c). Das Video des Endes (97d5423cd). Laptop und Abschiedszitate Etappe 5 |
 | PATCH141 | 608bdd8c | Campaign/Sectors | CAMPAIGN - more power generator fan logic | erledigt | Anhalten, Anlaufen, Sprengen, Durchgang (6065835ce, a86b311ce). Ohne Zitate und Töne, Grafik nur getauscht |
 | PATCH141 | 63ddc4f2 | Campaign/Sectors | PowerGen sector logic | erledigt | Wie oben, dazu Gegner im Tunnel (a86b311ce) |
 | PATCH166 | 7f55d90a | Campaign/Sectors | Campaign - sector modification | erledigt | Geld in H9 und I10, Ventilator in J13 beim Laden (9a19a460f, 6065835ce), befestigte Tür beim Betreten von K15-1 (e49959194), Gegner in K15-1 nach Lärm am Tor (21947dbb8), Schaltpult in L15-3 beim Betreten und Laden (b373443f3) |
@@ -436,7 +519,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH058 | 15adc32d | Campaign/StartSeq | fIgnoreGetupFromCollapseCheck for the heli crash scene | offen | Etappe 5 (Absturzszene) |
 | PATCH058 | 9e543a98 | Campaign/StartSeq | more NPC Jerry and game start heli-crash seq stuff | offen | Etappe 5 (Jerry, Absturzszene) |
 | PATCH058 | a29e16d4 | Campaign/StartSeq | no intro video after main menu | erledigt | e2485020f |
-| PATCH058 | 5e74e99a | Engine | Option to exit from strategic to intro screen | offen | Etappe 3 (Endvideo) |
+| PATCH058 | 5e74e99a | Engine | Option to exit from strategic to intro screen | erledigt | `MAP_EXIT_TO_INTRO` für das Video des Absturzes (8d02bec95) |
 | PATCH059 | 9f098ee0 | Campaign/NPC | no mike, no iggy, add morris | offen | Etappe 5 |
 | PATCH060 | 06150414 | Items/Weapons | pros of VAL_SILENT | offen | Etappe 4 |
 | PATCH060 | 1b971a8a | Items/Weapons | CHE_GUEVARA_CANTEEN can be used as a Canteen | offen | Etappe 4 |
@@ -482,7 +565,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH131 | ba88eab1 | Campaign/Sectors | removed handling related to vanilla towns | erledigt | Städte ohne Sektoren (92e840de2), ohne Loyalität, Miliz und Minen (7474e2d43) |
 | PATCH132 | 70809a14 | ArmsDealer | changed shops/armsdealer | offen | Etappe 4 |
 | PATCH133 | 8e69b485 | ArmsDealer | changed shopkeeper cash handling | offen | Etappe 4 |
-| PATCH134 | ca2beb4f | Campaign/Endgame | endgame sequence | offen | Teilweise: Ende über K16 bis zum Abspann von UB, Speichern und Karte gesperrt (646a5bd0c). Video Etappe 3d, Laptop und Abschiedszitate Etappe 5 |
+| PATCH134 | ca2beb4f | Campaign/Endgame | endgame sequence | offen | Teilweise: Ende über K16 bis zum Abspann von UB, Speichern und Karte gesperrt (646a5bd0c). Video des Endes (97d5423cd). Laptop und Abschiedszitate Etappe 5 |
 | PATCH134 | e413c286 | Campaign/Endgame | endgame sequence | offen | Wie oben |
 | PATCH135 | c6b4f522 | Campaign/Quests | disable some irrelevant vanilla quests and events | erledigt | Schalter `arulco_events` (442078037) |
 | PATCH136 | 1bfb4e0d | StrategicAI | adjustment for enemy difficulty | erledigt | Ortswerte, Faktoren und Werte nach Schwierigkeit (39e56c6c3), je Gegner nur einmal (5dea570ec). Der Abzug für Mineneinkommen fällt mit dem Schalter `campaign_mine_income` weg, den Bonus für importierte Söldner gibt es nicht |
@@ -491,7 +574,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH142 | ebf63d24 | Campaign/RPC | RPC biggens | offen | Etappe 5 |
 | PATCH143 | 3d8d4c82 | Campaign/RPC | RPC Tex | offen | Etappe 5 |
 | PATCH144 | b22a1440 | Campaign/NPC | civilians in UB towns | offen | Etappe 5 |
-| PATCH146 | 241163eb | Campaign | updated cinematic videos | offen | Etappe 3 |
+| PATCH146 | 241163eb | Campaign | updated cinematic videos | erledigt | Umwandlung mit `tools/ub-convert-videos.sh` (92693ba77), Wiedergabe mit pl_mpeg (fcfcfacb4, e553d857b), Video des Endes (97d5423cd), des Absturzes (8d02bec95) |
 | PATCH147 | 67332318 | Merc/Contracts | more merc hiring stuff | offen | Etappe 4 |
 | PATCH150 | 1e5d775f | Campaign/NPC | update civilian quotes for UB | offen | Etappe 5 |
 | PATCH154 | 95c5a35e | Merc/Contracts | merc departing equipment handling | offen | Etappe 4. Die Meldung für Söldner ohne Profil steht noch in `Map_Screen_Interface.cc` |
