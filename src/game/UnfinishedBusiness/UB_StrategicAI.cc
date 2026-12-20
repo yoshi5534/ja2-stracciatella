@@ -251,6 +251,18 @@ static void SendAttackers(UB::AttackState& state, size_t const target, UINT8 con
 }
 
 
+GROUP& UB::CreateAttackersIn(SGPSector const& sector, UINT8 const troops)
+{
+	// SAI.c 2272-2311, the group is moved into the sector at once
+	GROUP& g = *CreateNewEnemyGroupDepartingFromSector(sector.AsByte(), 0, troops, 0);
+	g.ubSector = sector;
+	g.ubPrev = sector;
+	g.pEnemyGroup->ubIntention = ASSAULT;
+	g.ubMoveType = ONE_WAY;
+	return g;
+}
+
+
 /** Nobody is in the sector: the attackers take the place of the enemies there.
  * SAI.c HandleAddEnemiesToSectorPlayerIsntIn() */
 static void OccupySector(size_t const target, UINT8 const n)
@@ -351,13 +363,50 @@ void UB::OnAttackersArrived(GROUP const& group)
 }
 
 
+static bool IsStandable(GridNo const gridno)
+{
+	return GridNoOnVisibleWorldTile(gridno) && IsLocationSittableExcludingPeople(gridno, FALSE);
+}
+
+
+/** The tile nearest to the given one that somebody can stand on, NOWHERE if
+ * there is none within MAX_RADIUS. */
+static GridNo NearestStandableGridNo(GridNo const gridno)
+{
+	constexpr INT16 MAX_RADIUS = 20;
+	INT16 x;
+	INT16 y;
+	ConvertGridNoToXY(gridno, &x, &y);
+	GridNo nearest = NOWHERE;
+	INT16 nearest_distance = 0;
+	for (INT16 dy = -MAX_RADIUS; dy <= MAX_RADIUS; ++dy)
+	{
+		for (INT16 dx = -MAX_RADIUS; dx <= MAX_RADIUS; ++dx)
+		{
+			INT16 const tx = x + dx;
+			INT16 const ty = y + dy;
+			if (tx < 0 || WORLD_COLS <= tx || ty < 0 || WORLD_ROWS <= ty) continue;
+			GridNo const g = FASTMAPROWCOLTOPOS(ty, tx);
+			if (!IsStandable(g)) continue;
+			INT16 const distance = PythSpacesAway(gridno, g);
+			if (nearest != NOWHERE && distance >= nearest_distance) continue;
+			nearest = g;
+			nearest_distance = distance;
+		}
+	}
+	return nearest;
+}
+
+
 GridNo UB::AttackGridNo()
 {
 	AttackState const state = LoadAttackState();
 	if (state.gridno == NOWHERE || ATTACK_RULES[state.last_target].sector != gWorldSector) return NOWHERE;
 	// Unlike the original only if somebody can stand on the tile there, see the plan
-	if (!GridNoOnVisibleWorldTile(state.gridno) || !IsLocationSittableExcludingPeople(state.gridno, FALSE)) return NOWHERE;
-	return state.gridno;
+	if (IsStandable(state.gridno)) return state.gridno;
+	// There is no edge underground: the tile next to it (plan 3b, decision 3)
+	if (gWorldSector.z != 0) return NearestStandableGridNo(state.gridno);
+	return NOWHERE;
 }
 
 
@@ -366,6 +415,20 @@ void UB::ForgetAttackGridNo()
 	AttackState state = LoadAttackState();
 	state.gridno = NOWHERE;
 	SaveAttackState(state);
+}
+
+
+bool UB::IsRetreatForbidden(SGPSector const& sector)
+{
+	// PBI.c ShouldRetreatButtonBeDisabled()
+	return sector.z != 0 || sector == CRASH_SITE_SECTOR || sector == SGPSector(15, 11);
+}
+
+
+bool UB::IsAutoResolveForbidden(SGPSector const& sector)
+{
+	// PBI.c ShouldAutoResolveButtonBeDisabled()
+	return sector.z != 0 || sector == SGPSector(15, 11);
 }
 
 

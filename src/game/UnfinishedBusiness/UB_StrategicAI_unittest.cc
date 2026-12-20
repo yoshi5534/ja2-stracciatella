@@ -388,3 +388,22 @@ TEST(UBStrategicAI, tunnelEnemiesAsInTheOriginal)
 	}
 	EXPECT_EQ((EnemyCounts{ 1, 2, 3 }).Total(), 6);
 }
+
+TEST(UBStrategicAI, noRetreatAndNoAutoresolveWhereTheOriginalForbidsThem)
+{
+	// PATCH109: underground and in K15 neither, in H7 no retreat
+	SGPSector const k15(15, 11);
+	for (SGPSector const& s : { SGPSector(15, 11, 1), SGPSector(15, 11, 2), SGPSector(15, 12, 2), SGPSector(14, 10, 1),
+		SGPSector(9, 10, 1), k15 })
+	{
+		EXPECT_TRUE(UB::IsRetreatForbidden(s)) << s.AsShortString().c_str() << int(s.z);
+		EXPECT_TRUE(UB::IsAutoResolveForbidden(s)) << s.AsShortString().c_str() << int(s.z);
+	}
+	EXPECT_TRUE(UB::IsRetreatForbidden(H7));
+	EXPECT_FALSE(UB::IsAutoResolveForbidden(H7));
+	for (SGPSector const& s : { H8, H9, H11, SGPSector(15, 12), SGPSector(14, 11) })
+	{
+		EXPECT_FALSE(UB::IsRetreatForbidden(s)) << s.AsShortString().c_str();
+		EXPECT_FALSE(UB::IsAutoResolveForbidden(s)) << s.AsShortString().c_str();
+	}
+}

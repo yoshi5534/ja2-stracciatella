@@ -271,6 +271,14 @@ void InitPreBattleInterface(GROUP* const battle_group, bool const persistent_pbi
 		}
 	}
 
+	// Unfinished Business forbids retreat and autoresolve in some sectors (PATCH109)
+	bool cant_autoresolve = false;
+	if (UB::IsActive())
+	{
+		if (gfPersistantPBI && UB::IsRetreatForbidden(gubPBSector)) gfCantRetreatInPBI = TRUE;
+		cant_autoresolve = UB::IsAutoResolveForbidden(gubPBSector);
+	}
+
 	fMapScreenBottomDirty = TRUE;
 	SGPSector sSector = gubPBSector;
 	ChangeSelectedMapSector(sSector);
@@ -471,6 +479,11 @@ void InitPreBattleInterface(GROUP* const battle_group, bool const persistent_pbi
 				autoresolve_help = gpStrategicString[STR_PB_AUTORESOLVE_FASTHELP];
 				break;
 		}
+		if (cant_autoresolve)
+		{
+			DisableButton(iPBButton[0]);
+			autoresolve_help = gpStrategicString[STR_PB_DISABLED_AUTORESOLVE_FASTHELP];
+		}
 		iPBButton[0]->SetFastHelpText(autoresolve_help);
 		iPBButton[1]->SetFastHelpText(gpStrategicString[STR_PB_GOTOSECTOR_FASTHELP]);
 		if (gfAutomaticallyStartAutoResolve) DisableButton(iPBButton[1]);
@@ -521,6 +534,11 @@ disable_set_help:
 				DisableButton(iPBButton[0]);
 set_help:
 				iPBButton[0]->SetFastHelpText(help);
+		}
+		if (cant_autoresolve)
+		{
+			DisableButton(iPBButton[0]);
+			iPBButton[0]->SetFastHelpText(gpStrategicString[STR_PB_DISABLED_AUTORESOLVE_FASTHELP]);
 		}
 	}
 
@@ -852,7 +870,9 @@ void RenderPreBattleInterface()
 		}
 		else
 		{ // Know exactly how many
-			INT32 const n = NumEnemiesInSector(gubPBSector);
+			// Only the attackers of Unfinished Business come as a group underground
+			INT32 const n = UB::IsActive() && gubPBSector.z != 0 ?
+				NumEnemiesInAnySector(gubPBSector) : NumEnemiesInSector(gubPBSector);
 			str = ST::format("{}", n);
 			enemies = str;
 		}

@@ -8,6 +8,7 @@
 #include "SelfTest_PowerPlant.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_Strength.h"
+#include "SelfTest_Underground.h"
 #include "SelfTest_World.h"
 
 #include "AI.h"
@@ -1012,6 +1013,7 @@ constexpr Test TESTS[] = {
 	{ "gate", GateStep },
 	{ "fortifieddoor", FortifiedDoorStep },
 	{ "complex", ComplexStep },
+	{ "undergroundgroup", UndergroundGroupStep },
 };
 
 

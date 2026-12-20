@@ -114,8 +114,15 @@ namespace UB
 	/** An enemy group has arrived. If it was an attack, the next one may come. */
 	void OnAttackersArrived(GROUP const& group);
 
+	/** A group of troops that stands in the sector as if it had just arrived
+	 * there, also underground, where enemy groups do not travel: the attackers
+	 * of a sector underground. They come to fight the mercs there, but no
+	 * battle begins by itself. */
+	GROUP& CreateAttackersIn(SGPSector const& sector, UINT8 troops);
+
 	/** The tile the attackers arrive at in the loaded sector. NOWHERE if they
-	 * come from the edge, also if the tile cannot be walked on there. */
+	 * come from the edge, also if the tile cannot be walked on there. There is
+	 * no edge underground: there it is the nearest tile somebody can stand on. */
 	GridNo AttackGridNo();
 
 	/** Enemies have arrived in the loaded sector, the tile is used up. */
@@ -147,6 +154,14 @@ namespace UB
 	/** J14-1 or K14-1 has been loaded. If the enemies came while mercs were in
 	 * it, they wait at its entrance. */
 	void MoveTunnelEnemiesToEntrance();
+
+	/** The mercs cannot retreat from a battle in the sector (PATCH109):
+	 * underground, in K15 and at the crash site. */
+	bool IsRetreatForbidden(SGPSector const& sector);
+
+	/** A battle in the sector cannot be resolved automatically (PATCH109):
+	 * underground and in K15. */
+	bool IsAutoResolveForbidden(SGPSector const& sector);
 
 	/** Do the enemies in the sector seek the mercs when it is entered? */
 	bool ShouldEnemiesSeek(SGPSector const& sector);
