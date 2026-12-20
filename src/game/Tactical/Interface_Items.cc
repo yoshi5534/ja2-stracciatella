@@ -72,6 +72,8 @@
 #include "CalibreModel.h"
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "UB_Items.h"
+#include "UnfinishedBusiness.h"
 #include "MagazineModel.h"
 #include "Soldier.h"
 #include "WeaponModels.h"
@@ -810,6 +812,10 @@ static BOOLEAN CompatibleItemForApplyingOnMerc(const OBJECTTYPE* const test)
 		case CANTEEN:
 		case JAR_ELIXIR:
 			return TRUE;
+
+		// Unfinished Business (PATCH060): the canteen of Che Guevara is a canteen
+		case UB::CHE_GUEVARA_CANTEEN:
+			return UB::IsActive();
 
 		default: return FALSE;
 	}

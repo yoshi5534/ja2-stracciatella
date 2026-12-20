@@ -36,6 +36,7 @@
 #include "Soldier_Macros.h"
 #include "Debug.h"
 #include "UB_MainQuest.h"
+#include "UB_Items.h"
 #include "UnfinishedBusiness.h"
 
 #include "AmmoTypeModel.h"
@@ -217,6 +218,12 @@ static ComboMergeInfoStruct const AttachmentComboMerge[] =
 	{STEEL_ROD,	{QUICK_GLUE,	DUCT_TAPE},	GUN_BARREL_EXTENDER},
 	{FUMBLE_PAK,	{XRAY_BULB,	CHEWING_GUM},	FLASH_DEVICE},
 	{LAME_BOY,	{COPPER_WIRE,	NOTHING},	DISPLAY_UNIT},
+};
+
+// Unfinished Business: the wristwatch with copper wire is a detonator
+static ComboMergeInfoStruct const UBAttachmentComboMerge[] =
+{
+	{UB::MERC_WRISTWATCH,	{COPPER_WIRE,	NOTHING},	DETONATOR},
 };
 
 
@@ -439,6 +446,11 @@ INT8 FindAIUsableObjClass( const SOLDIERTYPE * pSoldier, 	UINT32 usItemClass )
 			{
 				continue;
 			}
+			if (usItemClass == IC_LAUNCHER && pSoldier->inv[bLoop].usItem == UNDER_GLAUNCHER && UB::IsActive())
+			{
+				// Unfinished Business (PATCH174): the AI can't use underslung grenade launchers
+				continue;
+			}
 			return( bLoop );
 		}
 	}
@@ -640,6 +652,9 @@ bool ValidAttachment(UINT16 const attachment, UINT16 const item)
 		auto const it = g_attachments.find(attachment);
 		if (it != g_attachments.end() && it->second.count(item) == 1) return true;
 	}
+
+	// Unfinished Business: copper wire attaches to the wristwatch
+	if (attachment == COPPER_WIRE && item == UB::MERC_WRISTWATCH && UB::IsActive()) return true;
 
 	return false;
 }
@@ -1465,9 +1480,10 @@ BOOLEAN AutoReload( SOLDIERTYPE * pSoldier )
 }
 
 
-static ComboMergeInfoStruct const* GetAttachmentComboMerge(OBJECTTYPE const& o)
+template<size_t N>
+static ComboMergeInfoStruct const* FindAttachmentComboMerge(ComboMergeInfoStruct const (&merges)[N], OBJECTTYPE const& o)
 {
-	for (auto const& m : AttachmentComboMerge)
+	for (auto const& m : merges)
 	{
 		if (m.usItem == NOTHING) break;
 		if (m.usItem != o.usItem) continue;
@@ -1484,6 +1500,14 @@ static ComboMergeInfoStruct const* GetAttachmentComboMerge(OBJECTTYPE const& o)
 	}
 
 	return nullptr;
+}
+
+
+static ComboMergeInfoStruct const* GetAttachmentComboMerge(OBJECTTYPE const& o)
+{
+	ComboMergeInfoStruct const* const m = FindAttachmentComboMerge(AttachmentComboMerge, o);
+	if (m || !UB::IsActive()) return m;
+	return FindAttachmentComboMerge(UBAttachmentComboMerge, o);
 }
 
 
@@ -3433,7 +3457,8 @@ BOOLEAN ApplyCanteen( SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, BOOLEAN *pfGood
 {
 	(*pfGoodAPs) = TRUE;
 
-	if (pObj->usItem != CANTEEN)
+	// Unfinished Business (PATCH060): the canteen of Che Guevara is a canteen
+	if (pObj->usItem != CANTEEN && !(pObj->usItem == UB::CHE_GUEVARA_CANTEEN && UB::IsActive()))
 	{
 		return( FALSE );
 	}

@@ -123,6 +123,10 @@ items:
             duration:
               title: Duration
               $ref: types/uint8.schema.yaml
+            sound:
+              title: Sound
+              description: Path to a sound that is played when the light goes on.
+              $ref: types/resource-path.schema.yaml
           required:
             - radius
             - duration

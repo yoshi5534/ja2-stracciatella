@@ -221,6 +221,7 @@ std::unique_ptr<ExplosiveModel> ExplosiveModel::deserialize(
 		lightEffect = new ExplosiveLightEffect();
 		lightEffect->radius = bObj.GetUInt("radius");
 		lightEffect->duration = bObj.GetUInt("duration");
+		lightEffect->sound = bObj.getOptionalString("sound");
 	}
 
 	return std::make_unique<ExplosiveModel>(

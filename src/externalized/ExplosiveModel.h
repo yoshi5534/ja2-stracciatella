@@ -23,6 +23,7 @@ struct ExplosiveLightEffect
 {
 	uint8_t radius;
 	uint8_t duration;
+	ST::string sound; // played when the light goes on, may be empty
 };
 
 struct ExplosiveSmokeEffect

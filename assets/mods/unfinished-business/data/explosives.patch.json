@@ -29,7 +29,8 @@
       "ubCoolness": 7,
       "lightEffect": {
         "radius": 6,
-        "duration": 6
+        "duration": 6,
+        "sound": "sounds/breaklight.wav"
       },
       "noise": 0,
       "volatility": 0,
@@ -43,6 +44,16 @@
         "subIndex": 144
       }
     }
+  },
+  {
+    "op": "test",
+    "path": "/15/internalName",
+    "value": "BREAK_LIGHT"
+  },
+  {
+    "op": "add",
+    "path": "/15/lightEffect/sound",
+    "value": "sounds/breaklight.wav"
   },
   {
     "op": "test",

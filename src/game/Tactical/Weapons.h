@@ -176,6 +176,9 @@ INT32 HTHImpact(const SOLDIERTYPE* pSoldier, const SOLDIERTYPE* pTarget, INT32 i
 
 UINT16 GunRange(OBJECTTYPE const&);
 
+/** Volume of a shot of the gun with the given volume, less with a silencer */
+UINT8 SilencedVolume(OBJECTTYPE const& gun, UINT8 volume);
+
 extern BOOLEAN gfNextFireJam;
 extern BOOLEAN gfNextShotKills;
 

@@ -16,6 +16,7 @@
 #include "ContentManager.h"
 #include "ExplosiveModel.h"
 #include "GameInstance.h"
+#include "UnfinishedBusiness.h"
 #include "MagazineModel.h"
 #include "WeaponModels.h"
 #include "policy/GamePolicy.h"
@@ -180,7 +181,8 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 			bHelmetClass = bRating;
 			// no leggings
 
-			if( Random( 2 ) )
+			// Unfinished Business (PATCH179): no knives for enemies
+			if( !UB::IsActive() && Random( 2 ) )
 				bKnifeClass = bRating;
 
 			bAmmoClips = (INT8)(1 + Random( 2 ));
@@ -256,7 +258,8 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 				}
 			}
 
-			if( Random( 2 ) )
+			// Unfinished Business (PATCH179): no knives for enemies
+			if( !UB::IsActive() && Random( 2 ) )
 				bKnifeClass = bRating;
 
 			if( ( bRating > MIN_EQUIPMENT_CLASS ) && bRating < MAX_EQUIPMENT_CLASS )
@@ -351,7 +354,8 @@ void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8
 				bAttachClass = bRating;
 			}
 
-			if( Random( 2 ) )
+			// Unfinished Business (PATCH179): no knives for enemies
+			if( !UB::IsActive() && Random( 2 ) )
 				bKnifeClass = bRating;
 
 			if( ( bRating > MIN_EQUIPMENT_CLASS ) && bRating < MAX_EQUIPMENT_CLASS )
@@ -1332,6 +1336,9 @@ static void ChooseKitsForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bKit
 
 static void ChooseMiscGearForSoldierCreateStruct(SOLDIERCREATE_STRUCT* pp, INT8 bMiscClass)
 {
+	// Unfinished Business (PATCH179): no miscellaneous items for enemies
+	if (UB::IsActive()) return;
+
 	// not all of these are IC_MISC, some are IC_PUNCH (not covered anywhere else)
 	static const INT32 iMiscItemsList[] =
 	{

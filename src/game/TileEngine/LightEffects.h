@@ -3,6 +3,8 @@
 
 #include "JA2Types.h"
 
+#include <string_theory/string>
+
 
 struct LIGHTEFFECT
 {
@@ -21,7 +23,8 @@ struct LIGHTEFFECT
 // Decays all light effects...
 void DecayLightEffects(UINT32 uiTime, bool updateSightings);
 
-LIGHTEFFECT* NewLightEffect(INT16 sGridNo, UINT8 decayStage, UINT8 duration);
+// Plays the sound, if not empty, when the light goes on
+LIGHTEFFECT* NewLightEffect(INT16 sGridNo, UINT8 decayStage, UINT8 duration, const ST::string& sound);
 
 // Update light coverage after opening/closing doors or structure destruction
 void UpdateLightCoverageOnStructureChange(GridNo structGridNo, UINT8 rangeExtension = 0);

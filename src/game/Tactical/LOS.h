@@ -29,6 +29,10 @@ typedef INT32 FIXEDPT;
  * missile, flame and so on, 0 for an ordinary bullet. */
 UINT16 BulletFlagsOfWeapon(UINT16 usHandItem);
 
+/** Chance in percent that an ordinary bullet with the impact goes through the
+ * merc it hits, fired by a merc with the item in the hand */
+UINT32 ChanceToGoThrough(UINT16 usFirerItem, INT32 iImpact);
+
 INT8 FireBulletGivenTarget( SOLDIERTYPE * pFirer, FLOAT dEndX, FLOAT dEndY, FLOAT dEndZ, UINT16 usHandItem, INT16 sHitBy, BOOLEAN fBuckshot, BOOLEAN fFake );
 
 INT32 SoldierToSoldierLineOfSightTest(const SOLDIERTYPE* pStartSoldier, const SOLDIERTYPE* pEndSoldier, UINT8 ubTileSightLimit, INT8 bAware);

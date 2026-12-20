@@ -44,6 +44,7 @@
 #include "Soldier_Macros.h"
 #include "SmokeEffects.h"
 #include "Auto_Resolve.h"
+#include "UB_Items.h"
 #include "UnfinishedBusiness.h"
 
 #include "ContentManager.h"
@@ -582,7 +583,6 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	UINT16  usItemNum;
 	BOOLEAN fBuckshot;
 	UINT8   ubVolume;
-	INT8    bSilencerPos;
 	UINT8   ubDirection;
 	INT16   sNewGridNo;
 	UINT16  usExpGain = 0;
@@ -849,13 +849,7 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	{
 		// if the weapon we are firing has a silencer attached (which is not necessarily
 		// the one in the main hand - two-pistol shooting fires each hand separately)
-		OBJECTTYPE& gun = pSoldier->inv[ pSoldier->ubAttackingHand ];
-		bSilencerPos = FindAttachment( &gun, SILENCER );
-		if (bSilencerPos != NO_SLOT)
-		{
-			// reduce volume by a percentage equal to silencer's work %age (min 1)
-			ubVolume = 1 + ((100 - WEAPON_STATUS_MOD(gun.bAttachStatus[bSilencerPos])) / (100 / (ubVolume - 1)));
-		}
+		ubVolume = SilencedVolume(pSoldier->inv[ pSoldier->ubAttackingHand ], ubVolume);
 	}
 
 	MakeNoise(pSoldier, pSoldier->sGridNo, pSoldier->bLevel, ubVolume, NOISE_GUNFIRE);
@@ -879,6 +873,40 @@ static void UseGun(SOLDIERTYPE * const pSoldier, GridNo const sTargetGridNo)
 	{
 		pSoldier->bMonsterSmell--;
 	}
+}
+
+
+// Unfinished Business: a silencer in a status of at least this is quiet
+#define MIN_DAMAGE_FOR_SILENCER_TO_MAKE_NOISE 85
+
+UINT8 SilencedVolume(OBJECTTYPE const& gun, UINT8 const ubVolume)
+{
+	INT8 const bSilencerPos = FindAttachment(&gun, SILENCER);
+	if (UB::IsActive())
+	{
+		// Unfinished Business (PATCH177): the VAL is silenced without a silencer,
+		// silencers count with their status
+		INT8 bStatus = -1;
+		if (bSilencerPos != NO_SLOT)
+		{
+			bStatus = gun.bAttachStatus[bSilencerPos];
+		}
+		else if (gun.usItem == UB::VAL_SILENT)
+		{
+			bStatus = gun.bStatus[0];
+		}
+		if (bStatus == -1) return ubVolume;
+
+		INT32 const iVolume = 1 + ((MIN_DAMAGE_FOR_SILENCER_TO_MAKE_NOISE - bStatus) / (MIN_DAMAGE_FOR_SILENCER_TO_MAKE_NOISE / (ubVolume - 1)));
+		// make sure the volume is within legal limits
+		return iVolume > 0 && iVolume < 100 ? (UINT8)iVolume : 1;
+	}
+	if (bSilencerPos != NO_SLOT)
+	{
+		// reduce volume by a percentage equal to silencer's work %age (min 1)
+		return 1 + ((100 - WEAPON_STATUS_MOD(gun.bAttachStatus[bSilencerPos])) / (100 / (ubVolume - 1)));
+	}
+	return ubVolume;
 }
 
 

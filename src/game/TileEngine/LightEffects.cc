@@ -5,6 +5,7 @@
 #include "LightTemplate.h"
 #include "LoadSaveLightEffect.h"
 #include "OppList.h"
+#include "Sound_Control.h"
 #include "Tactical_Save.h"
 
 #include "ContentManager.h"
@@ -71,7 +72,7 @@ static void UpdateLightingSprite(LIGHTEFFECT* pLight)
 }
 
 
-LIGHTEFFECT* NewLightEffect(const INT16 sGridNo, UINT8 decayStage, UINT8 duration)
+LIGHTEFFECT* NewLightEffect(const INT16 sGridNo, UINT8 decayStage, UINT8 duration, const ST::string& sound)
 {
 	LIGHTEFFECT* const l = GetFreeLightEffect();
 	if (l == NULL) return NULL;
@@ -91,6 +92,12 @@ LIGHTEFFECT* NewLightEffect(const INT16 sGridNo, UINT8 decayStage, UINT8 duratio
 
 	// Handle sight here....
 	AllTeamsLookForAll( FALSE );
+
+	// From the data, such as the break light of Unfinished Business (PATCH033)
+	if (!sound.empty())
+	{
+		PlayLocationJA2Sample(sGridNo, sound, LOWVOLUME, 1);
+	}
 
 	return l;
 }

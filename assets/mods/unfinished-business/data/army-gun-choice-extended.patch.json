@@ -1,0 +1,12 @@
+[
+  {
+    "op": "test",
+    "path": "/10/0",
+    "value": "ROCKET_RIFLE"
+  },
+  {
+    "op": "replace",
+    "path": "/10",
+    "value": ["PSG1"]
+  }
+]

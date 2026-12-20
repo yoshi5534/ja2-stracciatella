@@ -2003,7 +2003,7 @@ void HandleExplosionQueue()
 					CallAvailableEnemiesTo(gridno);
 				}
 				if (lightEffect) {
-					NewLightEffect(gridno, lightEffect->radius, lightEffect->duration);
+					NewLightEffect(gridno, lightEffect->radius, lightEffect->duration, lightEffect->sound);
 					RemoveItemFromPool(wi);
 				}
 			} else {

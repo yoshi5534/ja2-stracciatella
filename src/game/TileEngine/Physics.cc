@@ -2103,7 +2103,7 @@ static void HandleArmedObjectImpact(REAL_OBJECT* pObject)
 			else
 			{
 				// Add a light effect...
-				NewLightEffect(pObject->sGridNo, lightEffect->radius, lightEffect->duration);
+				NewLightEffect(pObject->sGridNo, lightEffect->radius, lightEffect->duration, lightEffect->sound);
 			}
 		}
 		if (explosive->isGrenade() && causesExplosion)

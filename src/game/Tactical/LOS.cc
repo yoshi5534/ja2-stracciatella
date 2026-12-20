@@ -33,6 +33,7 @@
 #include "Points.h"
 #include "Smell.h"
 #include "Text.h"
+#include "UB_Items.h"
 #include "UnfinishedBusiness.h"
 
 #include "CalibreModel.h"
@@ -1811,6 +1812,18 @@ INT32 BulletImpactReducedByRange( INT32 iImpact, INT32 iDistanceTravelled, INT32
 }*/
 
 
+UINT32 ChanceToGoThrough(UINT16 const usFirerItem, INT32 const iImpact)
+{
+	UINT32 uiChanceThrough = (UINT8) std::max(0, ( iImpact - 20 ));
+	if (usFirerItem == UB::HAND_CANNON && UB::IsActive())
+	{
+		// Unfinished Business (PATCH161): cannon balls go through more often
+		uiChanceThrough += 40;
+	}
+	return uiChanceThrough;
+}
+
+
 static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIntended)
 {
 	SOLDIERTYPE* const pFirer = pBullet->pFirer;
@@ -2143,7 +2156,7 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 		{
 			iImpact = iDamage;
 		}
-		uiChanceThrough = (UINT8) std::max(0, ( iImpact - 20 ));
+		uiChanceThrough = ChanceToGoThrough(pFirer->inv[HANDPOS].usItem, iImpact);
 		if (PreRandom( 100 ) < uiChanceThrough )
 		{
 			// bullet MAY go through
@@ -2162,6 +2175,13 @@ static BOOLEAN BulletHitMerc(BULLET* pBullet, STRUCTURE* pStructure, BOOLEAN fIn
 
 	if (fStopped)
 	{
+		// Unfinished Business (PATCH161): the cannon ball mostly stays on the tile of the target
+		if (pFirer->inv[HANDPOS].usItem == UB::HAND_CANNON && UB::IsActive() && Random(20) > 0)
+		{
+			CreateItem(UB::CLIP_CANNON_BALL, pBullet->ubItemStatus, &Object);
+			AddItemToPool(tgt.sGridNo, &Object, INVISIBLE, tgt.bLevel, 0, 0);
+			NotifySoldiersToLookforItems();
+		}
 		RemoveBullet(pBullet);
 	}
 	else

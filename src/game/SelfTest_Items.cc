@@ -3,6 +3,7 @@
 #include "SelfTest_World.h"
 
 #include "AmmoTypeModel.h"
+#include "Animation_Data.h"
 #include "Bullets.h"
 #include "CalibreModel.h"
 #include "ContentManager.h"
@@ -12,18 +13,23 @@
 #include "GameLoop.h"
 #include "Isometric_Utils.h"
 #include "ItemModel.h"
+#include "Inventory_Choosing.h"
 #include "Items.h"
 #include "Logger.h"
 #include "LOS.h"
 #include "MagazineModel.h"
 #include "Overhead.h"
+#include "Points.h"
 #include "ScreenIDs.h"
 #include "SGPFile.h"
 #include "SmokeEffectModel.h"
 #include "SmokeEffects.h"
 #include "Soldier_Control.h"
+#include "Soldier_Create.h"
+#include "UB_Items.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
+#include "ExplosiveModel.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
 #include "WorldMan.h"
@@ -31,6 +37,7 @@
 #include <string_theory/format>
 #include <string_theory/string>
 
+#include <algorithm>
 #include <iterator>
 #include <map>
 #include <stdexcept>
@@ -303,6 +310,159 @@ void CheckBullets()
 }
 
 
+/** A gun of the given item with the status, with a silencer of the status
+ * attached if silencer is not 0 */
+OBJECTTYPE Gun(uint16_t const item, INT8 const status, INT8 const silencer = 0)
+{
+	OBJECTTYPE o;
+	CreateItem(item, status, &o);
+	if (silencer != 0)
+	{
+		o.usAttachItem[0]  = SILENCER;
+		o.bAttachStatus[0] = silencer;
+	}
+	return o;
+}
+
+
+/** The rules of the items in the patches of Unfinished Business that need no
+ * game; Jagged Alliance 2 keeps its own. */
+void CheckItemRules()
+{
+	constexpr UINT8 VOLUME = 30;
+	OBJECTTYPE const item48 = Gun(CREATURE_QUEEN_SPIT, 100);
+	SOLDIERTYPE ai{};
+	CreateItem(UNDER_GLAUNCHER, 100, &ai.inv[BIGPOCK1POS]);
+	auto const* const breakLight = GCM->getExplosive(BREAK_LIGHT)->getLightEffect();
+
+	if (!UB::IsActive())
+	{
+		Check(SilencedVolume(item48, VOLUME) == VOLUME, "item 48 makes its full noise");
+		Check(!ValidLaunchable(UB::GL_FLARE, GLAUNCHER), "item 154 is no grenade for the grenade launcher");
+		Check(GCM->getNormalGunChoice()[10][0]->getInternalName() == "ROCKET_RIFLE",
+			"the best guns of the army start with the rocket rifle");
+		Check(ChanceToGoThrough(FLAMETHROWER, 50) == 30, "a bullet with impact 50 goes through with 30%");
+		Check(!ValidAttachment(COPPER_WIRE, UB::MERC_WRISTWATCH), "copper wire attaches to no item 333");
+		Check(breakLight->sound.empty(), "a break light makes no sound");
+		Check(FindAIUsableObjClass(&ai, IC_LAUNCHER) == BIGPOCK1POS, "the AI uses an underslung grenade launcher");
+		return;
+	}
+
+	// PATCH177: the VAL is silenced without a silencer, and silencers work as in the original
+	OBJECTTYPE const val = Gun(UB::VAL_SILENT, 100);
+	UINT8 const valVolume = SilencedVolume(val, VOLUME);
+	Check(valVolume == 1, ST::format("the VAL makes as little noise as a silenced gun, not {}", valVolume));
+	UINT8 const wornVal = SilencedVolume(Gun(UB::VAL_SILENT, 50), VOLUME);
+	Check(wornVal > 1 && wornVal < VOLUME, ST::format("a worn VAL makes some noise, not {}", wornVal));
+	Check(SilencedVolume(Gun(GLOCK_17, 100, 50), VOLUME) == wornVal,
+		"a worn silencer lets through as much noise as a VAL as worn");
+	Check(SilencedVolume(Gun(GLOCK_17, 100), VOLUME) == VOLUME, "a gun without a silencer makes its full noise");
+
+	// PATCH060: the flare fits into both grenade launchers
+	Check(ValidLaunchable(UB::GL_FLARE, GLAUNCHER) && ValidLaunchable(UB::GL_FLARE, UNDER_GLAUNCHER),
+		"the flare fits into the grenade launchers");
+	OBJECTTYPE launcher = Gun(GLAUNCHER, 100);
+	OBJECTTYPE flare;
+	CreateItem(UB::GL_FLARE, 100, &flare);
+	Check(AttachObject(nullptr, &launcher, &flare) && FindAttachment(&launcher, UB::GL_FLARE) != NO_SLOT,
+		"the grenade launcher loads the flare");
+
+	// The best guns of the army are the PSG1 (Inventory Choosing.c of the original)
+	for (auto const* const choice : { &GCM->getNormalGunChoice(), &GCM->getExtendedGunChoice() })
+	{
+		auto const& best = (*choice)[10];
+		Check(best.size() == 1 && best[0]->getInternalName() == "PSG1", "the best guns of the army are the PSG1");
+	}
+
+	// PATCH161: the hand cannon takes long to reload and its balls go through more often
+	OBJECTTYPE cannon = Gun(UB::HAND_CANNON, 100);
+	OBJECTTYPE ball;
+	CreateItem(UB::CLIP_CANNON_BALL, 100, &ball);
+	Check(GetAPsToReloadGunWithAmmo(&cannon, &ball) == 2 * AP_RELOAD_GUN, "the hand cannon takes twice as long to reload");
+	Check(ChanceToGoThrough(UB::HAND_CANNON, 50) == 70, "a cannon ball with impact 50 goes through with 70%");
+	Check(ChanceToGoThrough(GLOCK_17, 50) == 30, "a bullet with impact 50 goes through with 30%");
+
+	// Items.c of the original: copper wire turns the wristwatch into a detonator
+	OBJECTTYPE watch;
+	OBJECTTYPE wire;
+	CreateItem(UB::MERC_WRISTWATCH, 100, &watch);
+	CreateItem(COPPER_WIRE, 100, &wire);
+	Check(AttachObject(nullptr, &watch, &wire) && watch.usItem == DETONATOR,
+		"copper wire turns the wristwatch into a detonator");
+
+	// PATCH033, PATCH006: the break lights and the flare make a sound when they light up
+	for (uint16_t const index : { uint16_t(BREAK_LIGHT), UB::GL_FLARE })
+	{
+		auto const* const light = GCM->getExplosive(index)->getLightEffect();
+		Check(light && light->sound == "sounds/breaklight.wav", ST::format("item {} sounds like a break light", index));
+	}
+	Check(GCM->doesGameResExists(breakLight->sound), "the sound of the break light is in the game data");
+
+	// PATCH174: the AI does not use the underslung grenade launcher
+	Check(FindAIUsableObjClass(&ai, IC_LAUNCHER) == NO_SLOT, "the AI does not use an underslung grenade launcher");
+	CreateItem(GLAUNCHER, 100, &ai.inv[BIGPOCK2POS]);
+	Check(FindAIUsableObjClass(&ai, IC_LAUNCHER) == BIGPOCK2POS, "the AI uses a grenade launcher");
+}
+
+
+/** The miscellaneous items of ChooseMiscGearForSoldierCreateStruct(), without
+ * the canteen, which enemies also get as a kit */
+bool IsMiscGear(uint16_t const item)
+{
+	static uint16_t const misc[]{ ALCOHOL, ADRENALINE_BOOSTER, REGEN_BOOSTER,
+		BRASS_KNUCKLES, CHEWING_GUM, CIGARS, GOLDWATCH };
+	return std::find(std::begin(misc), std::end(misc), item) != std::end(misc);
+}
+
+
+/** PATCH179: the game gives enemies and militia no knives and no miscellaneous
+ * items in Unfinished Business, in Jagged Alliance 2 some get them. */
+void CheckRandomEquipment()
+{
+	bool knife = false;
+	bool misc = false;
+	for (INT8 const soldierClass : { SOLDIER_CLASS_ADMINISTRATOR, SOLDIER_CLASS_ARMY, SOLDIER_CLASS_ELITE })
+	{
+		for (INT8 rating = 0; rating <= 4; ++rating)
+		{
+			for (int i = 0; i != 20; ++i)
+			{
+				SOLDIERCREATE_STRUCT pp{};
+				pp.bBodyType = REGMALE;
+				GenerateRandomEquipment(&pp, soldierClass, rating);
+				for (OBJECTTYPE const& o : pp.Inv)
+				{
+					if (o.usItem == NOTHING) continue;
+					UINT32 const itemClass = GCM->getItem(o.usItem)->getItemClass();
+					knife |= itemClass == IC_BLADE || itemClass == IC_THROWING_KNIFE;
+					misc  |= IsMiscGear(o.usItem);
+				}
+			}
+		}
+	}
+	bool const ub = UB::IsActive();
+	Check(knife != ub, ub ? "enemies get no knives" : "some enemies get knives");
+	Check(misc != ub, ub ? "enemies get no miscellaneous items" : "some enemies get miscellaneous items");
+}
+
+
+/** PATCH060: the canteen of Che Guevara quenches thirst like a canteen */
+void CheckCheCanteen(SOLDIERTYPE& s)
+{
+	OBJECTTYPE canteen;
+	CreateItem(UB::CHE_GUEVARA_CANTEEN, 100, &canteen);
+	// Half out of breath
+	s.sBreathRed = 5000;
+	s.bBreath    = s.bBreathMax - 50;
+	BOOLEAN goodAPs = FALSE;
+	Check(ApplyCanteen(&s, &canteen, &goodAPs) && goodAPs, "a merc drinks from the canteen of Che Guevara");
+	Check(s.sBreathRed < 5000, ST::format("the canteen of Che Guevara gives breath, {} breath lost", s.sBreathRed));
+	Check(canteen.bStatus[0] < 100, "the canteen of Che Guevara is less full");
+	s.sBreathRed = 0;
+	s.bBreath    = s.bBreathMax;
+}
+
+
 /** The n-th merc of the squad who can fire */
 SOLDIERTYPE* Shooter(size_t const n)
 {
@@ -413,7 +573,9 @@ bool SelfTest::ShootingStep()
 			// In Jagged Alliance 2 the helicopter is still on its way, the
 			// mercs need not be in the sector for this
 			CheckStabbingTheDying(*TeamMember(0), *TeamMember(1));
+			CheckRandomEquipment();
 			if (!UB::IsActive()) return true;
+			CheckCheCanteen(*Shooter(0));
 			phase = FIRING;
 			return false;
 
@@ -462,5 +624,6 @@ bool SelfTest::ItemsStep()
 	{
 		CheckJA2Items();
 	}
+	CheckItemRules();
 	return true;
 }

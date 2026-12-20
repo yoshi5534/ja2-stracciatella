@@ -28,6 +28,8 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "WeaponModels.h"
+#include "UB_Items.h"
+#include "UnfinishedBusiness.h"
 
 #include "Logger.h"
 
@@ -1431,6 +1433,11 @@ UINT16 GetAPsToGiveItem(SOLDIERTYPE* const s, UINT16 const usMapPos)
 
 INT8 GetAPsToReloadGunWithAmmo( OBJECTTYPE * pGun, OBJECTTYPE * pAmmo )
 {
+	if (pGun->usItem == UB::HAND_CANNON && UB::IsActive())
+	{
+		// Unfinished Business (PATCH161): the hand cannon is slow to reload
+		return( AP_RELOAD_GUN * 2 );
+	}
 	if (GCM->getItem(pGun->usItem)->getItemClass() == IC_LAUNCHER)
 	{
 		// always standard AP cost

@@ -28,6 +28,8 @@
 #include "ContentManager.h"
 #include "ExplosiveModel.h"
 #include "GameInstance.h"
+#include "UB_Items.h"
+#include "UnfinishedBusiness.h"
 #include "WeaponModels.h"
 #include "policy/GamePolicy.h"
 
@@ -1421,8 +1423,9 @@ static INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIER
 			break;
 	}
 
-	// JA2Gold: added
-	if ( pSoldier->inv[ubItemPos].usItem == BREAK_LIGHT )
+	// JA2Gold: added, Unfinished Business (PATCH159): the flare for the grenade launcher too
+	UINT16 const usItem = pSoldier->inv[ubItemPos].usItem;
+	if (usItem == BREAK_LIGHT || (usItem == UB::GL_FLARE && UB::IsActive()))
 	{
 		return( 5 * ( LightTrueLevel( pOpponent->sGridNo, pOpponent->bLevel ) - NORMAL_LIGHTLEVEL_DAY ) );
 	}
