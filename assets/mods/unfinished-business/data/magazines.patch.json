@@ -1,0 +1,210 @@
+[
+  {
+    "op": "test",
+    "path": "/44/internalName",
+    "value": "CLIPFLAME"
+  },
+  {
+    "op": "replace",
+    "path": "/44",
+    "value": {
+      "itemIndex": 115,
+      "internalName": "CLIP_CANNON_BALL",
+      "calibre": "AMMO_CB",
+      "capacity": 1,
+      "ammoType": "AMMO_REGULAR",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 60
+        },
+        "big": {
+          "path": "bigitems/gun60.sti"
+        }
+      },
+      "ubWeight": 25,
+      "ubPerPocket": 4,
+      "usPrice": 10,
+      "ubCoolness": 0,
+      "bMetal": true,
+      "bSinks": true,
+      "bNotBuyable": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 61
+      }
+    }
+  },
+  {
+    "op": "test",
+    "path": "/33/internalName",
+    "value": "CLIP47_50_SAP"
+  },
+  {
+    "op": "replace",
+    "path": "/33/usPrice",
+    "value": 200
+  },
+  {
+    "op": "test",
+    "path": "/34/internalName",
+    "value": "CLIP57_50_AP"
+  },
+  {
+    "op": "replace",
+    "path": "/34/usPrice",
+    "value": 250
+  },
+  {
+    "op": "test",
+    "path": "/35/internalName",
+    "value": "CLIP57_50_HP"
+  },
+  {
+    "op": "replace",
+    "path": "/35/usPrice",
+    "value": 200
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 116,
+      "internalName": "CLIP50_11_SAP",
+      "calibre": "AMMO50",
+      "capacity": 11,
+      "ammoType": "AMMO_SUPER_AP",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdp1items.sti",
+          "subImageIndex": 138
+        },
+        "big": {
+          "path": "bigitems/p1item138.sti"
+        }
+      },
+      "ubWeight": 9,
+      "ubPerPocket": 4,
+      "usPrice": 300,
+      "ubCoolness": 7,
+      "bMetal": true,
+      "bSinks": true,
+      "tileGraphic": {
+        "type": "P1ITEMS",
+        "subIndex": 139
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 117,
+      "internalName": "CLIP9_50",
+      "calibre": "AMMO9",
+      "capacity": 50,
+      "ammoType": "AMMO_REGULAR",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdp1items.sti",
+          "subImageIndex": 139
+        },
+        "big": {
+          "path": "bigitems/p1item139.sti"
+        }
+      },
+      "ubWeight": 8,
+      "ubPerPocket": 4,
+      "usPrice": 50,
+      "ubCoolness": 6,
+      "tileGraphic": {
+        "type": "P1ITEMS",
+        "subIndex": 140
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 118,
+      "internalName": "CLIP9_50_AP",
+      "calibre": "AMMO9",
+      "capacity": 50,
+      "ammoType": "AMMO_AP",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdp1items.sti",
+          "subImageIndex": 140
+        },
+        "big": {
+          "path": "bigitems/p1item140.sti"
+        }
+      },
+      "ubWeight": 8,
+      "ubPerPocket": 4,
+      "usPrice": 50,
+      "ubCoolness": 7,
+      "tileGraphic": {
+        "type": "P1ITEMS",
+        "subIndex": 141
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 119,
+      "internalName": "CLIP9_50_HP",
+      "calibre": "AMMO9",
+      "capacity": 50,
+      "ammoType": "AMMO_HP",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdp1items.sti",
+          "subImageIndex": 141
+        },
+        "big": {
+          "path": "bigitems/p1item141.sti"
+        }
+      },
+      "ubWeight": 8,
+      "ubPerPocket": 4,
+      "usPrice": 50,
+      "ubCoolness": 7,
+      "tileGraphic": {
+        "type": "P1ITEMS",
+        "subIndex": 142
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 120,
+      "internalName": "CLIP9_20",
+      "calibre": "AMMO9_VAL",
+      "capacity": 20,
+      "ammoType": "AMMO_SUPER_AP",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdp1items.sti",
+          "subImageIndex": 142
+        },
+        "big": {
+          "path": "bigitems/p1item142.sti"
+        }
+      },
+      "ubWeight": 4,
+      "ubPerPocket": 4,
+      "usPrice": 60,
+      "ubCoolness": 7,
+      "tileGraphic": {
+        "type": "P1ITEMS",
+        "subIndex": 143
+      }
+    }
+  }
+]

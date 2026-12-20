@@ -1,0 +1,57 @@
+[
+  {
+    "op": "test",
+    "path": "/23/internalName",
+    "value": "CREATURE_COCKTAIL"
+  },
+  {
+    "op": "replace",
+    "path": "/23",
+    "value": {
+      "itemIndex": 154,
+      "internalName": "GL_FLARE",
+      "itemClass": "GRENADE",
+      "animation": "BLAST_1",
+      "calibre": "40MM_GRENADE",
+      "cursor": "INVALID",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdp1items.sti",
+          "subImageIndex": 143
+        },
+        "big": {
+          "path": "bigitems/p1item143.sti"
+        }
+      },
+      "ubWeight": 10,
+      "ubPerPocket": 4,
+      "usPrice": 100,
+      "ubCoolness": 7,
+      "lightEffect": {
+        "radius": 6,
+        "duration": 6
+      },
+      "noise": 0,
+      "volatility": 0,
+      "bReliability": 0,
+      "bRepairEase": -2,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bMetal": true,
+      "tileGraphic": {
+        "type": "P1ITEMS",
+        "subIndex": 144
+      }
+    }
+  },
+  {
+    "op": "test",
+    "path": "/11/internalName",
+    "value": "C4"
+  },
+  {
+    "op": "replace",
+    "path": "/11/animation",
+    "value": "BLAST_2"
+  }
+]

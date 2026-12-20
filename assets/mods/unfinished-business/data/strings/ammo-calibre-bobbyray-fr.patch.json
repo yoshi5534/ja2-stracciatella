@@ -1,0 +1,17 @@
+[
+  {
+    "op": "add",
+    "path": "/17",
+    "value": "Cannon ball"
+  },
+  {
+    "op": "add",
+    "path": "/18",
+    "value": ".50"
+  },
+  {
+    "op": "add",
+    "path": "/19",
+    "value": "9mm VAL"
+  }
+]

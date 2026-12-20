@@ -201,6 +201,7 @@ tools/selftest.sh $BUILD $JA2 $UB mapsurvey
 tools/selftest.sh $BUILD $JA2 $UB newgame
 tools/selftest.sh $BUILD $JA2 $UB history
 tools/selftest.sh $BUILD $JA2 $UB profiles
+tools/selftest.sh $BUILD $JA2 $UB items
 tools/selftest.sh $BUILD $JA2 $UB saveload $SAVE
 tools/selftest.sh $BUILD $JA2 $UB saveload-prelanding
 tools/selftest.sh $BUILD $JA2 $UB ubsave
@@ -252,6 +253,7 @@ tools/selftest.sh $BUILD $JA2 - boot
 tools/selftest.sh $BUILD $JA2 - newgame
 tools/selftest.sh $BUILD $JA2 - history
 tools/selftest.sh $BUILD $JA2 - profiles
+tools/selftest.sh $BUILD $JA2 - items
 tools/selftest.sh $BUILD $JA2 - load $SAVE
 tools/selftest.sh $BUILD $JA2 - saveload-prelanding
 tools/selftest.sh $BUILD $JA2 - mercleaves
@@ -283,7 +285,8 @@ tools/selftest.sh $BUILD $JA2 - ending
 | `mapsurvey` | Liest die Kartendaten aus, die Etappe 3 braucht (Ventilator, Türen, Schalter, Gegnerplätze), und prüft sie gegen die Annahmen der Mod. Nur mit UB. |
 | `newgame` | Acht Söldner anheuern, Zeit laufen lassen, Ankunft prüfen. Mit UB kommt auf dem Weg nach H7 einmal der Intro-Bildschirm, ohne Video (das Skript legt für jeden Test außer `helicrash` eine kaputte `intro/intro.mpg` in den Datenordner des temporären `HOME`), ohne UB nicht. Mit UB läuft die Quest „Raketen zerstören“ (23), ohne UB gibt es weder sie noch Fakt 422 noch Zustand von UB. |
 | `history` | Nach der Landung endet die Hauptquest. Mit UB zeigt der Verlauf im Laptop Start und Ende von Quest 23 mit Texten aus `QUESTS25.EDT` der UB-Daten, ohne Fehler. Mit `-` (JA2): Start und Ende von Quest 22 (Shank befreien) mit den Texten aus `quests.edt` wie bisher. |
-| `profiles` | Mit UB kommen die Profile aus `JA25PROF.DAT`: Profil 58 trägt den Namen von dort, der nicht leer ist und sich vom Namen in `PROF.DAT` unterscheidet; Morris (75) steht in L15-3. Die Namen vergleicht der Test zur Laufzeit zwischen beiden Dateien. Mit `-` (JA2): Profil 58 trägt den Namen aus `PROF.DAT` wie bisher. |
+| `profiles` | Mit UB kommen die Profile aus `JA25PROF.DAT`: Profil 58 trägt den Namen von dort, der nicht leer ist und sich vom Namen in `PROF.DAT` unterscheidet; Morris (75) steht in L15-3 und trägt die Waffe 43 (Barrett). Die Namen vergleicht der Test zur Laufzeit zwischen beiden Dateien. Mit `-` (JA2): Profil 58 trägt den Namen aus `PROF.DAT` wie bisher. In beiden gibt es jeden Gegenstand, den ein Profil trägt. |
+| `items` | Mit UB gibt es jede Gegenstandsnummer des Originals (1 bis 336 ohne dessen Lücken). Jeder Gegenstand trägt den Namen aus `ITMDSC25.EDT` der UB-Daten, auch die von JA2 übernommenen (der Test liest die Datei selbst); nur das kleine Kreaturengas 160 hat dort keinen. Inventar- und Großbild jedes Gegenstands laden. Stichproben mit Werten aus dem UB-Code: Barrett (43), TAR21 (47), VAL (48), Micro Uzi (57), Hand Cannon (63), Calico 950 (66), Hartford (68), Magazine 115, 116, 117, 120 samt ihrer Waffe, Leuchtgranate (154), Laptop-Sender (331), die Waffengeräusche von Barrett, VAL und Hand Cannon und die Kaliber 17 bis 19. Mit `-` (JA2): 43 bis 48, 57, 63, 115, 154 und 331 sind die Gegenstände von JA2, die neuen Nummern und Kaliber fehlen, Namen aus `itemdesc.edt`. |
 | `saveload` | Nach der Landung speichern und laden, der Zustand der Hauptquest bleibt erhalten. Ein JA2-Spielstand wird abgelehnt, und das laufende Spiel bleibt erhalten. |
 | `saveload-prelanding` | Vor der Landung speichern, laden und weiter anheuern. Mit UB kommt der Intro-Bildschirm des Absturzes erst beim ersten Zeitraffer nach dem Laden, einmal. |
 | `ubsave` | Spielstände älterer und neuerer UB-Versionen werden abgelehnt. |

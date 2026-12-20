@@ -1,0 +1,35 @@
+[
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "index": 17,
+      "internalName": "AMMO_CB",
+      "silencedSound": "sounds/weapons/silencer 03.wav",
+      "showInHelpText": true,
+      "monsterWeapon": false
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "index": 18,
+      "internalName": "AMMO50",
+      "silencedSound": "sounds/weapons/silencer 03.wav",
+      "showInHelpText": true,
+      "monsterWeapon": false
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "index": 19,
+      "internalName": "AMMO9_VAL",
+      "silencedSound": "sounds/weapons/silencer 03.wav",
+      "showInHelpText": true,
+      "monsterWeapon": false
+    }
+  }
+]

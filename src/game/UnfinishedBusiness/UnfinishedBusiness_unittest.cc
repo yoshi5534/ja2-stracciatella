@@ -24,8 +24,10 @@ TEST(UnfinishedBusiness, dataFilesOfTheCampaign)
 	EXPECT_EQ(UB::DataFile("binarydata/quests.edt", true), "binarydata/quests25.edt");
 	EXPECT_EQ(UB::DataFile("binarydata/prof.dat", false), "binarydata/prof.dat");
 	EXPECT_EQ(UB::DataFile("binarydata/quests.edt", false), "binarydata/quests.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/itemdesc.edt", true), "binarydata/itmdsc25.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/itemdesc.edt", false), "binarydata/itemdesc.edt");
 	// Files without a counterpart stay
-	EXPECT_EQ(UB::DataFile("binarydata/itemdesc.edt", true), "binarydata/itemdesc.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/braydesc.edt", true), "binarydata/braydesc.edt");
 	EXPECT_EQ(UB::DataFile("prof.dat", true), "prof.dat");
 }
 

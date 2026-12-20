@@ -3,11 +3,275 @@
     "op": "add",
     "path": "/-",
     "value": {
+      "itemIndex": 328,
+      "internalName": "TEX_MOVIE_ATTACK_CLYDESDALES",
+      "usItemClass": 268435456,
+      "ubClassIndex": 0,
+      "ubCursor": 0,
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 61
+        },
+        "big": {
+          "path": "bigitems/gun61.sti"
+        }
+      },
+      "ubWeight": 1,
+      "ubPerPocket": 1,
+      "usPrice": 20,
+      "ubCoolness": 0,
+      "bReliability": 0,
+      "bRepairEase": 0,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 62
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 329,
+      "internalName": "TEX_MOVIE_WILD_EAST",
+      "usItemClass": 268435456,
+      "ubClassIndex": 0,
+      "ubCursor": 0,
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 62
+        },
+        "big": {
+          "path": "bigitems/gun62.sti"
+        }
+      },
+      "ubWeight": 1,
+      "ubPerPocket": 1,
+      "usPrice": 20,
+      "ubCoolness": 0,
+      "bReliability": 0,
+      "bRepairEase": 0,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 63
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 330,
+      "internalName": "TEX_MOVIE_HAVE_HONDA",
+      "usItemClass": 268435456,
+      "ubClassIndex": 0,
+      "ubCursor": 0,
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 63
+        },
+        "big": {
+          "path": "bigitems/gun63.sti"
+        }
+      },
+      "ubWeight": 1,
+      "ubPerPocket": 1,
+      "usPrice": 20,
+      "ubCoolness": 0,
+      "bReliability": 0,
+      "bRepairEase": 0,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 64
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 331,
+      "internalName": "LAPTOP_TRANSMITTER",
+      "usItemClass": 268435456,
+      "ubClassIndex": 0,
+      "ubCursor": 0,
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 64
+        },
+        "big": {
+          "path": "bigitems/gun64.sti"
+        }
+      },
+      "ubWeight": 1,
+      "ubPerPocket": 4,
+      "usPrice": 100,
+      "ubCoolness": 10,
+      "bReliability": 0,
+      "bRepairEase": 0,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 65
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 332,
+      "internalName": "CHE_GUEVARA_CANTEEN",
+      "usItemClass": 268435456,
+      "ubClassIndex": 0,
+      "ubCursor": 0,
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 66
+        },
+        "big": {
+          "path": "bigitems/gun66.sti"
+        }
+      },
+      "ubWeight": 10,
+      "ubPerPocket": 4,
+      "usPrice": 25,
+      "ubCoolness": 5,
+      "bReliability": 0,
+      "bRepairEase": 0,
+      "bDamageable": true,
+      "bNotBuyable": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 67
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 333,
+      "internalName": "MERC_WRISTWATCH",
+      "usItemClass": 268435456,
+      "ubClassIndex": 0,
+      "ubCursor": 0,
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 67
+        },
+        "big": {
+          "path": "bigitems/gun67.sti"
+        }
+      },
+      "ubWeight": 1,
+      "ubPerPocket": 8,
+      "usPrice": 50,
+      "ubCoolness": 2,
+      "bReliability": 0,
+      "bRepairEase": 0,
+      "bDamageable": true,
+      "bNotBuyable": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 68
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 334,
+      "internalName": "SAM_GARVER_COMBAT_KNIFE_OLD",
+      "usItemClass": 268435456,
+      "ubClassIndex": 0,
+      "ubCursor": 0,
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 69
+        },
+        "big": {
+          "path": "bigitems/gun69.sti"
+        }
+      },
+      "ubWeight": 10,
+      "ubPerPocket": 2,
+      "usPrice": 25,
+      "ubCoolness": 1,
+      "bReliability": 0,
+      "bRepairEase": 0,
+      "bDamageable": true,
+      "bNotBuyable": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 70
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 335,
+      "internalName": "MERC_UMBRELLA_OLD",
+      "usItemClass": 268435456,
+      "ubClassIndex": 0,
+      "ubCursor": 0,
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 68
+        },
+        "big": {
+          "path": "bigitems/gun68.sti"
+        }
+      },
+      "ubWeight": 8,
+      "ubPerPocket": 2,
+      "usPrice": 15,
+      "ubCoolness": 0,
+      "bReliability": 0,
+      "bRepairEase": 0,
+      "bDamageable": true,
+      "bNotBuyable": true,
+      "bUnaerodynamic": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 69
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
       "itemIndex": 336,
       "internalName": "MORRIS_INSTRUCTION_NOTE",
-      "shortName": { "type": "binary", "file": "binarydata/itmdsc25.edt", "offset": 134400, "length": 80 },
-      "name": { "type": "binary", "file": "binarydata/itmdsc25.edt", "offset": 134480, "length": 80 },
-      "description": { "type": "binary", "file": "binarydata/itmdsc25.edt", "offset": 134560, "length": 240 },
+      "shortName": {
+        "type": "binary",
+        "file": "binarydata/itmdsc25.edt",
+        "offset": 134400,
+        "length": 80
+      },
+      "name": {
+        "type": "binary",
+        "file": "binarydata/itmdsc25.edt",
+        "offset": 134480,
+        "length": 80
+      },
+      "description": {
+        "type": "binary",
+        "file": "binarydata/itmdsc25.edt",
+        "offset": 134560,
+        "length": 240
+      },
       "usItemClass": 268435456,
       "ubClassIndex": 0,
       "ubCursor": 0,

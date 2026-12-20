@@ -888,11 +888,31 @@ void DefaultContentManager::loadStringRes(const ST::string& name, std::vector<ST
 }
 
 
+namespace {
+/** Reads the binary strings from the data files of Unfinished Business where it
+ * has files of its own, such as the item texts from itmdsc25.edt. */
+class CampaignStringLoader : public TranslatableString::FileLoader
+{
+public:
+	CampaignStringLoader(Vfs* vfs, SchemaManager* schemaManager, GameVersion version, bool ub)
+		: FileLoader(vfs, schemaManager, version), m_ub(ub) {}
+
+	SGPFile* getBinaryFile(const ST::string& file) override
+	{
+		return FileLoader::getBinaryFile(UB::DataFile(file, m_ub));
+	}
+
+private:
+	bool m_ub;
+};
+}
+
 /** Load the game data and the item descriptions from the original game resources. */
 bool DefaultContentManager::loadGameData()
 {
-	auto stringLoader = TranslatableString::FileLoader(m_vfs.get(), m_schemaManager.get(), m_gameVersion);
-	ST::string const profiles = UB::DataFile(BinaryProfileData::profilesFilename(), UB::IsEnabledIn(getEnabledMods()));
+	bool const ub = UB::IsEnabledIn(getEnabledMods());
+	auto stringLoader = CampaignStringLoader(m_vfs.get(), m_schemaManager.get(), m_gameVersion, ub);
+	ST::string const profiles = UB::DataFile(BinaryProfileData::profilesFilename(), ub);
 	auto binaryProfileData = BinaryProfileData::deserialize(AutoSGPFile{ openGameResForReading(profiles) });
 
 	return loadGameData(stringLoader, binaryProfileData);

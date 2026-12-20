@@ -1,0 +1,265 @@
+#include "SelfTest_Items.h"
+#include "SelfTest_World.h"
+
+#include "AmmoTypeModel.h"
+#include "CalibreModel.h"
+#include "ContentManager.h"
+#include "Directories.h"
+#include "EncryptedString.h"
+#include "GameInstance.h"
+#include "ItemModel.h"
+#include "Items.h"
+#include "Logger.h"
+#include "MagazineModel.h"
+#include "SGPFile.h"
+#include "UnfinishedBusiness.h"
+#include "VObject.h"
+#include "WeaponModels.h"
+
+#include <string_theory/format>
+#include <string_theory/string>
+
+#include <map>
+#include <vector>
+
+using SelfTest::Check;
+
+namespace
+{
+
+/** The numbers only Unfinished Business has */
+std::vector<uint16_t> const NEW_ITEMS{ 66, 67, 68, 69, 70, 116, 117, 118, 119, 120,
+	328, 329, 330, 332, 333, 334, 335, 336 };
+/** The highest number of an item in Unfinished Business */
+constexpr uint16_t LAST_UB_ITEM = 336;
+/** Calibres appended for Unfinished Business: cannon ball, .50, 9mm VAL */
+std::vector<uint16_t> const NEW_CALIBRES{ 17, 18, 19 };
+
+
+/** Unfinished Business leaves these numbers empty (Items.c of the original) */
+bool EmptyInUB(uint16_t const index)
+{
+	return (index >= 121 && index <= 130) || index == 199 || index == 200 ||
+		index == 268 || index == 270;
+}
+
+
+/** The original has no name for this gas of the creatures */
+constexpr uint16_t VERY_SMALL_CREATURE_GAS = 160;
+
+
+/** Names of the items in an item text file of the game data, read here and not
+ * by the game */
+class ItemTexts
+{
+public:
+	explicit ItemTexts(ST::string const& file) : m_file{ GCM->openGameResForReading(file) } {}
+
+	ST::string Name(uint16_t const index) const
+	{
+		// Short name, name and description of 80, 80 and 240 characters
+		return LoadEncryptedString(m_file, index * 400 + 80, 80);
+	}
+
+private:
+	AutoSGPFile m_file;
+};
+
+
+/** The small and the big image of an item exist */
+void CheckImages(ItemModel const& item, std::map<ST::string, SGPVObject*>& small_images)
+{
+	GraphicModel const& small = item.getInventoryGraphicSmall();
+	auto i = small_images.find(small.getPath());
+	if (i == small_images.end()) i = small_images.emplace(small.getPath(), AddVideoObjectFromFile(small.getPath())).first;
+	Check(small.getSubImageIndex() < i->second->SubregionCount(), ST::format("{} has its small image {} in {}",
+		item.getInternalName(), small.getSubImageIndex(), small.getPath()));
+
+	GraphicModel const& big = item.getInventoryGraphicBig();
+	// Throws if it isn't there
+	SGPVObject* const image = AddVideoObjectFromFile(big.getPath());
+	bool const ok = big.getSubImageIndex() < image->SubregionCount();
+	DeleteVideoObject(image);
+	Check(ok, ST::format("{} has its big image {}", item.getInternalName(), big.getPath()));
+}
+
+
+struct GunValues
+{
+	uint16_t index;
+	char const* name;
+	char const* type;
+	char const* calibre;
+	uint8_t ready, shots, burst, burst_penalty, speed, impact, deadliness, mag;
+	uint16_t range;
+	uint8_t attack_volume, hit_volume, weight;
+	uint16_t price;
+	uint8_t image;
+};
+
+/** Weapons.c and Items.c of the original */
+GunValues const GUNS[]{
+	{ 43, "BARRETT",            "SN_RIFLE", "AMMO50",    7, 10, 0,  0, 20, 44, 166, 11, 1500, 100, 10, 122, 6200, 50 },
+	{ 47, "TAR21",              "ASRIFLE",  "AMMO556",   2, 17, 5,  6, 21, 30,  43, 30,  350,  75,  8,  24, 2100, 54 },
+	{ 48, "VAL_SILENT",         "SN_RIFLE", "AMMO9_VAL", 3, 12, 0,  0, 20, 29,  37, 20,  400,  30,  8,  25, 4100, 55 },
+	{ 57, "MICRO_UZI",          "SMG",      "AMMO9",     1, 17, 6, 11, 22, 23,  16, 30,  140,  65,  5,  19,  300, 58 },
+	{ 63, "HAND_CANNON",        "SHOTGUN",  "AMMO_CB",   2,  9, 0,  0, 30, 50,  23,  1,  100,  90, 30,  24,  500, 59 },
+	{ 66, "CALICO_950",         "PISTOL",   "AMMO9",     0, 15, 0,  0, 23, 22,  11, 50,  150,  65,  7,  10,  400, 56 },
+	{ 68, "HARTFORD_6_SHOOTER", "PISTOL",   "AMMO357",   0, 11, 0,  0, 27, 25,  10,  6,  175,  75, 10,  16, 2250, 65 },
+};
+
+
+void CheckGun(GunValues const& v)
+{
+	ItemModel const* const item = GCM->getItem(v.index, ItemSystem::nothrow);
+	Check(item && item->getInternalName() == v.name, ST::format("item {} is {}", v.index, v.name));
+	WeaponModel const* const w = item->asWeapon();
+	Check(w && item->getItemClass() == IC_GUN && w->internalType == v.type,
+		ST::format("{} is a gun of type {}", v.name, v.type));
+	Check(w->calibre->getInternalName() == v.calibre, ST::format("{} takes {}", v.name, v.calibre));
+	Check(w->ubReadyTime == v.ready && w->ubShotsPer4Turns == v.shots && w->ubShotsPerBurst == v.burst &&
+		w->ubBurstPenalty == v.burst_penalty && w->ubBulletSpeed == v.speed && w->ubImpact == v.impact &&
+		w->ubDeadliness == v.deadliness && w->ubMagSize == v.mag && w->usRange == v.range &&
+		w->ubAttackVolume == v.attack_volume && w->ubHitVolume == v.hit_volume,
+		ST::format("{} shoots with the values of the original", v.name));
+	Check(item->getWeight() == v.weight && item->getPrice() == v.price,
+		ST::format("{} weighs {} and costs {}", v.name, v.weight, v.price));
+	Check(item->getInventoryGraphicSmall().getPath() == "interface/mdguns.sti" &&
+		item->getInventoryGraphicSmall().getSubImageIndex() == v.image &&
+		item->getInventoryGraphicBig().getPath() == ST::format("bigitems/gun{02d}.sti", v.image),
+		ST::format("{} has the images {} of the guns", v.name, v.image));
+}
+
+
+struct MagazineValues
+{
+	uint16_t index;
+	char const* name;
+	char const* calibre;
+	uint16_t capacity;
+	char const* ammo;
+	uint16_t gun;
+};
+
+MagazineValues const MAGAZINES[]{
+	{ 115, "CLIP_CANNON_BALL", "AMMO_CB",   1,  "AMMO_REGULAR",  63 },
+	{ 116, "CLIP50_11_SAP",    "AMMO50",    11, "AMMO_SUPER_AP", 43 },
+	{ 117, "CLIP9_50",         "AMMO9",     50, "AMMO_REGULAR",  66 },
+	{ 120, "CLIP9_20",         "AMMO9_VAL", 20, "AMMO_SUPER_AP", 48 },
+};
+
+
+void CheckMagazine(MagazineValues const& v)
+{
+	ItemModel const* const item = GCM->getItem(v.index, ItemSystem::nothrow);
+	Check(item && item->getInternalName() == v.name, ST::format("item {} is {}", v.index, v.name));
+	MagazineModel const* const m = item->asAmmo();
+	Check(m && m->calibre->getInternalName() == v.calibre && m->capacity == v.capacity &&
+		m->ammoType->getInternalName() == v.ammo,
+		ST::format("{} holds {} rounds of {} {}", v.name, v.capacity, v.calibre, v.ammo));
+	Check(DefaultMagazine(v.gun) == v.index, ST::format("{} is the magazine of item {}", v.name, v.gun));
+}
+
+
+/** Unfinished Business: every item of the original exists, with the values,
+ * names and images of the original */
+void CheckUBItems()
+{
+	// Even the items of Jagged Alliance 2 take their names from the item texts of Unfinished Business
+	ItemTexts const ub_texts(BINARYDATADIR "/itmdsc25.edt");
+	Check(ub_texts.Name(43) != ItemTexts(BINARYDATADIR "/itemdesc.edt").Name(43),
+		"item 43 has another name in itmdsc25.edt than in itemdesc.edt");
+
+	std::map<ST::string, SGPVObject*> small_images;
+	for (uint16_t index = 1; index <= LAST_UB_ITEM; ++index)
+	{
+		ItemModel const* const item = GCM->getItem(index, ItemSystem::nothrow);
+		if (EmptyInUB(index)) continue;
+		Check(item != nullptr, ST::format("item {} exists", index));
+		Check(item->getName() == ub_texts.Name(index), ST::format("the name of {} comes from itmdsc25.edt", item->getInternalName()));
+		Check(index == VERY_SMALL_CREATURE_GAS || (!item->getName().empty() && !item->getShortName().empty()),
+			ST::format("{} has a name", item->getInternalName()));
+		CheckImages(*item, small_images);
+	}
+	for (auto const& [path, image] : small_images) DeleteVideoObject(image);
+
+	for (GunValues const& v : GUNS) CheckGun(v);
+	for (MagazineValues const& v : MAGAZINES) CheckMagazine(v);
+
+	ItemModel const* const flare = GCM->getItem(154);
+	Check(flare->getInternalName() == "GL_FLARE" && flare->getItemClass() == IC_GRENADE && flare->getWeight() == 10 &&
+		flare->getPrice() == 100, "item 154 is the flare for the grenade launcher");
+	ItemModel const* const transmitter = GCM->getItem(331);
+	Check(transmitter->getInternalName() == "LAPTOP_TRANSMITTER" && transmitter->getItemClass() == IC_MISC &&
+		transmitter->getWeight() == 1 && transmitter->getPrice() == 100, "item 331 is the laptop transmitter");
+
+	// Sounds of the original
+	std::pair<uint16_t, char const*> const sounds[]{
+		{ 43, "sounds/weapons/50cal.wav" },
+		{ 48, "sounds/weapons/valsilent.wav" },
+		{ 63, "sounds/weapons/handcannon.wav" },
+	};
+	for (auto const& [index, sound] : sounds)
+	{
+		Check(GCM->getWeapon(index)->sound == sound, ST::format("item {} sounds like {}", index, sound));
+		Check(GCM->doesGameResExists(sound), ST::format("{} is in the game data", sound));
+	}
+
+	for (uint16_t const id : NEW_CALIBRES)
+	{
+		CalibreModel const* const calibre = GCM->calibres()->optionalById(id);
+		Check(calibre && !calibre->getName().empty(), ST::format("calibre {} exists and has a name", id));
+		SLOGI("Self test: calibre {} {} is \"{}\"", id, calibre->getInternalName(), calibre->getName());
+	}
+}
+
+
+/** Jagged Alliance 2 keeps its items */
+void CheckJA2Items()
+{
+	std::pair<uint16_t, char const*> const ja2_items[]{
+		{ 43, "CREATURE_YOUNG_MALE_CLAWS" },
+		{ 44, "CREATURE_OLD_MALE_CLAWS" },
+		{ 45, "CREATURE_YOUNG_FEMALE_CLAWS" },
+		{ 46, "CREATURE_OLD_FEMALE_CLAWS" },
+		{ 47, "CREATURE_QUEEN_TENTACLES" },
+		{ 48, "CREATURE_QUEEN_SPIT" },
+		{ 57, "CREATURE_INFANT_SPIT" },
+		{ 63, "FLAMETHROWER" },
+		{ 115, "CLIPFLAME" },
+		{ 154, "CREATURE_COCKTAIL" },
+		{ 331, "M14COPY" },
+	};
+	for (auto const& [index, name] : ja2_items)
+	{
+		ItemModel const* const item = GCM->getItem(index, ItemSystem::nothrow);
+		Check(item && item->getInternalName() == name, ST::format("item {} is {}", index, name));
+	}
+	for (uint16_t const index : NEW_ITEMS)
+	{
+		Check(!GCM->getItem(index, ItemSystem::nothrow), ST::format("Jagged Alliance 2 has no item {}", index));
+	}
+	Check(GCM->getWeapon(63)->calibre->getInternalName() == "AMMOFLAME", "the flamethrower burns");
+	Check(GCM->getItem(1)->getName() == ItemTexts(BINARYDATADIR "/itemdesc.edt").Name(1),
+		"the name of item 1 comes from itemdesc.edt");
+	for (uint16_t const id : NEW_CALIBRES)
+	{
+		Check(!GCM->calibres()->optionalById(id), ST::format("Jagged Alliance 2 has no calibre {}", id));
+	}
+}
+
+}
+
+
+bool SelfTest::ItemsStep()
+{
+	if (UB::IsActive())
+	{
+		CheckUBItems();
+	}
+	else
+	{
+		CheckJA2Items();
+	}
+	return true;
+}

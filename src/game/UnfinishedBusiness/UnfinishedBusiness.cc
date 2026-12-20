@@ -80,8 +80,9 @@ ST::string UB::MapResourcePath(ST::string const& mapName)
 /** Data files of Jagged Alliance 2 and the files of Unfinished Business that take their place */
 static std::pair<char const*, char const*> const UB_DATA_FILES[] =
 {
-	{ BINARYDATADIR "/prof.dat",    BINARYDATADIR "/ja25prof.dat" },
-	{ BINARYDATADIR "/quests.edt",  BINARYDATADIR "/quests25.edt" },
+	{ BINARYDATADIR "/prof.dat",     BINARYDATADIR "/ja25prof.dat" },
+	{ BINARYDATADIR "/quests.edt",   BINARYDATADIR "/quests25.edt" },
+	{ BINARYDATADIR "/itemdesc.edt", BINARYDATADIR "/itmdsc25.edt" },
 };
 
 ST::string UB::DataFile(ST::string const& name, bool const ub_active)

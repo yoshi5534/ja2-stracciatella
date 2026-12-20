@@ -1,0 +1,17 @@
+[
+  {
+    "op": "add",
+    "path": "/17",
+    "value": "Kanonenkugel"
+  },
+  {
+    "op": "add",
+    "path": "/18",
+    "value": ".50 Kal"
+  },
+  {
+    "op": "add",
+    "path": "/19",
+    "value": "9mm VAL"
+  }
+]

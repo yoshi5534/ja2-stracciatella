@@ -1,0 +1,749 @@
+[
+  {
+    "op": "test",
+    "path": "/42/internalName",
+    "value": "CREATURE_YOUNG_MALE_CLAWS"
+  },
+  {
+    "op": "replace",
+    "path": "/42",
+    "value": {
+      "itemIndex": 43,
+      "internalName": "BARRETT",
+      "internalType": "SN_RIFLE",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 50
+        },
+        "big": {
+          "path": "bigitems/gun50.sti"
+        }
+      },
+      "ubWeight": 122,
+      "ubPerPocket": 0,
+      "usPrice": 6200,
+      "ubCoolness": 10,
+      "bReliability": 1,
+      "bRepairEase": -1,
+      "rateOfFire": 20,
+      "calibre": "AMMO50",
+      "ubReadyTime": 7,
+      "ubShotsPer4Turns": 10,
+      "ubBulletSpeed": 20,
+      "ubImpact": 44,
+      "ubDeadliness": 166,
+      "ubMagSize": 11,
+      "usRange": 1500,
+      "ubAttackVolume": 100,
+      "ubHitVolume": 10,
+      "sound": "sounds/weapons/50cal.wav",
+      "attachment_SniperScope": true,
+      "attachment_LaserScope": true,
+      "attachment_Bipod": true,
+      "attachment_SpringAndBoltUpgrade": true,
+      "attachment_GunBarrelExtender": true,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "bTwoHanded": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 51
+      }
+    }
+  },
+  {
+    "op": "test",
+    "path": "/43/internalName",
+    "value": "CREATURE_OLD_MALE_CLAWS"
+  },
+  {
+    "op": "replace",
+    "path": "/43",
+    "value": {
+      "itemIndex": 44,
+      "internalName": "CALICO_960",
+      "internalType": "SMG",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 51
+        },
+        "big": {
+          "path": "bigitems/gun51.sti"
+        }
+      },
+      "ubWeight": 22,
+      "ubPerPocket": 0,
+      "usPrice": 900,
+      "ubCoolness": 7,
+      "bReliability": 1,
+      "bRepairEase": -1,
+      "rateOfFire": 900,
+      "calibre": "AMMO9",
+      "ubReadyTime": 1,
+      "ubShotsPer4Turns": 15,
+      "ubShotsPerBurst": 4,
+      "ubBurstPenalty": 8,
+      "ubBulletSpeed": 23,
+      "ubImpact": 26,
+      "ubDeadliness": 24,
+      "ubMagSize": 50,
+      "usRange": 250,
+      "ubAttackVolume": 75,
+      "ubHitVolume": 7,
+      "attachment_Silencer": true,
+      "attachment_SniperScope": true,
+      "attachment_LaserScope": true,
+      "attachment_SpringAndBoltUpgrade": true,
+      "attachment_GunBarrelExtender": true,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "bTwoHanded": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 52
+      }
+    }
+  },
+  {
+    "op": "test",
+    "path": "/44/internalName",
+    "value": "CREATURE_YOUNG_FEMALE_CLAWS"
+  },
+  {
+    "op": "replace",
+    "path": "/44",
+    "value": {
+      "itemIndex": 45,
+      "internalName": "PSG1",
+      "internalType": "SN_RIFLE",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 52
+        },
+        "big": {
+          "path": "bigitems/gun52.sti"
+        }
+      },
+      "ubWeight": 80,
+      "ubPerPocket": 0,
+      "usPrice": 2700,
+      "ubCoolness": 8,
+      "bReliability": 4,
+      "bRepairEase": 4,
+      "rateOfFire": 20,
+      "calibre": "AMMO762N",
+      "ubReadyTime": 5,
+      "ubShotsPer4Turns": 11,
+      "ubBulletSpeed": 20,
+      "ubImpact": 38,
+      "ubDeadliness": 60,
+      "ubMagSize": 20,
+      "usRange": 800,
+      "ubAttackVolume": 80,
+      "ubHitVolume": 8,
+      "attachment_SniperScope": true,
+      "attachment_LaserScope": true,
+      "attachment_Bipod": true,
+      "attachment_SpringAndBoltUpgrade": true,
+      "attachment_GunBarrelExtender": true,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "bTwoHanded": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 53
+      }
+    }
+  },
+  {
+    "op": "test",
+    "path": "/45/internalName",
+    "value": "CREATURE_OLD_FEMALE_CLAWS"
+  },
+  {
+    "op": "replace",
+    "path": "/45",
+    "value": {
+      "itemIndex": 46,
+      "internalName": "L85",
+      "internalType": "ASRIFLE",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 53
+        },
+        "big": {
+          "path": "bigitems/gun53.sti"
+        }
+      },
+      "ubWeight": 38,
+      "ubPerPocket": 0,
+      "usPrice": 1300,
+      "ubCoolness": 6,
+      "bReliability": 0,
+      "bRepairEase": 1,
+      "rateOfFire": 650,
+      "calibre": "AMMO556",
+      "ubReadyTime": 2,
+      "ubShotsPer4Turns": 15,
+      "ubShotsPerBurst": 4,
+      "ubBurstPenalty": 8,
+      "ubBulletSpeed": 20,
+      "ubImpact": 30,
+      "ubDeadliness": 37,
+      "ubMagSize": 30,
+      "usRange": 350,
+      "ubAttackVolume": 77,
+      "ubHitVolume": 8,
+      "attachment_SniperScope": true,
+      "attachment_LaserScope": true,
+      "attachment_Bipod": true,
+      "attachment_UnderGLauncher": true,
+      "attachment_SpringAndBoltUpgrade": true,
+      "attachment_GunBarrelExtender": true,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "bTwoHanded": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 54
+      }
+    }
+  },
+  {
+    "op": "test",
+    "path": "/46/internalName",
+    "value": "CREATURE_QUEEN_TENTACLES"
+  },
+  {
+    "op": "replace",
+    "path": "/46",
+    "value": {
+      "itemIndex": 47,
+      "internalName": "TAR21",
+      "internalType": "ASRIFLE",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 54
+        },
+        "big": {
+          "path": "bigitems/gun54.sti"
+        }
+      },
+      "ubWeight": 24,
+      "ubPerPocket": 0,
+      "usPrice": 2100,
+      "ubCoolness": 8,
+      "bReliability": 3,
+      "bRepairEase": -1,
+      "rateOfFire": 650,
+      "calibre": "AMMO556",
+      "ubReadyTime": 2,
+      "ubShotsPer4Turns": 17,
+      "ubShotsPerBurst": 5,
+      "ubBurstPenalty": 6,
+      "ubBulletSpeed": 21,
+      "ubImpact": 30,
+      "ubDeadliness": 43,
+      "ubMagSize": 30,
+      "usRange": 350,
+      "ubAttackVolume": 75,
+      "ubHitVolume": 8,
+      "attachment_SniperScope": true,
+      "attachment_LaserScope": true,
+      "attachment_Bipod": true,
+      "attachment_UnderGLauncher": true,
+      "attachment_SpringAndBoltUpgrade": true,
+      "attachment_GunBarrelExtender": true,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "bTwoHanded": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 55
+      }
+    }
+  },
+  {
+    "op": "test",
+    "path": "/47/internalName",
+    "value": "CREATURE_QUEEN_SPIT"
+  },
+  {
+    "op": "replace",
+    "path": "/47",
+    "value": {
+      "itemIndex": 48,
+      "internalName": "VAL_SILENT",
+      "internalType": "SN_RIFLE",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 55
+        },
+        "big": {
+          "path": "bigitems/gun55.sti"
+        }
+      },
+      "ubWeight": 25,
+      "ubPerPocket": 0,
+      "usPrice": 4100,
+      "ubCoolness": 9,
+      "bReliability": -3,
+      "bRepairEase": -3,
+      "rateOfFire": 20,
+      "calibre": "AMMO9_VAL",
+      "ubReadyTime": 3,
+      "ubShotsPer4Turns": 12,
+      "ubBulletSpeed": 20,
+      "ubImpact": 29,
+      "ubDeadliness": 37,
+      "ubMagSize": 20,
+      "usRange": 400,
+      "ubAttackVolume": 30,
+      "ubHitVolume": 8,
+      "sound": "sounds/weapons/valsilent.wav",
+      "attachment_SniperScope": true,
+      "attachment_LaserScope": true,
+      "attachment_Bipod": true,
+      "attachment_UnderGLauncher": true,
+      "attachment_SpringAndBoltUpgrade": true,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "bTwoHanded": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 56
+      }
+    }
+  },
+  {
+    "op": "test",
+    "path": "/56/internalName",
+    "value": "CREATURE_INFANT_SPIT"
+  },
+  {
+    "op": "replace",
+    "path": "/56",
+    "value": {
+      "itemIndex": 57,
+      "internalName": "MICRO_UZI",
+      "internalType": "SMG",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 58
+        },
+        "big": {
+          "path": "bigitems/gun58.sti"
+        }
+      },
+      "ubWeight": 19,
+      "ubPerPocket": 1,
+      "usPrice": 300,
+      "ubCoolness": 6,
+      "bReliability": 1,
+      "bRepairEase": -1,
+      "rateOfFire": 900,
+      "calibre": "AMMO9",
+      "ubReadyTime": 1,
+      "ubShotsPer4Turns": 17,
+      "ubShotsPerBurst": 6,
+      "ubBurstPenalty": 11,
+      "ubBulletSpeed": 22,
+      "ubImpact": 23,
+      "ubDeadliness": 16,
+      "ubMagSize": 30,
+      "usRange": 140,
+      "ubAttackVolume": 65,
+      "ubHitVolume": 5,
+      "attachment_Silencer": true,
+      "attachment_SpringAndBoltUpgrade": true,
+      "attachment_GunBarrelExtender": true,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 59
+      }
+    }
+  },
+  {
+    "op": "test",
+    "path": "/62/internalName",
+    "value": "FLAMETHROWER"
+  },
+  {
+    "op": "replace",
+    "path": "/62",
+    "value": {
+      "itemIndex": 63,
+      "internalName": "HAND_CANNON",
+      "internalType": "SHOTGUN",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 59
+        },
+        "big": {
+          "path": "bigitems/gun59.sti"
+        }
+      },
+      "ubWeight": 24,
+      "ubPerPocket": 0,
+      "usPrice": 500,
+      "ubCoolness": 0,
+      "bReliability": -5,
+      "bRepairEase": -4,
+      "rateOfFire": 0,
+      "calibre": "AMMO_CB",
+      "ubReadyTime": 2,
+      "ubShotsPer4Turns": 9,
+      "ubShotsPerBurst": 0,
+      "ubBurstPenalty": 0,
+      "ubBulletSpeed": 30,
+      "ubImpact": 50,
+      "ubDeadliness": 23,
+      "ubMagSize": 1,
+      "usRange": 100,
+      "ubAttackVolume": 90,
+      "ubHitVolume": 30,
+      "sound": "sounds/weapons/handcannon.wav",
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "bTwoHanded": true,
+      "bNotBuyable": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 60
+      }
+    }
+  },
+  {
+    "op": "test",
+    "path": "/17/internalName",
+    "value": "DRAGUNOV"
+  },
+  {
+    "op": "replace",
+    "path": "/17/ubDeadliness",
+    "value": 52
+  },
+  {
+    "op": "test",
+    "path": "/18/internalName",
+    "value": "M24"
+  },
+  {
+    "op": "replace",
+    "path": "/18/ubDeadliness",
+    "value": 48
+  },
+  {
+    "op": "replace",
+    "path": "/18/usRange",
+    "value": 900
+  },
+  {
+    "op": "replace",
+    "path": "/18/bReliability",
+    "value": 3
+  },
+  {
+    "op": "replace",
+    "path": "/18/bRepairEase",
+    "value": 3
+  },
+  {
+    "op": "test",
+    "path": "/54/internalName",
+    "value": "ROCKET_RIFLE"
+  },
+  {
+    "op": "replace",
+    "path": "/54/ubImpact",
+    "value": 50
+  },
+  {
+    "op": "test",
+    "path": "/64/internalName",
+    "value": "AUTO_ROCKET_RIFLE"
+  },
+  {
+    "op": "replace",
+    "path": "/64/ubImpact",
+    "value": 50
+  },
+  {
+    "op": "test",
+    "path": "/65/internalName",
+    "value": "M14COPY"
+  },
+  {
+    "op": "remove",
+    "path": "/65"
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 66,
+      "internalName": "CALICO_950",
+      "internalType": "PISTOL",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 56
+        },
+        "big": {
+          "path": "bigitems/gun56.sti"
+        }
+      },
+      "ubWeight": 10,
+      "ubPerPocket": 0,
+      "usPrice": 400,
+      "ubCoolness": 6,
+      "bReliability": 1,
+      "bRepairEase": -1,
+      "rateOfFire": 0,
+      "calibre": "AMMO9",
+      "ubReadyTime": 0,
+      "ubShotsPer4Turns": 15,
+      "ubBulletSpeed": 23,
+      "ubImpact": 22,
+      "ubDeadliness": 11,
+      "ubMagSize": 50,
+      "usRange": 150,
+      "ubAttackVolume": 65,
+      "ubHitVolume": 7,
+      "attachment_Silencer": true,
+      "attachment_SpringAndBoltUpgrade": true,
+      "attachment_GunBarrelExtender": true,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 57
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 67,
+      "internalName": "CALICO_900",
+      "internalType": "ASRIFLE",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 57
+        },
+        "big": {
+          "path": "bigitems/gun57.sti"
+        }
+      },
+      "ubWeight": 22,
+      "ubPerPocket": 0,
+      "usPrice": 900,
+      "ubCoolness": 8,
+      "bReliability": 1,
+      "bRepairEase": -1,
+      "rateOfFire": 650,
+      "calibre": "AMMO9",
+      "ubReadyTime": 3,
+      "ubShotsPer4Turns": 14,
+      "ubShotsPerBurst": 0,
+      "ubBurstPenalty": 0,
+      "ubBulletSpeed": 25,
+      "ubImpact": 25,
+      "ubDeadliness": 20,
+      "ubMagSize": 50,
+      "usRange": 350,
+      "ubAttackVolume": 77,
+      "ubHitVolume": 8,
+      "attachment_SniperScope": true,
+      "attachment_LaserScope": true,
+      "attachment_Bipod": true,
+      "attachment_UnderGLauncher": true,
+      "attachment_SpringAndBoltUpgrade": true,
+      "attachment_GunBarrelExtender": true,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "bTwoHanded": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 58
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 68,
+      "internalName": "HARTFORD_6_SHOOTER",
+      "internalType": "PISTOL",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 65
+        },
+        "big": {
+          "path": "bigitems/gun65.sti"
+        }
+      },
+      "ubWeight": 16,
+      "ubPerPocket": 1,
+      "usPrice": 2250,
+      "ubCoolness": 9,
+      "bReliability": -1,
+      "bRepairEase": -1,
+      "rateOfFire": 0,
+      "calibre": "AMMO357",
+      "ubReadyTime": 0,
+      "ubShotsPer4Turns": 11,
+      "ubBulletSpeed": 27,
+      "ubImpact": 25,
+      "ubDeadliness": 10,
+      "ubMagSize": 6,
+      "usRange": 175,
+      "ubAttackVolume": 75,
+      "ubHitVolume": 10,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 66
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 69,
+      "internalName": "SAM_GARVER_COMBAT_KNIFE",
+      "internalType": "BLADE",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 69
+        },
+        "big": {
+          "path": "bigitems/gun69.sti"
+        }
+      },
+      "ubWeight": 9,
+      "ubPerPocket": 2,
+      "usPrice": 350,
+      "ubCoolness": 4,
+      "bReliability": 1,
+      "bRepairEase": -1,
+      "rateOfFire": 0,
+      "ubShotsPer4Turns": 12,
+      "ubImpact": 20,
+      "ubDeadliness": 6,
+      "usRange": 40,
+      "ubAttackVolume": 2,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 70
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 70,
+      "internalName": "MERC_UMBRELLA",
+      "internalType": "BLADE",
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdguns.sti",
+          "subImageIndex": 68
+        },
+        "big": {
+          "path": "bigitems/gun68.sti"
+        }
+      },
+      "ubWeight": 6,
+      "ubPerPocket": 1,
+      "usPrice": 20,
+      "ubCoolness": 1,
+      "bReliability": -1,
+      "bRepairEase": -3,
+      "rateOfFire": 0,
+      "ubShotsPer4Turns": 10,
+      "ubImpact": 12,
+      "ubDeadliness": 2,
+      "usRange": 40,
+      "ubAttackVolume": 2,
+      "bDamageable": true,
+      "bRepairable": true,
+      "bWaterDamages": true,
+      "bMetal": true,
+      "bSinks": true,
+      "bShowStatus": true,
+      "tileGraphic": {
+        "type": "GUNS",
+        "subIndex": 69
+      }
+    }
+  }
+]

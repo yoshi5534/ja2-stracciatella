@@ -51,6 +51,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Ending.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Events.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Game.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Items.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_MapSurvey.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_PowerPlant.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Sectors.cc

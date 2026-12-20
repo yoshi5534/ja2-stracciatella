@@ -6,6 +6,7 @@
 #include "SelfTest_Ending.h"
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Items.h"
 #include "SelfTest_MapSurvey.h"
 #include "SelfTest_PowerPlant.h"
 #include "SelfTest_Sectors.h"
@@ -37,6 +38,7 @@
 #include "Interface_Panels.h"
 #include "Input.h"
 #include "Intro.h"
+#include "ItemModel.h"
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
@@ -75,9 +77,11 @@
 #include <string_theory/iostream>
 #include <string_theory/string>
 
+#include <algorithm>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <iterator>
 #include <set>
 #include <stdexcept>
 #include <vector>
@@ -270,6 +274,16 @@ BinaryProfileData ReadProfiles(ST::string const& file)
 bool ProfilesStep()
 {
 	LoadMercProfiles();
+	// Every item in the profiles exists, the original ones of Unfinished
+	// Business as well
+	for (ProfileID id = 0; id < NUM_PROFILES; ++id)
+	{
+		for (UINT16 const item : GetProfile(id).inv)
+		{
+			Check(item == NOTHING || GCM->getItem(item, ItemSystem::nothrow),
+				ST::format("item {} of profile {} exists", item, id));
+		}
+	}
 	ProfileID const slot = 58;
 	ST::string const name = GetProfile(slot).zName;
 	ST::string const ja2_name = ReadProfiles(BINARYDATADIR "/prof.dat").getProfile(slot)->zName;
@@ -280,6 +294,10 @@ bool ProfilesStep()
 		Check(name == ub_name, ST::format("profile 58 is the merc of ja25prof.dat, not {}", name));
 		SGPSector const& sector = GetProfile(UB::MORRIS_PROFILE).sSector;
 		Check(sector == UB::MISSILE_SECTOR, ST::format("the profile of Morris has L15-3, not {}", sector));
+		// Item 43 is the Barrett of Unfinished Business, not the claws of a creature
+		MERCPROFILESTRUCT const& morris = GetProfile(UB::MORRIS_PROFILE);
+		Check(std::find(std::begin(morris.inv), std::end(morris.inv), 43) != std::end(morris.inv) &&
+			GCM->getItem(43)->getItemClass() == IC_GUN, "Morris carries the gun 43");
 	}
 	else
 	{
@@ -1197,6 +1215,7 @@ constexpr Test TESTS[] = {
 	{ "newgame", NewGameStep },
 	{ "history", HistoryStep },
 	{ "profiles", ProfilesStep },
+	{ "items", ItemsStep },
 	{ "saveload", SaveLoadStep },
 	{ "saveload-prelanding", SaveLoadPrelandingStep },
 	{ "ubsave", UBSaveStep },
