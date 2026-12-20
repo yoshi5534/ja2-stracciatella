@@ -1,6 +1,6 @@
 # Unfinished Business, Etappe 3c (Raketenschalter und Ende) – Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Die Hauptquest lässt sich in L15-3 beenden: Morris trägt seine Notiz, wer sie aufhebt, öffnet das Schaltpult, der Schalter zerstört die Raketen, und das Spiel endet über K16 mit dem Abspann von UB.
 
