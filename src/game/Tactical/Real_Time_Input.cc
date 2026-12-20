@@ -6,6 +6,7 @@
 #include "Animation_Control.h"
 #include "Timer_Control.h"
 #include "Handle_UI.h"
+#include "Touch_UI.h"
 #include "Isometric_Utils.h"
 #include "Input.h"
 #include "Overhead.h"
@@ -1444,9 +1445,17 @@ void TacticalViewPortTouchCallbackRT(MOUSE_REGION* region, UINT32 reason) {
 					} else if (gCurrentUIMode == MOVE_MODE) {
 						if ( !HandleCheckForExitArrowsInput(TRUE) )
 						{
-							// If we went up in movement mode, change to confirm movement mode
-							gfPlotNewMovement = TRUE;
-							guiPendingOverrideEvent = C_WAIT_FOR_CONFIRM;
+							if (IsTouchMoveDestinationBlocked(selected))
+							{
+								// Stay in movement mode, it marks the tile as not reachable
+								HideTacticalTouchUI();
+							}
+							else
+							{
+								// If we went up in movement mode, change to confirm movement mode
+								gfPlotNewMovement = TRUE;
+								guiPendingOverrideEvent = C_WAIT_FOR_CONFIRM;
+							}
 						}
 					}
 					break;

@@ -1234,6 +1234,15 @@ static FLOAT        gTouchRepeatAimY = 0.5f;
 // The next attack is set up and waits for confirmation
 static bool         gfTouchRepeatAiming = false;
 
+bool IsTouchMoveDestinationBlocked(SOLDIERTYPE const* const sel)
+{
+	GridNo const map_pos = guiCurrentCursorGridNo;
+	if (!sel || map_pos == NOWHERE) return false;
+	if (GetCurInteractiveTile() != NULL || gUIFullTarget != NULL) return false;
+	return UIOKMoveDestination(sel, map_pos) != 1;
+}
+
+
 void ForgetTouchAttack()
 {
 	gpTouchRepeatTarget = NULL;

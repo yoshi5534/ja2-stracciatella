@@ -238,6 +238,11 @@ void ResetCurrentCursorTarget();
 // Don't go back to the target of the last attack confirmed by touch
 void ForgetTouchAttack();
 
+// A tap in move mode points at a tile the selected merc cannot move to
+// (a tree, a wall). The tap then keeps the move mode, which marks the tile
+// with the cannot move cursor, instead of asking to confirm the move.
+bool IsTouchMoveDestinationBlocked(SOLDIERTYPE const* sel);
+
 void GetTBMouseButtonInput(UIEventKind* puiNewEvent);
 void GetTBMousePositionInput(UIEventKind* puiNewEvent);
 void HandleStanceChangeFromUIKeys( UINT8 ubAnimHeight );
