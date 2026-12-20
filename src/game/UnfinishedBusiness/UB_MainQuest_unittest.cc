@@ -383,9 +383,9 @@ TEST(UBMainQuest, morrisNoteIsAnItemOfUnfinishedBusinessOnly)
 	EXPECT_EQ(item->getInventoryGraphicSmall().getPath(), "interface/mdp1items.sti");
 	EXPECT_EQ(item->getInventoryGraphicSmall().getSubImageIndex(), 144);
 	EXPECT_EQ(item->getInventoryGraphicBig().getPath(), "bigitems/p1item144.sti");
-	// P1ITEMS 145 doesn't exist, the original showed what comes after it
-	EXPECT_EQ(item->getTileGraphic().tileType, P2ITEMS);
-	EXPECT_EQ(item->getTileGraphic().subIndex, 7);
+	// Graphic number + 1, as the original computed it
+	EXPECT_EQ(item->getTileGraphic().tileType, P1ITEMS);
+	EXPECT_EQ(item->getTileGraphic().subIndex, 145);
 }
 
 TEST(UBMainQuest, heliCrashVideoPlaysOnceInAGame)
