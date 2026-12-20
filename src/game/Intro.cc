@@ -87,6 +87,11 @@ static char const* const gpzSmackerFileNames[] =
 //enums used for when the intro screen can come up, either begining game intro, or end game cinematic
 static INT8 gbIntroScreenMode = -1;
 
+// Unfinished Business: the squad has been put into K16 since the intro screen
+// was entered. Without a video the exit is prepared up to twice in the first
+// frame, the squad goes there once.
+static bool gfUBFinalSectorEntered = false;
+
 
 static void EnterIntroScreen(void);
 static void ExitIntroScreen(void);
@@ -131,6 +136,7 @@ static void EnterIntroScreen(void)
 
 	ClearMainMenu();
 
+	gfUBFinalSectorEntered = false;
 
 	SetCurrentCursorFromDatabase( VIDEO_NO_CURSOR );
 
@@ -246,7 +252,11 @@ static void PrepareToExitIntroScreen(void)
 	{
 		// The squad waits in K16 for the credits
 		guiIntroExitScreen = GAME_SCREEN;
-		EnterTacticalInFinalSector();
+		if (!gfUBFinalSectorEntered)
+		{
+			gfUBFinalSectorEntered = true;
+			EnterTacticalInFinalSector();
+		}
 	}
 	else
 	{

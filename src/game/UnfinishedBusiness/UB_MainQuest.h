@@ -222,7 +222,8 @@ namespace UB
 	/** Once a merc has picked up Morris' note, the switch behind the control
 	 * panel in L15-3 shows, without its trap, and the panel is open. The open
 	 * panel is not kept in the map temp file, so this is done again whenever
-	 * L15-3 is entered or loaded, as in the original. */
+	 * L15-3 is entered or loaded, as in the original. Once the panel is open
+	 * on the loaded map, further calls do nothing. */
 	void RevealControlPanel();
 
 	/** The elevator tile the merc on this tile runs to, the nearer one as in

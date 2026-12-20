@@ -22,4 +22,13 @@ void FadeOutToUBEnding(void);
  * a pause there the credits follow. */
 void EnterTacticalInFinalSector(void);
 
+/** Unfinished Business: how often the squad has been put into K16 for the end
+ * and how often K16 has faded in since the game started. For the self tests. */
+struct FinalSectorVisits
+{
+	int entered;
+	int faded_in;
+};
+FinalSectorVisits GetFinalSectorVisits(void);
+
 #endif

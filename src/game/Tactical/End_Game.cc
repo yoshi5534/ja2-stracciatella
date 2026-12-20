@@ -516,8 +516,18 @@ static void EndUBEndingInFinalSector(void)
 }
 
 
+static FinalSectorVisits g_final_sector_visits{};
+
+
+FinalSectorVisits GetFinalSectorVisits(void)
+{
+	return g_final_sector_visits;
+}
+
+
 static void DoneFadeInFinalSector(void)
 {
+	++g_final_sector_visits.faded_in;
 	// Nobody moves anymore until the credits
 	guiPendingOverrideEvent = LU_BEGINUILOCK;
 	HandleTacticalUI();
@@ -527,6 +537,7 @@ static void DoneFadeInFinalSector(void)
 
 void EnterTacticalInFinalSector(void)
 {
+	++g_final_sector_visits.entered;
 	SetCurrentWorldSector(UB::FINAL_SECTOR);
 
 	gFadeInDoneCallback = DoneFadeInFinalSector;

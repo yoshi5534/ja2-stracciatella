@@ -69,7 +69,11 @@ Offene Punkte aus 3a bis 3c:
 - Sichtprüfung von Notiz, Textfenster, Schaltpult, Schalter, Ausblenden, K16 und Abspann (siehe
   [README](README.md)). Hintergrund und Lage der Gesichter im Abspann sind die von JA2.
 - Kein Test dafür, dass die 2 Sekunden nach dem Schalter ablaufen, während ein Gegner einen
-  Unterbrechungszug hat.
+  Unterbrechungszug hat. Das muss von Hand geprüft werden: Schalter betätigen, während ein Gegner
+  einen Unterbrechungszug bekommt, und darauf achten, dass das Ende trotzdem nach 2 Sekunden
+  beginnt.
+- Kein Test für das Speichern während des Endes im Modus „Tot ist tot“. Der Code sperrt es in
+  `DoDeadIsDeadSave()`, der Selbsttest `ending` läuft aber nur ohne diesen Modus.
 - Laptop, Abschiedszitate, Morris' Zitate und die Texte der Notiz aus UB kommen in Etappe 5, die
   Profildaten von Morris in Etappe 4. Bis dahin setzt ein neues Spiel Profil 75 nach L15-3.
 - Kein Selbsttest für die Sprengung des Ventilators, während Söldner in K14-1 stehen. Dafür braucht

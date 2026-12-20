@@ -8,6 +8,8 @@
 #include "Campaign_Types.h"
 #include "ContentManager.h"
 #include "Directories.h"
+#include "End_Game.h"
+#include "Game_Clock.h"
 #include "GameInstance.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
@@ -23,6 +25,7 @@
 #include "Queen_Command.h"
 #include "Quests.h"
 #include "SGPFile.h"
+#include "SaveLoadGame.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
 #include "Squads.h"
@@ -136,6 +139,15 @@ void CheckMercsAfterTheEnd(std::map<SOLDIERTYPE const*, SGPSector> const& before
 }
 
 
+/** K16 was entered and faded in once since then */
+void CheckFinalSectorVisitedOnce(FinalSectorVisits const& before, ST::string const& when)
+{
+	FinalSectorVisits const now = GetFinalSectorVisits();
+	Check(now.entered - before.entered == 1, ST::format("the squad is put into K16 once {}, not {} times", when, now.entered - before.entered));
+	Check(now.faded_in - before.faded_in == 1, ST::format("K16 fades in once {}, not {} times", when, now.faded_in - before.faded_in));
+}
+
+
 /** Nobody can save and the map stays closed */
 void CheckLockedDuringTheEnd(ST::string const& when)
 {
@@ -201,12 +213,17 @@ bool JA2EndingStep()
 
 bool SelfTest::EndingStep()
 {
-	static enum { START, LANDING, JA2, IN_L15_3, QUESTION, WAITING, ENDING, IN_K16, MENU } phase = START;
+	static enum { START, LANDING, JA2, IN_L15_3, LOADED, QUESTION, WAITING, ENDING, IN_K16, MENU } phase = START;
 	static Entry entry;
 	static int frames = 0;
 	static std::map<SOLDIERTYPE const*, SGPSector> before;
+	static FinalSectorVisits visits;
 	static UINT32 in_k16_since = 0;
 	static bool tried_map = false;
+	// The second time the player presses ESC in the first frame of the intro screen
+	static bool escape = false;
+	static bool escaped = false;
+	ST::string const when = escape ? "with ESC on the intro" : "without a key";
 	switch (phase)
 	{
 		case START:
@@ -236,6 +253,14 @@ bool SelfTest::EndingStep()
 			if (!entry.Step(UB::MISSILE_SECTOR, L15_3_FROM)) return false;
 			Check(!UB::IsEndingUnderway(), "nothing of the end is underway before the switch");
 			OpenControlPanel();
+			Check(SaveGame("ending", "ending"), "the game can be saved before the switch");
+			EnemyInSight();
+			UseMissileSwitch();
+			phase = QUESTION;
+			return false;
+
+		case LOADED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
 			EnemyInSight();
 			UseMissileSwitch();
 			phase = QUESTION;
@@ -244,6 +269,8 @@ bool SelfTest::EndingStep()
 		case QUESTION:
 			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
 			before = WhereTheMercsAre();
+			visits = GetFinalSectorVisits();
+			escaped = false;
 			PressKey(SDLK_RETURN);
 			frames = 0;
 			phase = WAITING;
@@ -264,7 +291,14 @@ bool SelfTest::EndingStep()
 
 		case ENDING:
 			CheckLockedDuringTheEnd("during the end");
+			// The key comes before the intro screen handles its first frame
+			if (escape && !escaped && guiPendingScreen == INTRO_SCREEN && guiCurrentScreen != INTRO_SCREEN)
+			{
+				PressKey(SDLK_ESCAPE);
+				escaped = true;
+			}
 			if (guiCurrentScreen != GAME_SCREEN || gWorldSector != UB::FINAL_SECTOR) return false;
+			Check(escaped == escape, "ESC is pressed on the first frame of the intro");
 			Check(UB::LoadMainQuestState().ending == UB::Ending::Running, "the end runs");
 			Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTDONE, "the quest to destroy the missiles stays done");
 			Check(gfWorldLoaded, "K16 is loaded");
@@ -288,17 +322,26 @@ bool SelfTest::EndingStep()
 				return false;
 			}
 			Check(tried_map, "the interface is locked in K16");
+			CheckFinalSectorVisitedOnce(visits, when);
 			Check(GetJA2Clock() - in_k16_since >= UB::CREDITS_DELAY_MS,
 				ST::format("the credits follow 2 s after K16, not {} ms", GetJA2Clock() - in_k16_since));
 			Check(CreditsRows() == UB_CREDITS_ROWS, ST::format("the credits of Unfinished Business have {} rows, not {}",
 				UB_CREDITS_ROWS, CreditsRows()));
-			SLOGI("Self test: the credits began {} ms after K16", GetJA2Clock() - in_k16_since);
+			SLOGI("Self test: the credits began {} ms after K16 {}", GetJA2Clock() - in_k16_since, when);
 			PressKey(SDLK_ESCAPE);
 			phase = MENU;
 			return false;
 
 		case MENU:
-			return guiCurrentScreen == MAINMENU_SCREEN;
+			if (guiCurrentScreen != MAINMENU_SCREEN) return false;
+			if (escape) return true;
+			// Once more from the save, and the player skips the intro
+			escape = true;
+			LoadSavedGame("ending");
+			UnPauseGame();
+			EnterTacticalScreen();
+			phase = LOADED;
+			return false;
 	}
 	return false;
 }

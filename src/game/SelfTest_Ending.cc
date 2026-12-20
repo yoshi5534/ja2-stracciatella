@@ -452,6 +452,8 @@ bool SelfTest::ControlPanelStep()
 		case PANEL_OPEN:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckPanelOpen(closed, "once the message is closed");
+			UB::RevealControlPanel();
+			CheckPanelOpen(closed, "when it is revealed once more");
 			PassTheNoteOn();
 			frames = 0;
 			phase = PASSED_ON;

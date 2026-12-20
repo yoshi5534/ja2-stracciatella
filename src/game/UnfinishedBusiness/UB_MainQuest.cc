@@ -554,7 +554,6 @@ void UB::ShockFenceCutter(SOLDIERTYPE& s, GridNo const gridno)
 }
 
 
-
 bool UB::ShouldGetMorrisNote(MainQuestState const& state, UINT8 const profile, SGPSector const& sector, bool const carries_note)
 {
 	return profile == MORRIS_PROFILE && sector == MISSILE_SECTOR && state.note == MorrisNote::NotPickedUp && !carries_note;
@@ -633,6 +632,11 @@ void UB::RevealControlPanel()
 	// doesn't look at the sector
 	if (!IsMissileSectorLoaded() || LoadMainQuestState().note != MorrisNote::PickedUp) return;
 
+	// Open on this map already. The open panel has no partner, it would only
+	// fail to swap again.
+	STRUCTURE* const panel = FindStructure(CONTROL_PANEL_GRIDNO, STRUCTURE_GENERIC);
+	if (panel && FindBaseStructure(panel)->fFlags & STRUCTURE_OPEN) return;
+
 	INT32 index;
 	if (ItemTypeExistsAtLocation(CONTROL_PANEL_GRIDNO, SWITCH, 0, &index))
 	{
@@ -640,7 +644,6 @@ void UB::RevealControlPanel()
 		SetItemsVisibilityOn(CONTROL_PANEL_GRIDNO, 0, ANY_VISIBILITY_VALUE, FALSE);
 	}
 
-	STRUCTURE* const panel = FindStructure(CONTROL_PANEL_GRIDNO, STRUCTURE_GENERIC);
 	if (!panel || !SwapStructureForPartnerForcingGraphicalChange(panel))
 	{
 		SLOGW("The control panel in L15-3 cannot be opened");
@@ -648,7 +651,6 @@ void UB::RevealControlPanel()
 	}
 	SetRenderFlags(RENDER_FLAG_FULL);
 }
-
 
 
 GridNo UB::NearestElevator(GridNo const from)
