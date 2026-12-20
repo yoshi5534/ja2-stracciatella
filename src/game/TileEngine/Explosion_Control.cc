@@ -1926,10 +1926,13 @@ static void PerformItemAction(INT16 sGridNo, OBJECTTYPE* pObj)
 		case ACTION_ITEM_BIGGENS_BOMBS:
 		case ACTION_ITEM_BIGGENS_WARNING:
 		case ACTION_ITEM_SEE_FORTIFIED_DOOR:
+			// Only the maps of Unfinished Business use these. Biggens comes in
+			// a later stage; seeing the door only makes a merc talk
+			break;
 		case ACTION_ITEM_SEE_POWER_GEN_FAN:
-			// Only the maps of Unfinished Business use these. Biggens and the
-			// missile launch in L15-3 come in later stages; seeing the door or
-			// the fan only makes a merc talk
+			// In L15-3 of Unfinished Business the switch destroys the missiles.
+			// In J13 seeing the fan only makes a merc talk (stage 5).
+			if (UB::IsActive()) UB::OnMissileSwitch();
 			break;
 		case ACTION_ITEM_OPEN_FORTIFED_DOOR:
 			// The switch in K15 of Unfinished Business opens the fortified door in K15-1
@@ -2197,10 +2200,10 @@ BOOLEAN SetOffBombsInGridNo(SOLDIERTYPE* const s, const INT16 sGridNo, const BOO
 	{
 		if (!gWorldBombs[uiWorldBombIndex].fExists) continue;
 
-		WORLDITEM const& wi = GetWorldItem(gWorldBombs[uiWorldBombIndex].iItemIndex);
+		WORLDITEM& wi = GetWorldItem(gWorldBombs[uiWorldBombIndex].iItemIndex);
 		if (wi.sGridNo != sGridNo || wi.ubLevel != bLevel) continue;
 
-		OBJECTTYPE const& o = wi.o;
+		OBJECTTYPE& o = wi.o;
 		if (!(o.fFlags & OBJECT_DISABLED_BOMB))
 		{
 			if (fAllBombs || o.bDetonatorType == BOMB_PRESSURE)
@@ -2248,6 +2251,14 @@ BOOLEAN SetOffBombsInGridNo(SOLDIERTYPE* const s, const INT16 sGridNo, const BOO
 						fFoundMine = TRUE;
 					}
 
+				}
+
+				// The switch of the mine corridor in L15-3 of Unfinished Business
+				// works once, so that the player doesn't keep toggling the mines
+				// by walking over it
+				if (UB::IsActive() && UB::IsOneShotPressureSwitch(gWorldSector, sGridNo))
+				{
+					o.fFlags |= OBJECT_DISABLED_BOMB;
 				}
 			}
 		}

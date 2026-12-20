@@ -48,6 +48,7 @@
 #include "Logger.h"
 #include "GameSettings.h"
 #include "UB_GameStart.h"
+#include "UB_MainQuest.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include <SDL3/SDL_pixels.h>
@@ -430,6 +431,9 @@ ScreenID MainGameScreenHandle(void)
 
 		// Execute Tactical Overhead
 		ExecuteOverhead();
+
+		// After the overhead, which may end the lock of the interface
+		if (UB::IsActive()) UB::HandleEnding();
 	}
 
 	// Handle animated cursors

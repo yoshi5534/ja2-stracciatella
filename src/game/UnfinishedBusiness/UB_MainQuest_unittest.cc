@@ -20,6 +20,7 @@
 using UB::FanPassage;
 using UB::FanState;
 using UB::MainQuestState;
+using UB::Ending;
 using UB::MorrisNote;
 
 TEST(UBMainQuest, fanStaysStoppedShorterOnHard)
@@ -53,6 +54,7 @@ TEST(UBMainQuest, newGameHasARunningFan)
 	EXPECT_EQ(state.flags, 0u);
 	EXPECT_FALSE(state.fortified_door_open);
 	EXPECT_EQ(state.note, MorrisNote::NotPickedUp);
+	EXPECT_EQ(state.ending, Ending::None);
 }
 
 TEST(UBMainQuest, stateSurvivesSaveAndLoad)
@@ -66,6 +68,7 @@ TEST(UBMainQuest, stateSurvivesSaveAndLoad)
 	state.flags = UB::MQF_NOISE_AT_TUNNEL_GATE | UB::MQF_ENEMIES_ADDED_TO_TUNNEL_2;
 	state.fortified_door_open = true;
 	state.note = MorrisNote::PickedUp;
+	state.ending = Ending::Running;
 
 	g_gameStates.Clear();
 	UB::SaveMainQuestState(state);
@@ -328,6 +331,29 @@ namespace
 		EXPECT_EQ(text.GetUInt("offset"), UB::MORRIS_NOTE_ITEM * 400 + offset) << property;
 		EXPECT_EQ(text.GetUInt("length"), length) << property;
 	}
+}
+
+TEST(UBMainQuest, mercsRunToTheNearerElevatorDoor)
+{
+	EXPECT_EQ(UB::NearestElevator(14268), 14268);
+	EXPECT_EQ(UB::NearestElevator(15708), 15708);
+	EXPECT_EQ(UB::NearestElevator(14267), 14268);
+	EXPECT_EQ(UB::NearestElevator(15707), 15708);
+	// Morris' tile is nearer to the first one
+	EXPECT_EQ(UB::NearestElevator(UB::MORRIS_GRIDNO), 14268);
+	// The switch is nearer to the second one
+	EXPECT_EQ(UB::NearestElevator(UB::CONTROL_PANEL_GRIDNO), 15708);
+}
+
+TEST(UBMainQuest, onlyTheSwitchOfTheMineCorridorWorksOnce)
+{
+	EXPECT_TRUE(UB::IsOneShotPressureSwitch(UB::MISSILE_SECTOR, 12068));
+	EXPECT_FALSE(UB::IsOneShotPressureSwitch(UB::MISSILE_SECTOR, 12069));
+	// The other switches of the mines
+	EXPECT_FALSE(UB::IsOneShotPressureSwitch(UB::MISSILE_SECTOR, 11724));
+	EXPECT_FALSE(UB::IsOneShotPressureSwitch(UB::MISSILE_SECTOR, 13960));
+	EXPECT_FALSE(UB::IsOneShotPressureSwitch(UB::COMPLEX_SECTOR, 12068));
+	EXPECT_FALSE(UB::IsOneShotPressureSwitch(SGPSector(15, 12, 2), 12068));
 }
 
 TEST(UBMainQuest, morrisNoteIsAnItemOfUnfinishedBusinessOnly)

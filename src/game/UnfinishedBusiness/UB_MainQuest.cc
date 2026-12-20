@@ -1,10 +1,12 @@
 #include "UB_MainQuest.h"
 
+#include "Animation_Control.h"
 #include "ContentManager.h"
 #include "Exit_Grids.h"
 #include "GameInstance.h"
 #include "GameSettings.h"
 #include "Handle_Items.h"
+#include "Handle_UI.h"
 #include "Interface.h"
 #include "Items.h"
 #include "Keys.h"
@@ -50,6 +52,7 @@ static char const TURNS_KEY[]            = "ub.quest.turns";
 static char const FLAGS_KEY[]            = "ub.quest.flags";
 static char const FORTIFIED_DOOR_KEY[]   = "ub.quest.fortified_door_open";
 static char const NOTE_KEY[]             = "ub.quest.note";
+static char const ENDING_KEY[]           = "ub.quest.ending";
 
 /** The tiles of the fan structure around FAN_GRIDNO */
 static constexpr GridNo FAN_GRIDNOS[] = {
@@ -76,6 +79,7 @@ UB::MainQuestState UB::LoadMainQuestState()
 	state.flags            = UINT32(get(FLAGS_KEY));
 	state.fortified_door_open = g_gameStates.HasKey(FORTIFIED_DOOR_KEY) && g_gameStates.Get<bool>(FORTIFIED_DOOR_KEY);
 	if (get(NOTE_KEY) == int32_t(MorrisNote::PickedUp)) state.note = MorrisNote::PickedUp;
+	if (get(ENDING_KEY) == int32_t(Ending::Running)) state.ending = Ending::Running;
 	return state;
 }
 
@@ -90,6 +94,7 @@ void UB::SaveMainQuestState(MainQuestState const& state)
 	g_gameStates.Set(FLAGS_KEY, int32_t(state.flags));
 	g_gameStates.Set(FORTIFIED_DOOR_KEY, state.fortified_door_open);
 	g_gameStates.Set(NOTE_KEY, int32_t(state.note));
+	g_gameStates.Set(ENDING_KEY, int32_t(state.ending));
 }
 
 
@@ -641,4 +646,91 @@ void UB::RevealControlPanel()
 		return;
 	}
 	SetRenderFlags(RENDER_FLAG_FULL);
+}
+
+
+
+GridNo UB::NearestElevator(GridNo const from)
+{
+	// As in the original, the second one unless the first is nearer
+	GridNo const first = ELEVATOR_GRIDNOS[0];
+	GridNo const second = ELEVATOR_GRIDNOS[1];
+	return PythSpacesAway(from, first) < PythSpacesAway(from, second) ? first : second;
+}
+
+
+/** When the end begins after the switch, on the game clock, while it waits.
+ * It is not saved: the interface stays locked until then. */
+static std::optional<UINT32> g_ending_begins_at;
+
+
+void UB::OnMissileSwitch()
+{
+	// HandlePlayerHittingSwitchToLaunchMissles() in the original, which also
+	// notes in the settings that the player has finished the game, for the
+	// credits of Jagged Alliance 2 only (plan decision 10)
+	if (!IsMissileSectorLoaded() || g_ending_begins_at || LoadMainQuestState().ending != Ending::None) return;
+
+	InternalEndQuest(QUEST_DESTROY_MISSLES, SGPSector(-1, -1), TRUE);
+
+	guiPendingOverrideEvent = LU_BEGINUILOCK;
+	HandleTacticalUI();
+
+	// The mercs run to the elevator, whose doors the switch opens. Who finds
+	// no way stays where he is.
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (!s->bInSector || s->bLife < OKLIFE || s->sSector != MISSILE_SECTOR) continue;
+		EVENT_InternalGetNewSoldierPath(s, NearestElevator(s->sGridNo), RUNNING, TRUE, TRUE);
+	}
+
+	// The world clock stands still in turn-based combat and while the
+	// interface is locked, the game clock doesn't (plan decision 5)
+	g_ending_begins_at = GetJA2Clock() + ENDING_DELAY_MS;
+}
+
+
+std::optional<UINT32> UB::EndingBeginsAt()
+{
+	return g_ending_begins_at;
+}
+
+
+void UB::HandleEnding()
+{
+	if (!g_ending_begins_at) return;
+	// Not in a game loaded or begun since then
+	if (!IsMissileSectorLoaded() || gubQuest[QUEST_DESTROY_MISSLES] != QUESTDONE || LoadMainQuestState().ending != Ending::None)
+	{
+		g_ending_begins_at.reset();
+		return;
+	}
+
+	if (GetJA2Clock() < *g_ending_begins_at)
+	{
+		// The explosion queue and the turns of the teams end the lock, it stays
+		if (!gfDisableRegionActive || guiPendingOverrideEvent == LU_ENDUILOCK) guiPendingOverrideEvent = LU_BEGINUILOCK;
+		return;
+	}
+
+	g_ending_begins_at.reset();
+	BeginEnding();
+	// HandleFadingOutToEndGameCinematics() in the original unlocks the
+	// interface as the screen fades out
+	guiPendingOverrideEvent = LU_ENDUILOCK;
+}
+
+
+void UB::BeginEnding()
+{
+	MainQuestState state = LoadMainQuestState();
+	state.ending = Ending::Running;
+	SaveMainQuestState(state);
+	SLOGI("The end of Unfinished Business begins");
+}
+
+
+bool UB::IsOneShotPressureSwitch(SGPSector const& sector, GridNo const gridno)
+{
+	return sector == MISSILE_SECTOR && gridno == MINE_CORRIDOR_SWITCH_GRIDNO;
 }

@@ -4,6 +4,7 @@
 #include "JA2Types.h"
 #include "Types.h"
 
+#include <optional>
 #include <vector>
 
 /** The main quest of Unfinished Business: destroy the missiles. The squad gets
@@ -47,6 +48,14 @@ namespace UB
 	 * a door the switch opens */
 	constexpr GridNo PANEL_LOCATOR_GRIDNO = 15070;
 	constexpr GridNo DOOR_LOCATOR_GRIDNO = 14744;
+	/** Where the mercs run once the switch has been pressed: in front of the
+	 * two doors of the elevator, which the switch opens */
+	constexpr GridNo ELEVATOR_GRIDNOS[] = { 14268, 15708 };
+	/** How long after the switch the end begins, 2 s of game time */
+	constexpr UINT32 ENDING_DELAY_MS = 2000;
+	/** The pressure switch in the door to the mine corridor of L15-3. It
+	 * arms the 16 mines there, only once. */
+	constexpr GridNo MINE_CORRIDOR_SWITCH_GRIDNO = 12068;
 
 	enum class FanState { Running, Stopped, BlownUp };
 
@@ -55,6 +64,9 @@ namespace UB
 
 	/** How the squad got through the fan */
 	enum class FanPassage { NotYet, BlewUp, Stopped };
+
+	/** Has the end of the campaign begun? */
+	enum class Ending { None, Running };
 
 	/** Bits of MainQuestState::flags, with the values of uiJa25GeneralFlags in the original */
 	enum MainQuestFlag : UINT32
@@ -87,6 +99,7 @@ namespace UB
 		/** The switch in K15 has opened the fortified door in K15-1 */
 		bool fortified_door_open = false;
 		MorrisNote note = MorrisNote::NotPickedUp;
+		Ending ending = Ending::None;
 
 		bool operator==(MainQuestState const&) const = default;
 	};
@@ -203,6 +216,34 @@ namespace UB
 	 * panel is not kept in the map temp file, so this is done again whenever
 	 * L15-3 is entered or loaded, as in the original. */
 	void RevealControlPanel();
+
+	/** The elevator tile the merc on this tile runs to, the nearer one as in
+	 * the original */
+	GridNo NearestElevator(GridNo from);
+
+	/** The switch that launches the missiles in L15-3 destroys them: the quest
+	 * ends, the mercs there run to the elevator, whose doors the switch has
+	 * opened, the interface is locked and after ENDING_DELAY_MS the end
+	 * begins. Elsewhere, as in J13, and once the end waits or runs, nothing
+	 * happens. */
+	void OnMissileSwitch();
+
+	/** The time of the game clock, GetJA2Clock(), when the end begins after
+	 * the switch, while it waits for it. The world clock stops in turn-based
+	 * combat and while the interface is locked, this one doesn't. */
+	std::optional<UINT32> EndingBeginsAt();
+
+	/** Once per frame in the tactical view, after the overhead: while the end
+	 * waits the interface stays locked, then the end begins. */
+	void HandleEnding();
+
+	/** The end of the campaign begins, from the switch in L15-3. For now this
+	 * only notes it in the state. */
+	void BeginEnding();
+
+	/** Does the pressure switch on the tile in the sector work only once?
+	 * MINE_CORRIDOR_SWITCH_GRIDNO in L15-3, as in the original. */
+	bool IsOneShotPressureSwitch(SGPSector const& sector, GridNo gridno);
 
 	struct MoneyPlacement
 	{

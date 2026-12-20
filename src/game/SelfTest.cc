@@ -1028,6 +1028,7 @@ constexpr Test TESTS[] = {
 	{ "attack-underground-saveload", AttackUndergroundSaveLoadStep },
 	{ "morris", MorrisStep },
 	{ "controlpanel", ControlPanelStep },
+	{ "missileswitch", MissileSwitchStep, 2 * MAX_FRAMES },
 };
 
 

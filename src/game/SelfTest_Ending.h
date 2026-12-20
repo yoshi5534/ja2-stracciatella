@@ -24,4 +24,15 @@ namespace SelfTest
 	 * is no other message. In Jagged Alliance 2 an item placed into a pocket
 	 * shows no message. Called once per frame, returns true at the end. */
 	bool ControlPanelStep();
+
+	/** The switch on 15231 in L15-3, used as the player does once the
+	 * control panel is open, destroys the missiles: quest 23 ends with one
+	 * entry in the history, the elevator doors open, the interface is locked,
+	 * the mercs run to the nearer of 14268 and 15708, and 2 s of game time
+	 * later the end begins. The same in turn-based combat with an enemy in
+	 * sight. Pressing it again does nothing. Action 29 does nothing in J13.
+	 * The pressure switch on 12068 arms the 16 mines of the corridor once,
+	 * not when a merc walks over it again. In Jagged Alliance 2 action 29
+	 * does nothing. Called once per frame, returns true at the end. */
+	bool MissileSwitchStep();
 }
