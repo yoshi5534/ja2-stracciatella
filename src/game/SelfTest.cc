@@ -128,10 +128,27 @@ bool MapsStep()
 		throw std::runtime_error(ST::format("expected {} maps, found {}", NUM_UB_MAPS, maps.size()).c_str());
 	}
 
+	// Every item on the maps must be defined: the world would not load the map otherwise.
+	// The hook sees the items as stored, before the replacements of the map items.
+	static std::vector<ST::string> undefinedItems;
+	static ST::string currentMap;
+	undefinedItems.clear();
+	gOnMapItemRead = [](WORLDITEM const& wi)
+	{
+		auto const& replacements = GCM->getMapItemReplacements();
+		auto const it = replacements.find(wi.o.usItem);
+		auto const usItem = it == replacements.end() ? wi.o.usItem : it->second;
+		if (usItem != 0 && !GCM->getItem(usItem, ItemSystem::nothrow))
+		{
+			undefinedItems.push_back(ST::format("{}: item #{}", currentMap, usItem));
+		}
+	};
+
 	ST::string errors;
 	for (auto const& path : maps)
 	{
 		auto const map = FileMan::getFileName(path);
+		currentMap = map;
 		SLOGI("Self test: loading map {}", map);
 		TrashWorld();
 		// The game enters the sector first and LoadWorld() relies on it, for example
@@ -149,6 +166,12 @@ bool MapsStep()
 			// Otherwise the next TrashWorld() would leave the partly loaded map in place
 			gfWorldLoaded = TRUE;
 		}
+	}
+	gOnMapItemRead = nullptr;
+	for (auto const& item : undefinedItems)
+	{
+		if (!errors.empty()) errors += "; ";
+		errors += ST::format("undefined map item {}", item);
 	}
 	if (!errors.empty()) throw std::runtime_error(errors.c_str());
 	return true;

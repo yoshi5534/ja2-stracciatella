@@ -18,7 +18,6 @@
 #include "MagazineModel.h"
 #include "WeaponModels.h"
 #include "ExplosiveModel.h"
-#include "UnfinishedBusiness.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -264,13 +263,6 @@ void LoadWorldItemsFromMap(HWFILE const f)
 
 				SLOGD("Map item #{} replaced by #{}", o.usItem, item);
 				o.usItem = item;
-			}
-
-			// Unfinished Business has items that are not defined yet, such as ammunition for its new guns
-			if (!GCM->getItem(o.usItem, ItemSystem::nothrow) && UB::IsActive())
-			{
-				SLOGW("Skipping undefined item #{} at gridNo {}", o.usItem, wi.sGridNo);
-				continue;
 			}
 
 			const ItemModel* item = GCM->getItem(o.usItem);

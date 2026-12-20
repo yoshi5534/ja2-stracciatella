@@ -104,6 +104,7 @@ GunValues const GUNS[]{
 	{ 48, "VAL_SILENT",         "SN_RIFLE", "AMMO9_VAL", 3, 12, 0,  0, 20, 29,  37, 20,  400,  30,  8,  25, 4100, 55 },
 	{ 57, "MICRO_UZI",          "SMG",      "AMMO9",     1, 17, 6, 11, 22, 23,  16, 30,  140,  65,  5,  19,  300, 58 },
 	{ 63, "HAND_CANNON",        "SHOTGUN",  "AMMO_CB",   2,  9, 0,  0, 30, 50,  23,  1,  100,  90, 30,  24,  500, 59 },
+	// The original burst penalty of the Calico 950 is 4; the fork's PISTOL has no such field, so 0 here
 	{ 66, "CALICO_950",         "PISTOL",   "AMMO9",     0, 15, 0,  0, 23, 22,  11, 50,  150,  65,  7,  10,  400, 56 },
 	{ 68, "HARTFORD_6_SHOOTER", "PISTOL",   "AMMO357",   0, 11, 0,  0, 27, 25,  10,  6,  175,  75, 10,  16, 2250, 65 },
 };
@@ -121,7 +122,7 @@ void CheckGun(GunValues const& v)
 		w->ubBurstPenalty == v.burst_penalty && w->ubBulletSpeed == v.speed && w->ubImpact == v.impact &&
 		w->ubDeadliness == v.deadliness && w->ubMagSize == v.mag && w->usRange == v.range &&
 		w->ubAttackVolume == v.attack_volume && w->ubHitVolume == v.hit_volume,
-		ST::format("{} shoots with the values of the original", v.name));
+		ST::format("{} shoots with the values of the table", v.name));
 	Check(item->getWeight() == v.weight && item->getPrice() == v.price,
 		ST::format("{} weighs {} and costs {}", v.name, v.weight, v.price));
 	Check(item->getInventoryGraphicSmall().getPath() == "interface/mdguns.sti" &&
