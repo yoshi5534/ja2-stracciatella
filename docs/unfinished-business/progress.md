@@ -1,6 +1,6 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 3b (Tunnel, Komplex und Angriffe im Untergrund), Dezember 2026. Anleitung: [README.md](README.md).
+Stand: Ende von Etappe 3c (Raketenschalter und Ende), Dezember 2026. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -17,9 +17,11 @@ Stand: Ende von Etappe 3b (Tunnel, Komplex und Angriffe im Untergrund), Dezember
 - Fällt ein Angriff vom Zielfeld auf den Rand zurück, weil das Feld nicht begehbar ist, bleibt der
   Rückzug im Vorkampf-Bildschirm trotzdem verboten, wie im Original.
 - Tunnel und Komplex (J14, K14, K15, L15): Der Trupp kommt von J13 durch den Ventilator nach
-  J14-1 (Etappe 3a) und von dort durch das Tor und den Komplex bis L15-3 (Etappe 3b). In L15-3
-  fehlen der Raketenschalter, Morris und das Ende (Etappe 3c).
-- K16 lässt sich auf der Karte nicht auswählen. Nur die Selbsttests `sectors` und `sectors-hard` betreten den Sektor.
+  J14-1 (Etappe 3a) und von dort durch das Tor und den Komplex bis L15-3 (Etappe 3b). Dort steht
+  Morris mit seiner Notiz, der Raketenschalter beendet das Spiel (Etappe 3c). Die Videos des Endes
+  fehlen (Etappe 3d).
+- K16 lässt sich auf der Karte nicht auswählen. Das Spiel betritt den Sektor nur am Ende, sonst
+  nur die Selbsttests `sectors` und `sectors-hard`.
 - Die Karte L15_B3 hat nur 27 Plätze für Gegner. UB setzt dort auf allen drei Schwierigkeiten 28 ein,
   einer davon erscheint in der taktischen Ansicht nicht.
 - Ein neues Spiel legt jetzt eine leere Historie-Datei an, statt sie zu löschen (`History.cc`). Das
@@ -31,9 +33,9 @@ Stand: Ende von Etappe 3b (Tunnel, Komplex und Angriffe im Untergrund), Dezember
   Sektors an der Oberfläche.
 - Verschiebt man die Landezone in einen Sektor, der dem Spieler nicht gehört, erscheint noch die
   Meldung von JA2, der Luftraum sei nicht gesichert.
-- `QUEST_DESTROY_MISSLES` läuft ab Spielstart. Raketenschalter, Morris' Notiz und das Ende fehlen
-  (Etappe 3c). Der Ausgang des Ventilators ist ohne Zitate und Textfenster nicht erklärt, siehe
-  unten.
+- `QUEST_DESTROY_MISSLES` läuft ab Spielstart und endet am Raketenschalter in L15-3. Was am Ende
+  noch fehlt, steht unter „Etappe 3c“. Der Ausgang des Ventilators ist ohne Zitate und
+  Textfenster nicht erklärt, siehe unten.
 - `I10A.DAT` wird im Spiel nie geladen. Nur der Selbsttest prüft die Karte.
 
 **Laptop**
@@ -53,7 +55,8 @@ Stand: Ende von Etappe 3b (Tunnel, Komplex und Angriffe im Untergrund), Dezember
 - UB belegt Nummern von Figuren und Gegenständen neu, und einige UB-Dateien ersetzen schon die
   von JA2. Bis Etappe 4 können deshalb Gesicht, Dialogtexte oder das kleine Bild eines
   Gegenstands nicht zum Namen passen.
-- Die UB-Gegenstände 67, 68, 116 bis 118, 120 und 336 gibt es erst ab Etappe 4. Nicht definierte
+- Die UB-Gegenstände 67, 68, 116 bis 118 und 120 gibt es erst ab Etappe 4. Gegenstand 336
+  (Morris' Notiz) bringt die Mod seit Etappe 3c mit (`items.patch.json`). Nicht definierte
   Gegenstände auf UB-Karten werden mit einer Warnung im Log weggelassen, auch in den Taschen der
   Gegner. Ist die Munition in einer Waffe nicht definiert, ist die Waffe leer und behält ihr
   Standardmagazin. Hat die Waffe keins, wird sie ebenfalls weggelassen (ae2f74c7b, 3e02b72e3).
@@ -77,6 +80,90 @@ Stand: Ende von Etappe 3b (Tunnel, Komplex und Angriffe im Untergrund), Dezember
 **Fehler, die JA2 auch ohne UB hat**
 - Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war, und auch nicht nach dem
   Benutzen des Speicherbildschirms.
+
+## Etappe 3c: Abweichungen und Grenzen
+
+Raketenschalter und Ende
+([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-3c.md), 3e15f824f..646a5bd0c,
+dazu e4a305847 für den Questverlauf, 11408fedc für den Selbsttest `quietweek` und der
+Dokumentationscommit danach). Die Hauptquest lässt sich jetzt in L15-3 beenden: Morris trägt
+seine Notiz, wer sie aufhebt, öffnet das Schaltpult, der Schalter zerstört die Raketen, und das
+Spiel endet über K16 mit dem Abspann von UB.
+
+Was aus den Patches dazukam:
+
+- **PATCH022** (Struktur tauschen mit Grafikwechsel): ganz übernommen, als eigene Funktion
+  `SwapStructureForPartnerForcingGraphicalChange`. Nur UB ruft sie auf, für das Schaltpult.
+- **PATCH096:** Quest 23 endet am Raketenschalter, mit Eintrag im Questverlauf.
+- **PATCH123:** Aktion 29 in L15-3 (Raketenschalter) und der einmalige Druckschalter auf Feld
+  12068. Aktion 29 in J13 tut weiter nichts.
+- **PATCH134:** das Ende bis zum Abspann, ohne Video, Laptop und Abschiedszitate.
+- **PATCH140:** Morris' Notiz, das Schaltpult, der Schalter und das Ende. Morris' Zitate fehlen.
+- **PATCH166:** Das Schaltpult wird beim Betreten von L15-3 und nach dem Laden wieder geöffnet.
+
+Entscheidungen des Plans:
+
+1. **Die Notiz** bekommt Morris, wenn sein Soldat in L15-3 entsteht und die Notiz noch nicht
+   aufgehoben wurde. Im Original kommt sie aus seinem Profil in `JA25PROF.DAT`, das liest das
+   Spiel erst ab Etappe 4.
+2. **Gegenstand 336** kommt über `items.patch.json` in die Mod. Name und Beschreibung sind Verweise
+   auf `ITMDSC25.EDT` der UB-Daten, die Bilder sind `MDP1ITEMS.STI` Nr. 144 und `P1ITEM144.STI`.
+   Auf dem Boden liegt die Notiz als P2ITEMS 7. So sah es im Original tatsächlich aus: Das Bild
+   P1ITEMS 145 gibt es nicht, und der Zähler lief ins nächste Bild über.
+3. **Ohne Zitate** gilt immer der Weg des Originals für Söldner ohne Zitat: Wer die Notiz aufhebt,
+   sieht ein Textfenster, danach ist das Schaltpult offen. Der Text ist eigener Wortlaut in
+   Englisch und Deutsch (kein UB-Text im Repository), ein Fenster statt zwei.
+4. **Schaltpult:** PATCH022 ist übernommen. Das Pult wird wie im Original bei jedem Betreten von
+   L15-3 und nach dem Laden wieder geöffnet, sobald die Notiz aufgehoben ist.
+5. **Schalter:** wie im Original 2 Sekunden bis zum Ausblenden, auch im Rundenkampf. Die Oberfläche
+   ist gesperrt, die Söldner in L15-3 laufen zum näheren der beiden Felder vor dem Aufzug (14268,
+   15708). Wer keinen Weg dorthin hat, bleibt stehen.
+6. **Ende ohne Video:** K16 laden, die Söldner aus K15 und L15 (alle Ebenen) stehen dort, nach
+   2 Sekunden kommt der Abspann von UB (`CREDITS.EDT` aus den UB-Daten), dann das Hauptmenü.
+   Söldner in anderen Sektoren bleiben, wo sie sind. Die Stelle für Laptop und Abschiedszitate
+   (Etappe 5) ist im Code markiert (`EndUBEndingInFinalSector`), die für das Video (Etappe 3d)
+   ist `UB::EndingVideo()`.
+7. **Während des Endes** lassen sich weder Spiel speichern noch Karte öffnen.
+8. **Feld 12068** (einmaliger Druckschalter, Frequenz 56, schaltet die 16 Druckminen im Gang) ist
+   übernommen, siehe [kartendaten.md](kartendaten.md).
+9. **Questverlauf:** Mit UB liest der Verlauf im Laptop die Questtexte aus `QUESTS25.EDT` der
+   UB-Daten. Die Datei `quests.edt` hat in beiden Spielen nur 23 Quests (0 bis 22). Seit Etappe 3a
+   steht der Start von Quest 23 im Verlauf, und die Seite brach beim Lesen ab. JA2 liest weiter
+   `quests.edt`.
+10. **Profil 75** ist im Fork Deidranna. Ihr Tod ändert mit UB weder Moral noch Loyalität, und
+    `fPlayerFinishedTheGame` wird nicht gesetzt (das braucht nur der Abspann von JA2).
+
+Bei der Umsetzung entschieden:
+
+- **Morris in L15-3:** Profil 75 hat im `PROF.DAT`, das das Spiel liest, den Sektor P3. Ein neues
+  Spiel setzt es deshalb nach L15-3, sonst stünde Morris nie dort. Etappe 4 ersetzt das durch die
+  Daten aus `JA25PROF.DAT`. Bis dahin trägt Morris Deidrannas Namen und Ausrüstung.
+- **Die 2 Sekunden nach dem Schalter** laufen auf der Spieluhr (`GetJA2Clock`), nicht auf der
+  Weltuhr. Die Weltuhr steht im Rundenkampf und während die Oberfläche gesperrt ist, das Ende
+  begänne sonst nie. Die Zeit weicht dadurch leicht vom Original ab.
+- **Speichern und Karte** sperrt `UB::IsEndingUnderway()` statt des Kennzeichens
+  `IN_ENDGAME_SEQUENCE`. Die Wirkung ist dieselbe, die Sperre gilt aber schon in den 2 Sekunden
+  vor dem Ausblenden, und sie hinterlässt kein Kennzeichen in der taktischen Ansicht. Die Wartezeit
+  steht nicht im Spielstand, deshalb darf vorher niemand speichern.
+
+Bekannte Grenzen:
+
+- **Eigener Text für die Notiz** bis Etappe 5, ein schlichtes Meldungsfenster statt des
+  Textfensters eines Söldners, ohne die Verzögerung des Originals. Dann kommen die Texte und Zitate
+  von UB.
+- **Kein Laptop und keine Abschiedszitate** am Ende (Etappe 5). Nach K16 folgt immer gleich der
+  Abspann.
+- **Kein Video des Endes** bis Etappe 3d. Der Bildschirm blendet aus und K16 wieder ein.
+- **Die Zeiger auf Schaltpult und Feld 14744** nach dem Lesen der Notiz: Der zweite kommt nach
+  3 Sekunden Echtzeit, nicht Spielzeit.
+- **Morris** sagt nichts, wenn er die Söldner sieht, verletzt oder stirbt (Etappe 5).
+- `ub.quest.ending` bleibt nach dem Abspann gesetzt, bis ein neues Spiel beginnt oder ein Spielstand
+  geladen wird. Im Hauptmenü schadet das nicht.
+- Im Rundenkampf laufen die Söldner nur so weit, wie ihre Aktionspunkte reichen. Das Ende beginnt
+  trotzdem nach 2 Sekunden.
+- **Nicht getestet:** Die 2 Sekunden laufen ab, während ein Gegner gerade einen Unterbrechungszug
+  hat. Der Code hält die Sperre auch dann aufrecht, ein Test dafür fehlt.
+- Begleiter (EPC) im Trupp zählen beim Aufheben der Notiz wie Söldner.
 
 ## Etappe 3b: Abweichungen und Grenzen
 
@@ -283,7 +370,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
-| 1 | 15 | 5 | 11 | 0 |
+| 1 | 16 | 5 | 10 | 0 |
 | 2 | 32 | 2 | 68 | 0 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
@@ -297,7 +384,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH055 | 0dee07fd | Engine/DisableFeature | no strategic ai | erledigt | Schalter `queen_ai`: keine Garnisonen, Patrouillen und Pläne der Königin (39d57ad39) |
 | PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | offen | Teilweise: Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). H7 gehört nach der Landung dem Spieler (db7dc2518). Es fehlen Jerry und die Absturzszene, Etappe 5 |
 | PATCH061 | 805fd3a2 | Data | renamed some resource files | offen | Teilweise: Die Karten kommen aus dem UB-Ordner (391142fca). Die Gegenstandstexte aus `ITMDSC25.EDT` fehlen, Etappe 4 |
-| PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Teilweise: Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f). Rest Etappe 3c |
+| PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Teilweise: Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f), endet am Raketenschalter (ed4726654), Texte im Questverlauf aus `QUESTS25.EDT` (e4a305847). Die anderen Quests von UB Etappe 4 und 5 |
 | PATCH110 | 5d7b2b7f | Data | DATA - update strategic movement costs | erledigt | 92e840de2. Wo UB für Hin- und Rückweg verschiedene Kosten hat, gilt der höhere Wert |
 | PATCH111 | 9cd5b3a7 | Data | DATA - update SAM air control table | erledigt | Luftraumtabelle nur Nullen (92e840de2) |
 | PATCH112 | 42e4908e | Data | DATA - update town sectors | erledigt | Varrez (H11, I10, I11) und die verlassene Mine (I13), alle anderen Städte ohne Sektoren (92e840de2) |
@@ -307,18 +394,18 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH119 | a9d2a98a | TileEngine/Tileset | MAP - handling of JA25 new tilesets | schon vorhanden | `WorldDef.cc` |
 | PATCH120 | e3baf3c7 | TileEngine/Tileset | TILESET - handle new default tileset | schon vorhanden | `WorldDef.cc`, `GetDefaultTileset` |
 | PATCH121 | 8fb81ae1 | Campaign/StartSeq | special handling for sector H7 | erledigt | e2485020f, 8da0f4132 |
-| PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | offen | Teilweise: Sprengen des Ventilators (a86b311ce), Lärm durch Explosionen in J14-1 und K14-1, Schalter der befestigten Tür (Aktion 28), Aktionen 25 bis 29 bekannt (66654390b, e49959194). Die Aktionen des Raketenschalters fehlen, Etappe 3c. Zitat zu Aktion 27 Etappe 5 |
+| PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | offen | Teilweise: Sprengen des Ventilators (a86b311ce), Lärm durch Explosionen in J14-1 und K14-1, Schalter der befestigten Tür (Aktion 28), Aktionen 25 bis 29 bekannt (66654390b, e49959194), Raketenschalter (Aktion 29 in L15-3) und einmaliger Druckschalter 12068 (ed4726654). Zitat zu Aktion 27 Etappe 5 |
 | PATCH127 | 06b484eb | StrategicAI | SAI - update sector status | erledigt | Besitz unter `ub.owned_sectors` (39d57ad39). Jeder Besitzwechsel setzt die Zeiten und Wahrscheinlichkeiten der Angriffe zurück (c715a297f) |
 | PATCH127 | 802bb5cc | StrategicAI | SAI - Strategic AI 2.5 | offen | Teilweise: Gegner zu Beginn (39d57ad39), Angriffsregeln (c715a297f), Angriffe an der Oberfläche (9b30d2846), erster Angriff auf H7 (12c2de161), „je befreit“ (21947dbb8), Gruppen im Untergrund (06e60d977), Angriffe im Untergrund mit Wahl der Ebene und sofortiger Kampfvorschau (951341580). Es fehlt das Entfernen der Detail-Platzierungen in zurückeroberten Sektoren (Etappe 3b, Entscheidung 7) |
 | PATCH127 | 838de8af | StrategicAI | SAI - Strategic AI 2.5 | erledigt | Ereignis 79, täglich um 7:10 Uhr (12c2de161) |
 | PATCH127 | 88f97d74 | StrategicAI | handle update SAI | erledigt | Prüfung in jedem Bild auf der taktischen und der Kartenansicht (9b30d2846), Zustand beim Spielstart (c715a297f) |
 | PATCH128 | 62538090 | Campaign/Sectors | no omerta | erledigt | Omerta hat in UB keine Sektoren (92e840de2), die Abfrage in `Player_Command.cc` greift nie |
 | PATCH128 | d903dcc0 | Campaign/Sectors | no omerta | erledigt | Wie oben, die Abfrage in `Keys.cc` greift nie |
-| PATCH140 | 9380b39c | Campaign/NPC | Logic related to NPC Morris | offen | Etappe 3c |
-| PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | offen | Teilweise: Start, Zustand im Spielstand, Geld in H9 und I10 (9a19a460f). Rest Etappe 3c, die Videos des Endes Etappe 3d |
+| PATCH140 | 9380b39c | Campaign/NPC | Logic related to NPC Morris | offen | Teilweise: Morris in L15-3 mit seiner Notiz (3e15f824f), Notiz öffnet das Schaltpult (b373443f3). Seine Zitate Etappe 5 |
+| PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | offen | Teilweise: Start, Zustand im Spielstand, Geld in H9 und I10 (9a19a460f), Schalter und Ende bis zum Abspann (ed4726654, 646a5bd0c). Die Videos des Endes Etappe 3d, Laptop und Abschiedszitate Etappe 5 |
 | PATCH141 | 608bdd8c | Campaign/Sectors | CAMPAIGN - more power generator fan logic | erledigt | Anhalten, Anlaufen, Sprengen, Durchgang (6065835ce, a86b311ce). Ohne Zitate und Töne, Grafik nur getauscht |
 | PATCH141 | 63ddc4f2 | Campaign/Sectors | PowerGen sector logic | erledigt | Wie oben, dazu Gegner im Tunnel (a86b311ce) |
-| PATCH166 | 7f55d90a | Campaign/Sectors | Campaign - sector modification | offen | Teilweise: Geld in H9 und I10, Ventilator in J13 beim Laden (9a19a460f, 6065835ce), befestigte Tür beim Betreten von K15-1 (e49959194), Gegner in K15-1 nach Lärm am Tor (21947dbb8). Schaltpult in L15-3 fehlt, Etappe 3c |
+| PATCH166 | 7f55d90a | Campaign/Sectors | Campaign - sector modification | erledigt | Geld in H9 und I10, Ventilator in J13 beim Laden (9a19a460f, 6065835ce), befestigte Tür beim Betreten von K15-1 (e49959194), Gegner in K15-1 nach Lärm am Tor (21947dbb8), Schaltpult in L15-3 beim Betreten und Laden (b373443f3) |
 | PATCH167 | f894c8d8 | Campaign/Sectors | CAMPAIGN - handling the complex entrance gate | erledigt | e49959194. Treten am Tor macht Lärm, ob es aufgeht oder nicht. Ohne Zitat und ohne den einmaligen Abbruch, der nur dem Zitat dient (Entscheidung 5) |
 | PATCH189 | 06787459 | StrategicAI | SAI - supporting gsGridNoForMapEdgePointInfo | erledigt | 9b30d2846. Das Zielfeld gilt nur, wenn es begehbar ist, sonst der Rand |
 | PATCH191 | e733702d | StrategicAI | SAI - set enemy encounter code on enemy invasion | erledigt | 9b30d2846. Der Vorkampf-Bildschirm macht daraus außerhalb von Städten ein Zusammentreffen, wie im Original |
@@ -395,8 +482,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH131 | ba88eab1 | Campaign/Sectors | removed handling related to vanilla towns | erledigt | Städte ohne Sektoren (92e840de2), ohne Loyalität, Miliz und Minen (7474e2d43) |
 | PATCH132 | 70809a14 | ArmsDealer | changed shops/armsdealer | offen | Etappe 4 |
 | PATCH133 | 8e69b485 | ArmsDealer | changed shopkeeper cash handling | offen | Etappe 4 |
-| PATCH134 | ca2beb4f | Campaign/Endgame | endgame sequence | offen | Etappe 3 |
-| PATCH134 | e413c286 | Campaign/Endgame | endgame sequence | offen | Etappe 3 |
+| PATCH134 | ca2beb4f | Campaign/Endgame | endgame sequence | offen | Teilweise: Ende über K16 bis zum Abspann von UB, Speichern und Karte gesperrt (646a5bd0c). Video Etappe 3d, Laptop und Abschiedszitate Etappe 5 |
+| PATCH134 | e413c286 | Campaign/Endgame | endgame sequence | offen | Wie oben |
 | PATCH135 | c6b4f522 | Campaign/Quests | disable some irrelevant vanilla quests and events | erledigt | Schalter `arulco_events` (442078037) |
 | PATCH136 | 1bfb4e0d | StrategicAI | adjustment for enemy difficulty | erledigt | Ortswerte, Faktoren und Werte nach Schwierigkeit (39e56c6c3), je Gegner nur einmal (5dea570ec). Der Abzug für Mineneinkommen fällt mit dem Schalter `campaign_mine_income` weg, den Bonus für importierte Söldner gibt es nicht |
 | PATCH136 | 2ba45ed0 | StrategicAI | adjust enemy difficulty by team's exp level | erledigt | Erfahrungsstufe nach dem Laden eines Sektors (39e56c6c3), je Gegner nur einmal (5dea570ec) |

@@ -1,8 +1,9 @@
 # Kartendaten der Hauptquest
 
 Stand: 20. Dezember 2026. Ergebnis des Selbsttests `mapsurvey` (Etappe 3a, Aufgabe 1, erweitert in
-Etappe 3b, Aufgabe 1) mit den Karten von UB. Er lädt J13, J13-1, I13-1, J14-1, K14-1, K15, K15-1,
-K15-2, L15-2 und L15-3 je einmal und gibt aus, was die Hauptquest braucht:
+Etappe 3b, Aufgabe 1, Korrekturen aus Etappe 3c) mit den Karten von UB. Er lädt J13, J13-1,
+I13-1, J14-1, K14-1, K15, K15-1, K15-2, L15-2 und L15-3 je einmal und gibt aus, was die
+Hauptquest braucht:
 
 ```sh
 tools/selftest.sh $BUILD $JA2 $UB mapsurvey
@@ -11,7 +12,7 @@ tools/selftest.sh $BUILD $JA2 $UB mapsurvey
 Feld heißt Feldnummer (gridno) der Karte. „Aktion“ ist der Wert eines Aktionsgegenstands
 (`ACTION_ITEM`, Gegenstand 234). Die Werte 25 bis 29 gibt es nur in UB; JA2 endet bei 24. Seit
 Etappe 3b kennt der Fork sie (`Action_Items.h`), sie tun aber außer 28 (Schalter der Tür, Etappe
-3b) noch nichts:
+3b) und 29 in L15-3 (Raketen, Etappe 3c) noch nichts:
 
 | Aktion | Name im Original |
 |---|---|
@@ -65,8 +66,20 @@ Aufzugtüren) und die Felder 14744 und 14904.
 **Morris (Profil 75) in L15-3:** Er ist per Profil platziert, auf Feld 14752, Team 4
 (Zivilisten). Die Platzierung trägt Spectra-Helm, -Weste und -Hose, ein Raketengewehr und drei
 Raketenmagazine, aber keinen Schlüssel und nicht Gegenstand 336. Ein Soldat mit Profil bekommt
-im Spiel das Inventar des Profils, nicht das der Platzierung; das Profil 75 hat im Fork kein
-Inventar. Morris' Notiz muss also das Spiel erzeugen (Etappe 3c).
+im Spiel das Inventar des Profils, nicht das der Platzierung. **Korrektur (Etappe 3c):** Früher
+stand hier, das Profil 75 habe im Fork kein Inventar. Das stimmt nicht: Der Test `mapsurvey` lädt
+die Karten ohne Spiel und damit ohne Profile. Im Fork ist Profil 75 Deidranna, und im echten Spiel
+trägt Morris deren Ausrüstung aus `PROF.DAT`, die dieselbe ist wie die der Platzierung (Gegenstände
+181, 168, 174, 55, 113, 111, 112), dazu seit Etappe 3c die Notiz (336). Im Original trägt er die
+Notiz aus seinem Profil in `JA25PROF.DAT`; das liest das Spiel erst ab Etappe 4, bis dahin gibt
+sie ihm das Spiel.
+
+**Feld 12068 in L15-3:** Kein Raketenschalter. Dort liegen eine Tür und ein Druckschalter mit
+Frequenz 56. Diese Frequenz schaltet mit Aktion 22 die 16 Druckminen (Aktion 3, Sprengstoff 141)
+auf den Feldern 12207 bis 12702 im Gang scharf oder unscharf. Das Original macht den Schalter
+einmalig: Nach dem ersten Auslösen ist er entschärft (`Explosion Control.c:3194-3199`). Etappe 3c
+übernimmt das. Die Schalter 11724 (Frequenz 55) und 13960 (Frequenz 124) schalten dieselben Minen
+um. Der Raketenschalter ist der Druckschalter auf 15231 (Frequenz 52), siehe oben.
 
 **J13-1 und I13-1:** Sie gehören nicht zum Weg in den Tunnel. I13-1 hat einen Ausgang nach I13
 (Feld 12897, Ankunft 12582) und am Südrand Anschluss an J13-1 (Feld 15019). J13-1 hat einen
@@ -119,7 +132,9 @@ im Spiel ein Gegner steht, hängt also davon ab, wie viele Gegner der Sektor hat
   10136 (Frequenz 51) schaltet ihr Schloss um. Profil 77 (Rudy im Original) steht auf Feld
   18320, Team 4.
 - **Schlüssel:** Alle Schlüssel sind Gegenstand 275 mit Schlüsselnummer. Gegner tragen 44 (J13),
-  49 und 50 (L15-2), 52 und 53 (L15-3). Einen Schlüssel 32 gibt es in keiner der Karten.
+  49 und 50 (L15-2), 52 und 53 (L15-3). Einen Schlüssel 32 gibt es in keiner der Karten, und er
+  wird nicht gebraucht: Das Original macht nur dann einen Schlüssel mit der Nummer 32 daraus, wenn
+  Morris' Profil einen Schlüssel trägt, und das tut es nicht. In L15-3 gibt es auch kein Schloss 32.
 - **Unbekannte Gegenstände:** Munition 116, 118 und 120 kennt `items.json` nicht; der Lader
   verwirft sie. Fundorte: J13 Feld 9502, K15 Felder 11116 und 11276, K15-2 Feld 19630, L15-2 Feld
   17183, L15-3 Feld 13867 (zweimal). Alle liegen nur mit 70 bis 80 Prozent Wahrscheinlichkeit da.
@@ -137,7 +152,7 @@ im Spiel ein Gegner steht, hängt also davon ab, wie viele Gegner der Sektor hat
 | Ausgang 10979 nach J14-1, Feld 19749 | nicht in der Karte, wie erwartet: das Spiel legt ihn an |
 | Tunneltor 4742 in K14-1 | stimmt, Tür mit Schloss 45 |
 | verstärkte Tür 11419 in K15-1, Aktion 28 irgendwo | Garagentor ohne Schloss, nicht von Hand zu öffnen; Aktion 28 liegt in K15 an der Oberfläche, nicht in K15-1 |
-| Morris (Profil 75) in L15-3 mit Schlüssel 32 und vielleicht Gegenstand 336 | per Profil platziert, aber ohne Schlüssel und ohne 336, auch das Profil hat nichts |
+| Morris (Profil 75) in L15-3 mit Schlüssel 32 und vielleicht Gegenstand 336 | per Profil platziert, ohne Schlüssel und ohne 336. Im echten Spiel trägt er die Ausrüstung von Profil 75 (im Fork Deidranna) und seit Etappe 3c die Notiz; Schlüssel 32 wird nicht gebraucht (Korrektur aus Etappe 3c) |
 | Schalter auf 15231 in L15-3 mit Aktion 29 | stimmt: Schalter 15231, Frequenz 52, Aktion 29 auf Feld 15071 |
 | Suchfelder 19749 (J14-1) und 5978 (K14-1) | 5978 ist der Nordeingang von K14-1; 19749 ist kein Eingang von J14-1, nur das Ziel des Ventilatorausgangs |
 | Felder 15705, 15712, 15233 in K15-1 | keine Ausgänge und Eingänge; die Ankunft aus K14-1 ist Feld 15388. Im Original sind es Plätze, auf die Gegner beim Betreten gesetzt werden; man kann auf ihnen stehen |

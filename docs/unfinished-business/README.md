@@ -3,7 +3,7 @@
 Mit der Mod `unfinished-business` startet Stracciatella die Kampagne „Jagged Alliance 2:
 Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 
-**Stand: Etappe 3b von 6.** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
+**Stand: Etappe 3c von 6.** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
 kann speichern und laden. Die Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche
 und acht im Untergrund. In jedem stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco
 tritt mehr auf. Einkommen, Miliz, Loyalität, Bobby Ray's, Versicherung und Skyrider gibt es nicht.
@@ -13,8 +13,11 @@ Die Hauptquest „Raketen zerstören“ läuft von Spielbeginn an. Im Kraftwerk 
 Ventilator im Kampf anhalten oder sprengen, danach führt ein Durchgang in den Tunnel J14-1, wo
 Gegner warten. Durch den Tunnel und das Tor in K14-1 kommt der Trupp in den Komplex (K15-1, K15-2,
 L15-2) bis L15-3. Lärm am Tor warnt die Gegner im Komplex, der Schalter in K15 öffnet die
-befestigte Tür in K15-1, und die Gegner greifen auch im Untergrund an. Die Kampagne ist noch nicht
-spielbar: Raketenschalter, Ende, Söldner und Gegenstände von UB fehlen.
+befestigte Tür in K15-1, und die Gegner greifen auch im Untergrund an. In L15-3 trägt Morris
+seine Notiz. Wer sie aufhebt, öffnet das Schaltpult, der Schalter dahinter zerstört die Raketen,
+und das Spiel endet über K16 mit dem Abspann von UB. Die Hauptquest lässt sich also von H7 bis zum
+Abspann spielen, aber ohne die Videos des Endes (Etappe 3d) und ohne Söldner, Gegenstände, Texte
+und Zitate von UB (Etappe 4 und 5).
 Was fehlt und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht,
 steht in [naechste-schritte.md](naechste-schritte.md).
 
@@ -127,6 +130,23 @@ dann geht es in der taktischen Ansicht weiter.
   halben bis zwei Tagen erscheint sofort die Kampfvorschau, ohne Rückzug und ohne automatische
   Berechnung. Im Kampf kommen die Angreifer von oben (gehört K15 dem Spieler, von unten am großen
   Tor) und suchen den Trupp.
+- [ ] L15-3, Morris: Er steht auf Feld 14752, vorerst mit Deidrannas Namen und Ausrüstung. Stirbt
+  er, liegt seine Notiz auf seinem Feld. Achten auf: Die Notiz hat Namen und Bild, auch auf dem
+  Boden und in der Tasche.
+- [ ] Notiz aufheben: Ein Textfenster erscheint (eigener Wortlaut, Deutsch oder Englisch). Danach
+  zeigt ein Zeiger auf das Schaltpult, außerhalb des Kampfes nach 3 Sekunden ein zweiter auf Feld
+  14744. Weitergeben oder fallen lassen und wieder aufheben zeigt das Fenster nicht noch einmal.
+- [ ] Schaltpult: Nach dem Fenster ist es offen und der Schalter auf Feld 15231 sichtbar. Achten
+  auf: Das offene Pult sieht offen aus, der Schalter lässt sich anklicken. Das bleibt so nach
+  Speichern, Laden und erneutem Betreten von L15-3.
+- [ ] Schalter benutzen (Ja auf die Frage): Die Aufzugtüren gehen auf, die Söldner laufen hin, die
+  Oberfläche ist gesperrt. Nach etwa 2 Sekunden blendet der Bildschirm aus, auch im Rundenkampf.
+  Speichern und Karte gehen in dieser Zeit nicht.
+- [ ] Ende: Ohne Video blendet K16 ein, dort stehen die Söldner aus K15 und L15. Söldner in
+  anderen Sektoren fehlen dort. Nach etwa 2 Sekunden folgt der Abspann von UB. Achten auf: Texte,
+  Hintergrund und Gesichter des Abspanns passen (Hintergrund und Lage der Gesichter sind die von
+  JA2). ESC führt ins Hauptmenü.
+- [ ] Laptop, Verlauf: Start und Ende der Quest „Raketen zerstören“ stehen mit UB-Text da.
 
 Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war. Das ist ein Fehler, den JA2 auch
 ohne UB hat.

@@ -1,6 +1,6 @@
 # Nächste Schritte
 
-Stand: 20. Dezember 2026. Etappe 3b ist fertig, aber noch nicht gepusht.
+Stand: 20. Dezember 2026. Etappe 3c ist fertig, weiter mit 3d.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -11,7 +11,7 @@ eine der beiden Richtungen.
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
-| 3 | Etappe 3: Hauptquest (3a und 3b fertig, weiter mit 3c) | Claude | 3c noch kein Plan |
+| 3 | Etappe 3: Hauptquest (3a, 3b und 3c fertig, weiter mit 3d) | Claude | 3d noch kein Plan |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -20,8 +20,10 @@ eine der beiden Richtungen.
 ef7d8af9d..150eeb510 und dem Korrekturcommit danach) sind fertig. Was dabei entschieden wurde und welche Grenzen bleiben,
 steht in [progress.md](progress.md). Etappe 3a (Kraftwerk und Ventilator,
 [Plan](../superpowers/plans/2026-12-19-unfinished-business-stage-3a.md), c7dbd7583..a86b311ce und
-dem Dokumentationscommit danach) und Etappe 3b (Tunnel, Komplex und Angriffe im Untergrund,
+dem Dokumentationscommit danach), Etappe 3b (Tunnel, Komplex und Angriffe im Untergrund,
 [Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-3b.md), 66654390b..951341580 und
+dem Dokumentationscommit danach) und Etappe 3c (Raketenschalter und Ende,
+[Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-3c.md), 3e15f824f..11408fedc und
 dem Dokumentationscommit danach) sind ebenfalls fertig.
 
 ## 1. iPad-Test
@@ -43,32 +45,33 @@ abschließen lässt. Die Angriffe der Gegner im Untergrund (K15-1, K15-2, L15-2)
 in Tunnel und Komplex, die Etappe 2b ausgelassen hat, sind mit 3b erledigt. Die betroffenen
 Patches stehen in [progress.md](progress.md) mit „Etappe 3“, „Etappe 3c“ oder „Etappe 3d“.
 
-### Etappe 3b: erledigt, weiter mit 3c
+### Etappe 3c: erledigt, weiter mit 3d
 
 Aufteilung der Etappe: 3a Kraftwerk und Ventilator, 3b Tunnel, Komplex und Angriffe im Untergrund,
-3c Raketenschalter und Ende, 3d Videos. Fertig sind in 3b der Weg von J14-1 durch das Tor bis
-L15-3, der Lärm am Tor, die befestigte Tür mit dem Schalter in K15, die Gegner in K15-1 nach dem
-Lärm, „je befreit“ und die Angriffe der Gegner im Untergrund. Die vier Stolperfallen aus Etappe 2b
-für Angriffe im Untergrund sind behoben. Was dabei entschieden wurde, steht in
-[progress.md](progress.md) unter „Etappe 3b“.
+3c Raketenschalter und Ende, 3d Videos. Fertig sind in 3c Morris mit seiner Notiz (Gegenstand 336
+aus der Mod), das Textfenster beim Aufheben, das Schaltpult in L15-3, der Raketenschalter mit
+dem einmaligen Druckschalter auf Feld 12068, das Ende über K16 bis zum Abspann von UB und die
+Questtexte im Verlauf. Was dabei entschieden wurde und welche Grenzen bleiben, steht in
+[progress.md](progress.md) unter „Etappe 3c“.
 
-Für 3c:
+Für 3d:
 
-- **Raketenschalter:** Aktion 29 in L15-3 auf Feld 15071, Schalter auf Feld 15231 mit Frequenz 52
-  (siehe [kartendaten.md](kartendaten.md)). Dieselbe Frequenz öffnet die Aufzugtüren. Aktion 29 in
-  J13 heißt dagegen „Ventilator gesehen“ und ist nur ein Zitat.
-- **Schaltpult in L15-3**, hinter dem der Schalter liegt (`HandleOpenControlPanelToRevealSwitchInMorrisArea`,
-  auch beim Laden eines Spielstands).
-- **Morris und seine Notiz:** Morris steht per Profil 75 in L15-3. Im Fork ist Profil 75 Deidranna,
-  bis Etappe 4 die Profile von UB liest. Die Platzierung trägt weder Schlüssel 32 noch die Notiz
-  (Gegenstand 336), auch das Profil nicht. Die Notiz muss das Spiel erzeugen, und Gegenstand 336
-  gibt es erst mit Etappe 4.
-- **Ende:** `QUEST_DESTROY_MISSLES` abschließen (PATCH096, PATCH140), Endsequenz (PATCH134) und
-  der Wechsel von der Strategiekarte zum Intro-Bildschirm (PATCH058 5e74e99a). Die Videos folgen in
-  3d.
+- **Videos umwandeln:** Ein Skript holt die vier Bink-Videos aus `INTRO.SLF` und wandelt sie
+  einmal mit ffmpeg um, ein kleiner freier Abspieler spielt sie (Abschnitt 6 im
+  [Entwurf](../superpowers/specs/2026-12-13-unfinished-business-design.md)). Ein fehlendes Video
+  wird übersprungen.
+- **Video des Endes:** `UB::EndingVideo()` liefert bisher nichts, das Intro überspringt dann das
+  Video. 3d trägt dort `MISSILEENDING.BIK` ein.
+- Die anderen Videos (`INTRO.BIK`, `SPLASHSCREEN.BIK`, `IPLYLOGO.BIK`) nach dem Entwurf.
 
-Offene Punkte aus 3a und 3b:
+Offene Punkte aus 3a bis 3c:
 
+- Sichtprüfung von Notiz, Textfenster, Schaltpult, Schalter, Ausblenden, K16 und Abspann (siehe
+  [README](README.md)). Hintergrund und Lage der Gesichter im Abspann sind die von JA2.
+- Kein Test dafür, dass die 2 Sekunden nach dem Schalter ablaufen, während ein Gegner einen
+  Unterbrechungszug hat.
+- Laptop, Abschiedszitate, Morris' Zitate und die Texte der Notiz aus UB kommen in Etappe 5, die
+  Profildaten von Morris in Etappe 4. Bis dahin setzt ein neues Spiel Profil 75 nach L15-3.
 - Kein Selbsttest für die Sprengung des Ventilators, während Söldner in K14-1 stehen. Dafür braucht
   es einen auf zwei Sektoren geteilten Trupp.
 - Sichtprüfung des angehaltenen Ventilators (Untertyp 7) und Abstimmung der Zeichenreihenfolge,
@@ -80,8 +83,11 @@ Offene Punkte aus 3a und 3b:
 - `attack-l15-2` stellt den Sektorwechsel nur mit dem Merker `gfTacticalTraversal` nach.
 - In `ApproachOf` (`UB_StrategicAI.cc`) fehlt ein Kommentar, dass der Rückfall nie erreicht wird.
 - Die Hilfsfunktionen der Selbsttests (Betreten, Laden, Speichern, Gegner töten) stehen doppelt in
-  mehreren Dateien. `SelfTest_Attacks.cc`, `SelfTest_Complex.cc` und
-  `SelfTest_UndergroundAttacks.cc` sind groß geworden.
+  mehreren Dateien. `SelfTest_Attacks.cc`, `SelfTest_Complex.cc`,
+  `SelfTest_UndergroundAttacks.cc` und `SelfTest_Ending.cc` sind groß geworden.
+- Kleinigkeiten aus den Reviews von 3c: `missileswitch` lässt 500 ms Spielraum für die Zeit
+  zwischen Schalter und Prüfung, das kann auf einem langsamen Rechner knapp werden. Ein Söldner mit
+  Profil lädt beim Entstehen jedes Mal den Zustand der Hauptquest.
 
 ## Zurückgestellt, nicht dringend
 
