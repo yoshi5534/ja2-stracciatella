@@ -349,6 +349,9 @@ static bool ExplosiveDamageStructureAtGridNo(STRUCTURE* const pCurrent, STRUCTUR
 		return true;
 	}
 
+	// Unfinished Business: the enemies in the complex hear explosions in the tunnel
+	if (UB::IsActive()) UB::OnStructureExplosion(grid_no);
+
 	// ATE: Continue if we are only looking for walls
 	if (only_walls && !(pCurrent->fFlags & STRUCTURE_WALLSTUFF)) return true;
 
@@ -1929,8 +1932,8 @@ static void PerformItemAction(INT16 sGridNo, OBJECTTYPE* pObj)
 			// the fan only makes a merc talk
 			break;
 		case ACTION_ITEM_OPEN_FORTIFED_DOOR:
-			// Only in the maps of Unfinished Business. Task 2 of stage 3b calls
-			// UB::OnFortifiedDoorSwitch() here
+			// The switch in K15 of Unfinished Business opens the fortified door in K15-1
+			if (UB::IsActive()) UB::OnFortifiedDoorSwitch();
 			break;
 		default:
 			// error message here

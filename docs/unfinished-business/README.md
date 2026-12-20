@@ -155,6 +155,8 @@ tools/selftest.sh $BUILD $JA2 $UB strength-hard
 tools/selftest.sh $BUILD $JA2 $UB fan
 tools/selftest.sh $BUILD $JA2 $UB fan-hard
 tools/selftest.sh $BUILD $JA2 $UB fanblast
+tools/selftest.sh $BUILD $JA2 $UB gate
+tools/selftest.sh $BUILD $JA2 $UB fortifieddoor
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -175,6 +177,8 @@ tools/selftest.sh $BUILD $JA2 - strength
 tools/selftest.sh $BUILD $JA2 - strength-hard
 tools/selftest.sh $BUILD $JA2 - fan
 tools/selftest.sh $BUILD $JA2 - fanblast
+tools/selftest.sh $BUILD $JA2 - gate
+tools/selftest.sh $BUILD $JA2 - fortifieddoor
 ```
 
 | Test | Prüft |
@@ -207,6 +211,8 @@ tools/selftest.sh $BUILD $JA2 - fanblast
 | `fan` | Zaun in J13 gibt einen Stromschlag. Ventilator hält im Kampf an, wenn höchstens zwei markierte Gegner leben, nur einmal je Spiel, läuft nach zwei Zügen und am Kampfende wieder an (endet der Kampf, während ein Söldner durch ihn geht, sobald dieser durch ist). Kein Söldner bleibt im Durchgang stehen, Speichern und Laden mitten im Kampf behält den Zustand. Mit `-` (JA2): kein Durchgang, kein Zustand von UB. |
 | `fan-hard` | Dasselbe auf schwer: Der Ventilator läuft schon nach einem Zug wieder an. Nur mit UB. |
 | `fanblast` | Sprengstoff am Ventilator öffnet den Durchgang dauerhaft (auch nach Speichern, Laden, Verlassen und Betreten). Gegner im Tunnel J14-1 und K14-1 wie im Original, bei geteiltem Trupp am Eingang, in K14-1 nur mit dessen eigenem Kennzeichen (Entscheidung 5). Mit `-` (JA2): kein Durchgang. |
+| `gate` | Treten am Tunneltor 4742 in K14-1 (ob es aufgeht oder nicht) und Explosionen an Wänden in J14-1 und K14-1 machen Lärm für die Gegner im Komplex; Dietrich, Brecheisen und eine Explosion in J13 nicht. Mit `-` (JA2): kein Zustand von UB. |
+| `fortifieddoor` | Der Schalter in K15 öffnet die befestigte Tür 11419 in K15-1 beim nächsten Betreten, auch nach Speichern und Laden. Gegner finden keinen Weg durch die geschlossenen Türen in I10, K15 und K15-1 (PATCH171), wohl aber durch die offene befestigte Tür. Mit `-` (JA2): Frequenz 60 tut nichts, kein Zustand von UB. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 

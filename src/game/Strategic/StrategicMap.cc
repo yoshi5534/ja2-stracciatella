@@ -678,6 +678,13 @@ void PrepareLoadedSector()
 		UB::ApplyFanToLoadedMap();
 	}
 
+	// The switch in K15 of Unfinished Business opens the fortified door in K15-1.
+	// A loaded game has the door status in the map temp file.
+	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
+	{
+		UB::ApplyFortifiedDoor();
+	}
+
 	// Unfinished Business has money lying in some sectors on the first entry
 	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
 	{

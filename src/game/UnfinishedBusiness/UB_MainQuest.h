@@ -27,6 +27,10 @@ namespace UB
 	constexpr UINT16 FAN_STOPPED_SUBINDEX = 7;
 	/** The start tiles of the four enemies in J13 whose deaths stop the fan */
 	constexpr GridNo FAN_GUARD_GRIDNOS[] = { 15100, 12220, 14155, 13980 };
+	/** The locked gate at the end of the tunnel in K14-1 */
+	constexpr GridNo TUNNEL_GATE_GRIDNO = 4742;
+	/** The fortified door in K15-1, the base tile of the garage door */
+	constexpr GridNo FORTIFIED_DOOR_GRIDNO = 11419;
 
 	enum class FanState { Running, Stopped, BlownUp };
 
@@ -59,6 +63,8 @@ namespace UB
 		INT32 turns = 0;
 		/** MainQuestFlag bits */
 		UINT32 flags = 0;
+		/** The switch in K15 has opened the fortified door in K15-1 */
+		bool fortified_door_open = false;
 
 		bool operator==(MainQuestState const&) const = default;
 	};
@@ -88,6 +94,26 @@ namespace UB
 	/** An explosion has damaged a structure on the tile. On the fan it blows it
 	 * up and enemies come into the tunnels. */
 	void OnExplosionDamage(GridNo gridno, INT8 level);
+
+	/** An explosion reaches a structure on the tile. In the tunnel J14-1 and
+	 * K14-1 the enemies in the complex hear it. */
+	void OnStructureExplosion(GridNo gridno);
+
+	/** A merc tries to force a door open with his boots, whether he succeeds
+	 * or not. At the tunnel gate the enemies in the complex hear it. */
+	void OnDoorForced(GridNo gridno);
+
+	/** The switch in K15 is used: the fortified door in K15-1 opens, the next
+	 * time the squad enters K15-1. */
+	void OnFortifiedDoorSwitch();
+
+	/** K15-1 has been entered: open the fortified door if the switch was used.
+	 * The door stays open in the door status of the map temp file. */
+	void ApplyFortifiedDoor();
+
+	/** Do enemies and civilians keep out of this door while it is closed?
+	 * Some doors in I10, K15 and K15-1, as in the original. */
+	bool IsDoorClosedToNonPlayers(SGPSector const& sector, GridNo door);
 
 	/** Mercs leave the loaded sector for another one. Through the fan they note
 	 * how they got through. */

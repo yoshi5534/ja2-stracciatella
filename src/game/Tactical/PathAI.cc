@@ -37,6 +37,8 @@
 #include "Structure.h"
 #include "TileDef.h"
 #include "Timer_Control.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
 
@@ -1091,6 +1093,11 @@ INT32 FindBestPath(SOLDIERTYPE* s, INT16 sDestination, INT8 ubLevel, INT16 usMov
 							fDoorIsOpen = doorState & STRUCTURE_OPEN;
 							if (doorState & STRUCTURE_GARAGEDOOR && ubCnt & 1 && !fDoorIsOpen)
 							{  // cancel diagonal pathfinding through a closed sliding door
+								goto NEXTDIR;
+							}
+							// Unfinished Business keeps enemies and civilians out of some closed doors
+							if (!fDoorIsOpen && s->bTeam != OUR_TEAM && UB::IsActive() && UB::IsDoorClosedToNonPlayers(gWorldSector, iDoorGridNo))
+							{
 								goto NEXTDIR;
 							}
 						}

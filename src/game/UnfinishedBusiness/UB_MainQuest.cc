@@ -4,6 +4,7 @@
 #include "GameSettings.h"
 #include "Handle_Items.h"
 #include "Items.h"
+#include "Keys.h"
 #include "Map_Information.h"
 #include "Facts.h"
 #include "Overhead.h"
@@ -36,6 +37,7 @@ static char const FAN_WAS_STOPPED_KEY[]  = "ub.quest.fan_was_stopped";
 static char const TURN_FAN_STOPPED_KEY[] = "ub.quest.turn_fan_stopped";
 static char const TURNS_KEY[]            = "ub.quest.turns";
 static char const FLAGS_KEY[]            = "ub.quest.flags";
+static char const FORTIFIED_DOOR_KEY[]   = "ub.quest.fortified_door_open";
 
 /** The tiles of the fan structure around FAN_GRIDNO */
 static constexpr GridNo FAN_GRIDNOS[] = {
@@ -60,6 +62,7 @@ UB::MainQuestState UB::LoadMainQuestState()
 	state.turn_fan_stopped = get(TURN_FAN_STOPPED_KEY);
 	state.turns            = get(TURNS_KEY);
 	state.flags            = UINT32(get(FLAGS_KEY));
+	state.fortified_door_open = g_gameStates.HasKey(FORTIFIED_DOOR_KEY) && g_gameStates.Get<bool>(FORTIFIED_DOOR_KEY);
 	return state;
 }
 
@@ -72,6 +75,7 @@ void UB::SaveMainQuestState(MainQuestState const& state)
 	g_gameStates.Set(TURN_FAN_STOPPED_KEY, int32_t(state.turn_fan_stopped));
 	g_gameStates.Set(TURNS_KEY, int32_t(state.turns));
 	g_gameStates.Set(FLAGS_KEY, int32_t(state.flags));
+	g_gameStates.Set(FORTIFIED_DOOR_KEY, state.fortified_door_open);
 }
 
 
@@ -381,6 +385,74 @@ void UB::OnExplosionDamage(GridNo const gridno, INT8 const level)
 		AddExitGridToWorld(FAN_EXIT_GRIDNO, &exit);
 	}
 	RecompileLocalMovementCosts(FAN_GRIDNO);
+}
+
+
+/** The enemies in the complex have heard the squad in the tunnel */
+static void MakeNoiseAtTunnelGate()
+{
+	UB::MainQuestState state = UB::LoadMainQuestState();
+	if (state.flags & UB::MQF_NOISE_AT_TUNNEL_GATE) return;
+	state.flags |= UB::MQF_NOISE_AT_TUNNEL_GATE;
+	UB::SaveMainQuestState(state);
+}
+
+
+void UB::OnStructureExplosion(GridNo const gridno)
+{
+	// Both levels of the tunnel, any tile, as in the original
+	if (gWorldSector != TUNNEL_SECTOR && gWorldSector != SECOND_TUNNEL_SECTOR) return;
+	MakeNoiseAtTunnelGate();
+}
+
+
+void UB::OnDoorForced(GridNo const gridno)
+{
+	if (gWorldSector != SECOND_TUNNEL_SECTOR || gridno != TUNNEL_GATE_GRIDNO) return;
+	MakeNoiseAtTunnelGate();
+}
+
+
+void UB::OnFortifiedDoorSwitch()
+{
+	MainQuestState state = LoadMainQuestState();
+	if (state.fortified_door_open) return;
+	state.fortified_door_open = true;
+	SaveMainQuestState(state);
+}
+
+
+void UB::ApplyFortifiedDoor()
+{
+	if (!gfWorldLoaded || gWorldSector != COMPLEX_SECTOR || !LoadMainQuestState().fortified_door_open) return;
+	// The door has no lock and nobody can open it by hand. As in the original
+	// only its status changes; the status of the doors decides whether their
+	// structures are open, now and whenever the map temp file is loaded.
+	ModifyDoorStatus(FORTIFIED_DOOR_GRIDNO, TRUE, DONTSETDOORSTATUS);
+	UpdateDoorGraphicsFromStatus();
+	InvalidateWorldRedundency();
+	SetRenderFlags(RENDER_FLAG_FULL);
+}
+
+
+bool UB::IsDoorClosedToNonPlayers(SGPSector const& sector, GridNo const door)
+{
+	struct ClosedDoor { SGPSector sector; GridNo gridno; };
+	static constexpr ClosedDoor DOORS[] = {
+		// The first sector of the town
+		{ { 10,  9, 0 },  6820 },
+		{ { 10,  9, 0 },  6020 },
+		{ { 10,  9, 0 },  6660 },
+		{ { 10,  9, 0 },  5860 },
+		// The complex above ground
+		{ { 15, 11, 0 }, 13378 },
+		{ { 15, 11, 0 }, 13379 },
+		// The fortified door
+		{ COMPLEX_SECTOR, 11418 },
+		{ COMPLEX_SECTOR, 11419 },
+	};
+	return std::any_of(std::begin(DOORS), std::end(DOORS),
+		[&](ClosedDoor const& d) { return d.sector == sector && d.gridno == door; });
 }
 
 

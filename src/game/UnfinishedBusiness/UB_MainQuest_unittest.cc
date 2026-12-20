@@ -3,6 +3,7 @@
 #include "GameSettings.h"
 #include "SaveLoadGameStates.h"
 #include "UB_MainQuest.h"
+#include "UB_StrategicAI.h"
 
 #include <vector>
 
@@ -39,6 +40,7 @@ TEST(UBMainQuest, newGameHasARunningFan)
 	EXPECT_EQ(state.passage, FanPassage::NotYet);
 	EXPECT_FALSE(state.fan_was_stopped);
 	EXPECT_EQ(state.flags, 0u);
+	EXPECT_FALSE(state.fortified_door_open);
 }
 
 TEST(UBMainQuest, stateSurvivesSaveAndLoad)
@@ -50,6 +52,7 @@ TEST(UBMainQuest, stateSurvivesSaveAndLoad)
 	state.turn_fan_stopped = 7;
 	state.turns = 12;
 	state.flags = UB::MQF_NOISE_AT_TUNNEL_GATE | UB::MQF_ENEMIES_ADDED_TO_TUNNEL_2;
+	state.fortified_door_open = true;
 
 	g_gameStates.Clear();
 	UB::SaveMainQuestState(state);
@@ -72,6 +75,24 @@ TEST(UBMainQuest, stateIsKeptUnderTheQuestPrefix)
 	ST::string const saved = g_gameStates.Serialize();
 	EXPECT_NE(saved.find("ub.quest."), -1) << saved.c_str();
 	g_gameStates.Clear();
+}
+
+TEST(UBMainQuest, enemiesKeepOutOfSomeClosedDoors)
+{
+	// The doors of the original, PATCH171
+	SGPSector const I10(10, 9);
+	SGPSector const K15(15, 11);
+	for (GridNo const g : {6820, 6020, 6660, 5860}) EXPECT_TRUE(UB::IsDoorClosedToNonPlayers(I10, g)) << g;
+	for (GridNo const g : {13378, 13379}) EXPECT_TRUE(UB::IsDoorClosedToNonPlayers(K15, g)) << g;
+	for (GridNo const g : {11418, 11419}) EXPECT_TRUE(UB::IsDoorClosedToNonPlayers(UB::COMPLEX_SECTOR, g)) << g;
+
+	// Only there
+	EXPECT_FALSE(UB::IsDoorClosedToNonPlayers(I10, 11419));
+	EXPECT_FALSE(UB::IsDoorClosedToNonPlayers(K15, 11419));
+	EXPECT_FALSE(UB::IsDoorClosedToNonPlayers(UB::COMPLEX_SECTOR, 13379));
+	EXPECT_FALSE(UB::IsDoorClosedToNonPlayers(SGPSector(10, 9, 1), 6820));
+	EXPECT_FALSE(UB::IsDoorClosedToNonPlayers(SGPSector(15, 11, 2), 11419));
+	EXPECT_FALSE(UB::IsDoorClosedToNonPlayers(SGPSector(14, 11, 1), UB::TUNNEL_GATE_GRIDNO));
 }
 
 TEST(UBMainQuest, moneyLiesInH9AndI10Once)

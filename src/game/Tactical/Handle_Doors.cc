@@ -32,6 +32,8 @@
 #include "Text.h"
 #include "Tile_Animation.h"
 #include "TileDat.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
 
@@ -498,6 +500,9 @@ BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *p
 							}
 							ProcessImplicationsOfPCMessingWithDoor( pSoldier );
 						}
+
+						// Unfinished Business: the enemies in the complex hear the boots at the tunnel gate
+						if (UB::IsActive()) UB::OnDoorForced(sGridNo);
 						break;
 
 

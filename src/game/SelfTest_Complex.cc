@@ -1,0 +1,569 @@
+#include "SelfTest_Complex.h"
+#include "SelfTest_Game.h"
+#include "SelfTest_Sectors.h"
+#include "SelfTest_World.h"
+
+#include "Animation_Control.h"
+#include "Animation_Data.h"
+#include "Dialogue_Control.h"
+#include "Explosion_Control.h"
+#include "Game_Clock.h"
+#include "GameLoop.h"
+#include "GameScreen.h"
+#include "Handle_Doors.h"
+#include "Isometric_Utils.h"
+#include "Item_Types.h"
+#include "Items.h"
+#include "Keys.h"
+#include "Logger.h"
+#include "Map_Screen_Interface_Bottom.h"
+#include "Overhead.h"
+#include "PathAI.h"
+#include "SaveLoadGame.h"
+#include "SaveLoadGameStates.h"
+#include "Soldier_Add.h"
+#include "Soldier_Control.h"
+#include "Soldier_Tile.h"
+#include "Structure.h"
+#include "StrategicMap.h"
+#include "UB_MainQuest.h"
+#include "UB_StrategicAI.h"
+#include "UnfinishedBusiness.h"
+#include "WorldDef.h"
+#include "WorldMan.h"
+
+#include <string_theory/format>
+
+#include <map>
+#include <span>
+#include <stdexcept>
+
+using namespace SelfTest;
+
+namespace
+{
+
+/** Frames until the mercs have said what they have to say */
+constexpr int MAX_FRAMES_TALKING = 600;
+/** Frames until an explosion or a switch is over */
+constexpr int MAX_FRAMES_EXPLODING = 600;
+/** The switch in K15 for the fortified door, frequency 60 */
+constexpr GridNo FORTIFIED_DOOR_SWITCH_GRIDNO = 12439;
+constexpr INT8 FORTIFIED_DOOR_FREQUENCY = 60;
+/** The other tile of the fortified door */
+constexpr GridNo FORTIFIED_DOOR_SECOND_GRIDNO = 11418;
+/** The doors enemies keep out of while they are closed, as in the original */
+constexpr GridNo TOWN_DOORS[] = { 6820, 6020, 6660, 5860 };
+constexpr GridNo COMPLEX_DOORS[] = { 13378, 13379 };
+constexpr GridNo FORTIFIED_DOORS[] = { FORTIFIED_DOOR_SECOND_GRIDNO, UB::FORTIFIED_DOOR_GRIDNO };
+
+SGPSector const J13(13, 10);
+SGPSector const K15(15, 11);
+SGPSector const I10(10, 9);
+
+
+/** Takes the squad out of the loaded sector and into another one, one step
+ * per frame. */
+class Entry
+{
+public:
+	/** Leave the loaded sector once nobody talks anymore. Quotes that began
+	 * there do not end on the map. */
+	void Leave()
+	{
+		phase = QUIET;
+		frames = 0;
+	}
+
+	/** Returns true once the squad stands in the sector. */
+	bool Step(SGPSector const& sector, SGPSector const& from)
+	{
+		switch (phase)
+		{
+			case QUIET:
+				if (!DialogueQueueIsEmptyAndNobodyIsTalking())
+				{
+					Check(++frames < MAX_FRAMES_TALKING, ST::format("the mercs stop talking in {}", gWorldSector.AsLongString()));
+					return false;
+				}
+				LeaveSector();
+				phase = MAP;
+				return false;
+
+			case MAP:
+				if (!IsSettledIn(MAP_SCREEN)) return false;
+				SLOGI("Self test: entering {}", sector.AsLongString());
+				Place(sector, from);
+				frames = 0;
+				phase = PLACED;
+				return false;
+
+			case PLACED:
+				// The tactical view opens once nobody is talking anymore
+				if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
+				{
+					Check(++frames < MAX_FRAMES_TALKING, ST::format("the squad can enter {}", sector.AsLongString()));
+					return false;
+				}
+				RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+				phase = ENTERING;
+				return false;
+
+			case ENTERING:
+				if (!IsSettledIn(GAME_SCREEN)) return false;
+				CheckSquadIn(sector);
+				phase = QUIET;
+				return true;
+		}
+		return false;
+	}
+
+private:
+	enum { QUIET, MAP, PLACED, ENTERING } phase = QUIET;
+	int frames = 0;
+};
+
+
+/** Load a saved game and go on in tactical, as the load screen does */
+void Load(ST::string const& name)
+{
+	LoadSavedGame(name);
+	UnPauseGame();
+	EnterTacticalScreen();
+}
+
+
+void Save(ST::string const& name)
+{
+	Check(SaveGame(name, name), ST::format("the game can be saved as {}", name));
+}
+
+
+void CheckNoUBState()
+{
+	Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
+}
+
+
+bool HasHeardNoise()
+{
+	return UB::LoadMainQuestState().flags & UB::MQF_NOISE_AT_TUNNEL_GATE;
+}
+
+
+/** Forget the noise, to find out whether the next action makes some */
+void ForgetNoise()
+{
+	UB::MainQuestState state = UB::LoadMainQuestState();
+	state.flags &= ~UINT32(UB::MQF_NOISE_AT_TUNNEL_GATE);
+	UB::SaveMainQuestState(state);
+}
+
+
+bool IsExplosionOver()
+{
+	return gTacticalStatus.ubAttackBusyCount == 0 && gubElementsOnExplosionQueue == 0;
+}
+
+
+/** Wait for the explosion or the switch. Returns true once it is over. */
+bool WaitForExplosion(int& frames)
+{
+	if (IsExplosionOver()) return true;
+	Check(++frames < MAX_FRAMES_EXPLODING, "the explosion is over");
+	return false;
+}
+
+
+/** Is there a structure on the tile other than a person or a corpse? */
+bool HasStructure(GridNo const gridno)
+{
+	for (STRUCTURE const* s = gpWorldLevelData[gridno].pStructureHead; s; s = s->pNext)
+	{
+		if (!(s->fFlags & (STRUCTURE_PERSON | STRUCTURE_CORPSE))) return true;
+	}
+	return false;
+}
+
+
+/** A structure far from the mercs, and in J13 far from the fan. In the
+ * tunnels it is a wall. */
+GridNo FarStructure()
+{
+	for (GridNo g = 0; g != WORLD_MAX; ++g)
+	{
+		if (!GridNoOnVisibleWorldTile(g) || !HasStructure(g)) continue;
+		if (gWorldSector == J13 && PythSpacesAway(g, UB::FAN_GRIDNO) < 20) continue;
+		bool near = false;
+		CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+		{
+			if (s->bInSector && PythSpacesAway(g, s->sGridNo) < 12) near = true;
+		}
+		if (!near) return g;
+	}
+	throw std::runtime_error(ST::format("expected: a structure far from the mercs in {}", gWorldSector.AsLongString()).c_str());
+}
+
+
+/** An explosive goes off on a structure far from the mercs */
+void BlowUpStructure()
+{
+	GridNo const g = FarStructure();
+	SLOGI("Self test: explosion on tile {} in {}", g, gWorldSector.AsLongString());
+	IgniteExplosion(nullptr, 0, g, TNT, 0);
+}
+
+
+/** The first merc tries to get through the door in the way the player tells him */
+void UseDoor(GridNo const gridno, HandleDoor const how)
+{
+	STRUCTURE* const door = FindStructure(gridno, STRUCTURE_ANYDOOR);
+	Check(door != nullptr, ST::format("there is a door on tile {}", gridno));
+	SOLDIERTYPE& s = FirstMerc();
+	s.ubDoorHandleCode = how;
+	HandleOpenableStruct(&s, gridno, door);
+}
+
+
+/** The gate in K14-1 stays locked whatever the merc does */
+DOOR& LockGate()
+{
+	DOOR* const gate = FindDoorInfoAtGridNo(UB::TUNNEL_GATE_GRIDNO);
+	Check(gate != nullptr && gate->fLocked, ST::format("the gate on tile {} is locked", UB::TUNNEL_GATE_GRIDNO));
+	Check(gate->ubTrapID == NO_TRAP, "the gate has no trap");
+	gate->ubLockID = LOCK_UNOPENABLE;
+	return *gate;
+}
+
+
+/** The mercs try to get through the gate in K14-1. Only the boots make noise,
+ * whether the gate opens or not. */
+void CheckGate()
+{
+	SOLDIERTYPE& s = FirstMerc();
+	GridNo const near = FindGridNoFromSweetSpot(&s, UB::TUNNEL_GATE_GRIDNO, 3);
+	Check(near != NOWHERE && TeleportSoldier(s, near, false), ST::format("{} can go to the gate", s.name));
+
+	DOOR& gate = LockGate();
+	UINT8 const lock = gate.ubLockID;
+	UseDoor(UB::TUNNEL_GATE_GRIDNO, HANDLE_DOOR_LOCKPICK);
+	Check(!HasHeardNoise(), "picking the lock of the gate makes no noise");
+	CreateItem(CROWBAR, 100, &s.inv[HANDPOS]);
+	UseDoor(UB::TUNNEL_GATE_GRIDNO, HANDLE_DOOR_CROWBAR);
+	Check(!HasHeardNoise(), "the crowbar at the gate makes no noise");
+
+	UseDoor(UB::TUNNEL_GATE_GRIDNO, HANDLE_DOOR_FORCE);
+	Check(FindDoorInfoAtGridNo(UB::TUNNEL_GATE_GRIDNO) != nullptr, "the gate stays locked");
+	Check(HasHeardNoise(), "kicking the gate in vain makes noise");
+	ForgetNoise();
+
+	// An unlocked gate opens at the first kick
+	gate.ubLockID = lock;
+	gate.fLocked = FALSE;
+	UseDoor(UB::TUNNEL_GATE_GRIDNO, HANDLE_DOOR_FORCE);
+	Check(FindDoorInfoAtGridNo(UB::TUNNEL_GATE_GRIDNO) == nullptr, "the kick breaks the lock of the gate");
+	Check(HasHeardNoise(), "kicking the gate open makes noise");
+	ForgetNoise();
+}
+
+
+/** A soldier of another team than the player's, an enemy if there is one */
+SOLDIERTYPE* NonPlayerSoldier()
+{
+	SOLDIERTYPE* other = nullptr;
+	FOR_EACH_SOLDIER(s)
+	{
+		if (s->bTeam == OUR_TEAM || !s->bInSector || s->bLife < OKLIFE || !IS_MERC_BODY_TYPE(s)) continue;
+		if (s->bTeam == ENEMY_TEAM) return s;
+		if (!other) other = s;
+	}
+	return other;
+}
+
+
+/** Steps of the soldier's path from where he stands, 0 for none */
+INT32 PathSteps(SOLDIERTYPE& s, GridNo const to)
+{
+	return FindBestPath(&s, to, 0, WALKING, NO_COPYROUTE, PATH_THROUGH_PEOPLE);
+}
+
+
+/** A step through a door, from one tile to its neighbour */
+struct DoorStep
+{
+	GridNo from;
+	GridNo to;
+};
+
+/** The steps through the doors, found while they were closed */
+std::map<GridNo, DoorStep> g_door_steps;
+
+
+/** Find a step straight through the closed door: from a tile next to it in
+ * a straight line onto a tile whose movement cost says that this step goes
+ * through the door. Somebody must be able to stand there. */
+DoorStep FindStepThroughDoor(GridNo const door)
+{
+	for (UINT8 dir = 0; dir != NUM_WORLD_DIRECTIONS; dir += 2)
+	{
+		for (UINT8 around = 0; around <= NUM_WORLD_DIRECTIONS; ++around)
+		{
+			GridNo const to = around == NUM_WORLD_DIRECTIONS ? door : NewGridNo(door, DirectionInc(around));
+			UINT8 const cost = gubWorldMovementCosts[to][dir][0];
+			if (!IS_TRAVELCOST_DOOR(cost)) continue;
+			INT32 door1;
+			INT32 door2;
+			IsDoorObstacleIfClosed(cost, to, &door1, &door2);
+			if (door1 != door || door2 != -1) continue;
+			GridNo const from = NewGridNo(to, DirectionInc(OppositeDirection(dir)));
+			if (from == to || !GridNoOnVisibleWorldTile(from) || !NewOKDestination(&FirstMerc(), from, TRUE, 0)) continue;
+			return { from, to };
+		}
+	}
+	throw std::runtime_error(ST::format("expected: a step through the door on tile {} in {}",
+		door, gWorldSector.AsLongString()).c_str());
+}
+
+
+/** Does the soldier go straight through the door? Only a path of one step
+ * from one side of the door to the other goes through it. */
+bool GoesThroughDoor(SOLDIERTYPE& s, DoorStep const& step)
+{
+	// Only for the path, nobody sees him there
+	GridNo const start = s.sGridNo;
+	Check(NewOKDestination(&s, step.from, TRUE, 0), ST::format("{} can stand on tile {}", s.name, step.from));
+	EVENT_SetSoldierPosition(&s, step.from, SSP_NONE);
+	INT32 const steps = PathSteps(s, step.to);
+	EVENT_SetSoldierPosition(&s, start, SSP_NONE);
+	SLOGI("Self test: {} needs {} steps from tile {} to {} in {}", s.name, steps, step.from, step.to, gWorldSector.AsLongString());
+	return steps == 1;
+}
+
+
+bool IsDoorOpen(GridNo const gridno)
+{
+	STRUCTURE const* const door = FindStructure(gridno, STRUCTURE_ANYDOOR);
+	Check(door != nullptr, ST::format("there is a door on tile {} in {}", gridno, gWorldSector.AsLongString()));
+	return door->fFlags & STRUCTURE_OPEN;
+}
+
+
+/** Enemies and civilians find a way only through the open doors. (The path
+ * of a merc ends before any closed door, he opens it on his way.) */
+void CheckDoorPaths(std::span<GridNo const> const doors)
+{
+	SOLDIERTYPE* const npc = NonPlayerSoldier();
+	Check(npc != nullptr, ST::format("there is an enemy or civilian in {}", gWorldSector.AsLongString()));
+	for (GridNo const door : doors)
+	{
+		if (IsDoorOpen(door))
+		{
+			auto const found = g_door_steps.find(door);
+			Check(found != g_door_steps.end(), ST::format("the door on tile {} was closed before", door));
+			Check(GoesThroughDoor(*npc, found->second), ST::format("{} goes through the open door on tile {}", npc->name, door));
+		}
+		else
+		{
+			DoorStep const step = FindStepThroughDoor(door);
+			g_door_steps[door] = step;
+			Check(!GoesThroughDoor(*npc, step), ST::format("{} does not go through the closed door on tile {}", npc->name, door));
+		}
+	}
+}
+
+
+void CheckFortifiedDoor(bool const open, ST::string const& when)
+{
+	for (GridNo const g : FORTIFIED_DOORS)
+	{
+		Check(IsDoorOpen(g) == open, ST::format("the fortified door on tile {} is {} {}", g, open ? "open" : "closed", when));
+	}
+	Check(UB::LoadMainQuestState().fortified_door_open == open,
+		ST::format("the state has the fortified door {} {}", open ? "open" : "closed", when));
+}
+
+}
+
+
+bool SelfTest::GateStep()
+{
+	static enum { START, LANDING, IN_J13, EXPLODING_J13, IN_K14, EXPLODING_K14, IN_J14, EXPLODING_J14 } phase = START;
+	static Entry entry;
+	static int frames = 0;
+	switch (phase)
+	{
+		case START:
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (!Land()) return false;
+			entry.Leave();
+			phase = IN_J13;
+			return false;
+
+		case IN_J13:
+			if (!entry.Step(J13, SGPSector(12, J13.y))) return false;
+			if (!UB::IsActive())
+			{
+				// Kick a locked door, if the map has one
+				for (DOOR const& d : DoorTable)
+				{
+					if (!d.fLocked || d.ubTrapID != NO_TRAP) continue;
+					UseDoor(d.sGridNo, HANDLE_DOOR_FORCE);
+					break;
+				}
+			}
+			BlowUpStructure();
+			frames = 0;
+			phase = EXPLODING_J13;
+			return false;
+
+		case EXPLODING_J13:
+			if (!WaitForExplosion(frames)) return false;
+			if (!UB::IsActive())
+			{
+				CheckNoUBState();
+				return true;
+			}
+			Check(!HasHeardNoise(), "the enemies in the complex don't hear an explosion in J13");
+			entry.Leave();
+			phase = IN_K14;
+			return false;
+
+		case IN_K14:
+			if (!entry.Step(UB::SECOND_TUNNEL_SECTOR, SGPSector(13, 11, 1))) return false;
+			Check(!HasHeardNoise(), "the enemies in the complex have heard nothing yet");
+			CheckGate();
+			BlowUpStructure();
+			frames = 0;
+			phase = EXPLODING_K14;
+			return false;
+
+		case EXPLODING_K14:
+			if (!WaitForExplosion(frames)) return false;
+			Check(HasHeardNoise(), "the enemies in the complex hear an explosion in K14-1");
+			ForgetNoise();
+			entry.Leave();
+			phase = IN_J14;
+			return false;
+
+		case IN_J14:
+			if (!entry.Step(UB::TUNNEL_SECTOR, SGPSector(13, 10, 1))) return false;
+			Check(!HasHeardNoise(), "the enemies in the complex have heard nothing since");
+			BlowUpStructure();
+			frames = 0;
+			phase = EXPLODING_J14;
+			return false;
+
+		case EXPLODING_J14:
+			if (!WaitForExplosion(frames)) return false;
+			Check(HasHeardNoise(), "the enemies in the complex hear an explosion in J14-1");
+			return true;
+	}
+	return false;
+}
+
+
+bool SelfTest::FortifiedDoorStep()
+{
+	static enum { START, LANDING, IN_COMPLEX_CLOSED, IN_TOWN, IN_K15, SWITCHING, LOADED_SWITCHED, IN_COMPLEX_OPEN,
+		LOADED_OPEN, JA2_IN_K15, JA2_SWITCHING } phase = START;
+	static Entry entry;
+	static int frames = 0;
+	SGPSector const from_tunnel = UB::SECOND_TUNNEL_SECTOR;
+	SGPSector const K14(14, 11);
+	switch (phase)
+	{
+		case START:
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (!Land()) return false;
+			entry.Leave();
+			phase = UB::IsActive() ? IN_COMPLEX_CLOSED : JA2_IN_K15;
+			return false;
+
+		case IN_COMPLEX_CLOSED:
+			if (!entry.Step(UB::COMPLEX_SECTOR, from_tunnel)) return false;
+			CheckFortifiedDoor(false, "before the switch is used");
+			CheckDoorPaths(FORTIFIED_DOORS);
+			entry.Leave();
+			phase = IN_TOWN;
+			return false;
+
+		case IN_TOWN:
+			if (!entry.Step(I10, SGPSector(9, 9))) return false;
+			CheckDoorPaths(TOWN_DOORS);
+			entry.Leave();
+			phase = IN_K15;
+			return false;
+
+		case IN_K15:
+			if (!entry.Step(K15, K14)) return false;
+			CheckDoorPaths(COMPLEX_DOORS);
+			Check(!UB::LoadMainQuestState().fortified_door_open, "the switch has not been used yet");
+			ActivateSwitchInGridNo(&FirstMerc(), FORTIFIED_DOOR_SWITCH_GRIDNO);
+			frames = 0;
+			phase = SWITCHING;
+			return false;
+
+		case SWITCHING:
+			if (!WaitForExplosion(frames)) return false;
+			Check(UB::LoadMainQuestState().fortified_door_open, "the switch in K15 has opened the fortified door");
+			// Not the door of K15
+			Check(!IsDoorOpen(COMPLEX_DOORS[1]), ST::format("the door on tile {} in K15 stays closed", COMPLEX_DOORS[1]));
+			Save("switched");
+			Load("switched");
+			phase = LOADED_SWITCHED;
+			return false;
+
+		case LOADED_SWITCHED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(UB::LoadMainQuestState().fortified_door_open, "the fortified door is open after loading");
+			entry.Leave();
+			phase = IN_COMPLEX_OPEN;
+			return false;
+
+		case IN_COMPLEX_OPEN:
+			if (!entry.Step(UB::COMPLEX_SECTOR, from_tunnel)) return false;
+			CheckFortifiedDoor(true, "when the squad enters K15-1 after the switch");
+			CheckDoorPaths(FORTIFIED_DOORS);
+			Save("open");
+			Load("open");
+			phase = LOADED_OPEN;
+			return false;
+
+		case LOADED_OPEN:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckFortifiedDoor(true, "after loading in K15-1");
+			CheckDoorPaths(FORTIFIED_DOORS);
+			return true;
+
+		case JA2_IN_K15:
+			if (!entry.Step(K15, K14)) return false;
+			// Jagged Alliance 2 has its own K15, the doors of the original are not there
+			for (GridNo const g : COMPLEX_DOORS)
+			{
+				SLOGI("Self test: K15 of Jagged Alliance 2 has {} door on tile {}",
+					FindStructure(g, STRUCTURE_ANYDOOR) ? "a" : "no", g);
+			}
+			SetOffBombsByFrequency(&FirstMerc(), FORTIFIED_DOOR_FREQUENCY);
+			frames = 0;
+			phase = JA2_SWITCHING;
+			return false;
+
+		case JA2_SWITCHING:
+			if (!WaitForExplosion(frames)) return false;
+			CheckNoUBState();
+			return true;
+	}
+	return false;
+}

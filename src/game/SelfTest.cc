@@ -1,5 +1,6 @@
 #include "SelfTest.h"
 #include "SelfTest_Attacks.h"
+#include "SelfTest_Complex.h"
 #include "SelfTest_Economy.h"
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
@@ -1001,6 +1002,8 @@ constexpr Test TESTS[] = {
 	{ "fan", [] { return FanStep(DIF_LEVEL_EASY); } },
 	{ "fan-hard", [] { return FanStep(DIF_LEVEL_HARD); } },
 	{ "fanblast", [] { return FanBlastStep(DIF_LEVEL_MEDIUM); } },
+	{ "gate", GateStep },
+	{ "fortifieddoor", FortifiedDoorStep },
 };
 
 
