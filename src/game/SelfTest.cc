@@ -1014,6 +1014,7 @@ constexpr Test TESTS[] = {
 	{ "fortifieddoor", FortifiedDoorStep },
 	{ "complex", ComplexStep },
 	{ "undergroundgroup", UndergroundGroupStep },
+	{ "autoresolve-retreat", AutoresolveRetreatStep },
 };
 
 

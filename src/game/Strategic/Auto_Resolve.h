@@ -12,6 +12,9 @@ void EnterAutoResolveMode(const SGPSector& ubSector);
 // is the autoresolve active?
 BOOLEAN IsAutoResolveActive( void );
 
+/** Is the retreat button of the autoresolve screen enabled? */
+bool CanRetreatInAutoResolve();
+
 void EliminateAllEnemies(const SGPSector& ubSector);
 
 void ConvertTacticalBattleIntoStrategicAutoResolveBattle(void);

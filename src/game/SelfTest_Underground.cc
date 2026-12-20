@@ -365,3 +365,63 @@ bool SelfTest::UndergroundGroupStep()
 	}
 	return false;
 }
+
+
+bool SelfTest::AutoresolveRetreatStep()
+{
+	static enum { START, LANDING, MAP, PBI, AUTORESOLVE } phase = START;
+	SGPSector const H7(7, 8);
+	SGPSector const H8(8, 8);
+	switch (phase)
+	{
+		case START:
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (!Land()) return false;
+			LeaveSector();
+			phase = MAP;
+			return false;
+
+		case MAP:
+		{
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			EliminateAllEnemies(H7);
+			Place(H7, H8);
+			GROUP& g = *CreateNewEnemyGroupDepartingFromSector(H7.AsByte(), 0, 3, 0);
+			g.ubPrev = H8;
+			InitPreBattleInterface(&g, true);
+			phase = PBI;
+			return false;
+		}
+
+		case PBI:
+			if (!IsFacingBattle(H7)) return false;
+			if (UB::IsActive())
+			{
+				UINT8 const mercs = PlayerMercsInSector(H7);
+				ActivatePreBattleRetreatAction();
+				Check(gfPreBattleInterfaceActive && PlayerMercsInSector(H7) == mercs,
+					"the mercs cannot retreat from the crash site in the prebattle interface");
+			}
+			ActivatePreBattleAutoresolveAction();
+			phase = AUTORESOLVE;
+			return false;
+
+		case AUTORESOLVE:
+		{
+			// Early, before the battle may be over and the button gone
+			static int frames = 0;
+			if (guiCurrentScreen != AUTORESOLVE_SCREEN || ++frames < 3) return false;
+			Check(IsAutoResolveActive(), "the battle is resolved automatically");
+			Check(CanRetreatInAutoResolve() != UB::IsActive(), ST::format("the mercs can{} retreat from the crash site on the autoresolve screen",
+				UB::IsActive() ? "not" : ""));
+			return true;
+		}
+	}
+	return false;
+}

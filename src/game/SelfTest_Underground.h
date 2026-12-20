@@ -1,7 +1,7 @@
 #pragma once
 
-/** The self test of enemy groups underground. See SelfTest.h, only for builds
- * with unit tests. */
+/** The self tests of enemy groups underground and of where the mercs may
+ * retreat (PATCH109). See SelfTest.h, only for builds with unit tests. */
 namespace SelfTest
 {
 	/** Unfinished Business: while the squad is in K15-1 and another sector is
@@ -14,4 +14,10 @@ namespace SelfTest
 	 * sector. On the surface both games offer retreat and autoresolve as
 	 * before. Called once per frame, returns true at the end. */
 	bool UndergroundGroupStep();
+
+	/** Enemies come to the squad at the crash site H7. In Unfinished Business
+	 * the mercs can neither retreat in the prebattle interface nor on the
+	 * autoresolve screen, in Jagged Alliance 2 they can on the autoresolve
+	 * screen. Called once per frame, returns true at the end. */
+	bool AutoresolveRetreatStep();
 }

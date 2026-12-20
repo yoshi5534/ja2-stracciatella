@@ -159,6 +159,7 @@ tools/selftest.sh $BUILD $JA2 $UB gate
 tools/selftest.sh $BUILD $JA2 $UB fortifieddoor
 tools/selftest.sh $BUILD $JA2 $UB complex
 tools/selftest.sh $BUILD $JA2 $UB undergroundgroup
+tools/selftest.sh $BUILD $JA2 $UB autoresolve-retreat
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -182,6 +183,7 @@ tools/selftest.sh $BUILD $JA2 - fanblast
 tools/selftest.sh $BUILD $JA2 - gate
 tools/selftest.sh $BUILD $JA2 - fortifieddoor
 tools/selftest.sh $BUILD $JA2 - undergroundgroup
+tools/selftest.sh $BUILD $JA2 - autoresolve-retreat
 ```
 
 | Test | Prüft |
@@ -218,6 +220,7 @@ tools/selftest.sh $BUILD $JA2 - undergroundgroup
 | `fortifieddoor` | Der Schalter in K15 öffnet die befestigte Tür 11419 in K15-1 beim nächsten Betreten, auch nach Speichern und Laden. Gegner finden keinen Weg durch die geschlossenen Türen in I10, K15 und K15-1 (PATCH171), wohl aber durch die offene befestigte Tür. Mit `-` (JA2): Frequenz 60 tut nichts, kein Zustand von UB. |
 | `complex` | Nach Lärm am Tunneltor stehen beim Betreten von K15-1 die Gegner von 13959, 13983, 12543 auf 15705, 15712, 15233, andere füllen auf drei auf (15706, 15713, 15234), jeder höchstens einmal, auch mit nur zwei Gegnern; einmal je Spiel, ohne Lärm nie. K15-1 bleibt „je befreit“ (`ub.liberated`), auch nach Speichern, Laden und Rückeroberung durch die Gegner: Die Sprengung des Ventilators bringt dann keine Gegner mehr in die Tunnel. Nur mit UB. |
 | `undergroundgroup` | Eine Gegnergruppe erscheint in K15-1, während der Trupp dort steht und H7 geladen ist (ohne Strategie-KI). Die Kampfvorschau zählt sie, Zahlen von K15 und L15 bleiben gleich, weder Rückzug noch automatische Berechnung (PATCH109). Im Kampf stehen die Angreifer nahe Feld 11739 und suchen den Trupp; tot ist die Gruppe weg und K15-1 gehört dem Spieler. Ein nicht begehbares Feld gibt das nächste begehbare, ohne Feld kommen sie in die Kartenmitte. Mit `-` (JA2): Kampf im Keller von Tixa mit den Gegnern des Sektors, keine Gruppe. In beiden: an der Oberfläche Rückzug und automatische Berechnung wie bisher. |
+| `autoresolve-retreat` | Gegner kommen zum Trupp in H7. Mit UB weder Rückzug in der Kampfvorschau noch auf dem Bildschirm der automatischen Berechnung (PATCH109). Mit `-` (JA2): Rückzug auf dem Bildschirm der automatischen Berechnung möglich. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 

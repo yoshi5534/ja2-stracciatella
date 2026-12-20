@@ -48,6 +48,7 @@
 #include "Timer_Control.h"
 #include "Town_Militia.h"
 #include "UILayout.h"
+#include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "Video.h"
 #include "VObject.h"
@@ -1602,7 +1603,13 @@ static void CreateAutoResolveInterface(void)
 	MakeButton(FINISH_BUTTON,   dx + 91, dy,      FinishButtonCallback,    FALSE, {});
 	MakeButton(PAUSE_BUTTON,    dx + 11, dy + 34, PauseButtonCallback,     FALSE, {});
 	MakeButton(RETREAT_BUTTON,  dx + 51, dy + 34, RetreatButtonCallback,   FALSE, gpStrategicString[STR_AR_RETREAT_BUTTON]);
-	if (!ar->ubMercs) DisableButton(ar->iButton[RETREAT_BUTTON]);
+	// Unfinished Business forbids retreat in some sectors (PATCH109). Unlike
+	// the original, which forbids it everywhere, only where the prebattle
+	// interface does.
+	if (!ar->ubMercs || (UB::IsActive() && UB::IsRetreatForbidden(ar->ubSector)))
+	{
+		DisableButton(ar->iButton[RETREAT_BUTTON]);
+	}
 
 	MakeButton(BANDAGE_BUTTON,  dx + 11, dy +  5, BandageButtonCallback,   TRUE,  {});
 	MakeButton(DONEWIN_BUTTON,  dx + 51, dy +  5, DoneButtonCallback,      TRUE,  gpStrategicString[STR_AR_DONE_BUTTON]);
@@ -3725,6 +3732,12 @@ static void ProcessBattleFrame(void)
 			iTimeSlice -= 1000;
 		}
 	}
+}
+
+
+bool CanRetreatInAutoResolve()
+{
+	return gpAR && gpAR->iButton[RETREAT_BUTTON] && gpAR->iButton[RETREAT_BUTTON]->Enabled();
 }
 
 
