@@ -1,6 +1,7 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 3d (Videos), Dezember 2026. Damit ist Etappe 3 abgeschlossen. Anleitung:
+Stand: Ende von Etappe 4b (Gegenstände), Dezember 2026. Etappe 3 ist abgeschlossen. Von Etappe 4a
+(Figurendaten) ist der erste Teil fertig (`JA25PROF.DAT`), der Rest folgt. Anleitung:
 [README.md](README.md).
 
 ## Bekannte Grenzen
@@ -52,16 +53,14 @@ Stand: Ende von Etappe 3d (Videos), Dezember 2026. Damit ist Etappe 3 abgeschlos
   JA2-Hubschrauber (Etappe 5).
 
 **Söldner und Gegenstände**
-- Söldner, ihre Ausrüstung und die Gegenstandstexte sind noch die von JA2: `JA25PROF.DAT` und
-  `ITMDSC25.EDT` werden nicht gelesen (Etappe 4).
-- UB belegt Nummern von Figuren und Gegenständen neu, und einige UB-Dateien ersetzen schon die
-  von JA2. Bis Etappe 4 können deshalb Gesicht, Dialogtexte oder das kleine Bild eines
-  Gegenstands nicht zum Namen passen.
-- Die UB-Gegenstände 67, 68, 116 bis 118 und 120 gibt es erst ab Etappe 4. Gegenstand 336
-  (Morris' Notiz) bringt die Mod seit Etappe 3c mit (`items.patch.json`). Nicht definierte
-  Gegenstände auf UB-Karten werden mit einer Warnung im Log weggelassen, auch in den Taschen der
-  Gegner. Ist die Munition in einer Waffe nicht definiert, ist die Waffe leer und behält ihr
-  Standardmagazin. Hat die Waffe keins, wird sie ebenfalls weggelassen (ae2f74c7b, 3e02b72e3).
+- Seit Etappe 4b hat UB alle Gegenstände des Originals mit Werten, Namen aus `ITMDSC25.EDT` und
+  Bildern, siehe „Etappe 4b“. Die Figurendaten kommen aus `JA25PROF.DAT` (4a, erster Teil). Die
+  Rollen der neuen Figuren, die Regeln fürs Anheuern und die Händler folgen in 4a und 4c bis 4f.
+  Ein neues UB-Spiel startet. Bis 4a fertig ist, stehen Figuren wie Manuel aber schon in ihren
+  Sektoren, ohne dass das Spiel ihre Rollen kennt (Selbsttests `quietweek` und `march`).
+- Einen nicht definierten Gegenstand auf einer UB-Karte lässt das Spiel nicht mehr mit einer
+  Warnung weg, die Karte lädt dann wie bei JA2 nicht. Der Selbsttest `maps` prüft, dass es keinen
+  gibt.
 
 **Spielstände**
 - Die Meldungen beim Verwechseln von UB- und JA2-Spielständen gibt es nur auf Englisch.
@@ -86,6 +85,111 @@ Stand: Ende von Etappe 3d (Videos), Dezember 2026. Damit ist Etappe 3 abgeschlos
   einer Sekunde je Bild statt in Echtzeit (`UpdateClock()` rechnet dann mit einem Unterlauf). Ein
   Spieler kommt nie so schnell in die taktische Ansicht, die Selbsttests warten deshalb vor dem
   ersten Zeitraffer diese Sekunde ab.
+
+## Etappe 4b: Abweichungen und Grenzen
+
+Gegenstände ([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-4b.md),
+ecdcd10b6..2c539c2cd und der Dokumentationscommit danach). Mit UB gibt es alle Gegenstände des
+Originals mit seinen Nummern, Werten, Namen und Bildern. Die elf Nummern, die UB anders belegt als
+JA2, verhalten sich wie in UB: keine Kreaturenangriffe, kein Flammenwerfer. Ohne UB bleibt JA2
+unverändert, auch die Zufallsfolge.
+
+| Nummern | in JA2 | in UB |
+|---|---|---|
+| 43 bis 48 | Klauen, Tentakel und Spucke der Kreaturen | Barrett, Calico 960, PSG1, L85, TAR21, VAL |
+| 57 | Spucke der Kleinkreatur | Micro Uzi |
+| 63 | Flammenwerfer | Hand Cannon |
+| 115 | Magazin des Flammenwerfers | Kanonenkugel |
+| 154 | Kreaturen-Cocktail | Leuchtgranate für den Granatwerfer (GL_FLARE) |
+| 331 | M14COPY (nur im Fork) | Laptop-Sender |
+| 66 bis 70 | leer | Calico 950, Calico 900, Hartford, Messer von Sam Garver, M.E.R.C.-Schirm |
+| 116 bis 120 | leer | Magazine für Barrett, Calico (drei Sorten) und VAL |
+| 328 bis 335 | leer | drei Filme von Tex, Laptop-Sender (331), Feldflasche von Che Guevara, M.E.R.C.-Uhr, altes Messer und alter Schirm |
+| 336 | leer | Morris' Notiz (seit Etappe 3c) |
+
+Die Tabelle beschreibt die Gegenstände mit eigenen Worten. Im Spiel stehen die Namen aus
+`ITMDSC25.EDT`.
+
+Was aus den Patches dazukam:
+
+- **PATCH006** (neue Töne): Barrett, VAL und Hand Cannon schießen mit ihren Tönen aus den UB-Daten
+  (`50cal.wav`, `valsilent.wav`, `handcannon.wav`). Die anderen neuen Waffen klingen wie ihr
+  Kaliber, wie im Original.
+- **PATCH031** (kein großes Kreaturengas): Im Fork entsteht das Gas nur aus den Daten der
+  Königinnenspucke (48). Mit UB ist 48 die VAL ohne Gas, also entsteht es nie. Kein Code nötig.
+- **PATCH033** (Ton des Knicklichts): Knicklicht, Leuchtgranate und Stolperleuchte zischen beim
+  Zünden wie im Original. Der Ton steht als Wert der Lichtwirkung in den Daten der Mod.
+- **PATCH060** (neue Gegenstände): alle Gegenstände der Tabelle. Die Feldflasche von Che Guevara
+  wirkt wie eine Feldflasche. Die Leuchtgranate passt in beide Granatwerfer. Unter den Vorteilen der
+  VAL fehlt in der Beschreibung, dass sie leise ist, siehe unten.
+- **PATCH159** (KI und Leuchtgranate): Die KI bewertet die Leuchtgranate wie ein Knicklicht.
+- **PATCH161** (Hand Cannon): Nachladen dauert doppelt so lange, die Kugel geht öfter durch (40
+  mehr), und eine gestoppte Kugel fällt meistens auf das Feld des Ziels.
+- **PATCH174:** Die KI nimmt keinen Unterlauf-Granatwerfer.
+- **PATCH177:** Die VAL ist ohne Schalldämpfer leise. Wie laut sie ist, hängt wie im Original von
+  ihrem Zustand ab. Diese Formel gilt mit UB für jeden Schalldämpfer, auch das wie im Original.
+- **PATCH178** (kein Flammenwerfer): 63 schießt gewöhnliche Kugeln. Der Cheat für den
+  Flammenwerfer ist mit UB aus.
+- **PATCH179:** Vom Spiel ausgerüstete Gegner (und Miliz, wie im Original) bekommen weder Messer
+  noch Kleinteile.
+
+Entscheidungen des Plans:
+
+1. **Namen und Beschreibungen** aller Gegenstände kommen mit UB aus `ITMDSC25.EDT`, auch die der
+   JA2-Gegenstände, die UB umbenannt hat. `UB::DataFile` leitet dafür `itemdesc.edt` um.
+2. **Bodenbilder wie im Original:** Das Original rechnet „Bildnummer + 1“ in der Bildgruppe des
+   Gegenstands. Ist die Zahl größer als die Plätze der Gruppe (60 für Waffen, 149 für P1ITEMS),
+   zählt es in der nächsten Gruppe weiter. Ein Platz ohne Bild zeigt das erste Bild der Gruppe. Der
+   Fork rechnet genauso. Die UB-Karten nehmen die Gegenstandsbilder aus Tileset 50. Es hat 66
+   Waffen- und 145 P1ITEMS-Bilder: Die
+   neuen Waffen 43 bis 48, 57, 63, 66 und 67, die neuen Magazine und die Leuchtgranate haben dort
+   echte Bilder. Alles mit den Waffenbildern 60 bis 69 (Hartford, Messer und Schirm, Kanonenkugel,
+   Filme, Laptop-Sender, Feldflasche, Uhr) zeigt eins der ersten zehn Bilder von P1ITEMS, wie im
+   Original. Tileset 50 hat nur 37 P2ITEMS-Bilder, deshalb zeigen dort auch fünf JA2-Gegenstände
+   (325, 327, 197, 198, 217) das erste Bild der Gruppe, ebenfalls wie im Original.
+3. **Kaliber:** Kanonenkugel, .50 und 9 mm VAL kommen als 17 bis 19 dazu. Die Bezeichnungen sind
+   eigene: „Kanonenkugel“, „.50“ und „9mm VAL“ auf Deutsch, „Cannon ball“, „.50“ und „9mm VAL“
+   auf Englisch. Die übrigen Sprachen bekommen die englischen.
+4. **Waffentöne** über die vorhandenen Töne pro Waffe (PATCH006).
+5. **Regeln** der Patches wie oben. Die Armee nimmt auf Stufe 10 die PSG1.
+
+Bei der Umsetzung entschieden:
+
+- **Kein sicherer Treffer gegen Sterbende:** UB hat die Regel von JA2, dass ein Nahkampfangriff
+  auf einen sterbenden oder erschöpften Gegner immer trifft, ganz entfernt. Mit UB gilt die normale
+  Rechnung, für Spieler und KI.
+- **Schalldämpfer der VAL:** Der Fork prüft die Waffe in der feuernden Hand, das Original die in
+  der Haupthand. Die VAL ist zweihändig, also ist das dasselbe. Bei zwei Pistolen gilt im Fork der
+  Schalldämpfer der Pistole, die gerade feuert.
+- **Kupferdraht und M.E.R.C.-Uhr** ergeben wie im Original einen Zünder. Die Tabellen dafür sind
+  im Fork Code, nicht Daten, deshalb eine UB-Abfrage in `ValidAttachment` und eine eigene Tabelle.
+- **Morris' Notiz** liegt jetzt als P1ITEMS 145 auf dem Boden statt als P2ITEMS 7 (Korrektur zu
+  Etappe 3c, Entscheidung 2).
+- **Nicht definierte Gegenstände** auf UB-Karten werden nicht mehr weggelassen, siehe oben
+  (3e5012cd2).
+
+Bekannte Grenzen:
+
+- **Vorteile der VAL:** Dass sie leise ist, steht nicht unter den Vorteilen in der Beschreibung.
+  Der Text steht im Original im Programm, nicht in den UB-Daten, und der Fork hat keine
+  Datenstelle dafür.
+- **Calico 950:** Das Original gibt ihr einen Abzug für Feuerstöße von 4. Die Pistolen des Forks
+  haben dafür kein Feld. Feuerstöße kann sie ohnehin nicht.
+- **Editor:** Setzt man mit UB im Editor eine Kreatur, bekommt sie die Waffen der Nummern 43 bis 48
+  und 57, also UB-Waffen. Der Cheat für den Körpertyp ist mit UB abgefangen.
+- **Faustschläge:** Die Sicherheitsprüfung lässt im Fork auch leere Hände zu. Das ist eine ältere
+  Abweichung des Forks, auch ohne UB.
+- **Tileset 1:** Zwei UB-Karten (I13-1 und J13-1) benutzen das JA2-Tileset 1. Für alles, was es
+  nicht selbst hat, nimmt das Original Tileset 0, der Fork mit UB-Daten Tileset 50. Dort zeigen
+  deshalb Gegenstände mit den Waffenbildern 50 bis 59 und den P1ITEMS-Bildern 138 bis 144 ihr
+  echtes Bild auf dem Boden, im Original das erste Bild ihrer Gruppe. Bei P2ITEMS ist es
+  umgekehrt (Tileset 0 hat 43 Bilder, Tileset 50 nur 37). Auch andere Bildgruppen können sich auf
+  diesen zwei Karten unterscheiden. Das ist eine ältere Eigenheit des Forks (`GetDefaultTileset`), nicht
+  geprüft.
+- **Händler und Bobby Ray:** Die neuen Gegenstände tragen die Kaufbarkeit des Originals. Die
+  Händler von UB kommen in 4e.
+- **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
+  Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
 
 ## Etappe 3d: Abweichungen und Grenzen
 
@@ -194,8 +298,9 @@ Entscheidungen des Plans:
    Spiel erst ab Etappe 4.
 2. **Gegenstand 336** kommt über `items.patch.json` in die Mod. Name und Beschreibung sind Verweise
    auf `ITMDSC25.EDT` der UB-Daten, die Bilder sind `MDP1ITEMS.STI` Nr. 144 und `P1ITEM144.STI`.
-   Auf dem Boden liegt die Notiz als P2ITEMS 7. So sah es im Original tatsächlich aus: Das Bild
-   P1ITEMS 145 gibt es nicht, und der Zähler lief ins nächste Bild über.
+   Auf dem Boden lag die Notiz zuerst als P2ITEMS 7. Das war falsch: Die Bildgruppe P1ITEMS hat
+   149 Plätze, und Tileset 50 der UB-Karten hat das Bild 145. Seit Etappe 4b liegt die Notiz wie
+   im Original als P1ITEMS 145 auf dem Boden.
 3. **Ohne Zitate** gilt immer der Weg des Originals für Söldner ohne Zitat: Wer die Notiz aufhebt,
    sieht ein Textfenster, danach ist das Schaltpult offen. Der Text ist eigener Wortlaut in
    Englisch und Deutsch (kein UB-Text im Repository), ein Fenster statt zwei.
@@ -458,7 +563,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
 | 1 | 16 | 5 | 10 | 0 |
-| 2 | 34 | 2 | 66 | 0 |
+| 2 | 45 | 2 | 55 | 0 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -470,7 +575,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH025 | c8b1c1c8 | Engine/TileEngine | add hack necessary to render the fan in J13 | offen | Teilweise: Der Ventilator wechselt seine Grafik und wird neu gezeichnet (6065835ce). Zeichenreihenfolge fehlt, `Z_AWARE_DYNAMIC_TILE` (PATCH024) auch |
 | PATCH055 | 0dee07fd | Engine/DisableFeature | no strategic ai | erledigt | Schalter `queen_ai`: keine Garnisonen, Patrouillen und Pläne der Königin (39d57ad39) |
 | PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | offen | Teilweise: Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). H7 gehört nach der Landung dem Spieler (db7dc2518). Das Video des Absturzes spielt beim ersten Zeitraffer (8d02bec95). Es fehlen Jerry und die Absturzszene, Etappe 5 |
-| PATCH061 | 805fd3a2 | Data | renamed some resource files | offen | Teilweise: Die Karten kommen aus dem UB-Ordner (391142fca). Die Gegenstandstexte aus `ITMDSC25.EDT` fehlen, Etappe 4 |
+| PATCH061 | 805fd3a2 | Data | renamed some resource files | offen | Teilweise: Die Karten kommen aus dem UB-Ordner (391142fca), die Gegenstandstexte aus `ITMDSC25.EDT` (ecdcd10b6). Weitere Dateien in Etappe 4 und 5 |
 | PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Teilweise: Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f), endet am Raketenschalter (ed4726654), Texte im Questverlauf aus `QUESTS25.EDT` (e4a305847). Die anderen Quests von UB Etappe 4 und 5 |
 | PATCH110 | 5d7b2b7f | Data | DATA - update strategic movement costs | erledigt | 92e840de2. Wo UB für Hin- und Rückweg verschiedene Kosten hat, gilt der höhere Wert |
 | PATCH111 | 9cd5b3a7 | Data | DATA - update SAM air control table | erledigt | Luftraumtabelle nur Nullen (92e840de2) |
@@ -501,14 +606,14 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 
 | Patch | Vorlage | Bereich | Beschreibung | Status | Commit oder Grund |
 |---|---|---|---|---|---|
-| PATCH006 | 45ecca24 | Data | add new sounds | offen | Etappe 4 |
+| PATCH006 | 45ecca24 | Data | add new sounds | offen | Teilweise: Töne von Barrett, VAL und Hand Cannon (ecdcd10b6), Knicklicht beim Zünden (2dceb458c, b11e10aad). Der Ton des Ventilators (`powergenfan.wav`) fehlt, siehe PATCH141 |
 | PATCH013 | 3a1f55d9 | DisableFeature | no meanwhiles | erledigt | Schalter `meanwhiles` (31eed03fc, 442078037) |
 | PATCH014 | 0bb5e26b | DisableFeature | no medical deposits | erledigt | Schalter `medical_deposits` (7474e2d43) |
 | PATCH015 | 588051ec | DisableFeature | no insurance | erledigt | Schalter `insurance`: kein tägliches Ereignis (442078037), die Seite ist nicht erreichbar (7474e2d43) |
 | PATCH016 | 91cf4f8c | Campaign/Civ | decrease penalty for killing civillians | offen | Etappe 5. Abzug ist −5 statt −1. Die Loyalität der Städte fällt mit dem Schalter `town_loyalty` schon weg (7474e2d43) |
 | PATCH019 | 9a40d982 | Campaign/NPC | disable events related to Slay | offen | Etappe 5 |
-| PATCH031 | 647a37b2 | Items/Weapons | deactivate LARGE_CREATURE_GAS | offen | Etappe 4 |
-| PATCH033 | b6afc268 | Engine/TileEngine | play BREAK_LIGHT_IGNITING sound in NewLightEffect() | offen | Etappe 4. Braucht den Ton aus PATCH006 |
+| PATCH031 | 647a37b2 | Items/Weapons | deactivate LARGE_CREATURE_GAS | erledigt | Kein Code nötig: Das Gas kommt nur aus den Daten von 48, mit UB die VAL (ecdcd10b6). Der Selbsttest `shooting` prüft es (ccbca1367) |
+| PATCH033 | b6afc268 | Engine/TileEngine | play BREAK_LIGHT_IGNITING sound in NewLightEffect() | erledigt | Ton als Wert der Lichtwirkung, für Knicklicht, Leuchtgranate und Stolperleuchte (2dceb458c, b11e10aad) |
 | PATCH043 | 0fd9e964 | Engine | add IsGridNoInRadiusOfSweetSpot() | offen | Etappe 3 |
 | PATCH044 | ec4c3ae6 | TileEngine/SOLDIER_Z | use SOLDIER_Z flag (AKA soldier Z buffer writing) to render soldiers near "The Fan" | offen | Wie PATCH041. Braucht PATCH041/042 |
 | PATCH045 | 59c65c26 | DisableFeature | no terrorists | erledigt | Schalter `terrorists` (442078037) |
@@ -525,10 +630,10 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH058 | a29e16d4 | Campaign/StartSeq | no intro video after main menu | erledigt | e2485020f |
 | PATCH058 | 5e74e99a | Engine | Option to exit from strategic to intro screen | erledigt | `MAP_EXIT_TO_INTRO` für das Video des Absturzes (8d02bec95) |
 | PATCH059 | 9f098ee0 | Campaign/NPC | no mike, no iggy, add morris | offen | Etappe 5 |
-| PATCH060 | 06150414 | Items/Weapons | pros of VAL_SILENT | offen | Etappe 4 |
-| PATCH060 | 1b971a8a | Items/Weapons | CHE_GUEVARA_CANTEEN can be used as a Canteen | offen | Etappe 4 |
-| PATCH060 | 2fcceea5 | Items/Weapons | adding GL_FLARE | offen | Etappe 4 |
-| PATCH060 | 32e1f0a8 | Items/Weapons | add new UB weapons and items | offen | Etappe 4. Bis dahin lässt c688c9058 unbekannte Gegenstände auf UB-Karten weg |
+| PATCH060 | 06150414 | Items/Weapons | pros of VAL_SILENT | offen | Der Text steht im Original im Programm, nicht in den UB-Daten. Der Fork hat keine Datenstelle dafür |
+| PATCH060 | 1b971a8a | Items/Weapons | CHE_GUEVARA_CANTEEN can be used as a Canteen | erledigt | 2dceb458c |
+| PATCH060 | 2fcceea5 | Items/Weapons | adding GL_FLARE | erledigt | Gegenstand 154, passt in beide Granatwerfer (ecdcd10b6, 2dceb458c) |
+| PATCH060 | 32e1f0a8 | Items/Weapons | add new UB weapons and items | erledigt | Alle Gegenstände mit Werten, Namen aus `ITMDSC25.EDT` und Bildern (ecdcd10b6), keine undefinierten Gegenstände auf den Karten (3e5012cd2), Bodenbilder wie im Original (cced6a68a) |
 | PATCH065 | bd9b2013 | Merc/AIM | Laptop/AIM - change the merc hiring screen for the new simplified hiring arrangements | offen | Etappe 4 |
 | PATCH071 | d8d42f65 | Laptop | using 2.5 email texts | offen | Etappe 5. `EMAIL25.EDT` wird nicht gelesen |
 | PATCH072 | c708a1d4 | Merc/Contracts/Refund | A.I.M. refunds fully if merc is dismissed before arrival | offen | Etappe 4 |
@@ -545,7 +650,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH088 | 62906730 | Merc/IMP | Laptop/IMP - grant extra attribute points if not all skills are selectedd | schon vorhanden | `IMP_Attribute_Selection.cc`, wirkt erst mit dem Schalter aus PATCH086 |
 | PATCH090 | a42e25d6 | Merc/IMP | Laptop/IMP - update the main buttons | offen | Etappe 4 |
 | PATCH093 | 286cd1cd | Merc/IMP | Laptop/IMP - IMP chars are level 4 at start | offen | Etappe 4. `starting_level` in `imp.json` ist noch 1 |
-| PATCH094 | 05539371 | Merc/IMP | Laptop/IMP - IMP char always get 1 calico | offen | Etappe 4. `imp.json` unverändert, die Calico gibt es noch nicht |
+| PATCH094 | 05539371 | Merc/IMP | Laptop/IMP - IMP char always get 1 calico | offen | Etappe 4. `imp.json` unverändert. Die Calico 950 gibt es seit 4b (ecdcd10b6) |
 | PATCH097 | 605de937 | Campaign/Quests | laptop fix quest | offen | Etappe 5 |
 | PATCH099 | 36009e29 | Engine | Slight update to starting money | offen | Etappe 4. Mittel und schwer stimmen schon, auf leicht gibt es 45000 statt 40000 (`game.json`) |
 | PATCH100 | 118be788 | DisableFeature | no creatures | erledigt | Schalter `creatures`, auch im Sci-Fi-Modus (442078037) |
@@ -582,9 +687,9 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH147 | 67332318 | Merc/Contracts | more merc hiring stuff | offen | Etappe 4 |
 | PATCH150 | 1e5d775f | Campaign/NPC | update civilian quotes for UB | offen | Etappe 5 |
 | PATCH154 | 95c5a35e | Merc/Contracts | merc departing equipment handling | offen | Etappe 4. Die Meldung für Söldner ohne Profil steht noch in `Map_Screen_Interface.cc` |
-| PATCH159 | 9c3d50e0 | TacticalAI | TAI AI handling of Flare | offen | Etappe 4. `BREAK_LIGHT` ist behandelt, `GL_FLARE` gibt es noch nicht |
+| PATCH159 | 9c3d50e0 | TacticalAI | TAI AI handling of Flare | erledigt | 2dceb458c. Der zweite Teil (Sicherheitsabstand im Granatwerfer) greift im Original nie, der Fork halbiert ihn für alle Lichter |
 | PATCH160 | 278936cc | TacticalAI/Civ | TAI Civ  throwing rocks | offen | Etappe 5 |
-| PATCH161 | 3be358df | Items/Weapons | HAND_CANNON handling | offen | Etappe 4 |
+| PATCH161 | 3be358df | Items/Weapons | HAND_CANNON handling | erledigt | 2dceb458c |
 | PATCH163 | 42c9279a | Engine | camo decay rate | offen | Etappe 5. Abnahme ist 2 statt 3 pro Stunde |
 | PATCH164 | 49e3df81 | Engine | Must take into account the UNDERGROUND sectors | erledigt | Die Karte zeigt Gegner im Untergrund (7e115da31). Was der Spieler weiß, kommt noch aus den Merkern der Oberfläche |
 | PATCH167 | 925bbc3c | TacticalAI | CAMPAIGN - handling SetEnemiesToFindThePlayerMercs | erledigt | 9b30d2846. Nach einem Angriff suchen die Gegner den Trupp, sobald er den Sektor betritt |
@@ -592,10 +697,10 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH168 | dfa05d08 | Merc/Quotes | merc quotes for new weapons | offen | Etappe 5 |
 | PATCH169 | 3048cc13 | Merc/Quotes | QUOTE - implement DelayedMercQuote | offen | Etappe 5 |
 | PATCH171 | 319959a9 | TacticalAI | CAMPAIGN prevents NPC / enemies entering certain doors | erledigt | e49959194. Türen in I10, K15 und K15-1 |
-| PATCH174 | 80c2e413 | TacticalAI | AI can't use under-glauncher's | offen | Etappe 4. `FindAIUsableObjClass` prüft es nicht |
-| PATCH177 | b3579f1f | Items/Weapons | VAL_SILENT is silenced without a silencer | offen | Etappe 4 |
-| PATCH178 | 2202e65f | Items/Weapons | Ja25 no flame throuwer | offen | Etappe 4 |
-| PATCH179 | 876fafb7 | TacticalAI | enemy soldiers have no misc items or knives | offen | Etappe 4 |
+| PATCH174 | 80c2e413 | TacticalAI | AI can't use under-glauncher's | erledigt | 2dceb458c |
+| PATCH177 | b3579f1f | Items/Weapons | VAL_SILENT is silenced without a silencer | erledigt | 2dceb458c |
+| PATCH178 | 2202e65f | Items/Weapons | Ja25 no flame throuwer | erledigt | ccbca1367 |
+| PATCH179 | 876fafb7 | TacticalAI | enemy soldiers have no misc items or knives | erledigt | 2dceb458c |
 | PATCH185 | e58b6472 | Merc/Quotes | QUOTE - sector quotes | offen | Etappe 5 |
 | PATCH186 | 72759c86 | Campaign/RPC | RPC John Kulba | offen | Etappe 5 |
 | PATCH187 | 3b52b454 | Campaign/RPC | RPC Manuel | offen | Etappe 5 |

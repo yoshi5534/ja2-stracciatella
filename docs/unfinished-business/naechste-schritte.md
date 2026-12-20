@@ -1,6 +1,7 @@
 # Nächste Schritte
 
-Stand: 20. Dezember 2026. Etappe 3 ist abgeschlossen (3a bis 3d), weiter mit Etappe 4.
+Stand: 20. Dezember 2026. Etappe 3 ist abgeschlossen (3a bis 3d). In Etappe 4 ist 4b (Gegenstände)
+fertig, von 4a (Figurendaten) der erste Teil.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -11,7 +12,7 @@ eine der beiden Richtungen.
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
-| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | noch kein Plan |
+| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | 4b fertig, 4a läuft, noch nicht gepusht |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -39,17 +40,32 @@ Die Sichtprüfung steht im [README](README.md). Sie ist jederzeit möglich.
 
 ## 3. Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler
 
-Etappe 3 ist abgeschlossen: Die Hauptquest lässt sich von H7 bis zum Abspann ohne Cheats spielen,
-mit dem Video des Absturzes vor H7 und dem der Raketen am Ende (3d). Was in 3d entschieden wurde und
-welche Grenzen bleiben, steht in [progress.md](progress.md) unter „Etappe 3d“.
+Etappe 4 hat sechs Teile, je mit eigenem Plan (Überblick im
+[Plan von 4a](../superpowers/plans/2026-12-20-unfinished-business-stage-4a.md)):
 
-Weiter geht es nach dem [Entwurf](../superpowers/specs/2026-12-13-unfinished-business-design.md)
-mit Etappe 4: die Söldner von UB (`JA25PROF.DAT`), ihre Regeln fürs Anheuern, Waffen und
-Gegenstände (`ITMDSC25.EDT`, die fehlenden Gegenstände 67, 68, 116 bis 118 und 120) und die
-Händler. Fertig ist sie, wenn alles UB-Inventar verfügbar ist und die UB-Regeln fürs Anheuern
-gelten. Dabei bekommt Morris sein eigenes Profil statt Deidrannas.
+| Teil | Inhalt | Stand |
+|---|---|---|
+| 4a | Figurendaten (`JA25PROF.DAT`, Rollen, fest verdrahtete Figurennummern, Morris) | Task 1 fertig (99213a317), Tasks 2 bis 4 offen |
+| 4b | Gegenstände, Waffen, Kaliber ([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-4b.md)) | fertig, ecdcd10b6..2c539c2cd und der Dokumentationscommit danach |
+| 4c | Anheuern bei AIM und M.E.R.C., Entlassungssperre ab Spalte 14, Biggens | offen |
+| 4d | IMP (Stufe 4, Calico 950, Stimme 57) | offen |
+| 4e | Händler Raul und Betty | offen |
+| 4f | Specks Sprüche, E-Mails aus `EMAIL25.EDT` | offen |
 
-Vor dem Plan für Etappe 4:
+4b kam vor den Tasks 2 bis 4 von 4a, weil ein neues UB-Spiel mit den UB-Figurendaten an
+unbekannten Gegenständen scheiterte. Jetzt startet es. Was in 4b entschieden wurde und welche
+Grenzen bleiben, steht in [progress.md](progress.md) unter „Etappe 4b“.
+
+Als Nächstes:
+
+- **4a Tasks 2 bis 4** (Typen und Namen der Figuren in der Mod, fest verdrahtete Figurennummern,
+  Morris, Spielstandversion 8 und Mod 0.8.0). Bis dahin scheitern mit UB die Selbsttests
+  `quietweek` und `march`: Die UB-Profile stellen Manuel, Biggens, Betty, Raul, Jerry und Rudy in
+  ihre Sektoren, und `march` hält in I9 bei Manuel an.
+- **Gemeinsamer Push** von 4a und 4b, wenn alle Selbsttests grün sind.
+- Danach 4c bis 4f.
+
+Vor dem Push:
 
 - **iOS-Build in der CI:** `gh workflow run ios.yml --ref feature/unfinished-business` starten und
   prüfen, dass pl_mpeg und `MpegVideo` mit clang ohne Fehler übersetzen. Hier ist nur gcc
