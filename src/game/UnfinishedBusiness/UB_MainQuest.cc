@@ -5,6 +5,7 @@
 #include "Handle_Items.h"
 #include "Items.h"
 #include "Keys.h"
+#include "Logger.h"
 #include "Map_Information.h"
 #include "Facts.h"
 #include "Overhead.h"
@@ -15,6 +16,7 @@
 #include "SaveLoadMap.h"
 #include "Soldier_Control.h"
 #include "Soldier_Init_List.h"
+#include "Soldier_Profile.h"
 #include "Soldier_Tile.h"
 #include "Sound_Control.h"
 #include "StrategicMap.h"
@@ -38,6 +40,7 @@ static char const TURN_FAN_STOPPED_KEY[] = "ub.quest.turn_fan_stopped";
 static char const TURNS_KEY[]            = "ub.quest.turns";
 static char const FLAGS_KEY[]            = "ub.quest.flags";
 static char const FORTIFIED_DOOR_KEY[]   = "ub.quest.fortified_door_open";
+static char const NOTE_KEY[]             = "ub.quest.note";
 
 /** The tiles of the fan structure around FAN_GRIDNO */
 static constexpr GridNo FAN_GRIDNOS[] = {
@@ -63,6 +66,7 @@ UB::MainQuestState UB::LoadMainQuestState()
 	state.turns            = get(TURNS_KEY);
 	state.flags            = UINT32(get(FLAGS_KEY));
 	state.fortified_door_open = g_gameStates.HasKey(FORTIFIED_DOOR_KEY) && g_gameStates.Get<bool>(FORTIFIED_DOOR_KEY);
+	if (get(NOTE_KEY) == int32_t(MorrisNote::PickedUp)) state.note = MorrisNote::PickedUp;
 	return state;
 }
 
@@ -76,6 +80,7 @@ void UB::SaveMainQuestState(MainQuestState const& state)
 	g_gameStates.Set(TURNS_KEY, int32_t(state.turns));
 	g_gameStates.Set(FLAGS_KEY, int32_t(state.flags));
 	g_gameStates.Set(FORTIFIED_DOOR_KEY, state.fortified_door_open);
+	g_gameStates.Set(NOTE_KEY, int32_t(state.note));
 }
 
 
@@ -94,6 +99,9 @@ bool UB::IsFanGridNo(GridNo const gridno)
 void UB::StartMainQuest()
 {
 	StartQuest(QUEST_DESTROY_MISSLES, SGPSector(-1, -1));
+	// The profile of Jagged Alliance 2 has Deidranna in P3. The placement of
+	// L15-3 adds Morris only where his profile is.
+	GetProfile(MORRIS_PROFILE).sSector = MISSILE_SECTOR;
 }
 
 
@@ -528,4 +536,27 @@ void UB::ShockFenceCutter(SOLDIERTYPE& s, GridNo const gridno)
 	s.bBeingAttackedCount++;
 	gTacticalStatus.ubAttackBusyCount++;
 	SoldierTakeDamage(&s, 20 + PreRandom(20), 6 + PreRandom(6) * 1000, TAKE_DAMAGE_ELECTRICITY, NULL);
+}
+
+
+
+bool UB::ShouldGetMorrisNote(MainQuestState const& state, UINT8 const profile, SGPSector const& sector, bool const carries_note)
+{
+	return profile == MORRIS_PROFILE && sector == MISSILE_SECTOR && state.note == MorrisNote::NotPickedUp && !carries_note;
+}
+
+
+void UB::GiveMorrisHisNote(SOLDIERTYPE& s, SGPSector const& sector)
+{
+	bool const carries_note = FindObj(&s, MORRIS_NOTE_ITEM) != NO_SLOT;
+	if (!ShouldGetMorrisNote(LoadMainQuestState(), s.ubProfile, sector, carries_note)) return;
+	// His profile in the original has it there
+	INT8 slot = BIGPOCK2POS;
+	if (s.inv[slot].usItem != NOTHING) slot = FindEmptySlotWithin(&s, BIGPOCK1POS, SMALLPOCK8POS);
+	if (slot == NO_SLOT)
+	{
+		SLOGW("Morris has no free pocket for his note");
+		return;
+	}
+	CreateItem(MORRIS_NOTE_ITEM, 100, &s.inv[slot]);
 }

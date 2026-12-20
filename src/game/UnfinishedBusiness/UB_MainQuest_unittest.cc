@@ -1,15 +1,26 @@
 #include "gtest/gtest.h"
 
 #include "GameSettings.h"
+#include "ItemModel.h"
+#include "Item_Types.h"
+#include "Json.h"
+#include "RustInterface.h"
 #include "SaveLoadGameStates.h"
+#include "TestUtils.h"
+#include "TileDat.h"
+#include "TranslatableString.h"
 #include "UB_MainQuest.h"
 #include "UB_StrategicAI.h"
 
+#include <memory>
+#include <optional>
+#include <set>
 #include <vector>
 
 using UB::FanPassage;
 using UB::FanState;
 using UB::MainQuestState;
+using UB::MorrisNote;
 
 TEST(UBMainQuest, fanStaysStoppedShorterOnHard)
 {
@@ -41,6 +52,7 @@ TEST(UBMainQuest, newGameHasARunningFan)
 	EXPECT_FALSE(state.fan_was_stopped);
 	EXPECT_EQ(state.flags, 0u);
 	EXPECT_FALSE(state.fortified_door_open);
+	EXPECT_EQ(state.note, MorrisNote::NotPickedUp);
 }
 
 TEST(UBMainQuest, stateSurvivesSaveAndLoad)
@@ -53,6 +65,7 @@ TEST(UBMainQuest, stateSurvivesSaveAndLoad)
 	state.turns = 12;
 	state.flags = UB::MQF_NOISE_AT_TUNNEL_GATE | UB::MQF_ENEMIES_ADDED_TO_TUNNEL_2;
 	state.fortified_door_open = true;
+	state.note = MorrisNote::PickedUp;
 
 	g_gameStates.Clear();
 	UB::SaveMainQuestState(state);
@@ -227,4 +240,108 @@ TEST(UBMainQuest, passageIsNotedAsTheFanIs)
 	UB::NotePassage(blown_up);
 	EXPECT_EQ(blown_up.passage, FanPassage::BlewUp);
 	EXPECT_TRUE(blown_up.flags & UB::MQF_NOISE_AT_TUNNEL_GATE);
+}
+
+TEST(UBMainQuest, morrisGetsHisNoteInL15_3Only)
+{
+	MainQuestState const state;
+	EXPECT_TRUE(UB::ShouldGetMorrisNote(state, UB::MORRIS_PROFILE, UB::MISSILE_SECTOR, false));
+
+	// Not twice
+	EXPECT_FALSE(UB::ShouldGetMorrisNote(state, UB::MORRIS_PROFILE, UB::MISSILE_SECTOR, true));
+	// Nobody else
+	EXPECT_FALSE(UB::ShouldGetMorrisNote(state, UB::MORRIS_PROFILE + 1, UB::MISSILE_SECTOR, false));
+	// Nowhere else, also not on the other levels of L15
+	for (SGPSector const& sector : {SGPSector(15, 12, 0), SGPSector(15, 12, 2), SGPSector(16, 16, 0)})
+	{
+		EXPECT_FALSE(UB::ShouldGetMorrisNote(state, UB::MORRIS_PROFILE, sector, false)) << sector.AsShortString().c_str();
+	}
+	// Once a merc has picked it up, Morris doesn't get another one
+	MainQuestState picked_up;
+	picked_up.note = MorrisNote::PickedUp;
+	EXPECT_FALSE(UB::ShouldGetMorrisNote(picked_up, UB::MORRIS_PROFILE, UB::MISSILE_SECTOR, false));
+}
+
+namespace
+{
+	/** Remembers the files the texts come from, without reading them */
+	class RecordingLoader : public TranslatableString::Loader
+	{
+	public:
+		std::set<ST::string> files;
+
+		std::vector<ST::string> const& getJsonTranslations(ST::string const& file) override
+		{
+			static std::vector<ST::string> const none;
+			return none;
+		}
+
+		SGPFile* getBinaryFile(ST::string const& file) override
+		{
+			files.insert(file);
+			return nullptr;
+		}
+	};
+
+	/** The definition of the item in items.json, with the patches of Unfinished Business or without */
+	std::optional<JsonValue> FindItem(bool const ub, uint16_t const index)
+	{
+		ST::string const data = GetExtraDataDir();
+		RustPointer<Vfs> const vfs(Vfs_create());
+		// The first one has the highest priority
+		if (ub)
+		{
+			EXPECT_TRUE(Vfs_addDir(vfs.get(), (data + "/mods/unfinished-business/data").c_str()));
+		}
+		EXPECT_TRUE(Vfs_addDir(vfs.get(), (data + "/externalized").c_str()));
+		RustPointer<SchemaManager> const schemas(SchemaManager_create());
+		for (JsonValue& item : JsonValue::readFromFileWithSchema(vfs.get(), schemas.get(), "items.json").toVec())
+		{
+			if (item.toObject().GetUInt("itemIndex") == index) return std::move(item);
+		}
+		return std::nullopt;
+	}
+
+	/** The text is the one of the original in itmdsc25.edt: 400 characters per item */
+	void ExpectTextOfUB(JsonObject const& item, char const* const property, unsigned const offset, unsigned const length)
+	{
+		ASSERT_TRUE(item.has(property)) << property;
+		JsonObject const text = item[property].toObject();
+		EXPECT_EQ(text.GetString("type"), "binary") << property;
+		EXPECT_EQ(text.GetString("file"), "binarydata/itmdsc25.edt") << property;
+		EXPECT_EQ(text.GetUInt("offset"), UB::MORRIS_NOTE_ITEM * 400 + offset) << property;
+		EXPECT_EQ(text.GetUInt("length"), length) << property;
+	}
+}
+
+TEST(UBMainQuest, morrisNoteIsAnItemOfUnfinishedBusinessOnly)
+{
+	EXPECT_FALSE(FindItem(false, UB::MORRIS_NOTE_ITEM));
+
+	std::optional<JsonValue> const json = FindItem(true, UB::MORRIS_NOTE_ITEM);
+	ASSERT_TRUE(json);
+	JsonObject const obj = json->toObject();
+	ExpectTextOfUB(obj, "shortName", 0, 80);
+	ExpectTextOfUB(obj, "name", 80, 80);
+	ExpectTextOfUB(obj, "description", 160, 240);
+
+	RecordingLoader loader;
+	std::unique_ptr<ItemModel> const item = ItemModel::deserialize(*json, loader);
+	EXPECT_EQ(loader.files, std::set<ST::string>{ "binarydata/itmdsc25.edt" });
+	EXPECT_EQ(item->getItemIndex(), UB::MORRIS_NOTE_ITEM);
+	EXPECT_EQ(item->getInternalName(), "MORRIS_INSTRUCTION_NOTE");
+	// Items.c of the original
+	EXPECT_EQ(item->getItemClass(), uint32_t(IC_MISC));
+	EXPECT_EQ(item->getCursor(), INVALIDCURS);
+	EXPECT_EQ(item->getWeight(), 1);
+	EXPECT_EQ(item->getPerPocket(), 1);
+	EXPECT_EQ(item->getPrice(), 1);
+	EXPECT_EQ(item->getCoolness(), 10);
+	EXPECT_EQ(item->getFlags(), 0);
+	EXPECT_EQ(item->getInventoryGraphicSmall().getPath(), "interface/mdp1items.sti");
+	EXPECT_EQ(item->getInventoryGraphicSmall().getSubImageIndex(), 144);
+	EXPECT_EQ(item->getInventoryGraphicBig().getPath(), "bigitems/p1item144.sti");
+	// P1ITEMS 145 doesn't exist, the original showed what comes after it
+	EXPECT_EQ(item->getTileGraphic().tileType, P2ITEMS);
+	EXPECT_EQ(item->getTileGraphic().subIndex, 7);
 }

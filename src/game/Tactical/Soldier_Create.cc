@@ -42,6 +42,7 @@
 #include "GamePolicy.h"
 #include "BloodCatSpawnsModel.h"
 #include "UB_EnemyStrength.h"
+#include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
@@ -219,6 +220,8 @@ try
 	{
 		CopyProfileItems(*s, c);
 		if (team_id == OUR_TEAM) InitSoldierFace(*s);
+		// Morris of Unfinished Business carries a note his profile doesn't have
+		if (UB::IsActive()) UB::GiveMorrisHisNote(*s, c.sSector);
 	}
 
 	s->bActionPoints        = CalcActionPoints(s);

@@ -1,9 +1,28 @@
 #pragma once
 
+#include "JA2Types.h"
+
 /** The self tests of the way into the complex of Unfinished Business, from
  * the tunnel to K15-1. See SelfTest.h, only for builds with unit tests. */
 namespace SelfTest
 {
+	/** Takes the squad out of the loaded sector and into another one, one
+	 * step per frame. */
+	class Entry
+	{
+	public:
+		/** Leave the loaded sector once nobody talks anymore. Quotes that
+		 * began there do not end on the map. */
+		void Leave();
+
+		/** Returns true once the squad stands in the sector. */
+		bool Step(SGPSector const& sector, SGPSector const& from);
+
+	private:
+		enum { QUIET, MAP, PLACED, ENTERING } phase = QUIET;
+		int frames = 0;
+	};
+
 	/** The enemies in the complex hear the squad at the tunnel gate in K14-1:
 	 * when a merc kicks the gate, whether it opens or not, and when an
 	 * explosion hits a structure in the tunnel J14-1 or K14-1. Picking the lock

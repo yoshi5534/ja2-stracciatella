@@ -47,6 +47,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Attacks.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Complex.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Economy.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Ending.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Events.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Game.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_MapSurvey.cc

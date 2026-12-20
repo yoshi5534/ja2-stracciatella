@@ -81,67 +81,61 @@ SGPSector const K15(15, 11);
 SGPSector const I10(10, 9);
 
 
-/** Takes the squad out of the loaded sector and into another one, one step
- * per frame. */
-class Entry
+}
+
+
+void SelfTest::Entry::Leave()
 {
-public:
-	/** Leave the loaded sector once nobody talks anymore. Quotes that began
-	 * there do not end on the map. */
-	void Leave()
+	phase = QUIET;
+	frames = 0;
+}
+
+
+bool SelfTest::Entry::Step(SGPSector const& sector, SGPSector const& from)
+{
+	switch (phase)
 	{
-		phase = QUIET;
-		frames = 0;
+		case QUIET:
+			if (!DialogueQueueIsEmptyAndNobodyIsTalking())
+			{
+				Check(++frames < MAX_FRAMES_TALKING, ST::format("the mercs stop talking in {}", gWorldSector.AsLongString()));
+				return false;
+			}
+			LeaveSector();
+			phase = MAP;
+			return false;
+
+		case MAP:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			SLOGI("Self test: entering {}", sector.AsLongString());
+			Place(sector, from);
+			frames = 0;
+			phase = PLACED;
+			return false;
+
+		case PLACED:
+			// The tactical view opens once nobody is talking anymore
+			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
+			{
+				Check(++frames < MAX_FRAMES_TALKING, ST::format("the squad can enter {}", sector.AsLongString()));
+				return false;
+			}
+			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+			phase = ENTERING;
+			return false;
+
+		case ENTERING:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckSquadIn(sector);
+			phase = QUIET;
+			return true;
 	}
+	return false;
+}
 
-	/** Returns true once the squad stands in the sector. */
-	bool Step(SGPSector const& sector, SGPSector const& from)
-	{
-		switch (phase)
-		{
-			case QUIET:
-				if (!DialogueQueueIsEmptyAndNobodyIsTalking())
-				{
-					Check(++frames < MAX_FRAMES_TALKING, ST::format("the mercs stop talking in {}", gWorldSector.AsLongString()));
-					return false;
-				}
-				LeaveSector();
-				phase = MAP;
-				return false;
 
-			case MAP:
-				if (!IsSettledIn(MAP_SCREEN)) return false;
-				SLOGI("Self test: entering {}", sector.AsLongString());
-				Place(sector, from);
-				frames = 0;
-				phase = PLACED;
-				return false;
-
-			case PLACED:
-				// The tactical view opens once nobody is talking anymore
-				if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
-				{
-					Check(++frames < MAX_FRAMES_TALKING, ST::format("the squad can enter {}", sector.AsLongString()));
-					return false;
-				}
-				RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-				phase = ENTERING;
-				return false;
-
-			case ENTERING:
-				if (!IsSettledIn(GAME_SCREEN)) return false;
-				CheckSquadIn(sector);
-				phase = QUIET;
-				return true;
-		}
-		return false;
-	}
-
-private:
-	enum { QUIET, MAP, PLACED, ENTERING } phase = QUIET;
-	int frames = 0;
-};
-
+namespace
+{
 
 /** Load a saved game and go on in tactical, as the load screen does */
 void Load(ST::string const& name)

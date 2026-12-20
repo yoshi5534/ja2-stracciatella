@@ -31,8 +31,20 @@ namespace UB
 	constexpr GridNo TUNNEL_GATE_GRIDNO = 4742;
 	/** The fortified door in K15-1, the base tile of the garage door */
 	constexpr GridNo FORTIFIED_DOOR_GRIDNO = 11419;
+	/** The last level of the complex, where the missiles are launched */
+	constexpr SGPSector MISSILE_SECTOR{15, 12, 3};
+	/** Morris, the deputy commander, waits there. Profile 75 is Deidranna in
+	 * the data of Jagged Alliance 2, hers stands in for his until his own
+	 * profile comes from the data of Unfinished Business. */
+	constexpr UINT8 MORRIS_PROFILE = 75;
+	constexpr GridNo MORRIS_GRIDNO = 14752;
+	/** The note Morris carries, his instructions for the missile launch */
+	constexpr UINT16 MORRIS_NOTE_ITEM = 336;
 
 	enum class FanState { Running, Stopped, BlownUp };
+
+	/** Has a merc picked up Morris' note? */
+	enum class MorrisNote { NotPickedUp, PickedUp };
 
 	/** How the squad got through the fan */
 	enum class FanPassage { NotYet, BlewUp, Stopped };
@@ -67,6 +79,7 @@ namespace UB
 		UINT32 flags = 0;
 		/** The switch in K15 has opened the fortified door in K15-1 */
 		bool fortified_door_open = false;
+		MorrisNote note = MorrisNote::NotPickedUp;
 
 		bool operator==(MainQuestState const&) const = default;
 	};
@@ -155,8 +168,18 @@ namespace UB
 	/** Is the tile one of the nine of the fan, where an explosion blows it up? */
 	bool IsFanGridNo(GridNo gridno);
 
-	/** The quest to destroy the missiles begins with the game. */
+	/** The quest to destroy the missiles begins with the game. Morris waits
+	 * in L15-3. */
 	void StartMainQuest();
+
+	/** Does the soldier of this profile, created in the sector, get Morris'
+	 * note? Morris does in L15-3 as long as no merc has picked it up and he
+	 * doesn't carry it already. */
+	bool ShouldGetMorrisNote(MainQuestState const& state, UINT8 profile, SGPSector const& sector, bool carries_note);
+
+	/** A soldier of a profile has been created in the sector. Morris gets his
+	 * note, in his second big pocket as in the original, or any free one. */
+	void GiveMorrisHisNote(SOLDIERTYPE& s, SGPSector const& sector);
 
 	struct MoneyPlacement
 	{

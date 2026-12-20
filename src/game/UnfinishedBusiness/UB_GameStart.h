@@ -23,8 +23,9 @@ namespace UB
 	 * 2: Without income, militia and the web sites of Arulco.
 	 * 3: With the attacks of the strategic AI.
 	 * 4: With the main quest.
-	 * 5: With the sectors the player has liberated. */
-	constexpr int32_t STATE_VERSION = 5;
+	 * 5: With the sectors the player has liberated.
+	 * 6: With Morris' note. */
+	constexpr int32_t STATE_VERSION = 6;
 	constexpr char STATE_VERSION_KEY[] = "ub.version";
 
 	/** The first tile of the crash site that is not taken yet.

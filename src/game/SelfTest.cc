@@ -2,6 +2,7 @@
 #include "SelfTest_Attacks.h"
 #include "SelfTest_Complex.h"
 #include "SelfTest_Economy.h"
+#include "SelfTest_Ending.h"
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
 #include "SelfTest_MapSurvey.h"
@@ -173,8 +174,10 @@ void CheckMainQuest()
 	if (UB::IsActive())
 	{
 		Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTINPROGRESS, "the quest to destroy the missiles is in progress");
+		Check(GCM->getItem(UB::MORRIS_NOTE_ITEM, ItemSystem::nothrow), "item 336 is Morris' note");
 		return;
 	}
+	Check(!GCM->getItem(UB::MORRIS_NOTE_ITEM, ItemSystem::nothrow), "Jagged Alliance 2 has no item 336");
 	Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTNOTSTARTED, "Jagged Alliance 2 has not started quest 23");
 	Check(gubFact[FACT_FAN_STOPPPED] == 0, "Jagged Alliance 2 has not set fact 422");
 	Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
@@ -200,6 +203,7 @@ bool NewGameStep()
 		Check(UB::LoadMainQuestState() == UB::MainQuestState{}, "the fan runs and nothing of the main quest has happened");
 		Check(UB::WasSectorLiberated(UB::CRASH_SITE_SECTOR), "the crash site counts as liberated");
 		Check(!UB::WasSectorLiberated(UB::COMPLEX_SECTOR), "the complex has not been liberated");
+		Check(GetProfile(UB::MORRIS_PROFILE).sSector == UB::MISSILE_SECTOR, "Morris waits in L15-3");
 		// No attack before 11:00 on the first day
 		UB::AttackState const state = UB::LoadAttackState();
 		Check(state.last_battle == 1860 && state.last_check == 1860,
@@ -328,6 +332,7 @@ bool SaveLoadStep()
 				quest.fan_was_stopped = true;
 				quest.turns = 3;
 				quest.flags = UB::MQF_MONEY_IN_H9_PLACED | UB::MQF_MOVED_ENEMIES_IN_COMPLEX;
+				quest.note = UB::MorrisNote::PickedUp;
 				UB::SaveMainQuestState(quest);
 				// Taken and lost again, it stays liberated. I13 has no enemies.
 				UB::SetSectorOwned(I13, true);
@@ -1021,6 +1026,7 @@ constexpr Test TESTS[] = {
 	{ "attack-l15-2", AttackL15_2Step },
 	{ "attack-underground-empty", AttackUndergroundEmptyStep },
 	{ "attack-underground-saveload", AttackUndergroundSaveLoadStep },
+	{ "morris", MorrisStep },
 };
 
 

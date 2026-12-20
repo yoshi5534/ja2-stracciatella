@@ -2479,7 +2479,8 @@ void HandleNPCTeamMemberDeath(SOLDIERTYPE* const pSoldierOld)
 			gTacticalStatus.the_chosen_one = NULL;
 		}
 
-		if (pSoldierOld->ubProfile == QUEEN)
+		// Profile 75 is Morris in Unfinished Business, his death is no triumph
+		if (pSoldierOld->ubProfile == QUEEN && !UB::IsActive())
 		{
 			HandleMoraleEvent(NULL, MORALE_DEIDRANNA_KILLED, gWorldSector);
 			MaximizeLoyaltyForDeidrannaKilled();

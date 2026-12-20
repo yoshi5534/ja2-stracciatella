@@ -1,0 +1,35 @@
+[
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "itemIndex": 336,
+      "internalName": "MORRIS_INSTRUCTION_NOTE",
+      "shortName": { "type": "binary", "file": "binarydata/itmdsc25.edt", "offset": 134400, "length": 80 },
+      "name": { "type": "binary", "file": "binarydata/itmdsc25.edt", "offset": 134480, "length": 80 },
+      "description": { "type": "binary", "file": "binarydata/itmdsc25.edt", "offset": 134560, "length": 240 },
+      "usItemClass": 268435456,
+      "ubClassIndex": 0,
+      "ubCursor": 0,
+      "inventoryGraphics": {
+        "small": {
+          "path": "interface/mdp1items.sti",
+          "subImageIndex": 144
+        },
+        "big": {
+          "path": "bigitems/p1item144.sti"
+        }
+      },
+      "ubWeight": 1,
+      "ubPerPocket": 1,
+      "usPrice": 1,
+      "ubCoolness": 10,
+      "bReliability": 0,
+      "bRepairEase": 0,
+      "tileGraphic": {
+        "type": "P2ITEMS",
+        "subIndex": 7
+      }
+    }
+  }
+]
