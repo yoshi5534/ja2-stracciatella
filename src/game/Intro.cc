@@ -345,6 +345,9 @@ static INT32 GetNextIntroVideo(UINT32 uiCurrentVideo)
 		break;
 
 		case INTRO_SPLASH:
+			// The original Unfinished Business plays no video at the start, only
+			// the logo when the intro screen exits
+			if (UB::IsActive()) break;
 			switch( uiCurrentVideo )
 			{
 				case SMKINTRO_FIRST_VIDEO:

@@ -34,6 +34,10 @@
 #include "Timer_Control.h"
 #include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
+#include "UILayout.h"
+#include "VSurface.h"
+
+#include "SDL3/SDL.h"
 
 #include <string_theory/format>
 
@@ -57,6 +61,13 @@ constexpr int FRAMES_PER_VIDEO = 30;
 /** Rows of 80 characters in the credits of each game */
 constexpr size_t UB_CREDITS_ROWS = 218;
 constexpr size_t JA2_CREDITS_ROWS = 248;
+/** The test clip, assets/unittests/video/testclip.mpg: 64x48, 1 s */
+constexpr int TEST_CLIP_WIDTH = 64;
+constexpr int TEST_CLIP_HEIGHT = 48;
+/** The clip lasts 1 s, it is seen from its first to its last frame */
+constexpr UINT32 TEST_CLIP_MIN_MS = 700;
+/** The frame in which the test presses SPACE during the video */
+constexpr int VIDEO_FRAMES_BEFORE_SPACE = 2;
 
 
 /** How many rows the credits have that the game reads */
@@ -148,14 +159,103 @@ void CheckFinalSectorVisitedOnce(FinalSectorVisits const& before, ST::string con
 }
 
 
-/** Nobody can save and the map stays closed */
-void CheckLockedDuringTheEnd(ST::string const& when)
+/** The video that plays now, empty if none */
+ST::string VideoPlaying()
+{
+	return guiCurrentScreen == INTRO_SCREEN ? IntroVideoPlaying() : ST::string();
+}
+
+
+/** Nobody can save and the map stays closed. No video plays but the one of
+ * the end, if it is there. */
+void CheckLockedDuringTheEnd(ST::string const& when, bool const video)
 {
 	Check(!CanGameBeSaved(), ST::format("the game cannot be saved {}", when));
 	Check(guiCurrentScreen != MAP_SCREEN, ST::format("the map stays closed {}", when));
 	Check(guiCurrentScreen != LAPTOP_SCREEN, ST::format("the laptop stays closed {}", when));
-	Check(guiCurrentScreen != INTRO_SCREEN || IntroVideoPlaying().empty(),
-		ST::format("no video plays {}, not {}", when, IntroVideoPlaying()));
+	ST::string const playing = VideoPlaying();
+	Check(playing.empty() || (video && playing == UB::EndingVideo()),
+		ST::format("no video plays {} but that of the end, not {}", when, playing));
+}
+
+
+/** The test clip stands in the middle of the 640x480 area, black around it */
+void CheckTestClipCentred()
+{
+	int const left = STD_SCREEN_X + (640 - TEST_CLIP_WIDTH) / 2;
+	int const top = STD_SCREEN_Y + (480 - TEST_CLIP_HEIGHT) / 2;
+	SGPVSurface::Lock lock(FRAME_BUFFER);
+	UINT16 const* const pixels = lock.Buffer<UINT16>();
+	UINT32 const pitch = lock.Pitch() / 2;
+	auto const at = [&](int const x, int const y) { return pixels[y * pitch + x]; };
+	int lit = 0;
+	for (int y = top; y < top + TEST_CLIP_HEIGHT; ++y)
+	{
+		for (int x = left; x < left + TEST_CLIP_WIDTH; ++x)
+		{
+			if (at(x, y) != 0) ++lit;
+		}
+		Check(at(left - 1, y) == 0 && at(left + TEST_CLIP_WIDTH, y) == 0, ST::format("black left and right of the video in row {}", y));
+	}
+	for (int x = left; x < left + TEST_CLIP_WIDTH; ++x)
+	{
+		Check(at(x, top - 1) == 0 && at(x, top + TEST_CLIP_HEIGHT) == 0, ST::format("black above and below the video in column {}", x));
+	}
+	Check(lit > TEST_CLIP_WIDTH * TEST_CLIP_HEIGHT / 2, ST::format("the video is drawn in the middle, {} pixels lit", lit));
+}
+
+
+/** What the test has seen of the video of the end */
+struct VideoSeen
+{
+	/** Frames in which the video played */
+	int frames = 0;
+	UINT32 first_ms = 0;
+	UINT32 last_ms = 0;
+	/** SPACE was pressed during the video */
+	bool space = false;
+};
+
+
+/** Called once per frame of the end. The second time the test presses SPACE
+ * in the frame VIDEO_FRAMES_BEFORE_SPACE of the video, after that it is gone. */
+void WatchTheVideo(VideoSeen& seen, bool const second, bool const test_clip)
+{
+	if (VideoPlaying().empty()) return;
+	Check(!seen.space, "the video stops at SPACE");
+	if (test_clip) CheckTestClipCentred();
+	UINT32 const now = SDL_GetTicks();
+	if (seen.frames++ == 0) seen.first_ms = now;
+	seen.last_ms = now;
+	if (second && seen.frames == VIDEO_FRAMES_BEFORE_SPACE)
+	{
+		PressKey(SDLK_SPACE);
+		seen.space = true;
+	}
+}
+
+
+/** The video played, to its end the first time, until SPACE the second time */
+void CheckVideoSeen(VideoSeen const& seen, bool const video, bool const second, bool const test_clip)
+{
+	if (!video)
+	{
+		Check(seen.frames == 0, ST::format("no video plays without its file, not in {} frames", seen.frames));
+		return;
+	}
+	SLOGI("Self test: the video of the end played in {} frames over {} ms", seen.frames, seen.last_ms - seen.first_ms);
+	if (second)
+	{
+		Check(seen.space && seen.frames == VIDEO_FRAMES_BEFORE_SPACE,
+			ST::format("SPACE stops the video after {} frames, not {}", VIDEO_FRAMES_BEFORE_SPACE, seen.frames));
+		return;
+	}
+	Check(seen.frames >= 2, ST::format("the video of the end plays, not in {} frames", seen.frames));
+	if (test_clip)
+	{
+		Check(seen.last_ms - seen.first_ms >= TEST_CLIP_MIN_MS,
+			ST::format("the test clip plays for 1 s, not {} ms", seen.last_ms - seen.first_ms));
+	}
 }
 
 
@@ -211,7 +311,7 @@ bool JA2EndingStep()
 }
 
 
-bool SelfTest::EndingStep()
+bool SelfTest::EndingStep(bool const require_video)
 {
 	static enum { START, LANDING, JA2, IN_L15_3, LOADED, QUESTION, WAITING, ENDING, IN_K16, MENU } phase = START;
 	static Entry entry;
@@ -220,10 +320,14 @@ bool SelfTest::EndingStep()
 	static FinalSectorVisits visits;
 	static UINT32 in_k16_since = 0;
 	static bool tried_map = false;
-	// The second time the player presses ESC in the first frame of the intro screen
-	static bool escape = false;
+	// The video of the end is there
+	static bool video = false;
+	static VideoSeen seen;
+	// The second time the player presses SPACE during the video, without the
+	// video SPACE and ESC in the first frame of the intro screen
+	static bool second = false;
 	static bool escaped = false;
-	ST::string const when = escape ? "with ESC on the intro" : "without a key";
+	ST::string const when = !second ? "without a key" : video ? "with SPACE during the video" : "with SPACE and ESC on the intro";
 	switch (phase)
 	{
 		case START:
@@ -240,6 +344,9 @@ bool SelfTest::EndingStep()
 				phase = JA2;
 				return false;
 			}
+			video = !UB::EndingVideo().empty() && GCM->doesGameResExists(UB::EndingVideo());
+			SLOGI("Self test: the video of the end is {}", video ? "there" : "missing");
+			Check(video || !require_video, ST::format("the test data has the video of the end, {}", UB::EndingVideo()));
 			SendOneMercToK15_1();
 			RemoveEnemiesInL15_3();
 			entry.Leave();
@@ -247,6 +354,7 @@ bool SelfTest::EndingStep()
 			return false;
 
 		case JA2:
+			Check(!require_video, "the test clip is a video of Unfinished Business");
 			return JA2EndingStep();
 
 		case IN_L15_3:
@@ -271,6 +379,7 @@ bool SelfTest::EndingStep()
 			before = WhereTheMercsAre();
 			visits = GetFinalSectorVisits();
 			escaped = false;
+			seen = {};
 			PressKey(SDLK_RETURN);
 			frames = 0;
 			phase = WAITING;
@@ -284,21 +393,25 @@ bool SelfTest::EndingStep()
 			}
 			Check(gTacticalStatus.uiFlags & INCOMBAT, "the battle goes on while the end waits");
 			Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTDONE, "the quest to destroy the missiles is done");
-			CheckLockedDuringTheEnd("while the end waits");
+			CheckLockedDuringTheEnd("while the end waits", false);
 			GoToMapScreenFromTactical();
 			phase = ENDING;
 			return false;
 
 		case ENDING:
-			CheckLockedDuringTheEnd("during the end");
-			// The key comes before the intro screen handles its first frame
-			if (escape && !escaped && guiPendingScreen == INTRO_SCREEN && guiCurrentScreen != INTRO_SCREEN)
+			CheckLockedDuringTheEnd("during the end", video);
+			// The keys come before the intro screen handles its first frame,
+			// when no video has opened yet
+			if (second && !video && !escaped && guiPendingScreen == INTRO_SCREEN && guiCurrentScreen != INTRO_SCREEN)
 			{
+				PressKey(SDLK_SPACE);
 				PressKey(SDLK_ESCAPE);
 				escaped = true;
 			}
+			WatchTheVideo(seen, second, require_video);
 			if (guiCurrentScreen != GAME_SCREEN || gWorldSector != UB::FINAL_SECTOR) return false;
-			Check(escaped == escape, "ESC is pressed on the first frame of the intro");
+			Check(escaped == (second && !video), "SPACE and ESC are pressed on the first frame of the intro");
+			CheckVideoSeen(seen, video, second, require_video);
 			Check(UB::LoadMainQuestState().ending == UB::Ending::Running, "the end runs");
 			Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTDONE, "the quest to destroy the missiles stays done");
 			Check(gfWorldLoaded, "K16 is loaded");
@@ -312,7 +425,7 @@ bool SelfTest::EndingStep()
 		case IN_K16:
 			if (guiCurrentScreen != CREDIT_SCREEN)
 			{
-				CheckLockedDuringTheEnd("in K16");
+				CheckLockedDuringTheEnd("in K16", false);
 				// Once K16 has faded in, the interface is locked
 				if (!tried_map && gfDisableRegionActive)
 				{
@@ -334,9 +447,9 @@ bool SelfTest::EndingStep()
 
 		case MENU:
 			if (guiCurrentScreen != MAINMENU_SCREEN) return false;
-			if (escape) return true;
-			// Once more from the save, and the player skips the intro
-			escape = true;
+			if (second) return true;
+			// Once more from the save, and the player skips the video or the intro
+			second = true;
 			LoadSavedGame("ending");
 			UnPauseGame();
 			EnterTacticalScreen();

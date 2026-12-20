@@ -256,8 +256,9 @@ namespace UB
 	 * closed: the time until the end begins is not saved. */
 	bool IsEndingUnderway();
 
-	/** The video of the end, played by the intro screen, empty if there is
-	 * none. Stage 3d brings it, until then the end goes on without. */
+	/** The video of the end, played by the intro screen: MISSILEENDING.BIK of
+	 * the original, converted once to MPEG-1. If the file is missing or
+	 * broken, the end goes on without it. */
 	ST::string EndingVideo();
 
 	/** Does the pressure switch on the tile in the sector work only once?

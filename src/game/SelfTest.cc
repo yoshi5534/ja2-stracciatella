@@ -34,6 +34,7 @@
 #include "Handle_UI.h"
 #include "History.h"
 #include "Input.h"
+#include "Intro.h"
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
@@ -78,6 +79,8 @@
 #include <set>
 #include <stdexcept>
 #include <vector>
+
+extern BOOLEAN gfDoneWithSplashScreen;
 
 using namespace SelfTest;
 
@@ -142,6 +145,40 @@ bool MapsStep()
 		}
 	}
 	if (!errors.empty()) throw std::runtime_error(errors.c_str());
+	return true;
+}
+
+
+/** The videos the intro screen played before the main menu */
+std::vector<ST::string> g_bootVideos;
+
+
+/** Called once per frame until the main menu */
+void RecordBootVideo()
+{
+	if (guiCurrentScreen != INTRO_SCREEN) return;
+	ST::string const video = IntroVideoPlaying();
+	if (video.empty() || (!g_bootVideos.empty() && g_bootVideos.back() == video)) return;
+	SLOGI("Self test: the start plays {}", video);
+	g_bootVideos.push_back(video);
+}
+
+
+/** Unfinished Business plays no video at the start, like the original, Jagged
+ * Alliance 2 its splash video. The Sirtech logo follows in both. */
+bool BootStep()
+{
+	Check(gfDoneWithSplashScreen, "the intro screen of the start has shown the Sirtech logo");
+	if (UB::IsActive())
+	{
+		Check(g_bootVideos.empty(), ST::format("Unfinished Business plays no video at the start, not {}",
+			g_bootVideos.empty() ? ST::string() : g_bootVideos.front()));
+	}
+	else
+	{
+		Check(g_bootVideos == std::vector<ST::string>{ INTRODIR "/splashscreen.smk" },
+			ST::format("Jagged Alliance 2 plays its splash video at the start, {} videos", g_bootVideos.size()));
+	}
 	return true;
 }
 
@@ -1046,6 +1083,7 @@ bool WorldStep()
 
 
 constexpr Test TESTS[] = {
+	{ "boot", BootStep },
 	{ "maps", MapsStep },
 	{ "mapsurvey", MapSurveyStep },
 	{ "load", LoadStep },
@@ -1091,7 +1129,8 @@ constexpr Test TESTS[] = {
 	{ "morris", MorrisStep },
 	{ "controlpanel", ControlPanelStep },
 	{ "missileswitch", MissileSwitchStep, 2 * MAX_FRAMES },
-	{ "ending", EndingStep },
+	{ "ending", [] { return EndingStep(false); } },
+	{ "ending-video", [] { return EndingStep(true); } },
 };
 
 
@@ -1137,6 +1176,7 @@ void SelfTest::Update()
 		}
 		if (!started)
 		{
+			RecordBootVideo();
 			if (guiCurrentScreen != MAINMENU_SCREEN) return;
 			started = true;
 			// Splash screen and intro alone take about 2400 frames

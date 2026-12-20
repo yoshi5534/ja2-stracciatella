@@ -164,6 +164,7 @@ UB=/pfad/zu/UB/data
 SAVE=/pfad/zu/SavedGames/Auto01.sav
 
 # Mit UB
+tools/selftest.sh $BUILD $JA2 $UB boot
 tools/selftest.sh $BUILD $JA2 $UB maps
 tools/selftest.sh $BUILD $JA2 $UB mapsurvey
 tools/selftest.sh $BUILD $JA2 $UB newgame
@@ -207,11 +208,13 @@ tools/selftest.sh $BUILD $JA2 $UB morris
 tools/selftest.sh $BUILD $JA2 $UB controlpanel
 tools/selftest.sh $BUILD $JA2 $UB missileswitch
 tools/selftest.sh $BUILD $JA2 $UB ending
+tools/selftest.sh $BUILD $JA2 $UB ending-video
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
 
 # Gegenprobe mit reinem JA2
+tools/selftest.sh $BUILD $JA2 - boot
 tools/selftest.sh $BUILD $JA2 - newgame
 tools/selftest.sh $BUILD $JA2 - history
 tools/selftest.sh $BUILD $JA2 - load $SAVE
@@ -240,6 +243,7 @@ tools/selftest.sh $BUILD $JA2 - ending
 
 | Test | Prüft |
 |---|---|
+| `boot` | Mit UB spielt der Start kein Video, wie im Original; das Sirtech-Logo kommt. Mit `-` (JA2): der Start spielt `splashscreen.smk` wie bisher, dann das Logo. |
 | `maps` | Alle 24 UB-Karten laden. |
 | `mapsurvey` | Liest die Kartendaten aus, die Etappe 3 braucht (Ventilator, Türen, Schalter, Gegnerplätze), und prüft sie gegen die Annahmen der Mod. Nur mit UB. |
 | `newgame` | Acht Söldner anheuern, Zeit laufen lassen, Ankunft prüfen. Mit UB läuft die Quest „Raketen zerstören“ (23), ohne UB gibt es weder sie noch Fakt 422 noch Zustand von UB. |
@@ -282,7 +286,8 @@ tools/selftest.sh $BUILD $JA2 - ending
 | `morris` | Morris (Profil 75, vorerst mit Deidrannas Profildaten) steht in L15-3 auf 14752 und trägt seine Notiz (Gegenstand 336, Name und Bilder aus den UB-Daten, auf dem Boden P2ITEMS 7), nach Speichern, Laden und erneutem Betreten genau eine. Stirbt er durch einen Söldner, liegt die Notiz sichtbar auf seinem Feld, auch nach Speichern, Laden und erneutem Betreten; kein Ende von JA2, keine Änderung der Moral. Mit `-` (JA2): kein Gegenstand 336, Profil 75 bleibt, wo es ist. |
 | `controlpanel` | Vor der Notiz ist der Raketenschalter auf 15231 unsichtbar und mit Falle, das Schaltpult zu. Hebt ein Söldner die Notiz auf (nach Morris' Tod vom Boden), erscheint ein Textfenster (eigener Wortlaut, Englisch und Deutsch); nach dem Schließen ist der Schalter sichtbar und ohne Falle, das Pult offen (Struktur und Grafik getauscht, PATCH022). Bleibt so nach Speichern, Laden und erneutem Betreten von L15-3. Weitergeben, Fallenlassen und erneutes Aufheben zeigen kein zweites Fenster. Mit `-` (JA2): ein Gegenstand in der Tasche zeigt kein Fenster, kein `ub.`-Zustand. |
 | `missileswitch` | Aktion 29 tut in J13 nichts. In L15-3 schaltet der Druckschalter auf 12068 die 16 Minen im Gang einmal um, beim zweiten Betreten nicht mehr. Bei offenem Pult benutzt ein Söldner den Schalter auf 15231 wie der Spieler (Ja/Nein-Frage): Quest 23 ist erledigt (ein Eintrag im Verlauf), die Aufzugstüren 14267 und 15707 sind offen, die Oberfläche bleibt gesperrt, die Söldner am Schalter laufen zum näheren von 14268 und 15708, einer ohne Weg dorthin bleibt stehen, und 2 s Spielzeit (Spieluhr `GetJA2Clock`) später beginnt das Ende (`ub.quest.ending`). Ebenso im Rundenkampf mit einem Gegner in Sicht. Ein zweites Auslösen tut nichts. Danach geht der Test durch das Ende bis ins Hauptmenü. Mit `-` (JA2): Aktion 29 tut nichts, kein `ub.`-Zustand. |
-| `ending` | Der Raketenschalter in L15-3, im Rundenkampf mit einem Gegner in Sicht benutzt, beendet das Spiel. Ab dem Schalter lässt sich nicht speichern und die Karte bleibt zu. Der Bildschirm blendet aus, kein JA2-Video läuft, alle Söldner in K15 und L15 (jede Ebene, hier auch einer in K15-1) stehen in K16, K16 ist geladen und auf der Karte gewählt, ein Söldner in H7 bleibt dort. Nach 2 s in K16 (Oberfläche gesperrt) folgt der Abspann von UB (`CREDITS.EDT` mit 218 Zeilen), ohne Laptop, und ESC führt ins Hauptmenü. Mit `-` (JA2): das Ende spielt wie bisher `throne_mig.smk`, `heli_flyby.smk` und `heli_sky.smk`, dann den Abspann von JA2 (248 Zeilen) und das Hauptmenü. |
+| `ending` | Der Raketenschalter in L15-3, im Rundenkampf mit einem Gegner in Sicht benutzt, beendet das Spiel. Ab dem Schalter lässt sich nicht speichern und die Karte bleibt zu. Der Bildschirm blendet aus, kein JA2-Video läuft, alle Söldner in K15 und L15 (jede Ebene, hier auch einer in K15-1) stehen in K16, K16 ist geladen und auf der Karte gewählt, ein Söldner in H7 bleibt dort. Nach 2 s in K16 (Oberfläche gesperrt) folgt der Abspann von UB (`CREDITS.EDT` mit 218 Zeilen), ohne Laptop, und ESC führt ins Hauptmenü. Mit `-` (JA2): das Ende spielt wie bisher `throne_mig.smk`, `heli_flyby.smk` und `heli_sky.smk`, dann den Abspann von JA2 (248 Zeilen) und das Hauptmenü. Das Ende läuft zweimal, das zweite Mal aus einem Spielstand. Liegt `intro/missileending.mpg` in den Daten, spielt es vor K16, das erste Mal bis zum Ende, das zweite Mal bricht LEERTASTE es ab; sonst kommen LEERTASTE und ESC im ersten Bild des Intro-Bildschirms, und kein Video läuft. |
+| `ending-video` | Wie `ending`, mit dem Testclip (`assets/unittests/video/testclip.mpg`) als `intro/missileending.mpg` im Datenordner des temporären `HOME`: Das Video spielt mittig im 640x480-Bereich, schwarz drumherum, das erste Mal etwa 1 s lang, das zweite Mal bricht LEERTASTE es nach zwei Bildern ab; danach K16 und Abspann. Nur mit UB. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 

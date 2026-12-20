@@ -57,6 +57,14 @@ write_settings() {
 	printf '\t"resversion": "ENGLISH",\n\t"nosound": true\n}\n'
 } > "$home/.ja2/ja2.json"
 
+# ending-video: the test clip as the video of the end, in the data folder of
+# the temporary home, which comes before all other game data
+if [ "$test_name" = ending-video ]; then
+	clip=$(abs_dir "$(dirname -- "$0")/../assets/unittests/video")/testclip.mpg
+	[ -f "$clip" ] || { echo "No test clip: $clip" >&2; exit 1; }
+	mkdir -p "$home/.ja2/data/intro" && cp -- "$clip" "$home/.ja2/data/intro/missileending.mpg" || exit 1
+fi
+
 save_name=
 if [ -n "$save" ]; then
 	save_name=$(basename -- "$save")

@@ -12,6 +12,12 @@ namespace SelfTest
 	 * stay where they are. After 2 s there the credits of Unfinished Business
 	 * follow, without the laptop, and ESC leads to the main menu. In Jagged
 	 * Alliance 2 the end plays its videos as before, then come its credits
-	 * and the main menu. Called once per frame, returns true at the end. */
-	bool EndingStep();
+	 * and the main menu. Called once per frame, returns true at the end.
+	 *
+	 * The end runs twice, the second time from a save. If the video of the
+	 * end is there, it plays centred: the first time to its end, the second
+	 * time SPACE stops it. Without the video SPACE and ESC come on the first
+	 * frame of the intro screen the second time. require_video: the test data
+	 * must have the test clip as the video of the end. */
+	bool EndingStep(bool require_video);
 }

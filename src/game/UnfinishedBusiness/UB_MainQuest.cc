@@ -2,6 +2,7 @@
 
 #include "Animation_Control.h"
 #include "ContentManager.h"
+#include "Directories.h"
 #include "End_Game.h"
 #include "Exit_Grids.h"
 #include "GameInstance.h"
@@ -742,7 +743,7 @@ bool UB::IsEndingUnderway()
 
 ST::string UB::EndingVideo()
 {
-	return {};
+	return INTRODIR "/missileending.mpg";
 }
 
 
