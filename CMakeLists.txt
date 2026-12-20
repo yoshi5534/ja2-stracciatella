@@ -179,6 +179,7 @@ if(LOCAL_SMACKER_LIB)
 else()
     find_package(Smacker REQUIRED)
 endif()
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/dependencies/lib-pl_mpeg")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/dependencies/lib-stracciatella")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/dependencies/lib-string_theory")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/dependencies/lib-miniaudio")
@@ -206,6 +207,7 @@ target_link_libraries(${JA2_BINARY} PRIVATE
     SDL3::SDL3-shared
     ${GTEST_LIBRARIES}
     smacker
+    pl_mpeg
     ${STRACCIATELLA_LIBRARIES}
     string_theory-internal
     lua
