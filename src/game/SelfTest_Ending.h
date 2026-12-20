@@ -14,4 +14,14 @@ namespace SelfTest
 	 * 336 and profile 75 stays where it is. Called once per frame, returns
 	 * true at the end. */
 	bool MorrisStep();
+
+	/** A merc picks up Morris' note from the ground in L15-3. Before, the
+	 * switch of the missiles on 15231 is hidden and trapped and the control
+	 * panel is closed. A message tells what the note says, and once it is
+	 * closed the switch shows without its trap and the panel is open. It stays
+	 * so after saving and loading and when the squad enters L15-3 again. When
+	 * the note goes on to another merc, is dropped and picked up again, there
+	 * is no other message. In Jagged Alliance 2 an item placed into a pocket
+	 * shows no message. Called once per frame, returns true at the end. */
+	bool ControlPanelStep();
 }

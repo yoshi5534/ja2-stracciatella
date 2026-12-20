@@ -262,6 +262,22 @@ TEST(UBMainQuest, morrisGetsHisNoteInL15_3Only)
 	EXPECT_FALSE(UB::ShouldGetMorrisNote(picked_up, UB::MORRIS_PROFILE, UB::MISSILE_SECTOR, false));
 }
 
+TEST(UBMainQuest, aMercTakesUpMorrisNoteOnce)
+{
+	MainQuestState state;
+	// Other items and soldiers of other teams change nothing
+	EXPECT_FALSE(UB::TakeUpMorrisNote(state, UB::MORRIS_NOTE_ITEM + 1, true));
+	EXPECT_FALSE(UB::TakeUpMorrisNote(state, UB::MORRIS_NOTE_ITEM, false));
+	EXPECT_EQ(state.note, MorrisNote::NotPickedUp);
+
+	EXPECT_TRUE(UB::TakeUpMorrisNote(state, UB::MORRIS_NOTE_ITEM, true));
+	EXPECT_EQ(state.note, MorrisNote::PickedUp);
+
+	// Given on or picked up again: only once
+	EXPECT_FALSE(UB::TakeUpMorrisNote(state, UB::MORRIS_NOTE_ITEM, true));
+	EXPECT_EQ(state.note, MorrisNote::PickedUp);
+}
+
 namespace
 {
 	/** Remembers the files the texts come from, without reading them */

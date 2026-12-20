@@ -183,6 +183,7 @@ tools/selftest.sh $BUILD $JA2 $UB attack-underground-empty
 tools/selftest.sh $BUILD $JA2 $UB attack-underground-saveload
 tools/selftest.sh $BUILD $JA2 $UB complexwalk
 tools/selftest.sh $BUILD $JA2 $UB morris
+tools/selftest.sh $BUILD $JA2 $UB controlpanel
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -208,6 +209,7 @@ tools/selftest.sh $BUILD $JA2 - fortifieddoor
 tools/selftest.sh $BUILD $JA2 - undergroundgroup
 tools/selftest.sh $BUILD $JA2 - autoresolve-retreat
 tools/selftest.sh $BUILD $JA2 - morris
+tools/selftest.sh $BUILD $JA2 - controlpanel
 ```
 
 | Test | Prüft |
@@ -251,6 +253,7 @@ tools/selftest.sh $BUILD $JA2 - morris
 | `attack-underground-saveload` | Speichern, während der Trupp in K15-1 den Angreifern gegenübersteht, und laden: dieselbe Gruppe, die Kampfvorschau kommt wieder, nach dem Kampf keine Gruppe. Nur mit UB. |
 | `complexwalk` | Der Trupp kommt ohne Gegner von J14-1 bis L15-3. Der Test sucht jeweils einen Pfad zum Ziel und setzt den Trupp dann daneben: am Südrand nach K14-1 (auf Ebene 1 nur der ganze Trupp, wie im Original), Tor treten, Ausgang nach K15-1. Die befestigte Tür versperrt den Weg nach unten, also hinauf nach K15, Schalter, zurück, Ausgang nach K15-2, Südrand nach L15-2 (auf Ebene 2 darf ein Söldner allein gehen), Ausgang nach L15-3. Das Tor wird wirklich getreten; die anderen Türen öffnet eine Hilfsfunktion des Tests direkt und entfernt ihre Schlösser. Nur mit UB. |
 | `morris` | Morris (Profil 75, vorerst mit Deidrannas Profildaten) steht in L15-3 auf 14752 und trägt seine Notiz (Gegenstand 336, Name und Bilder aus den UB-Daten, auf dem Boden P2ITEMS 7), nach Speichern, Laden und erneutem Betreten genau eine. Stirbt er durch einen Söldner, liegt die Notiz sichtbar auf seinem Feld, auch nach Speichern, Laden und erneutem Betreten; kein Ende von JA2, keine Änderung der Moral. Mit `-` (JA2): kein Gegenstand 336, Profil 75 bleibt, wo es ist. |
+| `controlpanel` | Vor der Notiz ist der Raketenschalter auf 15231 unsichtbar und mit Falle, das Schaltpult zu. Hebt ein Söldner die Notiz auf (nach Morris' Tod vom Boden), erscheint ein Textfenster (eigener Wortlaut, Englisch und Deutsch); nach dem Schließen ist der Schalter sichtbar und ohne Falle, das Pult offen (Struktur und Grafik getauscht, PATCH022). Bleibt so nach Speichern, Laden und erneutem Betreten von L15-3. Weitergeben, Fallenlassen und erneutes Aufheben zeigen kein zweites Fenster. Mit `-` (JA2): ein Gegenstand in der Tasche zeigt kein Fenster, kein `ub.`-Zustand. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 

@@ -1,12 +1,17 @@
 #include "UB_MainQuest.h"
 
+#include "ContentManager.h"
 #include "Exit_Grids.h"
+#include "GameInstance.h"
 #include "GameSettings.h"
 #include "Handle_Items.h"
+#include "Interface.h"
 #include "Items.h"
 #include "Keys.h"
 #include "Logger.h"
 #include "Map_Information.h"
+#include "MessageBoxScreen.h"
+#include "NewStrings.h"
 #include "Facts.h"
 #include "Overhead.h"
 #include "Quests.h"
@@ -20,11 +25,15 @@
 #include "Soldier_Tile.h"
 #include "Sound_Control.h"
 #include "StrategicMap.h"
+#include "Structure.h"
+#include "Structure_Internals.h"
 #include "TileDat.h"
 #include "TileDef.h"
+#include "Timer_Control.h"
 #include "UB_StrategicAI.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
+#include "World_Items.h"
 
 #include <algorithm>
 #include <iterator>
@@ -559,4 +568,77 @@ void UB::GiveMorrisHisNote(SOLDIERTYPE& s, SGPSector const& sector)
 		return;
 	}
 	CreateItem(MORRIS_NOTE_ITEM, 100, &s.inv[slot]);
+}
+
+
+bool UB::TakeUpMorrisNote(MainQuestState& state, UINT16 const item, bool const by_player_merc)
+{
+	if (item != MORRIS_NOTE_ITEM || !by_player_merc || state.note != MorrisNote::NotPickedUp) return false;
+	state.note = MorrisNote::PickedUp;
+	return true;
+}
+
+
+static bool IsMissileSectorLoaded()
+{
+	return gfWorldLoaded && gWorldSector == UB::MISSILE_SECTOR;
+}
+
+
+static void ShowDoorLocator()
+{
+	if (!IsMissileSectorLoaded()) return;
+	BeginMultiPurposeLocator(UB::DOOR_LOCATOR_GRIDNO, 0);
+}
+
+
+/** The player has read Morris' note: the control panel opens, and locators
+ * show where it is and, out of combat and a little later, the door the
+ * switch opens. HandleShowingRadioLocatorsInMorrisArea() in the original. */
+static void MorrisNoteRead(MessageBoxReturnValue)
+{
+	UB::RevealControlPanel();
+	if (!IsMissileSectorLoaded()) return;
+	BeginMultiPurposeLocator(UB::PANEL_LOCATOR_GRIDNO, 0);
+	if (!(gTacticalStatus.uiFlags & INCOMBAT))
+	{
+		SetCustomizableTimerCallbackAndDelay(3s, ShowDoorLocator, false);
+	}
+}
+
+
+void UB::OnItemPlacedInInventory(SOLDIERTYPE const& s, OBJECTTYPE const& o)
+{
+	if (o.usItem != MORRIS_NOTE_ITEM) return;
+	MainQuestState state = LoadMainQuestState();
+	if (!TakeUpMorrisNote(state, o.usItem, s.bTeam == OUR_TEAM)) return;
+	SaveMainQuestState(state);
+
+	// One message of our own instead of the two of the original (plan decision 3)
+	DoScreenIndependantMessageBox(*GCM->getNewString(NS_MORRIS_NOTE), MSG_BOX_FLAG_OK, MorrisNoteRead);
+	// Without a message, as when another one is open, the panel opens at once
+	if (gMsgBox.ExitCallback != MorrisNoteRead) MorrisNoteRead(MSG_BOX_RETURN_OK);
+}
+
+
+void UB::RevealControlPanel()
+{
+	// HandleOpenControlPanelToRevealSwitchInMorrisArea() in the original, which
+	// doesn't look at the sector
+	if (!IsMissileSectorLoaded() || LoadMainQuestState().note != MorrisNote::PickedUp) return;
+
+	INT32 index;
+	if (ItemTypeExistsAtLocation(CONTROL_PANEL_GRIDNO, SWITCH, 0, &index))
+	{
+		GetWorldItem(index).o.bTrap = 0;
+		SetItemsVisibilityOn(CONTROL_PANEL_GRIDNO, 0, ANY_VISIBILITY_VALUE, FALSE);
+	}
+
+	STRUCTURE* const panel = FindStructure(CONTROL_PANEL_GRIDNO, STRUCTURE_GENERIC);
+	if (!panel || !SwapStructureForPartnerForcingGraphicalChange(panel))
+	{
+		SLOGW("The control panel in L15-3 cannot be opened");
+		return;
+	}
+	SetRenderFlags(RENDER_FLAG_FULL);
 }

@@ -73,6 +73,10 @@ STRUCTURE* FindBaseStructure(STRUCTURE* s);
 //
 STRUCTURE* SwapStructureForPartner(STRUCTURE*);
 STRUCTURE* SwapStructureForPartnerAndStoreChangeInMap(STRUCTURE*);
+/* Swaps the graphics also of doors, which the others leave to the door
+ * status. Only Unfinished Business uses it, for the control panel in L15-3
+ * (PATCH022 of the original). The change is not stored in the map. */
+STRUCTURE* SwapStructureForPartnerForcingGraphicalChange(STRUCTURE*);
 //
 // functions useful for AI that return info about heights
 //

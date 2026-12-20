@@ -11,6 +11,8 @@ enum NewStrings
 	NS_SOMEONE_ELSE_IN_SECTOR,
 	NS_INVALID_DROPOFF_SECTOR,
 	NS_DIAGONALITY_WARNING,
+	// Unfinished Business: a merc has picked up Morris' note in L15-3
+	NS_MORRIS_NOTE,
 
 	NS__LAST
 };

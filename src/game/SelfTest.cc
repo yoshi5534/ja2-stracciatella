@@ -1027,6 +1027,7 @@ constexpr Test TESTS[] = {
 	{ "attack-underground-empty", AttackUndergroundEmptyStep },
 	{ "attack-underground-saveload", AttackUndergroundSaveLoadStep },
 	{ "morris", MorrisStep },
+	{ "controlpanel", ControlPanelStep },
 };
 
 

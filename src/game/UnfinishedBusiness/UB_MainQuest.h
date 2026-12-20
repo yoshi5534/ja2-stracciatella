@@ -40,6 +40,13 @@ namespace UB
 	constexpr GridNo MORRIS_GRIDNO = 14752;
 	/** The note Morris carries, his instructions for the missile launch */
 	constexpr UINT16 MORRIS_NOTE_ITEM = 336;
+	/** The control panel in L15-3 with the switch of the missiles behind it,
+	 * the tile of the switch and of the structure that hides it */
+	constexpr GridNo CONTROL_PANEL_GRIDNO = 15231;
+	/** Where the locators show the way once the panel is open: the panel and
+	 * a door the switch opens */
+	constexpr GridNo PANEL_LOCATOR_GRIDNO = 15070;
+	constexpr GridNo DOOR_LOCATOR_GRIDNO = 14744;
 
 	enum class FanState { Running, Stopped, BlownUp };
 
@@ -180,6 +187,22 @@ namespace UB
 	/** A soldier of a profile has been created in the sector. Morris gets his
 	 * note, in his second big pocket as in the original, or any free one. */
 	void GiveMorrisHisNote(SOLDIERTYPE& s, SGPSector const& sector);
+
+	/** An item has been placed into the inventory of a soldier. Is it Morris'
+	 * note, which a merc of the player takes up for the first time? Then it
+	 * is noted as picked up. */
+	bool TakeUpMorrisNote(MainQuestState& state, UINT16 item, bool by_player_merc);
+
+	/** An object has been placed into the inventory of a soldier. When a merc
+	 * of the player takes up Morris' note for the first time, a message tells
+	 * what it says, and once it is closed the control panel opens. */
+	void OnItemPlacedInInventory(SOLDIERTYPE const& s, OBJECTTYPE const& o);
+
+	/** Once a merc has picked up Morris' note, the switch behind the control
+	 * panel in L15-3 shows, without its trap, and the panel is open. The open
+	 * panel is not kept in the map temp file, so this is done again whenever
+	 * L15-3 is entered or loaded, as in the original. */
+	void RevealControlPanel();
 
 	struct MoneyPlacement
 	{

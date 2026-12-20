@@ -872,7 +872,7 @@ BOOLEAN DeleteStructureFromWorld(STRUCTURE* const structure)
 }
 
 
-static STRUCTURE* InternalSwapStructureForPartner(STRUCTURE* const s, bool const store_in_map)
+static STRUCTURE* InternalSwapStructureForPartner(STRUCTURE* const s, bool const store_in_map, bool const force_graphic_change = false)
 try
 {
 	if (!s) return 0;
@@ -901,7 +901,7 @@ try
 	// Set values in the new structure
 	new_base->ubHitPoints = hit_points;
 
-	if (!is_door)
+	if (!is_door || force_graphic_change)
 	{ // Swap the graphics
 		if (store_in_map) // Store removal of previous if necessary
 		{
@@ -932,6 +932,12 @@ STRUCTURE* SwapStructureForPartner(STRUCTURE* const s)
 STRUCTURE* SwapStructureForPartnerAndStoreChangeInMap(STRUCTURE* const s)
 {
 	return InternalSwapStructureForPartner(s, true);
+}
+
+
+STRUCTURE* SwapStructureForPartnerForcingGraphicalChange(STRUCTURE* const s)
+{
+	return InternalSwapStructureForPartner(s, false, true);
 }
 
 

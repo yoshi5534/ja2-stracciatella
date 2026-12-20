@@ -35,6 +35,8 @@
 #include "Smell.h"
 #include "Soldier_Macros.h"
 #include "Debug.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 
 #include "AmmoTypeModel.h"
 #include "CalibreModel.h"
@@ -1916,6 +1918,9 @@ BOOLEAN PlaceObject( SOLDIERTYPE * pSoldier, INT8 bPos, OBJECTTYPE * pObj )
 	}
 
 	if (item->isKey()) CollectKey(*pSoldier, *pObj);
+
+	// Morris' note in Unfinished Business, as in the original before the placement
+	if (UB::IsActive()) UB::OnItemPlacedInInventory(*pSoldier, *pObj);
 
 	int ubSlotLimit = ItemSlotLimit(pObj->usItem, bPos);
 

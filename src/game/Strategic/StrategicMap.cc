@@ -696,6 +696,13 @@ void PrepareLoadedSector()
 		UB::ApplyFortifiedDoor();
 	}
 
+	// Once Morris' note is picked up, the control panel in L15-3 of Unfinished
+	// Business is open. A loaded game does this once the states are loaded.
+	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
+	{
+		UB::RevealControlPanel();
+	}
+
 	// Unfinished Business has money lying in some sectors on the first entry
 	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
 	{

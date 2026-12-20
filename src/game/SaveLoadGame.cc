@@ -1227,6 +1227,8 @@ void LoadSavedGame(const ST::string &saveName)
 	// The fan of the power plant in Unfinished Business, now that the states and
 	// the map temp file are loaded
 	if (UB::IsActive()) UB::ApplyFanToLoadedMap();
+	// The open control panel in L15-3 is not in the map temp file
+	if (UB::IsActive()) UB::RevealControlPanel();
 
 	// fix squads
 	CheckSquadMovementGroups();
