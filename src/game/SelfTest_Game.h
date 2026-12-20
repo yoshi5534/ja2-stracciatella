@@ -21,9 +21,16 @@ namespace SelfTest
 	 * Business, by helicopter in Jagged Alliance 2. */
 	void CheckArrival();
 
-	/** Let the squad of a new game arrive, starting in the map screen.
-	 * Returns true once it has arrived as it should. */
-	bool Land();
+	/** What the data hold as the video of the helicopter crash of Unfinished
+	 * Business: tools/selftest.sh puts a broken file there for most tests,
+	 * the test clip for helicrash. */
+	enum class HeliCrashVideo { Broken, TestClip };
+
+	/** Let the squad of a new game arrive, starting in the map screen. In
+	 * Unfinished Business the intro screen comes once on the way, and plays
+	 * the video of the crash if it is there. Returns true once the squad has
+	 * arrived as it should. */
+	bool Land(HeliCrashVideo video = HeliCrashVideo::Broken);
 
 	void PressKey(SDL_Keycode key, SDL_Keymod mod = SDL_KMOD_NONE);
 

@@ -57,9 +57,26 @@ write_settings() {
 	printf '\t"resversion": "ENGLISH",\n\t"nosound": true\n}\n'
 } > "$home/.ja2/ja2.json"
 
-# The video of the end of Unfinished Business. The data folder of the
-# temporary home comes before all other game data, so the tests that reach the
-# end do not depend on a converted video in the real data.
+# The videos of Unfinished Business. The data folder of the temporary home
+# comes before all other game data, so the tests do not depend on converted
+# videos in the real data.
+test_clip() {
+	local clip
+	clip=$(abs_dir "$(dirname -- "$0")/../assets/unittests/video")/testclip.mpg
+	[ -f "$clip" ] || { echo "No test clip: $clip" >&2; exit 1; }
+	mkdir -p "${1%/*}" && cp -- "$clip" "$1" || exit 1
+}
+
+# The crash of the helicopter plays on the way to the first sector. Every test
+# but helicrash gets a broken video, which the game skips.
+crash_video=$home/.ja2/data/intro/intro.mpg
+if [ "$test_name" = helicrash ]; then
+	test_clip "$crash_video"
+else
+	mkdir -p "${crash_video%/*}" && printf 'not a video\n' > "$crash_video" || exit 1
+fi
+
+# The video of the end
 ending_video=$home/.ja2/data/intro/missileending.mpg
 case $test_name in
 	ending|missileswitch)
@@ -67,9 +84,7 @@ case $test_name in
 		mkdir -p "${ending_video%/*}" && printf 'not a video\n' > "$ending_video" || exit 1
 		;;
 	ending-video)
-		clip=$(abs_dir "$(dirname -- "$0")/../assets/unittests/video")/testclip.mpg
-		[ -f "$clip" ] || { echo "No test clip: $clip" >&2; exit 1; }
-		mkdir -p "${ending_video%/*}" && cp -- "$clip" "$ending_video" || exit 1
+		test_clip "$ending_video"
 		;;
 	ending-missing)
 		# Needs data without the video

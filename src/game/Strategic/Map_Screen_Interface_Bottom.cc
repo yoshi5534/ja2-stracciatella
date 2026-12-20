@@ -952,7 +952,7 @@ bool AnyUsableRealMercenariesOnTeam()
 
 void RequestTriggerExitFromMapscreen(ExitToWhere const bExitToWhere)
 {
-	Assert( ( bExitToWhere >= MAP_EXIT_TO_LAPTOP ) && ( bExitToWhere <= MAP_EXIT_TO_SAVE ) );
+	Assert( ( bExitToWhere >= MAP_EXIT_TO_LAPTOP ) && ( bExitToWhere <= MAP_EXIT_TO_INTRO ) );
 
 	// if allowed to do so
 	if ( AllowedToExitFromMapscreenTo( bExitToWhere ) )
@@ -986,7 +986,7 @@ void RequestTriggerExitFromMapscreen(ExitToWhere const bExitToWhere)
 
 BOOLEAN AllowedToExitFromMapscreenTo(ExitToWhere const bExitToWhere)
 {
-	Assert( ( bExitToWhere >= MAP_EXIT_TO_LAPTOP ) && ( bExitToWhere <= MAP_EXIT_TO_SAVE ) );
+	Assert( ( bExitToWhere >= MAP_EXIT_TO_LAPTOP ) && ( bExitToWhere <= MAP_EXIT_TO_INTRO ) );
 
 	// if already leaving, disallow any other attempts to exit
 	if ( fLeavingMapScreen )
@@ -1110,6 +1110,10 @@ void HandleExitsFromMapScreen( void )
 				gfCameDirectlyFromGame = TRUE;
 				guiPreviousOptionScreen = guiCurrentScreen;
 				SetPendingNewScreen( SAVE_LOAD_SCREEN );
+				break;
+
+			case MAP_EXIT_TO_INTRO:
+				SetPendingNewScreen( INTRO_SCREEN );
 				break;
 
 			default:

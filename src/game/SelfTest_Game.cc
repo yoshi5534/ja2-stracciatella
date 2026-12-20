@@ -8,8 +8,10 @@
 #include "Game_Event_Hook.h"
 #include "Game_Init.h"
 #include "GameInstance.h"
+#include "GameLoop.h"
 #include "GameScreen.h"
 #include "Handle_UI.h"
+#include "Intro.h"
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
@@ -20,9 +22,13 @@
 #include "Soldier_Profile.h"
 #include "Strategic.h"
 #include "StrategicMap.h"
+#include "Timer_Control.h"
 #include "UB_GameStart.h"
+#include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 #include "WorldDef.h"
+
+#include "SDL3/SDL.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -119,26 +125,73 @@ void SelfTest::CheckArrival()
 	Check(gCurrentUIMode != LOCKUI_MODE, "the user interface is not locked");
 	Check(!StrategicMap[start.AsStrategicIndex()].fEnemyControlled, "the start sector belongs to the player");
 	Check(giTimeCompressMode == TIME_COMPRESS_X1 && !GamePaused(), "time passes at normal speed");
-	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 6, "ub.version is 6");
+	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 7, "ub.version is 7");
+	Check(UB::WasHeliCrashVideoPlayed(), "the crash has had its turn on the intro screen");
 	CheckProgress(44);
 }
 
 
-bool SelfTest::Land()
+bool SelfTest::Land(HeliCrashVideo const video)
 {
 	static bool travelling = false;
 	static int frames = 0;
+	// The intro screen on the way, and the frames in which it played the video
+	static bool on_intro = false;
+	static int intro_entries = 0;
+	static int video_frames = 0;
+	static UINT32 video_first_ms = 0;
+	static UINT32 video_last_ms = 0;
 	if (!travelling)
 	{
-		// The screen needs a few frames to set itself up
-		if (guiCurrentScreen != MAP_SCREEN || ++frames < 10) return false;
+		// The screen needs a few frames to set itself up. The game clock of
+		// the tactical view also needs the clock of the program to have passed
+		// one second, else it advances by a second per frame (an unsigned
+		// underflow in UpdateClock()). Without a video the squad would get
+		// there within that second, a player never does.
+		if (guiCurrentScreen != MAP_SCREEN || ++frames < 10 || GetJA2Clock() < 1000) return false;
 		frames = 0;
 		SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
 		travelling = true;
 		return false;
 	}
 
+	// Without a video the intro screen comes and goes within a frame, while
+	// it is the pending screen
+	bool const intro = guiCurrentScreen == INTRO_SCREEN || guiPendingScreen == INTRO_SCREEN;
+	if (intro && !on_intro) ++intro_entries;
+	on_intro = intro;
+	if (guiCurrentScreen == INTRO_SCREEN)
+	{
+		ST::string const playing = IntroVideoPlaying();
+		Check(playing.empty() || playing == UB::HeliCrashVideo(),
+			ST::format("the intro screen plays nothing but the crash, not {}", playing));
+		if (!playing.empty())
+		{
+			UINT32 const now = SDL_GetTicks();
+			if (video_frames++ == 0) video_first_ms = now;
+			video_last_ms = now;
+		}
+	}
+
 	if (guiCurrentScreen != GAME_SCREEN) return false;
+	if (frames == 0)
+	{
+		bool const ub = UB::IsActive();
+		Check(intro_entries == (ub ? 1 : 0), ST::format("the intro screen comes {} times on the way to the start sector, not {}",
+			ub ? 1 : 0, intro_entries));
+		if (video == HeliCrashVideo::Broken)
+		{
+			Check(video_frames == 0, ST::format("no video plays without its file, not in {} frames", video_frames));
+		}
+		else
+		{
+			SLOGI("Self test: the crash played in {} frames over {} ms", video_frames, video_last_ms - video_first_ms);
+			Check(video_frames >= 2, ST::format("the video of the crash plays, not in {} frames", video_frames));
+			// The test clip is 1 s long
+			Check(video_last_ms - video_first_ms >= 700,
+				ST::format("the test clip plays for 1 s, not {} ms", video_last_ms - video_first_ms));
+		}
+	}
 	if (frames == 0 && UB::IsActive())
 	{
 		// Later on the view scrolls away, because the mouse is at the edge of the screen

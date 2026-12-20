@@ -15,6 +15,7 @@
 #include "GameSettings.h"
 #include "HImage.h"
 #include "Interface_Items.h"
+#include "Intro.h"
 #include "Isometric_Utils.h"
 #include "Items.h"
 #include "JAScreens.h"
@@ -55,6 +56,8 @@
 #include "Text.h"
 #include "Timer_Control.h"
 #include "TownModel.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 #include "Video.h"
 #include "VObject.h"
 #include "VSurface.h"
@@ -3630,6 +3633,24 @@ BOOLEAN HandleTimeCompressWithTeamJackedInAndGearedToGo( void )
 	// make sure the game just started
 	if (!DidGameJustStart()) return FALSE;
 
+	// Unfinished Business shows the crash of the helicopter first, once in a
+	// game, as the original does. The intro screen enters the start sector.
+	// Should the map not let the squad go now, it enters without the video.
+	if (UB::IsActive() && AllowedToExitFromMapscreenTo(MAP_EXIT_TO_INTRO) && UB::TakeHeliCrashVideo())
+	{
+		SetIntroType(INTRO_HELI_CRASH);
+		RequestTriggerExitFromMapscreen(MAP_EXIT_TO_INTRO);
+		// No time passes on the way
+		StopTimeCompression();
+		return TRUE;
+	}
+
+	return EnterStartSectorAtGameStart();
+}
+
+
+BOOLEAN EnterStartSectorAtGameStart()
+{
 	static const SGPSector usStartSector(gamepolicy(start_sector));
 
 	// Select starting sector.

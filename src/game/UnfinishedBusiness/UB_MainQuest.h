@@ -261,6 +261,20 @@ namespace UB
 	 * broken, the end goes on without it. */
 	ST::string EndingVideo();
 
+	/** The video of the helicopter crash, played by the intro screen: INTRO.BIK
+	 * of the original, converted once to MPEG-1. If the file is missing or
+	 * broken, the squad enters the crash site without it. */
+	ST::string HeliCrashVideo();
+
+	/** Is the video of the crash due, at the first time compression of a game
+	 * before the squad enters the crash site? If so, it is noted as played:
+	 * it plays once in a game and never after loading a game in which it has
+	 * played. */
+	bool TakeHeliCrashVideo();
+
+	/** Has the video of the crash been played in this game? */
+	bool WasHeliCrashVideoPlayed();
+
 	/** Does the pressure switch on the tile in the sector work only once?
 	 * MINE_CORRIDOR_SWITCH_GRIDNO in L15-3, as in the original. */
 	bool IsOneShotPressureSwitch(SGPSector const& sector, GridNo gridno);

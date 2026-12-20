@@ -413,6 +413,11 @@ void CreateDestroyInsuranceMouseRegionForMercs( BOOLEAN fCreate );
 // stuff to deal with player just starting the game
 BOOLEAN HandleTimeCompressWithTeamJackedInAndGearedToGo( void );
 
+/** The squad of a new game enters the start sector, after the first time
+ * compression. In Unfinished Business the intro screen calls this after the
+ * video of the helicopter crash. Returns FALSE if the sector cannot be loaded. */
+BOOLEAN EnterStartSectorAtGameStart();
+
 // handle sector being taken over uncontested
 void NotifyPlayerWhenEnemyTakesControlOfImportantSector(const SGPSector& sector);
 

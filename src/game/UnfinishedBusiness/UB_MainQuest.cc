@@ -55,6 +55,7 @@ static char const FLAGS_KEY[]            = "ub.quest.flags";
 static char const FORTIFIED_DOOR_KEY[]   = "ub.quest.fortified_door_open";
 static char const NOTE_KEY[]             = "ub.quest.note";
 static char const ENDING_KEY[]           = "ub.quest.ending";
+static char const HELI_INTRO_KEY[]       = "ub.quest.heli_intro_played";
 
 /** The tiles of the fan structure around FAN_GRIDNO */
 static constexpr GridNo FAN_GRIDNOS[] = {
@@ -744,6 +745,26 @@ bool UB::IsEndingUnderway()
 ST::string UB::EndingVideo()
 {
 	return INTRODIR "/missileending.mpg";
+}
+
+
+ST::string UB::HeliCrashVideo()
+{
+	return INTRODIR "/intro.mpg";
+}
+
+
+bool UB::TakeHeliCrashVideo()
+{
+	if (WasHeliCrashVideoPlayed()) return false;
+	g_gameStates.Set(HELI_INTRO_KEY, true);
+	return true;
+}
+
+
+bool UB::WasHeliCrashVideoPlayed()
+{
+	return g_gameStates.HasKey(HELI_INTRO_KEY) && g_gameStates.Get<bool>(HELI_INTRO_KEY);
 }
 
 

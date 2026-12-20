@@ -15,7 +15,9 @@ enum ExitToWhere
 	MAP_EXIT_TO_TACTICAL =  1,
 	MAP_EXIT_TO_OPTIONS  =  2,
 	MAP_EXIT_TO_LOAD,
-	MAP_EXIT_TO_SAVE
+	MAP_EXIT_TO_SAVE,
+	// Unfinished Business: the video of the helicopter crash, PATCH058
+	MAP_EXIT_TO_INTRO
 };
 
 static inline ExitToWhere operator ++(ExitToWhere& a)

@@ -387,3 +387,25 @@ TEST(UBMainQuest, morrisNoteIsAnItemOfUnfinishedBusinessOnly)
 	EXPECT_EQ(item->getTileGraphic().tileType, P2ITEMS);
 	EXPECT_EQ(item->getTileGraphic().subIndex, 7);
 }
+
+TEST(UBMainQuest, heliCrashVideoPlaysOnceInAGame)
+{
+	g_gameStates.Clear();
+	EXPECT_EQ(UB::HeliCrashVideo(), "intro/intro.mpg");
+	EXPECT_FALSE(UB::WasHeliCrashVideoPlayed());
+	EXPECT_TRUE(UB::TakeHeliCrashVideo());
+	EXPECT_TRUE(UB::WasHeliCrashVideoPlayed());
+	EXPECT_FALSE(UB::TakeHeliCrashVideo());
+
+	// Also not after loading the game
+	ST::string const saved = g_gameStates.Serialize();
+	EXPECT_NE(saved.find("\"ub.quest.heli_intro_played\":true"), -1) << saved.c_str();
+	g_gameStates.Clear();
+	g_gameStates.Deserialize(saved);
+	EXPECT_FALSE(UB::TakeHeliCrashVideo());
+
+	// The rest of the main quest leaves it alone
+	UB::SaveMainQuestState(MainQuestState{});
+	EXPECT_TRUE(UB::WasHeliCrashVideoPlayed());
+	g_gameStates.Clear();
+}

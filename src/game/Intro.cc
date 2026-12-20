@@ -7,6 +7,7 @@
 #include "End_Game.h"
 #include "Intro.h"
 #include "MainMenuScreen.h"
+#include "Map_Screen_Interface.h"
 #include "MouseSystem.h"
 #include "Music_Control.h"
 #include "ContentMusic.h"
@@ -58,6 +59,8 @@ enum
 
 	// The video of the end of Unfinished Business, UB::EndingVideo()
 	SMKINTRO_UB_ENDING,
+	// The video of the helicopter crash of Unfinished Business, UB::HeliCrashVideo()
+	SMKINTRO_UB_HELI_CRASH,
 };
 
 static INT32 giCurrentIntroBeingPlayed = SMKINTRO_NO_VIDEO;
@@ -87,10 +90,11 @@ static char const* const gpzSmackerFileNames[] =
 //enums used for when the intro screen can come up, either begining game intro, or end game cinematic
 static INT8 gbIntroScreenMode = -1;
 
-// Unfinished Business: the squad has been put into K16 since the intro screen
-// was entered. Without a video the exit is prepared up to twice in the first
-// frame, the squad goes there once.
-static bool gfUBFinalSectorEntered = false;
+// Unfinished Business: the squad has been put into a sector since the intro
+// screen was entered, into H7 after the crash or into K16 at the end. Without
+// a video the exit is prepared up to twice in the first frame, the squad goes
+// there once.
+static bool gfUBSectorEntered = false;
 
 
 static void EnterIntroScreen(void);
@@ -136,7 +140,7 @@ static void EnterIntroScreen(void)
 
 	ClearMainMenu();
 
-	gfUBFinalSectorEntered = false;
+	gfUBSectorEntered = false;
 
 	SetCurrentCursorFromDatabase( VIDEO_NO_CURSOR );
 
@@ -252,10 +256,19 @@ static void PrepareToExitIntroScreen(void)
 	{
 		// The squad waits in K16 for the credits
 		guiIntroExitScreen = GAME_SCREEN;
-		if (!gfUBFinalSectorEntered)
+		if (!gfUBSectorEntered)
 		{
-			gfUBFinalSectorEntered = true;
+			gfUBSectorEntered = true;
 			EnterTacticalInFinalSector();
+		}
+	}
+	else if (gbIntroScreenMode == INTRO_HELI_CRASH)
+	{
+		// The squad enters the crash site, as without the video
+		if (!gfUBSectorEntered)
+		{
+			gfUBSectorEntered = true;
+			guiIntroExitScreen = EnterStartSectorAtGameStart() ? GAME_SCREEN : MAP_SCREEN;
 		}
 	}
 	else
@@ -344,6 +357,13 @@ static INT32 GetNextIntroVideo(UINT32 uiCurrentVideo)
 		}
 		break;
 
+		case INTRO_HELI_CRASH:
+			if (uiCurrentVideo == SMKINTRO_FIRST_VIDEO)
+			{
+				iStringToUse = SMKINTRO_UB_HELI_CRASH;
+			}
+			break;
+
 		case INTRO_SPLASH:
 			// The original Unfinished Business plays no video at the start, only
 			// the logo when the intro screen exits
@@ -367,6 +387,7 @@ static INT32 GetNextIntroVideo(UINT32 uiCurrentVideo)
 static ST::string IntroVideoFile(INT32 const index)
 {
 	if (index == SMKINTRO_UB_ENDING) return UB::EndingVideo();
+	if (index == SMKINTRO_UB_HELI_CRASH) return UB::HeliCrashVideo();
 	return gpzSmackerFileNames[index];
 }
 
@@ -399,6 +420,10 @@ void SetIntroType( INT8 bIntroType )
 	else if( bIntroType == INTRO_SPLASH )
 	{
 		gbIntroScreenMode = INTRO_SPLASH;
+	}
+	else if (bIntroType == INTRO_HELI_CRASH)
+	{
+		gbIntroScreenMode = INTRO_HELI_CRASH;
 	}
 }
 

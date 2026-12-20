@@ -33,6 +33,7 @@
 #include "GameSettings.h"
 #include "Handle_UI.h"
 #include "History.h"
+#include "Interface_Panels.h"
 #include "Input.h"
 #include "Intro.h"
 #include "JAScreens.h"
@@ -557,6 +558,78 @@ bool SaveLoadPrelandingStep()
 
 		case LANDING:
 			return Land();
+	}
+	return false;
+}
+
+
+/** The intro screen is neither shown nor on its way. */
+void CheckNoIntro(ST::string const& when)
+{
+	Check(guiCurrentScreen != INTRO_SCREEN && guiPendingScreen != INTRO_SCREEN,
+		ST::format("no intro screen comes {}", when));
+}
+
+
+/** The video of the helicopter crash plays at the first time compression,
+ * before the squad enters H7. Not at the next one, and not after loading a
+ * game in which it has played. Only with Unfinished Business. */
+bool HeliCrashStep()
+{
+	// Frames of time compression in which no intro must come
+	constexpr int COMPRESSED_FRAMES = 60;
+	static enum { START, LANDING, MAP, COMPRESSING, LOADED, LOADED_MAP, LOADED_COMPRESSING } phase = START;
+	static int frames = 0;
+	switch (phase)
+	{
+		case START:
+			Check(UB::IsActive(), "Unfinished Business is active");
+			Check(GCM->doesGameResExists(UB::HeliCrashVideo()), ST::format("the test data has {}", UB::HeliCrashVideo()));
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (!Land(HeliCrashVideo::TestClip)) return false;
+			Check(SaveGame("helicrash", "helicrash"), "the game can be saved after the landing");
+			GoToMapScreenFromTactical();
+			phase = MAP;
+			return false;
+
+		case MAP:
+		case LOADED_MAP:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
+			frames = 0;
+			phase = phase == MAP ? COMPRESSING : LOADED_COMPRESSING;
+			return false;
+
+		case COMPRESSING:
+		case LOADED_COMPRESSING:
+		{
+			bool const loaded = phase == LOADED_COMPRESSING;
+			ST::string const when = loaded ? "at a time compression after loading" : "at the second time compression";
+			CheckNoIntro(when);
+			if (++frames < COMPRESSED_FRAMES) return false;
+			Check(guiCurrentScreen == MAP_SCREEN, ST::format("the map stays open {}", when));
+			SetGameTimeCompressionLevel(TIME_COMPRESS_X1);
+			if (loaded) return true;
+			LoadSavedGame("helicrash");
+			UnPauseGame();
+			EnterTacticalScreen();
+			phase = LOADED;
+			return false;
+		}
+
+		case LOADED:
+			CheckNoIntro("after loading");
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckArrival();
+			GoToMapScreenFromTactical();
+			phase = LOADED_MAP;
+			return false;
 	}
 	return false;
 }
@@ -1132,6 +1205,7 @@ constexpr Test TESTS[] = {
 	{ "ending", [] { return EndingStep(EndingVideoData::Broken); } },
 	{ "ending-missing", [] { return EndingStep(EndingVideoData::Missing); } },
 	{ "ending-video", [] { return EndingStep(EndingVideoData::TestClip); } },
+	{ "helicrash", HeliCrashStep },
 };
 
 

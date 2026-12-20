@@ -17,6 +17,9 @@ enum
 	INTRO_ENDING,				//set when viewing the end game video.
 
 	INTRO_SPLASH,
+
+	// Unfinished Business: the crash of the helicopter before the squad enters the start sector
+	INTRO_HELI_CRASH,
 };
 
 
