@@ -1,7 +1,7 @@
 # pl_mpeg: MPEG-1 video, MP2 audio and MPEG-PS demuxer in one header (MIT).
 # Upstream: https://github.com/phoboslab/pl_mpeg
 # Commit:   c871f2be022ece7ef4f64230b4fb8e1fb9eb6023 (2025-12-30, "Fix corrupt slice check; close #64")
-# pl_mpeg.h is the unmodified upstream file; see LICENSE for the terms.
+# pl_mpeg.h carries local bounds-check patches, see README.md and patches/; LICENSE has the terms.
 project(pl_mpeg)
 
 add_library(pl_mpeg STATIC

@@ -121,3 +121,35 @@ TEST(MpegVideo, rejectsGarbage)
 	std::vector<uint8_t> zeros(4096, 0);
 	EXPECT_EQ(MpegVideo::Open(zeros), nullptr);
 }
+
+TEST(MpegVideo, survivesCorruptData)
+{
+	// Truncated clips and clips with random bytes changed must open or fail
+	// cleanly and decode to their end without touching memory outside the
+	// buffers (pl_mpeg is patched for this; run under AddressSanitizer to see
+	// out-of-bounds accesses).
+	std::vector<uint8_t> const clip = ReadTestClip();
+	uint32_t x = 4711;
+	auto random = [&x]() { x = x * 1103515245 + 12345; return x >> 8; };
+
+	for (int i = 0; i < 100; ++i)
+	{
+		std::vector<uint8_t> data = clip;
+		if (i % 4 == 0)
+		{
+			data.resize(random() % data.size());
+		}
+		else
+		{
+			for (unsigned k = 1 + random() % 20; k > 0; --k)
+			{
+				data[random() % data.size()] = static_cast<uint8_t>(random());
+			}
+		}
+
+		auto video = MpegVideo::Open(std::move(data));
+		if (!video) continue;
+		std::vector<UINT16> frame(video->Width() * video->Height());
+		for (int n = 0; n < 1000 && video->NextFrame(frame.data(), video->Width()); ++n) {}
+	}
+}

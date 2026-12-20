@@ -1,0 +1,36 @@
+--- a/pl_mpeg.h
++++ b/pl_mpeg.h
+@@ -3189,7 +3189,10 @@
+ 	self->mb_row = self->macroblock_address / self->mb_width;
+ 	self->mb_col = self->macroblock_address % self->mb_width;
+ 
+-	if (self->mb_col >= self->mb_width || self->mb_row >= self->mb_height) {
++	if (
++		self->macroblock_address < 0 || // JA2 patch: a corrupt increment can make it negative
++		self->mb_col >= self->mb_width || self->mb_row >= self->mb_height
++	) {
+ 		return; // corrupt stream;
+ 	}
+ 
+@@ -3353,11 +3356,17 @@
+ 	int odd_h = (motion_h & 1) == 1;
+ 	int odd_v = (motion_v & 1) == 1;
+ 
+-	unsigned int si = ((self->mb_row * block_size) + vp) * dw + (self->mb_col * block_size) + hp;
+-	unsigned int di = (self->mb_row * dw + self->mb_col) * block_size;
++	int si = ((self->mb_row * block_size) + vp) * dw + (self->mb_col * block_size) + hp;
++	int di = (self->mb_row * dw + self->mb_col) * block_size;
+ 	
+-	unsigned int max_address = (dw * (self->mb_height * block_size - block_size + 1) - block_size);
+-	if (si > max_address || di > max_address) {
++	// JA2 patch: the block reads one more row (odd_v) or column (odd_h) for
++	// half-pixel interpolation, which the upstream check did not include.
++	int plane_size = dw * self->mb_height * block_size;
++	int block_extent = (block_size - 1) * dw + block_size - 1;
++	if (
++		si < 0 || si + block_extent + odd_v * dw + odd_h >= plane_size ||
++		di < 0 || di + block_extent >= plane_size
++	) {
+ 		return; // corrupt video
+ 	}
+ 
