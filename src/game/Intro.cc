@@ -311,7 +311,7 @@ static INT32 GetNextIntroVideo(UINT32 uiCurrentVideo)
 			if (UB::IsActive())
 			{
 				// None of the videos of Deidranna's end
-				if (uiCurrentVideo == SMKINTRO_FIRST_VIDEO && !UB::EndingVideo().empty())
+				if (uiCurrentVideo == SMKINTRO_FIRST_VIDEO)
 				{
 					iStringToUse = SMKINTRO_UB_ENDING;
 				}

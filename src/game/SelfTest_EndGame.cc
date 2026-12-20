@@ -67,7 +67,7 @@ constexpr int TEST_CLIP_HEIGHT = 48;
 /** The clip lasts 1 s, it is seen from its first to its last frame */
 constexpr UINT32 TEST_CLIP_MIN_MS = 700;
 /** The frame in which the test presses SPACE during the video */
-constexpr int VIDEO_FRAMES_BEFORE_SPACE = 2;
+constexpr int VIDEO_FRAMES_BEFORE_SPACE = 1;
 
 
 /** How many rows the credits have that the game reads */
@@ -219,11 +219,11 @@ struct VideoSeen
 
 /** Called once per frame of the end. The second time the test presses SPACE
  * in the frame VIDEO_FRAMES_BEFORE_SPACE of the video, after that it is gone. */
-void WatchTheVideo(VideoSeen& seen, bool const second, bool const test_clip)
+void WatchTheVideo(VideoSeen& seen, bool const second)
 {
 	if (VideoPlaying().empty()) return;
 	Check(!seen.space, "the video stops at SPACE");
-	if (test_clip) CheckTestClipCentred();
+	CheckTestClipCentred();
 	UINT32 const now = SDL_GetTicks();
 	if (seen.frames++ == 0) seen.first_ms = now;
 	seen.last_ms = now;
@@ -236,7 +236,7 @@ void WatchTheVideo(VideoSeen& seen, bool const second, bool const test_clip)
 
 
 /** The video played, to its end the first time, until SPACE the second time */
-void CheckVideoSeen(VideoSeen const& seen, bool const video, bool const second, bool const test_clip)
+void CheckVideoSeen(VideoSeen const& seen, bool const video, bool const second)
 {
 	if (!video)
 	{
@@ -251,11 +251,8 @@ void CheckVideoSeen(VideoSeen const& seen, bool const video, bool const second, 
 		return;
 	}
 	Check(seen.frames >= 2, ST::format("the video of the end plays, not in {} frames", seen.frames));
-	if (test_clip)
-	{
-		Check(seen.last_ms - seen.first_ms >= TEST_CLIP_MIN_MS,
-			ST::format("the test clip plays for 1 s, not {} ms", seen.last_ms - seen.first_ms));
-	}
+	Check(seen.last_ms - seen.first_ms >= TEST_CLIP_MIN_MS,
+		ST::format("the test clip plays for 1 s, not {} ms", seen.last_ms - seen.first_ms));
 }
 
 
@@ -311,7 +308,7 @@ bool JA2EndingStep()
 }
 
 
-bool SelfTest::EndingStep(bool const require_video)
+bool SelfTest::EndingStep(EndingVideoData const data)
 {
 	static enum { START, LANDING, JA2, IN_L15_3, LOADED, QUESTION, WAITING, ENDING, IN_K16, MENU } phase = START;
 	static Entry entry;
@@ -320,8 +317,8 @@ bool SelfTest::EndingStep(bool const require_video)
 	static FinalSectorVisits visits;
 	static UINT32 in_k16_since = 0;
 	static bool tried_map = false;
-	// The video of the end is there
-	static bool video = false;
+	// The video of the end plays
+	bool const video = data == EndingVideoData::TestClip;
 	static VideoSeen seen;
 	// The second time the player presses SPACE during the video, without the
 	// video SPACE and ESC in the first frame of the intro screen
@@ -344,9 +341,8 @@ bool SelfTest::EndingStep(bool const require_video)
 				phase = JA2;
 				return false;
 			}
-			video = !UB::EndingVideo().empty() && GCM->doesGameResExists(UB::EndingVideo());
-			SLOGI("Self test: the video of the end is {}", video ? "there" : "missing");
-			Check(video || !require_video, ST::format("the test data has the video of the end, {}", UB::EndingVideo()));
+			Check(GCM->doesGameResExists(UB::EndingVideo()) == (data != EndingVideoData::Missing),
+				ST::format("the test data {} {}", data == EndingVideoData::Missing ? "lacks" : "has", UB::EndingVideo()));
 			SendOneMercToK15_1();
 			RemoveEnemiesInL15_3();
 			entry.Leave();
@@ -354,7 +350,7 @@ bool SelfTest::EndingStep(bool const require_video)
 			return false;
 
 		case JA2:
-			Check(!require_video, "the test clip is a video of Unfinished Business");
+			Check(!video, "the test clip is a video of Unfinished Business");
 			return JA2EndingStep();
 
 		case IN_L15_3:
@@ -408,10 +404,10 @@ bool SelfTest::EndingStep(bool const require_video)
 				PressKey(SDLK_ESCAPE);
 				escaped = true;
 			}
-			WatchTheVideo(seen, second, require_video);
+			WatchTheVideo(seen, second);
 			if (guiCurrentScreen != GAME_SCREEN || gWorldSector != UB::FINAL_SECTOR) return false;
 			Check(escaped == (second && !video), "SPACE and ESC are pressed on the first frame of the intro");
-			CheckVideoSeen(seen, video, second, require_video);
+			CheckVideoSeen(seen, video, second);
 			Check(UB::LoadMainQuestState().ending == UB::Ending::Running, "the end runs");
 			Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTDONE, "the quest to destroy the missiles stays done");
 			Check(gfWorldLoaded, "K16 is loaded");

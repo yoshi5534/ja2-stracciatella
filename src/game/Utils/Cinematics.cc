@@ -400,14 +400,18 @@ static void MpegStartFlic(SMKFLIC* const sf, const char* const filename)
 		SLOGW("'{}' plays without sound, its sample rate is unknown", filename);
 		return;
 	}
-	// 16-bit little endian, as the sound of Smacker videos
+	// 16-bit little endian, as the sound of Smacker videos. The samples are
+	// moved out of the video, so only the sound system keeps a copy.
 	std::vector<UINT8> audio;
-	audio.reserve(video.Audio().size() * 2);
-	for (int16_t const sample : video.Audio())
 	{
-		UINT16 const bits = static_cast<UINT16>(sample);
-		audio.push_back(static_cast<UINT8>(bits & 0xFF));
-		audio.push_back(static_cast<UINT8>(bits >> 8));
+		std::vector<int16_t> const samples = video.TakeAudio();
+		audio.reserve(samples.size() * 2);
+		for (int16_t const sample : samples)
+		{
+			UINT16 const bits = static_cast<UINT16>(sample);
+			audio.push_back(static_cast<UINT8>(bits & 0xFF));
+			audio.push_back(static_cast<UINT8>(bits >> 8));
+		}
 	}
 	sf->sounds[0] = SoundPlayFromSmackBuff(filename, 2, 16, video.AudioRate(), audio, MAXVOLUME, 64, 1, nullptr, nullptr);
 	if (sf->sounds[0] == SOUND_ERROR)

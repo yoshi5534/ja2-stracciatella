@@ -57,13 +57,28 @@ write_settings() {
 	printf '\t"resversion": "ENGLISH",\n\t"nosound": true\n}\n'
 } > "$home/.ja2/ja2.json"
 
-# ending-video: the test clip as the video of the end, in the data folder of
-# the temporary home, which comes before all other game data
-if [ "$test_name" = ending-video ]; then
-	clip=$(abs_dir "$(dirname -- "$0")/../assets/unittests/video")/testclip.mpg
-	[ -f "$clip" ] || { echo "No test clip: $clip" >&2; exit 1; }
-	mkdir -p "$home/.ja2/data/intro" && cp -- "$clip" "$home/.ja2/data/intro/missileending.mpg" || exit 1
-fi
+# The video of the end of Unfinished Business. The data folder of the
+# temporary home comes before all other game data, so the tests that reach the
+# end do not depend on a converted video in the real data.
+ending_video=$home/.ja2/data/intro/missileending.mpg
+case $test_name in
+	ending|missileswitch)
+		# A broken video, which the end skips
+		mkdir -p "${ending_video%/*}" && printf 'not a video\n' > "$ending_video" || exit 1
+		;;
+	ending-video)
+		clip=$(abs_dir "$(dirname -- "$0")/../assets/unittests/video")/testclip.mpg
+		[ -f "$clip" ] || { echo "No test clip: $clip" >&2; exit 1; }
+		mkdir -p "${ending_video%/*}" && cp -- "$clip" "$ending_video" || exit 1
+		;;
+	ending-missing)
+		# Needs data without the video
+		if [ -n "$ub_dir" ] && [ -n "$(find "$ub_dir" -maxdepth 2 -ipath "$ub_dir/intro/missileending.mpg" -print -quit)" ]; then
+			echo "Skipped: the Unfinished Business data holds intro/missileending.mpg" >&2
+			exit 77
+		fi
+		;;
+esac
 
 save_name=
 if [ -n "$save" ]; then

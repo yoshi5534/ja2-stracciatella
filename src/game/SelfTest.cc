@@ -1129,8 +1129,9 @@ constexpr Test TESTS[] = {
 	{ "morris", MorrisStep },
 	{ "controlpanel", ControlPanelStep },
 	{ "missileswitch", MissileSwitchStep, 2 * MAX_FRAMES },
-	{ "ending", [] { return EndingStep(false); } },
-	{ "ending-video", [] { return EndingStep(true); } },
+	{ "ending", [] { return EndingStep(EndingVideoData::Broken); } },
+	{ "ending-missing", [] { return EndingStep(EndingVideoData::Missing); } },
+	{ "ending-video", [] { return EndingStep(EndingVideoData::TestClip); } },
 };
 
 

@@ -30,6 +30,8 @@ public:
 
 	/** Interleaved 16-bit stereo samples at AudioRate(), empty without audio. */
 	std::vector<int16_t> const& Audio() const { return m_audio; }
+	/** Moves the samples out, Audio() is empty afterwards. */
+	std::vector<int16_t> TakeAudio() { return std::move(m_audio); }
 	UINT32 AudioRate() const { return m_audioRate; }
 
 	MpegVideo(MpegVideo const&) = delete;
