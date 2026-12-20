@@ -291,8 +291,8 @@
       "bReliability": 0,
       "bRepairEase": 0,
       "tileGraphic": {
-        "type": "P2ITEMS",
-        "subIndex": 7
+        "type": "P1ITEMS",
+        "subIndex": 145
       }
     }
   }

@@ -150,8 +150,9 @@ void CheckNoteItem()
 	UINT16 const tile = GetTileGraphicForItem(item);
 	Check(tile < NUMBEROFTILES, "the note has a tile on the ground");
 	TILE_ELEMENT const& e = gTileDatabase[tile];
-	Check(e.fType == P2ITEMS && e.hTileSurface && e.usRegionIndex < e.hTileSurface->SubregionCount(),
-		"the note shows on the ground as P2ITEMS 7");
+	// As in the original: tileset 50 of the start sector has this image, tileset 0 not
+	Check(e.fType == P1ITEMS && e.usRegionIndex == 144 && e.hTileSurface && e.usRegionIndex < e.hTileSurface->SubregionCount(),
+		"the note shows on the ground as image 144 of P1ITEMS");
 }
 
 

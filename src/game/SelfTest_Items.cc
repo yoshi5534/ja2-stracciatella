@@ -13,6 +13,7 @@
 #include "GameInstance.h"
 #include "GameLoop.h"
 #include "Isometric_Utils.h"
+#include "Interface_Items.h"
 #include "ItemModel.h"
 #include "Inventory_Choosing.h"
 #include "Items.h"
@@ -27,11 +28,15 @@
 #include "SmokeEffects.h"
 #include "Soldier_Control.h"
 #include "Soldier_Create.h"
+#include "TileDat.h"
+#include "TileDef.h"
+#include "Tile_Surface.h"
 #include "UB_Items.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
+#include "WorldDef.h"
 #include "WorldMan.h"
 
 #include <string_theory/format>
@@ -41,6 +46,7 @@
 #include <iterator>
 #include <map>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 using namespace SelfTest;
@@ -232,6 +238,69 @@ void CheckUBItems()
 		CalibreModel const* const calibre = GCM->calibres()->optionalById(id);
 		Check(calibre && !calibre->getName().empty(), ST::format("calibre {} exists and has a name", id));
 		SLOGI("Self test: calibre {} {} is \"{}\"", id, calibre->getInternalName(), calibre->getName());
+	}
+}
+
+
+/** Type and image of a ground tile as the original computed it (GetTileGraphicForItem
+ * in Interface Items.c): a number past the tiles of its type counts on into the
+ * next types, and a tile without an image of its own shows the first image of
+ * its type. Worked out here from the counts, not from the start indices of the
+ * tile database. */
+std::pair<UINT32, UINT16> OriginalGroundTile(UINT32 type, UINT16 subIndex)
+{
+	while (subIndex > gNumTilesPerType[type]) subIndex -= gNumTilesPerType[type++];
+	UINT32 const images = gTileSurfaceArray[type]->vo->SubregionCount();
+	return { type, static_cast<UINT16>(subIndex <= images ? subIndex - 1 : 0) };
+}
+
+
+/** The ground tile of an item in the tile database of a tileset */
+std::pair<UINT32, UINT16> GroundTile(ItemModel const& item)
+{
+	UINT16 const tile = GetTileGraphicForItem(&item);
+	Check(tile < NUMBEROFTILES, ST::format("{} has a tile on the ground", item.getInternalName()));
+	TILE_ELEMENT const& e = gTileDatabase[tile];
+	Check(e.hTileSurface && e.usRegionIndex < e.hTileSurface->SubregionCount(),
+		ST::format("{} has an image on the ground", item.getInternalName()));
+	return { e.fType, e.usRegionIndex };
+}
+
+
+/** Every item has the ground tile the original showed in this tileset */
+void CheckGroundTiles(TileSetID const tileset)
+{
+	LoadMapTileset(tileset);
+	for (ItemModel const* const item : *GCM->items())
+	{
+		if (item->getItemIndex() == NOTHING) continue;
+		TilesetTileIndexModel const& graphic = item->getTileGraphic();
+		Check(GroundTile(*item) == OriginalGroundTile(graphic.tileType, graphic.subIndex),
+			ST::format("{} lies on the ground as in the original", item->getInternalName()));
+	}
+}
+
+
+/** Unfinished Business: the ground tiles of the original in tileset 50 of the
+ * start sector, whose images of guns and items (66 and 145) go past those of
+ * tileset 0 (50 and 138) */
+void CheckUBGroundTiles()
+{
+	CheckGroundTiles(DEFAULT_JA25_TILESET);
+	Check(gTileSurfaceArray[::GUNS]->vo->SubregionCount() == 66 && gTileSurfaceArray[P1ITEMS]->vo->SubregionCount() == 145,
+		"tileset 50 has 66 images of guns and 145 of items");
+	struct { uint16_t index; UINT32 type; UINT16 image; } const tiles[]{
+		{ 43, ::GUNS, 50 },    // Barrett: gun 50, an image of tileset 50
+		{ 63, ::GUNS, 59 },    // Hand cannon: gun 59
+		{ 154, P1ITEMS, 143 }, // Flare: item 143
+		{ 328, P1ITEMS, 1 },   // Video: gun 61 counts on past the 60 tiles of the guns
+		{ 333, P1ITEMS, 7 },   // Wristwatch: gun 67
+		{ 336, P1ITEMS, 144 }, // Morris' note: item 144
+	};
+	for (auto const& [index, type, image] : tiles)
+	{
+		Check(GroundTile(*GCM->getItem(index)) == std::pair{ type, image },
+			ST::format("item {} lies on the ground as tile {} of type {}", index, image, type));
 	}
 }
 
@@ -619,10 +688,12 @@ bool SelfTest::ItemsStep()
 	if (UB::IsActive())
 	{
 		CheckUBItems();
+		CheckUBGroundTiles();
 	}
 	else
 	{
 		CheckJA2Items();
+		CheckGroundTiles(GENERIC_1);
 	}
 	CheckItemRules();
 	return true;
