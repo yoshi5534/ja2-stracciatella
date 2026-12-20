@@ -29,4 +29,16 @@ namespace SelfTest
 	 * tunnels when the fan is blown up. Only with Unfinished Business. Called
 	 * once per frame, returns true at the end. */
 	bool ComplexStep();
+
+	/** The squad walks from the tunnel J14-1 to the last level L15-3 the way
+	 * the player sends it, with no enemies on the way: by the south edge to
+	 * K14-1 (one level down only the whole squad may go, as in the original),
+	 * kicks the tunnel gate open and takes the exit to K15-1. The fortified
+	 * door keeps it from the way down, so it goes up to K15, uses the switch
+	 * there and comes back to K15-1. Then the exit to K15-2, the south edge to
+	 * L15-2 (two levels down a merc may go alone) and the exit to L15-3. On
+	 * the way the mercs open every door they can, by hand or by force. Only
+	 * with Unfinished Business. Called once per frame, returns true at the
+	 * end. */
+	bool ComplexWalkStep();
 }

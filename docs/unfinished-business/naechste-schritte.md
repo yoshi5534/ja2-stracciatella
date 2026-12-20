@@ -1,6 +1,6 @@
 # Nächste Schritte
 
-Stand: 19. Dezember 2026. Etappe 3a ist fertig, aber noch nicht gepusht.
+Stand: 20. Dezember 2026. Etappe 3b ist fertig, aber noch nicht gepusht.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -11,7 +11,7 @@ eine der beiden Richtungen.
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
-| 3 | Etappe 3: Hauptquest (3a fertig, weiter mit 3b) | Claude | 3b noch kein Plan |
+| 3 | Etappe 3: Hauptquest (3a und 3b fertig, weiter mit 3c) | Claude | 3c noch kein Plan |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -20,7 +20,9 @@ eine der beiden Richtungen.
 ef7d8af9d..150eeb510 und dem Korrekturcommit danach) sind fertig. Was dabei entschieden wurde und welche Grenzen bleiben,
 steht in [progress.md](progress.md). Etappe 3a (Kraftwerk und Ventilator,
 [Plan](../superpowers/plans/2026-12-19-unfinished-business-stage-3a.md), c7dbd7583..a86b311ce und
-dem Dokumentationscommit danach) ist ebenfalls fertig.
+dem Dokumentationscommit danach) und Etappe 3b (Tunnel, Komplex und Angriffe im Untergrund,
+[Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-3b.md), 66654390b..951341580 und
+dem Dokumentationscommit danach) sind ebenfalls fertig.
 
 ## 1. iPad-Test
 
@@ -41,41 +43,49 @@ abschließen lässt. Dazu gehören die Angriffe der Gegner im Untergrund (K15-1,
 ihr Verhalten in Tunnel und Komplex, die Etappe 2b ausgelassen hat. Die betroffenen Patches
 stehen in [progress.md](progress.md) mit „Etappe 3“.
 
-### Etappe 3a: erledigt, offene Punkte für 3b
+### Etappe 3b: erledigt, weiter mit 3c
 
-Fertig sind die Hauptquest ab Spielstart, das Geld in H9 und I10, der Zaun-Schock, Anhalten und
-Sprengen des Ventilators in J13 mit dem Durchgang nach J14-1 und die Gegner in den Tunneln. Aufteilung
-der Etappe: 3a Kraftwerk und Ventilator, 3b Tunnel, Komplex und Angriffe im Untergrund, 3c
-Raketenschalter und Ende, 3d Videos. Für 3b bleiben:
+Aufteilung der Etappe: 3a Kraftwerk und Ventilator, 3b Tunnel, Komplex und Angriffe im Untergrund,
+3c Raketenschalter und Ende, 3d Videos. Fertig sind in 3b der Weg von J14-1 durch das Tor bis
+L15-3, der Lärm am Tor, die befestigte Tür mit dem Schalter in K15, die Gegner in K15-1 nach dem
+Lärm, „je befreit“ und die Angriffe der Gegner im Untergrund. Die vier Stolperfallen aus Etappe 2b
+für Angriffe im Untergrund sind behoben. Was dabei entschieden wurde, steht in
+[progress.md](progress.md) unter „Etappe 3b“.
 
-- „Schon im Komplex“ heißt heute: K15-1 gehört dem Spieler oder Söldner stehen dort (nach der
-  Sprengung kommen sonst Gegner in die Tunnel). Das Original fragt, ob K15-1 je befreit wurde. Sobald
-  Gegner K15-1 zurückerobern können, braucht es ein eigenes Kennzeichen „je befreit“.
-- Kein Selbsttest für die Sprengung, während Söldner in K14-1 stehen. Entscheidung 5 selbst (das
-  Kennzeichen von K14-1 stellt die Gegner dort an den Eingang) prüft `fanblast`.
-- Die befestigte Tür 11419 hat keinen Eintrag für ein Schloss, und ihre Aktion 28 liegt an der
-  Oberfläche in K15 (siehe [kartendaten.md](kartendaten.md)).
-- Morris trägt weder Schlüssel 32 noch Notiz 336. Die Notiz muss Etappe 3c anlegen.
-- Weiter gilt: Sichtprüfung des angehaltenen Ventilators (Untertyp 7) und Abstimmung der
-  Zeichenreihenfolge, siehe [progress.md](progress.md).
+Für 3c:
 
-### Voraussetzungen aus Etappe 2b
+- **Raketenschalter:** Aktion 29 in L15-3 auf Feld 15071, Schalter auf Feld 15231 mit Frequenz 52
+  (siehe [kartendaten.md](kartendaten.md)). Dieselbe Frequenz öffnet die Aufzugtüren. Aktion 29 in
+  J13 heißt dagegen „Ventilator gesehen“ und ist nur ein Zitat.
+- **Schaltpult in L15-3**, hinter dem der Schalter liegt (`HandleOpenControlPanelToRevealSwitchInMorrisArea`,
+  auch beim Laden eines Spielstands).
+- **Morris und seine Notiz:** Morris steht per Profil 75 in L15-3. Im Fork ist Profil 75 Deidranna,
+  bis Etappe 4 die Profile von UB liest. Die Platzierung trägt weder Schlüssel 32 noch die Notiz
+  (Gegenstand 336), auch das Profil nicht. Die Notiz muss das Spiel erzeugen, und Gegenstand 336
+  gibt es erst mit Etappe 4.
+- **Ende:** `QUEST_DESTROY_MISSLES` abschließen (PATCH096, PATCH140), Endsequenz (PATCH134) und
+  der Wechsel von der Strategiekarte zum Intro-Bildschirm (PATCH058 5e74e99a). Die Videos folgen in
+  3d.
 
-Diese Stolperfallen wirken heute nicht, weil Angriffe nie einen Sektor im Untergrund treffen.
-Sobald Etappe 3 das ändert, müssen sie behoben sein:
+Offene Punkte aus 3a und 3b:
 
-- `src/game/Strategic/Queen_Command.cc` um Zeile 1029: Der Rückfall auf den Kartenrand wirft
-  einen `logic_error` für Gruppen, die nur die Ebene (z) wechseln. Im Untergrund gibt es keinen
-  Rand. Dort das Feld ohne Begehbarkeitsprüfung behalten oder ein anderes Ausweichfeld wählen.
-- `Queen_Command.cc` um Zeile 316 bis 319: `PrepareEnemyForUndergroundBattle` ruft nie
-  `HandleArrivalOfReinforcements` auf. Ein Angriffsfeld wird im Untergrund weder benutzt noch
-  verbraucht.
-- `src/game/UnfinishedBusiness/UB_StrategicAI.cc` um Zeile 253: `OccupySector` schreibt in
-  `SectorInfo`. Für einen Sektor im Untergrund würde das den Sektor an der Oberfläche
-  überschreiben. Dafür braucht es `FindUnderGroundSector`.
-- `UB_StrategicAI.cc` um Zeile 228 bis 232: `SendAttackers` baut Herkunfts- und Zielsektor ohne
-  Ebene (z). Es gibt keine Wahl der Ebene wie `Ja25SAI_DetermineWhichLevelToAttackFrom` und
-  keine sofortige Kampfvorschau wie im Original.
+- Kein Selbsttest für die Sprengung des Ventilators, während Söldner in K14-1 stehen. Dafür braucht
+  es einen auf zwei Sektoren geteilten Trupp.
+- Sichtprüfung des angehaltenen Ventilators (Untertyp 7) und Abstimmung der Zeichenreihenfolge,
+  siehe [progress.md](progress.md).
+- Detail-Platzierungen in zurückeroberten Sektoren werden nicht entfernt (Entscheidung 7 von 3b,
+  `Ja25 Strategic Ai.c:2609-2622`).
+- Pausensperre auf der Kartenansicht, einmal nach Söldner-Zitaten in einem Selbsttest gesehen. Beim
+  nächsten Auftreten den Grund der Sperre ins Log schreiben.
+- Die Prüfung der Angriffe würfelt die Zufallszahl (bis 120 Minuten) vor dem Test der
+  Mindestwahrscheinlichkeit, wie in Etappe 2b. Betrifft nur UB, ändert aber die Zufallsfolge.
+- Kein Selbsttest ohne UB für den neuen Zweig in `SetCurrentWorldSector` (Gegnergruppen im
+  Untergrund kommen in den schon geladenen Sektor). JA2 hat dort nie Gruppen.
+- `attack-l15-2` stellt den Sektorwechsel nur mit dem Merker `gfTacticalTraversal` nach.
+- In `ApproachOf` (`UB_StrategicAI.cc`) fehlt ein Kommentar, dass der Rückfall nie erreicht wird.
+- Die Hilfsfunktionen der Selbsttests (Betreten, Laden, Speichern, Gegner töten) stehen doppelt in
+  mehreren Dateien. `SelfTest_Attacks.cc`, `SelfTest_Complex.cc` und
+  `SelfTest_UndergroundAttacks.cc` sind groß geworden.
 
 ## Zurückgestellt, nicht dringend
 
@@ -89,7 +99,6 @@ Sobald Etappe 3 das ändert, müssen sie behoben sein:
   nicht auf der Kartenansicht (der Test `sectors` wartet darauf). Nicht untersucht.
 - Kehrt der Trupp nach H9 zurück, ersetzt UB einen der 20 Elitesoldaten durch einen neuen (siehe
   [progress.md](progress.md)). Nicht untersucht.
-- `SelfTest_Attacks.cc` ist mit etwa 1040 Zeilen groß geworden.
 - Etappe 2b benutzt eine eigene Strategie-KI, der Schalter `queen_ai` bleibt aus. Wird er je
   eingeschaltet, gilt: Der Schalter `town_loyalty` lässt `CheckIfEntireTownHasBeenLiberated` vor
   `UpdateLastDayOfPlayerActivity` zurückkehren (Buchführung der Strategie-KI von JA2), und

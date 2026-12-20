@@ -3,16 +3,18 @@
 Mit der Mod `unfinished-business` startet Stracciatella die Kampagne „Jagged Alliance 2:
 Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 
-**Stand: Etappe 3a von 6.** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
+**Stand: Etappe 3b von 6.** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
 kann speichern und laden. Die Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche
 und acht im Untergrund. In jedem stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco
 tritt mehr auf. Einkommen, Miliz, Loyalität, Bobby Ray's, Versicherung und Skyrider gibt es nicht.
 Die Gegner greifen an wie in UB: am ersten Morgen um 7:10 Uhr die Absturzstelle, danach den am
-weitesten vorgerückten Sektor des Spielers an der Oberfläche. Sie sind so stark wie in UB.
+weitesten vorgerückten Sektor des Spielers, auch im Untergrund. Sie sind so stark wie in UB.
 Die Hauptquest „Raketen zerstören“ läuft von Spielbeginn an. Im Kraftwerk J13 lässt sich der
 Ventilator im Kampf anhalten oder sprengen, danach führt ein Durchgang in den Tunnel J14-1, wo
-Gegner warten. Die Kampagne ist noch nicht spielbar: Tunnel, Komplex, Raketenschalter, Söldner und
-Gegenstände von UB fehlen.
+Gegner warten. Durch den Tunnel und das Tor in K14-1 kommt der Trupp in den Komplex (K15-1, K15-2,
+L15-2) bis L15-3. Lärm am Tor warnt die Gegner im Komplex, der Schalter in K15 öffnet die
+befestigte Tür in K15-1, und die Gegner greifen auch im Untergrund an. Die Kampagne ist noch nicht
+spielbar: Raketenschalter, Ende, Söldner und Gegenstände von UB fehlen.
 Was fehlt und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht,
 steht in [naechste-schritte.md](naechste-schritte.md).
 
@@ -76,7 +78,7 @@ cmake --build /pfad/zum/build -j$(nproc)
 Zu Fuß erreichbar sind die Sektoren H7 bis H11, I9 bis I13 und J11 bis J13. Von H7 aus geht es nur
 nach Osten, nach H8. Alle anderen Sektoren lassen sich auf der Karte nicht auswählen. Tunnel und
 Komplex (J14, K14, K15, L15) sind von J13 aus nur durch den Ventilator erreichbar (siehe unten),
-der Rest kommt mit Etappe 3b.
+dann geht es in der taktischen Ansicht weiter.
 
 - [ ] Ein neues Spiel beginnt ohne das Arulco-Intro.
 - [ ] Söldner lassen sich anheuern, eine medizinische Kaution verlangt niemand.
@@ -110,6 +112,21 @@ der Rest kommt mit Etappe 3b.
   beschädigt ihn nur, die Grafik bleibt). Der Durchgang bleibt dauerhaft offen,
   auch nach Speichern, Laden und Verlassen des Sektors. Im Tunnel stehen dann Gegner.
 - [ ] J13, Zaun: Wer den Zaun am Kraftwerk durchschneidet, bekommt einen Stromschlag.
+- [ ] Tunnel: Von J14-1 geht es am Südrand nach K14-1. Das klappt nur, wenn der ganze Trupp am Rand
+  steht (ein Söldner allein braucht einen eigenen Trupp).
+- [ ] Tor in K14-1 (Feld 4742): Es ist verschlossen, einen Schlüssel gibt es nicht. Treten öffnet
+  es nach einem oder mehreren Versuchen. Dahinter führt ein Ausgang nach K15-1. Wurde das Tor
+  getreten oder im Tunnel etwas gesprengt, warten beim ersten Betreten von K15-1 bis zu drei Gegner
+  nahe der Ankunft.
+- [ ] Befestigte Tür in K15-1 (das große Tor, Feld 11419): Sie lässt sich nicht von Hand öffnen und
+  versperrt den Weg nach K15-2. Über den Ausgang nach K15 hinauf, dort den Schalter auf Feld 12439
+  benutzen, zurück nach K15-1: Die Tür ist offen. Achten auf: Das offene Tor sieht offen aus, und
+  man kommt hindurch. Gegner gehen nie durch die geschlossene Tür.
+- [ ] Weiter durch K15-2, über den Südrand nach L15-2 und den Ausgang nach L15-3.
+- [ ] Angriff im Untergrund: K15-1 einnehmen, nicht weiter vorrücken und dort warten. Nach einem
+  halben bis zwei Tagen erscheint sofort die Kampfvorschau, ohne Rückzug und ohne automatische
+  Berechnung. Im Kampf kommen die Angreifer von oben (gehört K15 dem Spieler, von unten am großen
+  Tor) und suchen den Trupp.
 
 Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war. Das ist ein Fehler, den JA2 auch
 ohne UB hat.
@@ -164,6 +181,7 @@ tools/selftest.sh $BUILD $JA2 $UB attack-k15-1
 tools/selftest.sh $BUILD $JA2 $UB attack-l15-2
 tools/selftest.sh $BUILD $JA2 $UB attack-underground-empty
 tools/selftest.sh $BUILD $JA2 $UB attack-underground-saveload
+tools/selftest.sh $BUILD $JA2 $UB complexwalk
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -229,6 +247,7 @@ tools/selftest.sh $BUILD $JA2 - autoresolve-retreat
 | `attack-l15-2` | Kein Angriff auf L15-2, während die Söldner den Sektor wechseln; die Prüfung kommt danach. Die Angreifer kommen von Süden (17522). Nur mit UB. |
 | `attack-underground-empty` | Niemand ist in K15-2: Die Gegner nehmen es ohne Gruppe zurück, K15, L15 und die anderen Ebenen behalten ihre Gegner, beim Betreten suchen sie den Trupp. Nur mit UB. |
 | `attack-underground-saveload` | Speichern, während der Trupp in K15-1 den Angreifern gegenübersteht, und laden: dieselbe Gruppe, die Kampfvorschau kommt wieder, nach dem Kampf keine Gruppe. Nur mit UB. |
+| `complexwalk` | Der Trupp geht ohne Gegner von J14-1 bis L15-3, wie ein Spieler ihn schickt: am Südrand nach K14-1 (auf Ebene 1 nur der ganze Trupp, wie im Original), Tor treten, Ausgang nach K15-1. Die befestigte Tür versperrt den Weg nach unten, also hinauf nach K15, Schalter, zurück, Ausgang nach K15-2, Südrand nach L15-2 (auf Ebene 2 darf ein Söldner allein gehen), Ausgang nach L15-3. Andere Türen öffnen die Söldner von Hand oder mit Gewalt. Nur mit UB. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 

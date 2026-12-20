@@ -1,13 +1,12 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 3a (Kraftwerk und Ventilator), Dezember 2026. Anleitung: [README.md](README.md).
+Stand: Ende von Etappe 3b (Tunnel, Komplex und Angriffe im Untergrund), Dezember 2026. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
 
 **Strategie und Sektoren**
-- Die Gegner greifen nur Sektoren an der Oberfläche an. Ist der am weitesten vorgerückte Sektor
-  des Spielers einer im Untergrund, greifen sie nicht an. Angriffe im Untergrund (K15-1, K15-2,
-  L15-2) und das Verhalten in Tunnel und Komplex folgen in Etappe 3.
+- Seit Etappe 3b greifen die Gegner auch im Untergrund an (K15-1, K15-2, L15-2). Was dort anders
+  ist als im Original, steht unter „Etappe 3b“.
 - Die Warnung in H8 (ein Söldner rät, nicht zu lange zu bleiben) und John Kulba fehlen (Etappe 5).
 - Ob Söldner in automatisch berechneten Gefechten gefangen genommen werden können, prüft kein Test.
 - Die Werte der Gegner werden auch für Miliz und Blutkatzen angepasst, die auf der Karte stehen,
@@ -17,9 +16,9 @@ Stand: Ende von Etappe 3a (Kraftwerk und Ventilator), Dezember 2026. Anleitung: 
   Original. Angreifer, die gegen den Trupp kämpfen, bleiben unverändert.
 - Fällt ein Angriff vom Zielfeld auf den Rand zurück, weil das Feld nicht begehbar ist, bleibt der
   Rückzug im Vorkampf-Bildschirm trotzdem verboten, wie im Original.
-- Tunnel und Komplex (J14, K14, K15, L15): Von J13 führt der Durchgang durch den Ventilator nach
-  J14-1 (Etappe 3a). Das Tor im Tunnel und der Komplex fehlen noch (Etappe 3b), die
-  Selbsttests setzen den Trupp dort weiter ab.
+- Tunnel und Komplex (J14, K14, K15, L15): Der Trupp kommt von J13 durch den Ventilator nach
+  J14-1 (Etappe 3a) und von dort durch das Tor und den Komplex bis L15-3 (Etappe 3b). In L15-3
+  fehlen der Raketenschalter, Morris und das Ende (Etappe 3c).
 - K16 lässt sich auf der Karte nicht auswählen. Nur die Selbsttests `sectors` und `sectors-hard` betreten den Sektor.
 - Die Karte L15_B3 hat nur 27 Plätze für Gegner. UB setzt dort auf allen drei Schwierigkeiten 28 ein,
   einer davon erscheint in der taktischen Ansicht nicht.
@@ -79,6 +78,99 @@ Stand: Ende von Etappe 3a (Kraftwerk und Ventilator), Dezember 2026. Anleitung: 
 - Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war, und auch nicht nach dem
   Benutzen des Speicherbildschirms.
 
+## Etappe 3b: Abweichungen und Grenzen
+
+Tunnel, Tor, Komplex und Angriffe im Untergrund
+([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-3b.md), 66654390b..951341580 und
+der Dokumentationscommit danach). Der Trupp kommt jetzt von J14-1 bis L15-3, das zeigt der
+Selbsttest `complexwalk`.
+
+Entscheidungen des Plans:
+
+1. **Angreifer im Untergrund erscheinen**, auch wenn Söldner im Zielsektor stehen. Im Original
+   verhindert das ein Fehler (`Queen Command.c:917` nimmt Gruppen nur an der Oberfläche). Umgesetzt
+   ist, was gemeint war.
+2. **Ablauf wie im Original:** Die Gruppe steht sofort im Zielsektor, und die Kampfvorschau kommt
+   gleich, ohne Ereignis unterwegs. Wechselt der Trupp gerade den Sektor, wartet die Prüfung, bis er
+   angekommen ist.
+3. **Angriffsfeld nicht begehbar:** Im Untergrund kommen die Angreifer dann auf das nächste
+   begehbare Feld darum, denn dort gibt es keinen Rand. Ohne Feld kommen sie in die Kartenmitte.
+4. **Gegner beim Betreten von K15-1:** Nach Lärm am Tor stellt das Spiel bis zu drei Gegner nahe
+   dem Eingang aus K14-1. Im Original wird dabei ein Gegner dreimal versetzt, und mit weniger als drei
+   Gegnern hängt das Spiel. Hier wird jeder Gegner höchstens einmal versetzt, und es endet, wenn
+   keiner mehr übrig ist. Wie im Original geschieht das bei jedem Betreten, nicht nur aus K14-1, aber
+   nur einmal je Spiel.
+5. **Tor ohne Zitat:** Im Original bricht das Spiel den ersten Versuch ab, das Tor zu treten, zu
+   hebeln oder zu sprengen, damit ein Söldner einen Hinweis sagen kann. Das entfällt bis Etappe 5.
+6. **Keine Zitate** am Tor, an der befestigten Tür, am Schalter, in der geräumten K15 und in J14-1.
+   Aktion 27 (Tür gesehen) und die Kennzeichen 0x08, 0x10 und 0x8000 entfallen deshalb. Die Aktionen
+   25, 26 und 29 kennt das Spiel, sie tun bis Etappe 3c und 4 nichts und erzeugen keine Warnung mehr.
+7. **„Je befreit“** steht im Spielstand (`ub.liberated`). Es ersetzt in `HaveMercsBeenInComplex` die
+   Frage „gehört K15-1 jetzt dem Spieler“. Das Entfernen der Detail-Platzierungen in
+   zurückeroberten Sektoren fehlt, siehe unten.
+8. **PATCH109 ganz:** kein Rückzug und keine automatische Berechnung im Untergrund und in K15, kein
+   Rückzug in H7.
+9. **PATCH171 ganz:** Gegner und Zivilisten gehen nicht durch die geschlossenen Türen in K15 und
+   K15-1, und auch nicht durch die in I10.
+10. **Biggens** (Aktionen 25 und 26), **Morris**, das **Schaltpult in L15-3** und die
+    **Entlassungssperre** ab Spalte 14 kommen in Etappe 3c und 4.
+
+Bei der Umsetzung entschieden:
+
+- **Lärm durch Explosionen:** Wie im Original zählt in J14-1 und K14-1 jede Explosion, die eine
+  Struktur erreicht. Das Spiel fragt, bevor feststeht, ob die Struktur Schaden nimmt. Auch eine
+  unzerstörbare Wand, eine Person oder eine Leiche zählt.
+- **Befestigte Tür:** Der Schalter in K15 merkt sich nur, dass die Tür offen ist. Beim nächsten
+  Betreten von K15-1 geht sie auf, und zwar sofort mit der Grafik. Im Original wechselte die Grafik
+  erst beim nächsten Laden des Sektors oder wenn jemand die Tür sieht. Wie im Original und in JA2
+  zeigt die Tür ihren Zustand, sobald ein Söldner sie sieht.
+- **Rückzug auf dem Bildschirm der automatischen Berechnung:** Der Knopf ist nur im Untergrund, in
+  K15 und in H7 aus. Das Original schaltet ihn durch einen Fehler (Ebene −1) überall aus.
+- **Automatische Berechnung, wenn der Spieler angreift:** bleibt erlaubt wie in JA2. Die Sperre im
+  Original stammt aus älterem UB-Code, nicht aus PATCH109.
+- **Kampfvorschau nach dem Laden:** Wartet eine Angreifergruppe im Untergrund auf den Kampf, wenn
+  der Spielstand geladen wird, öffnet sich die Kampfvorschau wieder. Im Original bliebe die Gruppe
+  stehen, ohne je zu kämpfen.
+- **Drei Änderungen an JA2-Code ohne Schalter für UB.** Sie wirken nur auf Gegnergruppen im
+  Untergrund, und die gibt es in JA2 nie (dort stehen Gegner im Untergrund fest in ihrem Sektor).
+  Die Selbsttests ohne UB (`undergroundgroup` im Keller von Tixa, `autoresolve-retreat`,
+  `counterattack`, `load`) zeigen unverändertes Verhalten.
+  1. `SetCurrentWorldSector` (`StrategicMap.cc`): Ist der Zielsektor im Untergrund schon geladen
+     und stehen dort lebende Gegner, kommen wartende Gegnergruppen dazu.
+  2. `LoadStrategicAI` (`Strategic_AI.cc`): Ruhende Gruppen im Untergrund verteilt das Laden nicht
+     mehr als „schwebende Gruppe“ neu. Sonst verschwänden die Angreifer nach dem Laden.
+  3. `AddEnemyGroupsToUndergroundBattle` (`Queen_Command.cc`): Beim Betreten eines Sektors im
+     Untergrund kommen alle Gruppen dort in den Kampf, auch nach dem Laden. Dazu zählt
+     `NumEnemiesInAnySector` Gruppen auf allen Ebenen.
+
+Was der Selbsttest `complexwalk` über den Weg zeigt:
+
+- **J14-1 nur mit dem ganzen Trupp:** Auf Ebene 1 lässt `OKForSectorExit` einen Söldner nur dann
+  über den Rand gehen, wenn sein ganzer Trupp am Rand steht. Die Zeit im Untergrund rechnet die
+  Funktion erst ab Ebene 2 (`z > 1`), wie im Original und in JA2. Wer allein gehen will, braucht
+  einen eigenen Trupp. Auf Ebene 2 (K15-2 nach L15-2) darf ein Söldner allein gehen. Das bleibt so.
+- **Das Tor** 4742 ist der einzige Weg von K14-1 nach K15-1. Treten öffnet es nach einigen Versuchen.
+- **K15-1 nach K15-2 nur über K15:** Vom Tunnel aus versperrt die befestigte Tür den Weg nach
+  unten, auch wenn alle anderen Türen offen sind. Der Trupp muss nach K15 hinauf, dort den Schalter
+  (Feld 12439) benutzen und nach K15-1 zurückkehren. Das ist der Weg des Originals.
+
+Bekannte Grenzen:
+
+- **Keine Zitate und Hinweise.** Niemand sagt dem Spieler, dass Lärm am Tor die Gegner im Komplex
+  warnt, dass das Tor verschlossen ist oder dass der Schalter in K15 die Tür in K15-1 öffnet.
+- **Detail-Platzierungen** in zurückeroberten Sektoren werden nicht entfernt (`Ja25 Strategic
+  Ai.c:2609-2622`). Kehren Gegner in einen Sektor zurück, den der Spieler schon einmal befreit hat,
+  stehen sie wieder auf den Plätzen der Karte, mit deren Ausrüstung. Im Original kommen sie dann
+  als gewöhnliche Soldaten.
+- **Pausensperre:** In einem Selbsttest blieb die Kartenansicht einmal gesperrt
+  (`PauseStateLocked`), nachdem Söldner gesprochen hatten. Der Grund ist nicht bekannt. Die
+  Selbsttests warten seither, bis niemand mehr spricht, bevor der Trupp den Sektor verlässt.
+- Was der Spieler über Gegner im Untergrund weiß, liest die Kampfvorschau weiter aus den Merkern
+  des Sektors an der Oberfläche. Die Zahl der Gegner stimmt.
+- Gegnergruppen speichern ihre Herkunft ohne Ebene. Das schadet nicht: Im Untergrund bestimmt das
+  Angriffsfeld, wo sie ankommen.
+- Die Explosion an der Tür in K15-1 (aufsprengen statt Schalter) prüft kein Test.
+
 ## Etappe 3a: Abweichungen und Grenzen
 
 Entscheidungen des Plans (Zitate und Töne, Fakt 423, Zaun, Darstellung, Tunnel 2) und was bei der
@@ -125,8 +217,8 @@ Bekannte Grenzen:
   aber die Grafik des laufenden Ventilators stehen (wie im Original).
 - Die Kennzeichen „Gegner in Tunnel 1/2“ werden nie gelöscht, wie im Original: Jedes spätere Laden
   des Tunnels (nicht aus einem Spielstand) stellt die Gegner wieder an den Eingang.
-- „Schon im Komplex“ heißt hier: K15-1 gehört dem Spieler oder Söldner stehen dort. Im Original
-  zählt, ob K15-1 je befreit war. Siehe [naechste-schritte.md](naechste-schritte.md).
+- „Schon im Komplex“ hieß hier: K15-1 gehört dem Spieler oder Söldner stehen dort. Seit Etappe 3b
+  zählt wie im Original, ob K15-1 je befreit war (`ub.liberated`).
 - Entscheidung 5 (nur das Kennzeichen von K14-1 stellt dort die Gegner an den Eingang) prüft
   `fanblast`. Die Sprengung, während Söldner in K14-1 stehen, hat keinen Selbsttest. K14-1 ist nur
   über J14-1 erreichbar, dafür braucht es einen auf zwei Sektoren geteilten Trupp.
@@ -144,7 +236,8 @@ bewusst vom Original ab oder hält fest, was das Original tut:
    Feld 17522. Hier gilt ein Zielfeld nur, wenn es auf der Karte begehbar ist, sonst kommen die
    Angreifer vom Rand der Angriffsrichtung. Das gilt für jedes Zielfeld, nicht nur für 17522.
 3. **Untergrund:** Angriffe im Untergrund und alles um Tunnel, Lüfter und Komplex gehören zu
-   Etappe 3. Die Gegner greifen nur Sektoren an der Oberfläche an.
+   Etappe 3. Die Gegner greifen nur Sektoren an der Oberfläche an. Seit Etappe 3b gilt das
+   nicht mehr.
 4. **Angriff auf H7:** Das Ereignis um 7:10 Uhr kommt wie im Original jeden Tag, wirkt aber nur,
    wenn H7 geladen ist und Söldner dort stehen. Eine Gruppe ohne Soldaten entsteht nicht.
 5. **Gegnerstärke:** Die Werte nach Schwierigkeit ändern sich wie im Original für Verwaltung und
@@ -182,8 +275,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
-| 1 | 14 | 5 | 12 | 0 |
-| 2 | 30 | 2 | 70 | 0 |
+| 1 | 15 | 5 | 11 | 0 |
+| 2 | 32 | 2 | 68 | 0 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -206,9 +299,9 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH119 | a9d2a98a | TileEngine/Tileset | MAP - handling of JA25 new tilesets | schon vorhanden | `WorldDef.cc` |
 | PATCH120 | e3baf3c7 | TileEngine/Tileset | TILESET - handle new default tileset | schon vorhanden | `WorldDef.cc`, `GetDefaultTileset` |
 | PATCH121 | 8fb81ae1 | Campaign/StartSeq | special handling for sector H7 | erledigt | e2485020f, 8da0f4132 |
-| PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | offen | Teilweise: Sprengen des Ventilators (a86b311ce). Die Aktionen des Raketenschalters fehlen, Etappe 3c |
+| PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | offen | Teilweise: Sprengen des Ventilators (a86b311ce), Lärm durch Explosionen in J14-1 und K14-1, Schalter der befestigten Tür (Aktion 28), Aktionen 25 bis 29 bekannt (66654390b, e49959194). Die Aktionen des Raketenschalters fehlen, Etappe 3c. Zitat zu Aktion 27 Etappe 5 |
 | PATCH127 | 06b484eb | StrategicAI | SAI - update sector status | erledigt | Besitz unter `ub.owned_sectors` (39d57ad39). Jeder Besitzwechsel setzt die Zeiten und Wahrscheinlichkeiten der Angriffe zurück (c715a297f) |
-| PATCH127 | 802bb5cc | StrategicAI | SAI - Strategic AI 2.5 | offen | Teilweise: Gegner zu Beginn (39d57ad39), Angriffsregeln (c715a297f), Angriffe an der Oberfläche (9b30d2846), erster Angriff auf H7 (12c2de161). Angriffe im Untergrund, Tunnel und Komplex fehlen, Etappe 3 |
+| PATCH127 | 802bb5cc | StrategicAI | SAI - Strategic AI 2.5 | offen | Teilweise: Gegner zu Beginn (39d57ad39), Angriffsregeln (c715a297f), Angriffe an der Oberfläche (9b30d2846), erster Angriff auf H7 (12c2de161), „je befreit“ (21947dbb8), Gruppen im Untergrund (06e60d977), Angriffe im Untergrund mit Wahl der Ebene und sofortiger Kampfvorschau (951341580). Es fehlt das Entfernen der Detail-Platzierungen in zurückeroberten Sektoren (Etappe 3b, Entscheidung 7) |
 | PATCH127 | 838de8af | StrategicAI | SAI - Strategic AI 2.5 | erledigt | Ereignis 79, täglich um 7:10 Uhr (12c2de161) |
 | PATCH127 | 88f97d74 | StrategicAI | handle update SAI | erledigt | Prüfung in jedem Bild auf der taktischen und der Kartenansicht (9b30d2846), Zustand beim Spielstart (c715a297f) |
 | PATCH128 | 62538090 | Campaign/Sectors | no omerta | erledigt | Omerta hat in UB keine Sektoren (92e840de2), die Abfrage in `Player_Command.cc` greift nie |
@@ -217,8 +310,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | offen | Teilweise: Start, Zustand im Spielstand, Geld in H9 und I10 (9a19a460f). Rest Etappe 3b und 3c |
 | PATCH141 | 608bdd8c | Campaign/Sectors | CAMPAIGN - more power generator fan logic | erledigt | Anhalten, Anlaufen, Sprengen, Durchgang (6065835ce, a86b311ce). Ohne Zitate und Töne, Grafik nur getauscht |
 | PATCH141 | 63ddc4f2 | Campaign/Sectors | PowerGen sector logic | erledigt | Wie oben, dazu Gegner im Tunnel (a86b311ce) |
-| PATCH166 | 7f55d90a | Campaign/Sectors | Campaign - sector modification | offen | Teilweise: Geld in H9 und I10, Ventilator in J13 beim Laden (9a19a460f, 6065835ce). Rest Etappe 3b und 3c |
-| PATCH167 | f894c8d8 | Campaign/Sectors | CAMPAIGN - handling the complex entrance gate | offen | Etappe 3 |
+| PATCH166 | 7f55d90a | Campaign/Sectors | Campaign - sector modification | offen | Teilweise: Geld in H9 und I10, Ventilator in J13 beim Laden (9a19a460f, 6065835ce), befestigte Tür beim Betreten von K15-1 (e49959194), Gegner in K15-1 nach Lärm am Tor (21947dbb8). Schaltpult in L15-3 fehlt, Etappe 3c |
+| PATCH167 | f894c8d8 | Campaign/Sectors | CAMPAIGN - handling the complex entrance gate | erledigt | e49959194. Treten am Tor macht Lärm, ob es aufgeht oder nicht. Ohne Zitat und ohne den einmaligen Abbruch, der nur dem Zitat dient (Entscheidung 5) |
 | PATCH189 | 06787459 | StrategicAI | SAI - supporting gsGridNoForMapEdgePointInfo | erledigt | 9b30d2846. Das Zielfeld gilt nur, wenn es begehbar ist, sonst der Rand |
 | PATCH191 | e733702d | StrategicAI | SAI - set enemy encounter code on enemy invasion | erledigt | 9b30d2846. Der Vorkampf-Bildschirm macht daraus außerhalb von Städten ein Zusammentreffen, wie im Original |
 
@@ -283,7 +376,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH107 | 672d4983 | Campaign/NPC | removing code of RPC and NPC who are not in JA 2.5 | offen | Etappe 5 |
 | PATCH107 | de653828 | Campaign/NPC | removing code of RPC and NPC who are not in JA 2.5 | offen | Etappe 5 |
 | PATCH108 | d2f4cc93 | Engine | Update strategic layer AutoResolve | offen | Teilweise: Der Spieler bekommt beim Zusammentreffen keinen Vorteil von 21 mehr (442078037). Weitere Unterschiede sind nicht geprüft |
-| PATCH109 | 4ca0e17a | Campaign/Sectors | Disallow retreat from certain sectors at AutoResolve prompt | offen | Etappe 3. Rückzug ist überall erlaubt |
+| PATCH109 | 4ca0e17a | Campaign/Sectors | Disallow retreat from certain sectors at AutoResolve prompt | erledigt | 06e60d977, 1a792d51f. Kein Rückzug im Untergrund, in K15 und H7, keine automatische Berechnung im Untergrund und in K15. Der Rückzugsknopf der automatischen Berechnung ist nur dort aus, nicht überall wie im Original |
 | PATCH113 | df4fd02e | LoadScreens | add loading screens | erledigt | Zuordnung für alle 23 Sektoren, H7 bis zum ersten Besuch von H8 mit dem Absturzbild (92e840de2) |
 | PATCH123 | 63d4a343 | Campaign/NPC | HasNpcSaidQuoteBefore function | offen | Etappe 5 |
 | PATCH124 | 9ad057c0 | Dealer | DATA - new arms dealer inventory | offen | Etappe 4. Dateien vorhanden, enthalten das Inventar von JA2 |
@@ -316,7 +409,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH168 | 8dd03c89 | Merc/Quotes | part of new gun quote implementation | offen | Etappe 5 |
 | PATCH168 | dfa05d08 | Merc/Quotes | merc quotes for new weapons | offen | Etappe 5 |
 | PATCH169 | 3048cc13 | Merc/Quotes | QUOTE - implement DelayedMercQuote | offen | Etappe 5 |
-| PATCH171 | 319959a9 | TacticalAI | CAMPAIGN prevents NPC / enemies entering certain doors | offen | Etappe 3 |
+| PATCH171 | 319959a9 | TacticalAI | CAMPAIGN prevents NPC / enemies entering certain doors | erledigt | e49959194. Türen in I10, K15 und K15-1 |
 | PATCH174 | 80c2e413 | TacticalAI | AI can't use under-glauncher's | offen | Etappe 4. `FindAIUsableObjClass` prüft es nicht |
 | PATCH177 | b3579f1f | Items/Weapons | VAL_SILENT is silenced without a silencer | offen | Etappe 4 |
 | PATCH178 | 2202e65f | Items/Weapons | Ja25 no flame throuwer | offen | Etappe 4 |

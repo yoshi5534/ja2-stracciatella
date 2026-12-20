@@ -1014,6 +1014,7 @@ constexpr Test TESTS[] = {
 	{ "gate", GateStep },
 	{ "fortifieddoor", FortifiedDoorStep },
 	{ "complex", ComplexStep },
+	{ "complexwalk", ComplexWalkStep, 2 * MAX_FRAMES },
 	{ "undergroundgroup", UndergroundGroupStep },
 	{ "autoresolve-retreat", AutoresolveRetreatStep },
 	{ "attack-k15-1", AttackK15_1Step },
