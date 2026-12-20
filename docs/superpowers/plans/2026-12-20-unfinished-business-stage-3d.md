@@ -54,18 +54,18 @@
 **Interfaces:**
 - Produces: Klasse `MpegVideo` mit `static std::unique_ptr<MpegVideo> Open(std::vector<uint8_t> data)` (nullptr bei Fehler), `UINT16 Width()`, `UINT16 Height()`, `double FrameRate()`, `bool NextFrame(UINT16* dst, UINT32 pitch)` (16 Bit 565, false am Ende), `std::vector<int16_t> const& Audio()` (Stereo 44,1 kHz, ganz vorab dekodiert), `UINT32 AudioRate()`.
 
-- [ ] **Step 1: Failing Unit-Tests:** Testclip öffnet, Maße, Bildrate, Bildzahl, Tonlänge im erwarteten Bereich, ein bekannter Bildpunkt nicht schwarz; leere, abgeschnittene und unsinnige Daten liefern nullptr ohne Absturz.
-- [ ] **Step 2: Umsetzen.** pl_mpeg in fester Version (Commit im LICENSE- oder README-Eintrag), `<stddef.h>`/`<stdio.h>` vor dem Header.
-- [ ] **Step 3: Commit** `Add an MPEG-1 decoder for the videos of Unfinished Business`.
+- [x] **Step 1: Failing Unit-Tests:** Testclip öffnet, Maße, Bildrate, Bildzahl, Tonlänge im erwarteten Bereich, ein bekannter Bildpunkt nicht schwarz; leere, abgeschnittene und unsinnige Daten liefern nullptr ohne Absturz.
+- [x] **Step 2: Umsetzen.** pl_mpeg in fester Version (Commit im LICENSE- oder README-Eintrag), `<stddef.h>`/`<stdio.h>` vor dem Header.
+- [x] **Step 3: Commit** `Add an MPEG-1 decoder for the videos of Unfinished Business`.
 
 ### Task 2: Wiedergabe, Endvideo, kein Splash
 
 **Files:**
 - Modify: `src/game/Cinematics.{h,cc}` (oder wo `SMKFLIC` lebt), `src/game/Intro.cc`, `UB_MainQuest.cc` (`UB::EndingVideo()` → `intro/missileending.mpg`), Selbsttests des Endes, neuer Selbsttest für den Start
 
-- [ ] **Step 1: Failing Selbsttests:** Mit einem `.mpg` im Testordner (der Testclip unter dem Namen `intro/missileending.mpg` in einer Test-Datenebene) spielt das Ende das Video, eine Taste bricht ab, danach K16 und Abspann; ohne Datei weiter wie bisher (Review Focus 1, 2). UB-Start spielt kein Splash-Video; JA2-Start wie vorher (Review Focus 4).
-- [ ] **Step 2: Umsetzen** (Entscheidungen 5, 6, 8).
-- [ ] **Step 3: Commit** `Play the ending video of Unfinished Business`.
+- [x] **Step 1: Failing Selbsttests:** Mit einem `.mpg` im Testordner (der Testclip unter dem Namen `intro/missileending.mpg` in einer Test-Datenebene) spielt das Ende das Video, eine Taste bricht ab, danach K16 und Abspann; ohne Datei weiter wie bisher (Review Focus 1, 2). UB-Start spielt kein Splash-Video; JA2-Start wie vorher (Review Focus 4).
+- [x] **Step 2: Umsetzen** (Entscheidungen 5, 6, 8).
+- [x] **Step 3: Commit** `Play the ending video of Unfinished Business`.
 
 ### Task 3: Umwandlungsskript
 
@@ -73,17 +73,17 @@
 - Create: `tools/ub-convert-videos.sh` (Bash, ruft `python3 -I` für die SLF-Liste oder ist ganz Python), Test des Skripts (Shell- oder Python-Test, im Selbsttest-README beschrieben)
 - Modify: `docs/unfinished-business/README.md`
 
-- [ ] **Step 1: Failing Skripttest:** Ein künstliches `INTRO.SLF` in einem temporären Ordner enthält zwei synthetische Clips unter den Namen `INTRO.BIK` und `MISSILEENDING.BIK`; das Skript erzeugt `intro/intro.mpg` und `intro/missileending.mpg` (MPEG-PS), ein zweiter Lauf ohne `--force` lehnt ab, ein Ziel im Repo wird abgelehnt, fehlendes ffmpeg oder fehlende Einträge geben eine klare Meldung.
-- [ ] **Step 2: Umsetzen** (Entscheidungen 1-3).
-- [ ] **Step 3: Commit** `Convert the videos of Unfinished Business`.
+- [x] **Step 1: Failing Skripttest:** Ein künstliches `INTRO.SLF` in einem temporären Ordner enthält zwei synthetische Clips unter den Namen `INTRO.BIK` und `MISSILEENDING.BIK`; das Skript erzeugt `intro/intro.mpg` und `intro/missileending.mpg` (MPEG-PS), ein zweiter Lauf ohne `--force` lehnt ab, ein Ziel im Repo wird abgelehnt, fehlendes ffmpeg oder fehlende Einträge geben eine klare Meldung.
+- [x] **Step 2: Umsetzen** (Entscheidungen 1-3).
+- [x] **Step 3: Commit** `Convert the videos of Unfinished Business`.
 
 ### Task 4: Absturz-Intro, Dokumentation, Abnahme
 
 **Files:**
 - Modify: `src/game/Strategic/Map_Screen_Interface.cc` (`HandleTimeCompressWithTeamJackedInAndGearedToGo`), `src/game/Strategic/MapScreen.cc` (Ausgang zum Intro, PATCH058), `src/game/Intro.cc` (`INTRO_HELI_CRASH`), `UB_MainQuest.{h,cc}`, `UB_GameStart.h`, `manifest.json`, Selbsttests `newgame`, `saveload-prelanding` und Landung, `docs/unfinished-business/progress.md`, `README.md`, `naechste-schritte.md`
 
-- [ ] **Step 1: Failing Selbsttest:** Mit Testclip als `intro/intro.mpg`: erster Zeitraffer → Intro-Bildschirm → H7 mit Trupp; zweiter Zeitraffer und Laden eines Spielstands → kein Intro (Review Focus 3); ohne Datei direkt nach H7.
-- [ ] **Step 2: Umsetzen** (Entscheidung 7). `STATE_VERSION` 7, Mod `0.7.0`; `newgame`, `saveload`, `ubsave-refused` anpassen.
-- [ ] **Step 3: Dokumentation:** `progress.md` (PATCH058, 146; Entscheidungen 1-8), `README.md` (Umwandlung als Einrichtungsschritt, Kopie aufs iPad, Sichtprüfung beider Videos), `naechste-schritte.md` (Etappe 3 fertig, weiter mit Etappe 4).
-- [ ] **Step 4: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein JA2-Spielstand lädt.
-- [ ] **Step 5: Commit** `Play the helicopter crash of Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest:** Mit Testclip als `intro/intro.mpg`: erster Zeitraffer → Intro-Bildschirm → H7 mit Trupp; zweiter Zeitraffer und Laden eines Spielstands → kein Intro (Review Focus 3); ohne Datei direkt nach H7.
+- [x] **Step 2: Umsetzen** (Entscheidung 7). `STATE_VERSION` 7, Mod `0.7.0`; `newgame`, `saveload`, `ubsave-refused` anpassen.
+- [x] **Step 3: Dokumentation:** `progress.md` (PATCH058, 146; Entscheidungen 1-8), `README.md` (Umwandlung als Einrichtungsschritt, Kopie aufs iPad, Sichtprüfung beider Videos), `naechste-schritte.md` (Etappe 3 fertig, weiter mit Etappe 4).
+- [x] **Step 4: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein JA2-Spielstand lädt.
+- [x] **Step 5: Commit** `Play the helicopter crash of Unfinished Business`.
