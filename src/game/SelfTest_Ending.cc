@@ -81,9 +81,10 @@ void Save(ST::string const& name)
 	Check(SaveGame(name, name), ST::format("the game can be saved as {}", name));
 }
 
+}
 
-/** Nobody but Morris waits for the squad in L15-3 */
-void RemoveEnemiesInL15_3()
+
+void SelfTest::RemoveEnemiesInL15_3()
 {
 	UNDERGROUND_SECTORINFO* const u = FindUnderGroundSector(UB::MISSILE_SECTOR);
 	Check(u != nullptr, "L15-3 is a sector underground");
@@ -92,6 +93,9 @@ void RemoveEnemiesInL15_3()
 	u->ubNumElites = 0;
 }
 
+
+namespace
+{
 
 /** How many notes the soldier carries */
 int NotesOf(SOLDIERTYPE const& s)
@@ -487,7 +491,6 @@ namespace
 constexpr int FRAMES_AFTER_ACTION = 100;
 /** Frames the explosion queue may take to set off what a switch triggers */
 constexpr int MAX_FRAMES_FOR_SWITCH = 100;
-constexpr INT8 MISSILE_SWITCH_FREQUENCY = 52;
 constexpr INT8 MINE_CORRIDOR_FREQUENCY = 56;
 /** The doors of the elevator, which the missile switch opens */
 constexpr GridNo ELEVATOR_DOORS[] = { 14267, 15707 };
@@ -623,10 +626,10 @@ void StepOnMineCorridorSwitch()
 	SetOffBombsInGridNo(&FirstMerc(), UB::MINE_CORRIDOR_SWITCH_GRIDNO, FALSE, 0);
 }
 
+}
 
-/** The note has been picked up and the control panel is open, as the test
- * controlpanel shows */
-void OpenControlPanel()
+
+void SelfTest::OpenControlPanel()
 {
 	UB::MainQuestState state = UB::LoadMainQuestState();
 	state.note = UB::MorrisNote::PickedUp;
@@ -635,6 +638,9 @@ void OpenControlPanel()
 	Check(MissileSwitch().bVisible == VISIBLE && MissileSwitch().o.bTrap == 0, "the switch shows");
 }
 
+
+namespace
+{
 
 /** All mercs but one go to the switch, as the player needs to. The one who
  * stays where the squad arrived finds no way to the elevator. Returns him. */
@@ -673,10 +679,10 @@ std::map<SOLDIERTYPE const*, GridNo> MercsWhoRun()
 	return mercs;
 }
 
+}
 
-/** The first merc uses the switch the way the player does: he picks it up and
- * the player is asked whether to use it. */
-void UseMissileSwitch()
+
+void SelfTest::UseMissileSwitch()
 {
 	INT32 index;
 	Check(ItemTypeExistsAtLocation(UB::CONTROL_PANEL_GRIDNO, SWITCH, 0, &index), "the switch lies behind the panel");
@@ -684,8 +690,7 @@ void UseMissileSwitch()
 }
 
 
-/** An enemy next to the squad, who sees it and whom it sees, in turn-based combat */
-SOLDIERTYPE& EnemyInSight()
+SOLDIERTYPE& SelfTest::EnemyInSight()
 {
 	UNDERGROUND_SECTORINFO* const u = FindUnderGroundSector(UB::MISSILE_SECTOR);
 	u->ubNumTroops = 1;
@@ -715,6 +720,9 @@ SOLDIERTYPE& EnemyInSight()
 	return *enemy;
 }
 
+
+namespace
+{
 
 /** From the switch to the begin of the end, step by step. Called once per
  * frame from the moment the player answers yes, returns true once the end
@@ -807,7 +815,7 @@ private:
 bool SelfTest::MissileSwitchStep()
 {
 	static enum { START, LANDING, JA2_ACTION, IN_J13, J13_ACTION, IN_L15_3, MINES_ONCE, MINES_TWICE,
-		BEFORE_SWITCH, SWITCH_QUESTION, RUNNING, AGAIN, LOADED_FOR_COMBAT, COMBAT_QUESTION, COMBAT_RUNNING } phase = START;
+		BEFORE_SWITCH, SWITCH_QUESTION, RUNNING, TO_MAIN_MENU, LOADED_FOR_COMBAT, COMBAT_QUESTION, COMBAT_RUNNING } phase = START;
 	static Entry entry;
 	static int frames = 0;
 	static std::map<INT32, bool> mines;
@@ -923,18 +931,18 @@ bool SelfTest::MissileSwitchStep()
 
 		case RUNNING:
 			if (!use.Step()) return false;
-			// Pressing it again does nothing
-			SetOffBombsByFrequency(&FirstMerc(), MISSILE_SWITCH_FREQUENCY);
-			frames = 0;
-			phase = AGAIN;
+			// Pressing it again does nothing. Once the screen has faded out
+			// L15-3 is gone, so it is now, before that.
+			UB::OnMissileSwitch();
+			Check(!UB::EndingBeginsAt(), "the switch pressed again starts no other end");
+			Check(QuestEndsInHistory() == 1, "the history notes the end of quest 23 only once");
+			phase = TO_MAIN_MENU;
 			return false;
 
-		case AGAIN:
-			Check(!UB::EndingBeginsAt(), "the switch pressed again starts no other end");
-			if (++frames < FRAMES_AFTER_ACTION) return false;
-			Check(IsQueueDone(), "the switch pressed again has set off its action items");
-			Check(QuestEndsInHistory() == 1, "the history notes the end of quest 23 only once");
-			Check(UB::LoadMainQuestState().ending == UB::Ending::Running, "the end goes on");
+		case TO_MAIN_MENU:
+			// The test ending follows the end to the credits
+			if (guiCurrentScreen == CREDIT_SCREEN) PressKey(SDLK_ESCAPE);
+			if (guiCurrentScreen != MAINMENU_SCREEN) return false;
 			Load("before");
 			phase = LOADED_FOR_COMBAT;
 			return false;

@@ -2,6 +2,7 @@
 
 #include "Animation_Control.h"
 #include "ContentManager.h"
+#include "End_Game.h"
 #include "Exit_Grids.h"
 #include "GameInstance.h"
 #include "GameSettings.h"
@@ -714,10 +715,10 @@ void UB::HandleEnding()
 	}
 
 	g_ending_begins_at.reset();
+	// The original unlocks the interface as the screen fades out, also in
+	// the middle of an enemy's interrupt. Here it stays locked until the
+	// tactical view is left behind the fade.
 	BeginEnding();
-	// HandleFadingOutToEndGameCinematics() in the original unlocks the
-	// interface as the screen fades out
-	guiPendingOverrideEvent = LU_ENDUILOCK;
 }
 
 
@@ -727,6 +728,19 @@ void UB::BeginEnding()
 	state.ending = Ending::Running;
 	SaveMainQuestState(state);
 	SLOGI("The end of Unfinished Business begins");
+	FadeOutToUBEnding();
+}
+
+
+bool UB::IsEndingUnderway()
+{
+	return g_ending_begins_at || LoadMainQuestState().ending == Ending::Running;
+}
+
+
+ST::string UB::EndingVideo()
+{
+	return {};
 }
 
 

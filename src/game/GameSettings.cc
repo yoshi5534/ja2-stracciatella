@@ -20,6 +20,8 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 
@@ -232,6 +234,9 @@ void SetMeanwhileSceneSeen(UINT8 const meanwhile_id)
 
 BOOLEAN	CanGameBeSaved()
 {
+	// From the switch of the missiles to the credits of Unfinished Business
+	if (UB::IsActive() && UB::IsEndingUnderway()) return FALSE;
+
 	//if the iron man mode is on
 	if( gGameOptions.ubGameSaveMode == DIF_IRON_MAN )
 	{

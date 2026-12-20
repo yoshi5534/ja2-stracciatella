@@ -4,6 +4,8 @@
 #include "JA2Types.h"
 #include "Types.h"
 
+#include <string_theory/string>
+
 #include <optional>
 #include <vector>
 
@@ -53,6 +55,12 @@ namespace UB
 	constexpr GridNo ELEVATOR_GRIDNOS[] = { 14268, 15708 };
 	/** How long after the switch the end begins, 2 s of game time */
 	constexpr UINT32 ENDING_DELAY_MS = 2000;
+	/** Where the mercs from the complex wait at the end, on the surface east
+	 * of K15, before the credits */
+	constexpr SGPSector FINAL_SECTOR{16, 11, 0};
+	/** How long after the end the squad stands in FINAL_SECTOR before the
+	 * credits, 2 s as in the original */
+	constexpr UINT32 CREDITS_DELAY_MS = 2000;
 	/** The pressure switch in the door to the mine corridor of L15-3. It
 	 * arms the 16 mines there, only once. */
 	constexpr GridNo MINE_CORRIDOR_SWITCH_GRIDNO = 12068;
@@ -237,9 +245,19 @@ namespace UB
 	 * waits the interface stays locked, then the end begins. */
 	void HandleEnding();
 
-	/** The end of the campaign begins, from the switch in L15-3. For now this
-	 * only notes it in the state. */
+	/** The end of the campaign begins, from the switch in L15-3: the screen
+	 * fades out, the mercs in the complex go to FINAL_SECTOR, the video of the
+	 * end plays and after a pause there the credits of Unfinished Business
+	 * follow, then the main menu. */
 	void BeginEnding();
+
+	/** From the switch to the credits nobody can save and the map stays
+	 * closed: the time until the end begins is not saved. */
+	bool IsEndingUnderway();
+
+	/** The video of the end, played by the intro screen, empty if there is
+	 * none. Stage 3d brings it, until then the end goes on without. */
+	ST::string EndingVideo();
 
 	/** Does the pressure switch on the tile in the sector work only once?
 	 * MINE_CORRIDOR_SWITCH_GRIDNO in L15-3, as in the original. */

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "JA2Types.h"
+
 /** The self tests of the end of Unfinished Business in L15-3. See SelfTest.h,
  * only for builds with unit tests. */
 namespace SelfTest
@@ -35,4 +37,19 @@ namespace SelfTest
 	 * not when a merc walks over it again. In Jagged Alliance 2 action 29
 	 * does nothing. Called once per frame, returns true at the end. */
 	bool MissileSwitchStep();
+
+	/** Nobody but Morris waits for the squad in L15-3 */
+	void RemoveEnemiesInL15_3();
+
+	/** The note has been picked up and the control panel is open, as the
+	 * test controlpanel shows */
+	void OpenControlPanel();
+
+	/** The first merc uses the switch the way the player does: he picks it
+	 * up and the player is asked whether to use it. */
+	void UseMissileSwitch();
+
+	/** An enemy next to the squad, who sees it and whom it sees, in
+	 * turn-based combat */
+	SOLDIERTYPE& EnemyInSight();
 }

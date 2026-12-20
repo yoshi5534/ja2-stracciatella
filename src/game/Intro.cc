@@ -4,6 +4,7 @@
 #include "Game_Init.h"
 #include "Input.h"
 #include "Cursors.h"
+#include "End_Game.h"
 #include "Intro.h"
 #include "MainMenuScreen.h"
 #include "MouseSystem.h"
@@ -14,6 +15,8 @@
 #include "Video.h"
 #include "VSurface.h"
 #include "UILayout.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 
 
 static BOOLEAN gfIntroScreenEntry = TRUE;
@@ -52,6 +55,9 @@ enum
 
 	//there are no more videos shown for the endgame
 	SMKINTRO_LAST_END_GAME,
+
+	// The video of the end of Unfinished Business, UB::EndingVideo()
+	SMKINTRO_UB_ENDING,
 };
 
 static INT32 giCurrentIntroBeingPlayed = SMKINTRO_NO_VIDEO;
@@ -236,6 +242,12 @@ static void PrepareToExitIntroScreen(void)
 		gfDoneWithSplashScreen = TRUE;
 		guiIntroExitScreen = INIT_SCREEN;
 	}
+	else if (gbIntroScreenMode == INTRO_ENDING && UB::IsActive())
+	{
+		// The squad waits in K16 for the credits
+		guiIntroExitScreen = GAME_SCREEN;
+		EnterTacticalInFinalSector();
+	}
 	else
 	{
 		//We want to reinitialize the game
@@ -286,6 +298,16 @@ static INT32 GetNextIntroVideo(UINT32 uiCurrentVideo)
 		//end game
 		case INTRO_ENDING:
 		{
+			if (UB::IsActive())
+			{
+				// None of the videos of Deidranna's end
+				if (uiCurrentVideo == SMKINTRO_FIRST_VIDEO && !UB::EndingVideo().empty())
+				{
+					iStringToUse = SMKINTRO_UB_ENDING;
+				}
+				break;
+			}
+
 			switch( uiCurrentVideo )
 			{
 				case SMKINTRO_FIRST_VIDEO:
@@ -329,12 +351,19 @@ static INT32 GetNextIntroVideo(UINT32 uiCurrentVideo)
 }
 
 
+static ST::string IntroVideoFile(INT32 const index)
+{
+	if (index == SMKINTRO_UB_ENDING) return UB::EndingVideo();
+	return gpzSmackerFileNames[index];
+}
+
+
 static void StartPlayingIntroFlic(INT32 iIndexOfFlicToPlay)
 {
 	if( iIndexOfFlicToPlay != -1 )
 	{
 		//start playing a flic
-		gpSmackFlic = SmkPlayFlic( gpzSmackerFileNames[ iIndexOfFlicToPlay ], STD_SCREEN_X, STD_SCREEN_Y , TRUE );
+		gpSmackFlic = SmkPlayFlic( IntroVideoFile( iIndexOfFlicToPlay ).c_str(), STD_SCREEN_X, STD_SCREEN_Y , TRUE );
 
 		// Urban Chaos support: UC contains some quasi-empty smacker videos for which
 		// SmkPlayFlic returns nullptr. Ignoring this result will cause us to continue
@@ -358,6 +387,13 @@ void SetIntroType( INT8 bIntroType )
 	{
 		gbIntroScreenMode = INTRO_SPLASH;
 	}
+}
+
+
+ST::string IntroVideoPlaying()
+{
+	if (giCurrentIntroBeingPlayed == SMKINTRO_NO_VIDEO) return {};
+	return IntroVideoFile(giCurrentIntroBeingPlayed);
 }
 
 

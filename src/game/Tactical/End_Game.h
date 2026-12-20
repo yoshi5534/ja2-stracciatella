@@ -13,4 +13,13 @@ void EndQueenDeathEndgame(void);
 
 void BeginHandleQueenBitchDeath( SOLDIERTYPE *pKillerSoldier, INT16 sGridNo, INT8 bLevel );
 
+/** Unfinished Business: the screen fades out after the switch of the
+ * missiles, then the mercs in the complex go to K16 and the video of the end
+ * plays. */
+void FadeOutToUBEnding(void);
+
+/** Unfinished Business: the video of the end is over. K16 fades in, and after
+ * a pause there the credits follow. */
+void EnterTacticalInFinalSector(void);
+
 #endif

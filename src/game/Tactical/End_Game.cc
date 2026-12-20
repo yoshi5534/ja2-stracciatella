@@ -32,6 +32,12 @@
 #include "Tactical_Save.h"
 #include "Fade_Screen.h"
 #include "ScreenIDs.h"
+#include "Game_Init.h"
+#include "GameScreen.h"
+#include "Handle_UI.h"
+#include "Map_Screen_Interface_Map.h"
+#include "Strategic_Movement.h"
+#include "UB_MainQuest.h"
 
 
 INT16 sStatueGridNos[] = { 13829, 13830, 13669, 13670 };
@@ -455,4 +461,78 @@ static void HandleQueenBitchDeath(SOLDIERTYPE* const pKillerSoldier, const INT16
 		// Increment refrence count...
 		giNPCReferenceCount = 0;
 	}
+}
+
+
+// The end of Unfinished Business, End Game.c of the original
+
+
+static void DoneFadeOutUBEnding(void)
+{
+	// The map does not let the player select K16, it has no way in
+	sSelMap = UB::FINAL_SECTOR;
+
+	// Every merc in K15 or L15, on any level, goes to K16
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->sSector.x != 15 || (s->sSector.y != MAP_ROW_K && s->sSector.y != MAP_ROW_L)) continue;
+		if (GROUP* const g = GetGroup(s->ubGroupID))
+		{
+			PlaceGroupInSector(*g, SGPSector(15, MAP_ROW_K), UB::FINAL_SECTOR, false);
+		}
+		else
+		{
+			s->sSector = UB::FINAL_SECTOR;
+		}
+	}
+
+	InternalLeaveTacticalScreen(INTRO_SCREEN);
+	SetIntroType(INTRO_ENDING);
+}
+
+
+void FadeOutToUBEnding(void)
+{
+	gFadeOutDoneCallback = DoneFadeOutUBEnding;
+	FadeOutGameScreen();
+}
+
+
+static void DoneFadeOutToUBCredits(void)
+{
+	InternalLeaveTacticalScreen(CREDIT_SCREEN);
+	ReStartingGame();
+}
+
+
+static void EndUBEndingInFinalSector(void)
+{
+	// Stage 5: here the original goes on with the goodbye quotes of the mercs
+	// (EndGameEveryoneSayTheirGoodByQuotes), then the laptop shows Enrico's
+	// e-mail, or with the laptop still broken the credits from NOLAPTOP.EDT
+	// follow. Until then the credits come right away.
+	gFadeOutDoneCallback = DoneFadeOutToUBCredits;
+	FadeOutGameScreen();
+}
+
+
+static void DoneFadeInFinalSector(void)
+{
+	// Nobody moves anymore until the credits
+	guiPendingOverrideEvent = LU_BEGINUILOCK;
+	HandleTacticalUI();
+	SetCustomizableTimerCallbackAndDelay(std::chrono::milliseconds(UB::CREDITS_DELAY_MS), EndUBEndingInFinalSector, false);
+}
+
+
+void EnterTacticalInFinalSector(void)
+{
+	SetCurrentWorldSector(UB::FINAL_SECTOR);
+
+	gFadeInDoneCallback = DoneFadeInFinalSector;
+	FadeInGameScreen();
+
+	// The mercs who left the complex asked for the map, the end stays in
+	// tactical
+	gfEnteringMapScreen = FALSE;
 }

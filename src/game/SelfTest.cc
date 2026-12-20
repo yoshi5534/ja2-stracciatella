@@ -2,6 +2,7 @@
 #include "SelfTest_Attacks.h"
 #include "SelfTest_Complex.h"
 #include "SelfTest_Economy.h"
+#include "SelfTest_EndGame.h"
 #include "SelfTest_Ending.h"
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
@@ -1029,6 +1030,7 @@ constexpr Test TESTS[] = {
 	{ "morris", MorrisStep },
 	{ "controlpanel", ControlPanelStep },
 	{ "missileswitch", MissileSwitchStep, 2 * MAX_FRAMES },
+	{ "ending", EndingStep },
 };
 
 

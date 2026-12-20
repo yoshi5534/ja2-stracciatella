@@ -569,7 +569,15 @@ ScreenID MainGameScreenHandle(void)
 	// Are we entering map screen? if so, wait a frame!
 	if ( gfEnteringMapScreen > 0 )
 	{
-		gfEnteringMapScreen++;
+		// Not during the end of Unfinished Business, as in the original
+		if (UB::IsActive() && UB::IsEndingUnderway())
+		{
+			gfEnteringMapScreen = FALSE;
+		}
+		else
+		{
+			gfEnteringMapScreen++;
+		}
 	}
 
 	return( GAME_SCREEN );

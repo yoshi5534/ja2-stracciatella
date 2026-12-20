@@ -1375,6 +1375,9 @@ void DoAutoSave()
 // Save function for Dead Is Dead
 void DoDeadIsDeadSave()
 {
+	// Refused during the end of Unfinished Business
+	if (!CanGameBeSaved()) return;
+
 	// Reload saves
 	InitSaveGameArray();
 

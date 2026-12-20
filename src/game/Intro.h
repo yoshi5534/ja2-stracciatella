@@ -4,6 +4,8 @@
 #include "Types.h"
 #include "ScreenIDs.h"
 
+#include <string_theory/string>
+
 
 ScreenID IntroScreenHandle(void);
 
@@ -22,5 +24,9 @@ extern	UINT32	guiSmackerSurface;
 
 
 void SetIntroType( INT8 bIntroType );
+
+/** The file of the video the intro screen plays, empty if none. For the self
+ * tests. */
+ST::string IntroVideoPlaying();
 
 #endif
