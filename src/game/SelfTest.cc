@@ -196,6 +196,8 @@ bool NewGameStep()
 	if (UB::IsActive())
 	{
 		Check(UB::LoadMainQuestState() == UB::MainQuestState{}, "the fan runs and nothing of the main quest has happened");
+		Check(UB::WasSectorLiberated(UB::CRASH_SITE_SECTOR), "the crash site counts as liberated");
+		Check(!UB::WasSectorLiberated(UB::COMPLEX_SECTOR), "the complex has not been liberated");
 		// No attack before 11:00 on the first day
 		UB::AttackState const state = UB::LoadAttackState();
 		Check(state.last_battle == 1860 && state.last_check == 1860,
@@ -300,6 +302,7 @@ void CheckOtherVersionsRefused()
  * are those of other versions of Unfinished Business. */
 bool SaveLoadStep()
 {
+	SGPSector const I13(13, 9);
 	static enum { START, LANDING, LOADED, QUICK_LOAD, QUICK_LOAD_REFUSED, LOAD_SCREEN,
 		LOAD_SCREEN_REFUSED, LEAVING, BACK } phase = START;
 	static ST::string expected;
@@ -322,8 +325,11 @@ bool SaveLoadStep()
 				quest.passage = UB::FanPassage::Stopped;
 				quest.fan_was_stopped = true;
 				quest.turns = 3;
-				quest.flags = UB::MQF_MONEY_IN_H9_PLACED;
+				quest.flags = UB::MQF_MONEY_IN_H9_PLACED | UB::MQF_MOVED_ENEMIES_IN_COMPLEX;
 				UB::SaveMainQuestState(quest);
+				// Taken and lost again, it stays liberated. I13 has no enemies.
+				UB::SetSectorOwned(I13, true);
+				UB::SetSectorOwned(I13, false);
 			}
 			Check(SaveGame("selftest", "selftest"), "the game can be saved");
 			expected = DescribeGame();
@@ -342,6 +348,7 @@ bool SaveLoadStep()
 			CheckArrival();
 			Check(DescribeGame() == expected, ST::format("the loaded game is {}, not {}", expected, DescribeGame()));
 			CheckMainQuest();
+			Check(UB::WasSectorLiberated(I13), "I13 is liberated after loading");
 
 			CheckRefused(GivenSave(), "This game was saved in Jagged Alliance 2 and cannot be loaded in Unfinished Business.");
 			CheckOtherVersionsRefused();
@@ -1004,6 +1011,7 @@ constexpr Test TESTS[] = {
 	{ "fanblast", [] { return FanBlastStep(DIF_LEVEL_MEDIUM); } },
 	{ "gate", GateStep },
 	{ "fortifieddoor", FortifiedDoorStep },
+	{ "complex", ComplexStep },
 };
 
 

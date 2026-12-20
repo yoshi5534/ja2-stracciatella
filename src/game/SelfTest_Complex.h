@@ -19,4 +19,14 @@ namespace SelfTest
 	 * Jagged Alliance 2 nothing of this happens. Called once per frame,
 	 * returns true at the end. */
 	bool FortifiedDoorStep();
+
+	/** When the squad enters K15-1 after the enemies heard it at the tunnel
+	 * gate, enemies from three tiles wait near the way in from K14-1, others
+	 * fill up to three, each moved once, also with fewer than three enemies.
+	 * This happens once in a game and never without the noise. Once the
+	 * player has taken K15-1 it counts as liberated, after saving and loading
+	 * and when the enemies take it back: no more enemies come into the
+	 * tunnels when the fan is blown up. Only with Unfinished Business. Called
+	 * once per frame, returns true at the end. */
+	bool ComplexStep();
 }

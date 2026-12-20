@@ -46,6 +46,10 @@ namespace UB
 	 * progress. Either way the strategic AI learns of it, see NoteOwnerChanged(). */
 	void SetSectorOwned(SGPSector const& sector, bool owned);
 
+	/** Has the player ever taken this sector of CampaignOrder() with no enemies
+	 * left in it? It stays so when the enemies take it back. */
+	bool WasSectorLiberated(SGPSector const& sector);
+
 	/** The sectors of CampaignOrder() that the player owns. */
 	std::vector<SGPSector> OwnedSectors();
 

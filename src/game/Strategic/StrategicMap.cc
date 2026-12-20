@@ -678,6 +678,12 @@ void PrepareLoadedSector()
 		UB::ApplyFanToLoadedMap();
 	}
 
+	// The enemies in K15-1 of Unfinished Business who heard the squad at the tunnel gate wait for it
+	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))
+	{
+		UB::MoveComplexEnemiesNearArrival();
+	}
+
 	// The switch in K15 of Unfinished Business opens the fortified door in K15-1.
 	// A loaded game has the door status in the map temp file.
 	if (UB::IsActive() && !(gTacticalStatus.uiFlags & LOADING_SAVED_GAME))

@@ -15,6 +15,7 @@
 #include <algorithm>
 
 static char const OWNED_SECTORS_KEY[] = "ub.owned_sectors";
+static char const LIBERATED_KEY[] = "ub.liberated";
 
 static constexpr std::array<UB::EnemyRange, 3> NONE{};
 
@@ -117,6 +118,24 @@ void UB::SetSectorOwned(SGPSector const& sector, bool const owned)
 		if (s == sector ? owned : Contains(before, s)) names.push_back(ST::format("{}", s));
 	}
 	g_gameStates.SetVector(OWNED_SECTORS_KEY, std::move(names));
+
+	// Ja25 Strategic Ai.c SetJa25SectorOwnedStatus(): never forgotten
+	bool const counts = std::find(std::begin(CAMPAIGN_ORDER), std::end(CAMPAIGN_ORDER), sector) != std::end(CAMPAIGN_ORDER);
+	if (owned && counts && !WasSectorLiberated(sector))
+	{
+		std::vector<ST::string> liberated;
+		if (g_gameStates.HasKey(LIBERATED_KEY)) liberated = g_gameStates.GetVector<ST::string>(LIBERATED_KEY);
+		liberated.push_back(ST::format("{}", sector));
+		g_gameStates.SetVector(LIBERATED_KEY, std::move(liberated));
+	}
+}
+
+
+bool UB::WasSectorLiberated(SGPSector const& sector)
+{
+	if (!g_gameStates.HasKey(LIBERATED_KEY)) return false;
+	auto const names = g_gameStates.GetVector<ST::string>(LIBERATED_KEY);
+	return std::find(names.begin(), names.end(), ST::format("{}", sector)) != names.end();
 }
 
 

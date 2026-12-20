@@ -450,13 +450,10 @@ UB::EnemyCounts UB::TunnelEnemies(SGPSector const& tunnel, UINT8 const difficult
 
 
 /** Have the mercs been in the complex? Then they are past the tunnels.
- * SAI.c HaveMercsEverBeenInComplex(), which asks whether the player has ever
- * taken K15-1. Here it is whether he owns it now. */
+ * SAI.c HaveMercsEverBeenInComplex() */
 static bool HaveMercsBeenInComplex()
 {
-	std::vector<SGPSector> const owned = UB::OwnedSectors();
-	return std::find(owned.begin(), owned.end(), UB::COMPLEX_SECTOR) != owned.end() ||
-		PlayerMercsInSector(UB::COMPLEX_SECTOR) != 0;
+	return UB::WasSectorLiberated(UB::COMPLEX_SECTOR) || PlayerMercsInSector(UB::COMPLEX_SECTOR) != 0;
 }
 
 

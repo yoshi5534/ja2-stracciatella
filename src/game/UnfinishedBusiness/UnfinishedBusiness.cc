@@ -12,7 +12,7 @@
 static char const UB_MOD_ID[] = "unfinished-business";
 
 /** The first version of the mod whose saves have the current STATE_VERSION */
-static constexpr std::array<int, 3> MOD_VERSION_OF_STATE{0, 4, 0};
+static constexpr std::array<int, 3> MOD_VERSION_OF_STATE{0, 5, 0};
 
 bool UB::IsEnabledIn(ModList const& mods)
 {

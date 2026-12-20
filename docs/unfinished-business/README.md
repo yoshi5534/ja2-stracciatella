@@ -157,6 +157,7 @@ tools/selftest.sh $BUILD $JA2 $UB fan-hard
 tools/selftest.sh $BUILD $JA2 $UB fanblast
 tools/selftest.sh $BUILD $JA2 $UB gate
 tools/selftest.sh $BUILD $JA2 $UB fortifieddoor
+tools/selftest.sh $BUILD $JA2 $UB complex
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -213,6 +214,7 @@ tools/selftest.sh $BUILD $JA2 - fortifieddoor
 | `fanblast` | Sprengstoff am Ventilator öffnet den Durchgang dauerhaft (auch nach Speichern, Laden, Verlassen und Betreten). Gegner im Tunnel J14-1 und K14-1 wie im Original, bei geteiltem Trupp am Eingang, in K14-1 nur mit dessen eigenem Kennzeichen (Entscheidung 5). Mit `-` (JA2): kein Durchgang. |
 | `gate` | Treten am Tunneltor 4742 in K14-1 (ob es aufgeht oder nicht) und Explosionen an Wänden in J14-1 und K14-1 machen Lärm für die Gegner im Komplex; Dietrich, Brecheisen und eine Explosion in J13 nicht. Mit `-` (JA2): kein Zustand von UB. |
 | `fortifieddoor` | Der Schalter in K15 öffnet die befestigte Tür 11419 in K15-1 beim nächsten Betreten, auch nach Speichern und Laden. Gegner finden keinen Weg durch die geschlossenen Türen in I10, K15 und K15-1 (PATCH171), wohl aber durch die offene befestigte Tür. Mit `-` (JA2): Frequenz 60 tut nichts, kein Zustand von UB. |
+| `complex` | Nach Lärm am Tunneltor stehen beim Betreten von K15-1 die Gegner von 13959, 13983, 12543 auf 15705, 15712, 15233, andere füllen auf drei auf (15706, 15713, 15234), jeder höchstens einmal, auch mit nur zwei Gegnern; einmal je Spiel, ohne Lärm nie. K15-1 bleibt „je befreit“ (`ub.liberated`), auch nach Speichern, Laden und Rückeroberung durch die Gegner: Die Sprengung des Ventilators bringt dann keine Gegner mehr in die Tunnel. Nur mit UB. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 

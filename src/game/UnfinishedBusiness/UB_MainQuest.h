@@ -42,6 +42,8 @@ namespace UB
 	{
 		/** The enemies in the complex heard the squad at the tunnel gate */
 		MQF_NOISE_AT_TUNNEL_GATE      = 0x00000004,
+		/** The enemies in the complex have been moved near the squad */
+		MQF_MOVED_ENEMIES_IN_COMPLEX  = 0x00000020,
 		MQF_MONEY_IN_H9_PLACED        = 0x00000040,
 		MQF_MONEY_IN_I10_PLACED       = 0x00000080,
 		/** Enemies were added to J14-1 while the squad was there */
@@ -110,6 +112,10 @@ namespace UB
 	/** K15-1 has been entered: open the fortified door if the switch was used.
 	 * The door stays open in the door status of the map temp file. */
 	void ApplyFortifiedDoor();
+
+	/** K15-1 has been entered. If the enemies there heard the squad at the
+	 * tunnel gate, some wait near the way in from K14-1. Once in a game. */
+	void MoveComplexEnemiesNearArrival();
 
 	/** Do enemies and civilians keep out of this door while it is closed?
 	 * Some doors in I10, K15 and K15-1, as in the original. */

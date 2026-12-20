@@ -435,6 +435,55 @@ void UB::ApplyFortifiedDoor()
 }
 
 
+/** Enemies on these tiles of K15-1 go to those near the way in from K14-1 */
+struct ComplexEnemyMove
+{
+	GridNo from;
+	GridNo to;
+};
+static constexpr ComplexEnemyMove COMPLEX_ENEMY_MOVES[] = {
+	{ 13959, 15705 },
+	{ 13983, 15712 },
+	{ 12543, 15233 },
+};
+/** Where other enemies go, until three have been moved, by the number moved */
+static constexpr GridNo COMPLEX_ENEMY_EXTRA_GRIDNOS[] = { 15706, 15713, 15234 };
+
+
+void UB::MoveComplexEnemiesNearArrival()
+{
+	// strategicmap.c HandleMovingTheEnemiesToBeNearPlayerWhenEnteringComplexMap()
+	if (!gfWorldLoaded || gWorldSector != COMPLEX_SECTOR) return;
+	MainQuestState state = LoadMainQuestState();
+	if (state.flags & MQF_MOVED_ENEMIES_IN_COMPLEX || !(state.flags & MQF_NOISE_AT_TUNNEL_GATE)) return;
+
+	std::vector<SOLDIERTYPE const*> moved;
+	FOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+	{
+		for (ComplexEnemyMove const& m : COMPLEX_ENEMY_MOVES)
+		{
+			if (s->sGridNo != m.from) continue;
+			EVENT_SetSoldierPosition(s, m.to, SSP_NONE);
+			moved.push_back(s);
+			break;
+		}
+	}
+	// The original moves its first soldier onto all the remaining tiles, and
+	// with fewer than three enemies it never ends. Here each one goes at most
+	// once, and only as long as there are enemies left (plan decision 4).
+	FOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+	{
+		if (moved.size() >= std::size(COMPLEX_ENEMY_EXTRA_GRIDNOS)) break;
+		if (s->bLife == 0 || std::find(moved.begin(), moved.end(), s) != moved.end()) continue;
+		EVENT_SetSoldierPosition(s, COMPLEX_ENEMY_EXTRA_GRIDNOS[moved.size()], SSP_NONE);
+		moved.push_back(s);
+	}
+
+	state.flags |= MQF_MOVED_ENEMIES_IN_COMPLEX;
+	SaveMainQuestState(state);
+}
+
+
 bool UB::IsDoorClosedToNonPlayers(SGPSector const& sector, GridNo const door)
 {
 	struct ClosedDoor { SGPSector sector; GridNo gridno; };

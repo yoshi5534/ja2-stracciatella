@@ -5,6 +5,7 @@
 
 #include "Animation_Control.h"
 #include "Animation_Data.h"
+#include "Campaign_Types.h"
 #include "Dialogue_Control.h"
 #include "Explosion_Control.h"
 #include "Game_Clock.h"
@@ -19,13 +20,17 @@
 #include "Map_Screen_Interface_Bottom.h"
 #include "Overhead.h"
 #include "PathAI.h"
+#include "Player_Command.h"
+#include "Queen_Command.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Add.h"
 #include "Soldier_Control.h"
+#include "Soldier_Create.h"
 #include "Soldier_Tile.h"
 #include "Structure.h"
 #include "StrategicMap.h"
+#include "UB_Campaign.h"
 #include "UB_MainQuest.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
@@ -34,9 +39,11 @@
 
 #include <string_theory/format>
 
+#include <algorithm>
 #include <map>
 #include <span>
 #include <stdexcept>
+#include <vector>
 
 using namespace SelfTest;
 
@@ -56,6 +63,14 @@ constexpr GridNo FORTIFIED_DOOR_SECOND_GRIDNO = 11418;
 constexpr GridNo TOWN_DOORS[] = { 6820, 6020, 6660, 5860 };
 constexpr GridNo COMPLEX_DOORS[] = { 13378, 13379 };
 constexpr GridNo FORTIFIED_DOORS[] = { FORTIFIED_DOOR_SECOND_GRIDNO, UB::FORTIFIED_DOOR_GRIDNO };
+
+/** Enemies on these tiles of K15-1 go to those near the way in from K14-1 */
+constexpr GridNo COMPLEX_FROM[] = { 13959, 13983, 12543 };
+constexpr GridNo COMPLEX_TO[] = { 15705, 15712, 15233 };
+/** Where the others go, until three have been moved */
+constexpr GridNo COMPLEX_EXTRA[] = { 15706, 15713, 15234 };
+/** The middle of K15-1 */
+constexpr GridNo COMPLEX_CENTRE_GRIDNO = 13017;
 
 SGPSector const J13(13, 10);
 SGPSector const K15(15, 11);
@@ -382,6 +397,159 @@ void CheckFortifiedDoor(bool const open, ST::string const& when)
 		ST::format("the state has the fortified door {} {}", open ? "open" : "closed", when));
 }
 
+
+
+bool HaveEnemiesBeenMoved()
+{
+	return UB::LoadMainQuestState().flags & UB::MQF_MOVED_ENEMIES_IN_COMPLEX;
+}
+
+
+void SetQuestFlag(UINT32 const flag, bool const on)
+{
+	UB::MainQuestState state = UB::LoadMainQuestState();
+	state.flags = on ? state.flags | flag : state.flags & ~flag;
+	UB::SaveMainQuestState(state);
+}
+
+
+SOLDIERTYPE* EnemyOn(GridNo const gridno)
+{
+	SOLDIERTYPE* const s = WhoIsThere2(gridno, 0);
+	return s && s->bTeam == ENEMY_TEAM ? s : nullptr;
+}
+
+
+std::vector<SOLDIERTYPE*> Enemies()
+{
+	std::vector<SOLDIERTYPE*> enemies;
+	FOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+	{
+		if (s->bInSector && s->bLife != 0) enemies.push_back(s);
+	}
+	return enemies;
+}
+
+
+bool IsComplexTile(GridNo const g)
+{
+	for (auto const& tiles : { std::span<GridNo const>(COMPLEX_FROM), std::span<GridNo const>(COMPLEX_TO), std::span<GridNo const>(COMPLEX_EXTRA) })
+	{
+		if (std::find(tiles.begin(), tiles.end(), g) != tiles.end()) return true;
+	}
+	return false;
+}
+
+
+/** Nobody stands on the tiles the enemies are moved from or to */
+void ClearComplexTiles()
+{
+	for (SOLDIERTYPE* const s : Enemies())
+	{
+		if (!IsComplexTile(s->sGridNo)) continue;
+		GridNo const g = FindGridNoFromSweetSpot(s, COMPLEX_CENTRE_GRIDNO, 5);
+		Check(g != NOWHERE && !IsComplexTile(g), ST::format("there is a free tile near {}", COMPLEX_CENTRE_GRIDNO));
+		Check(TeleportSoldier(*s, g, false), ST::format("{} can go to tile {}", s->name, g));
+	}
+}
+
+
+void PutEnemyOn(SOLDIERTYPE& s, GridNo const g)
+{
+	Check(TeleportSoldier(s, g, false), ST::format("{} can go to tile {}", s.name, g));
+	Check(s.sGridNo == g, ST::format("{} stands on tile {}", s.name, g));
+}
+
+
+/** The enemies on the tiles near the way in after the squad entered K15-1
+ * with noise: those from the three tiles of the original went to theirs,
+ * others filled up to three by their number. Nobody is left on the tiles
+ * they came from. */
+void CheckEnemiesNearArrival()
+{
+	size_t moved = 0;
+	for (GridNo const g : COMPLEX_TO) moved += EnemyOn(g) != nullptr;
+	for (size_t i = 0; i != std::size(COMPLEX_EXTRA); ++i)
+	{
+		GridNo const g = COMPLEX_EXTRA[i];
+		bool const expected = i >= moved;
+		Check((EnemyOn(g) != nullptr) == expected,
+			ST::format("{} enemy on tile {} when {} came from the tiles of the original", expected ? "an" : "no", g, moved));
+	}
+	for (GridNo const g : COMPLEX_FROM) Check(!EnemyOn(g), ST::format("no enemy is left on tile {}", g));
+	SLOGI("Self test: {} enemies came from the tiles of the original", moved);
+}
+
+
+void SetEnemiesInComplex(UINT8 const troops)
+{
+	UNDERGROUND_SECTORINFO* const u = FindUnderGroundSector(UB::COMPLEX_SECTOR);
+	Check(u != nullptr, "K15-1 is a sector underground");
+	u->ubNumAdmins = 0;
+	u->ubNumTroops = troops;
+	u->ubNumElites = 0;
+}
+
+
+bool IsOwned(SGPSector const& sector)
+{
+	auto const owned = UB::OwnedSectors();
+	return std::find(owned.begin(), owned.end(), sector) != owned.end();
+}
+
+
+/** The enemies in the loaded K15-1 are moved the way the original means it */
+void CheckMovingEnemies()
+{
+	// Two on the tiles of the original: they go to theirs, one more fills up
+	SetQuestFlag(UB::MQF_MOVED_ENEMIES_IN_COMPLEX, false);
+	ClearComplexTiles();
+	std::vector<SOLDIERTYPE*> enemies = Enemies();
+	Check(enemies.size() >= 4, ST::format("K15-1 has at least four enemies, not {}", enemies.size()));
+	SOLDIERTYPE& first = *enemies[0];
+	SOLDIERTYPE& third = *enemies[1];
+	PutEnemyOn(first, COMPLEX_FROM[0]);
+	PutEnemyOn(third, COMPLEX_FROM[2]);
+	UB::MoveComplexEnemiesNearArrival();
+	Check(first.sGridNo == COMPLEX_TO[0], ST::format("{} went from tile {} to {}, not {}", first.name, COMPLEX_FROM[0], COMPLEX_TO[0], first.sGridNo));
+	Check(third.sGridNo == COMPLEX_TO[2], ST::format("{} went from tile {} to {}, not {}", third.name, COMPLEX_FROM[2], COMPLEX_TO[2], third.sGridNo));
+	Check(!EnemyOn(COMPLEX_TO[1]) && !EnemyOn(COMPLEX_EXTRA[0]) && !EnemyOn(COMPLEX_EXTRA[1]),
+		"nobody goes to the tiles of the first two moved enemies");
+	SOLDIERTYPE const* const extra = EnemyOn(COMPLEX_EXTRA[2]);
+	Check(extra != nullptr && extra != &first && extra != &third,
+		ST::format("another enemy went to tile {} as the third", COMPLEX_EXTRA[2]));
+	Check(HaveEnemiesBeenMoved(), "the enemies have been moved");
+
+	// Only once
+	SOLDIERTYPE& second = *enemies[3];
+	PutEnemyOn(second, COMPLEX_FROM[1]);
+	UB::MoveComplexEnemiesNearArrival();
+	Check(second.sGridNo == COMPLEX_FROM[1], "the enemies are moved only once");
+
+	// Two enemies left: both go, and it ends (Review Focus 5)
+	ClearComplexTiles();
+	for (size_t i = 2; i != enemies.size(); ++i) TacticalRemoveSoldier(*enemies[i]);
+	enemies = Enemies();
+	Check(enemies.size() == 2, ST::format("two enemies are left in K15-1, not {}", enemies.size()));
+	SetQuestFlag(UB::MQF_MOVED_ENEMIES_IN_COMPLEX, false);
+	UB::MoveComplexEnemiesNearArrival();
+	Check(EnemyOn(COMPLEX_EXTRA[0]) && EnemyOn(COMPLEX_EXTRA[1]) && !EnemyOn(COMPLEX_EXTRA[2]),
+		ST::format("the two enemies went to tiles {} and {}", COMPLEX_EXTRA[0], COMPLEX_EXTRA[1]));
+	Check(HaveEnemiesBeenMoved(), "the two enemies have been moved");
+}
+
+
+/** The squad takes K15-1: no enemies left */
+void LiberateComplex()
+{
+	for (SOLDIERTYPE* const s : Enemies()) TacticalRemoveSoldier(*s);
+	SetEnemiesInComplex(0);
+	Check(!UB::WasSectorLiberated(UB::COMPLEX_SECTOR), "K15-1 has not been liberated yet");
+	SetThisSectorAsPlayerControlled(UB::COMPLEX_SECTOR, FALSE);
+	Check(IsOwned(UB::COMPLEX_SECTOR), "K15-1 belongs to the player");
+	Check(UB::WasSectorLiberated(UB::COMPLEX_SECTOR), "K15-1 has been liberated");
+}
+
 }
 
 
@@ -564,6 +732,93 @@ bool SelfTest::FortifiedDoorStep()
 			if (!WaitForExplosion(frames)) return false;
 			CheckNoUBState();
 			return true;
+	}
+	return false;
+}
+
+
+bool SelfTest::ComplexStep()
+{
+	static enum { START, LANDING, QUIET, NOISE, LOADED, IN_J13, BLASTING } phase = START;
+	static Entry entry;
+	static int frames = 0;
+	SGPSector const from_tunnel = UB::SECOND_TUNNEL_SECTOR;
+	switch (phase)
+	{
+		case START:
+			Check(UB::IsActive(), "Unfinished Business is active");
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (!Land()) return false;
+			entry.Leave();
+			phase = QUIET;
+			return false;
+
+		case QUIET:
+		{
+			if (!entry.Step(UB::COMPLEX_SECTOR, from_tunnel)) return false;
+			// Without noise nothing happens
+			Check(!HasHeardNoise() && !HaveEnemiesBeenMoved(), "the enemies have heard nothing and are not moved");
+			ClearComplexTiles();
+			std::vector<SOLDIERTYPE*> const enemies = Enemies();
+			Check(!enemies.empty(), "there are enemies in K15-1");
+			PutEnemyOn(*enemies[0], COMPLEX_FROM[0]);
+			UB::MoveComplexEnemiesNearArrival();
+			Check(enemies[0]->sGridNo == COMPLEX_FROM[0] && !HaveEnemiesBeenMoved(), "without noise no enemy is moved");
+
+			SetQuestFlag(UB::MQF_NOISE_AT_TUNNEL_GATE, true);
+			entry.Leave();
+			phase = NOISE;
+			return false;
+		}
+
+		case NOISE:
+			if (!entry.Step(UB::COMPLEX_SECTOR, from_tunnel)) return false;
+			Check(HaveEnemiesBeenMoved(), "the enemies have been moved when the squad entered K15-1 after the noise");
+			CheckEnemiesNearArrival();
+			CheckMovingEnemies();
+			LiberateComplex();
+			Save("complex");
+			Load("complex");
+			phase = LOADED;
+			return false;
+
+		case LOADED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(HaveEnemiesBeenMoved(), "the enemies have been moved after loading");
+			Check(UB::WasSectorLiberated(UB::COMPLEX_SECTOR), "K15-1 has been liberated after loading");
+			entry.Leave();
+			phase = IN_J13;
+			return false;
+
+		case IN_J13:
+			if (!entry.Step(J13, SGPSector(12, J13.y))) return false;
+			// The enemies take K15-1 back while nobody is there
+			SetThisSectorAsEnemyControlled(UB::COMPLEX_SECTOR);
+			Check(!IsOwned(UB::COMPLEX_SECTOR), "K15-1 belongs to the enemies again");
+			Check(UB::WasSectorLiberated(UB::COMPLEX_SECTOR), "K15-1 stays liberated");
+			IgniteExplosion(nullptr, 0, UB::FAN_GRIDNO, TNT, 0);
+			frames = 0;
+			phase = BLASTING;
+			return false;
+
+		case BLASTING:
+		{
+			if (!WaitForExplosion(frames)) return false;
+			Check(UB::LoadMainQuestState().fan == UB::FanState::BlownUp, "the fan is blown up");
+			for (SGPSector const& sector : { UB::TUNNEL_SECTOR, UB::SECOND_TUNNEL_SECTOR })
+			{
+				UNDERGROUND_SECTORINFO const* const u = FindUnderGroundSector(sector);
+				Check(u != nullptr && u->ubNumAdmins + u->ubNumTroops + u->ubNumElites == 0,
+					ST::format("no enemies come into {} after the squad was in the complex", sector.AsLongString()));
+			}
+			return true;
+		}
 	}
 	return false;
 }

@@ -148,6 +148,41 @@ TEST_F(UBOwnedSectors, doNotChangeWhileThereAreEnemies)
 	EXPECT_EQ(UB::OwnedSectors(), (std::vector<SGPSector>{H8}));
 }
 
+TEST_F(UBOwnedSectors, liberatedSectorsStayLiberated)
+{
+	EXPECT_FALSE(UB::WasSectorLiberated(K15_1));
+
+	UB::SetSectorOwned(K15_1, true);
+	UB::SetSectorOwned(K15_1, false);
+	EXPECT_TRUE(UB::OwnedSectors().empty());
+	EXPECT_TRUE(UB::WasSectorLiberated(K15_1));
+	EXPECT_FALSE(UB::WasSectorLiberated(SGPSector(15, 11)));
+
+	ST::string const saved = g_gameStates.Serialize();
+	g_gameStates.Clear();
+	g_gameStates.Deserialize(saved);
+	EXPECT_TRUE(UB::WasSectorLiberated(K15_1));
+
+	// Taken again, it stays in the list once
+	UB::SetSectorOwned(K15_1, true);
+	EXPECT_EQ(g_gameStates.GetVector<ST::string>("ub.liberated").size(), 1u);
+}
+
+TEST_F(UBOwnedSectors, onlySectorsTakenWithoutEnemiesAreLiberated)
+{
+	// Lost before it was ever taken
+	UB::SetSectorOwned(H8, false);
+	EXPECT_FALSE(UB::WasSectorLiberated(H8));
+
+	SectorInfo[H8.AsByte()].ubNumTroops = 1;
+	UB::SetSectorOwned(H8, true);
+	EXPECT_FALSE(UB::WasSectorLiberated(H8));
+
+	// As in the original only the sectors of the campaign
+	UB::SetSectorOwned(H11, true);
+	EXPECT_FALSE(UB::WasSectorLiberated(H11));
+}
+
 TEST_F(UBOwnedSectors, resetTheAttacksAsInTheOriginal)
 {
 	UINT32 const clock = guiGameClock;
