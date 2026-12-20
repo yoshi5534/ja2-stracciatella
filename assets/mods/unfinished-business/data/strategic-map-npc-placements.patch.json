@@ -23,5 +23,23 @@
     "value": [
       "I4"
     ]
+  },
+  {
+    "op": "test",
+    "path": "/1/profile",
+    "value": "DEVIN"
+  },
+  {
+    "op": "remove",
+    "path": "/1"
+  },
+  {
+    "op": "test",
+    "path": "/0/profile",
+    "value": "HAMOUS"
+  },
+  {
+    "op": "remove",
+    "path": "/0"
   }
 ]

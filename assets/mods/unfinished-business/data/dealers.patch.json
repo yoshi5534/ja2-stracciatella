@@ -1,0 +1,44 @@
+[
+  {
+    "op": "test",
+    "path": "/5/profile",
+    "value": "DEVIN"
+  },
+  {
+    "op": "replace",
+    "path": "/5",
+    "value": {
+      "profile": "BETTY",
+      "type": "BUYS_SELLS",
+      "buyingPrice": 0.75,
+      "sellingPrice": 1.25,
+      "initialCash": 10000,
+      "flags": [
+        "SOME_USED_ITEMS",
+        "GIVES_CHANGE",
+        "HAS_NO_INVENTORY"
+      ]
+    }
+  },
+  {
+    "op": "test",
+    "path": "/16/profile",
+    "value": "PERKO"
+  },
+  {
+    "op": "replace",
+    "path": "/16",
+    "value": {
+      "profile": "RAUL",
+      "type": "BUYS_SELLS",
+      "buyingPrice": 0.8,
+      "sellingPrice": 1.8,
+      "initialCash": 20000,
+      "flags": [
+        "SOME_USED_ITEMS",
+        "GIVES_CHANGE",
+        "HAS_NO_INVENTORY"
+      ]
+    }
+  }
+]

@@ -13,6 +13,7 @@
 #include "Map_Screen_Interface_Bottom.h"
 #include "Map_Screen_Interface_Map.h"
 #include "MapScreen.h"
+#include "MessageBoxScreen.h"
 #include "Overhead.h"
 #include "Queen_Command.h"
 #include "Soldier_Init_List.h"
@@ -296,6 +297,8 @@ bool SelfTest::MarchStep()
 	static enum { START, LANDING, MAP, WALKING } phase = START;
 	static size_t next = 1;
 	static UINT32 departure = 0;
+	/** The sectors in which the map has told the squad about somebody */
+	static ST::string told;
 	switch (phase)
 	{
 		case START:
@@ -335,6 +338,15 @@ bool SelfTest::MarchStep()
 		{
 			SGPSector const sector = SGPSector::FromShortString(ROUTE[next]);
 			SOLDIERTYPE const& s = FirstMerc();
+			if (guiCurrentScreen == MSG_BOX_SCREEN)
+			{
+				// Somebody the squad has not met yet waits in a sector of the wilderness
+				if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
+				Check(gMsgBox.usFlags == MSG_BOX_FLAG_OK, "the squad has reached its destination, nobody asks whether to go on");
+				told += ST::format(" {}", sector);
+				PressKey(SDLK_RETURN);
+				return false;
+			}
 			if (s.fBetweenSectors)
 			{
 				Check(GetWorldTotalMin() - departure < MAX_STEP_TIME, ST::format("the squad arrives in {}", sector));
@@ -343,7 +355,12 @@ bool SelfTest::MarchStep()
 			}
 			Check(s.sSector == sector, ST::format("the squad has arrived in {}, not in {}", sector, s.sSector));
 			SLOGI("Self test: the squad has arrived in {} after {} minutes", sector, GetWorldTotalMin() - departure);
-			if (++next == std::size(ROUTE)) return true;
+			if (++next == std::size(ROUTE))
+			{
+				// Manuel in I9 and Rudy in J13. Betty, Raul and Biggens wait in towns.
+				Check(told == " I9 J13", ST::format("the squad has been told about somebody in I9 and J13, not in{}", told));
+				return true;
+			}
 			phase = MAP;
 			return false;
 		}

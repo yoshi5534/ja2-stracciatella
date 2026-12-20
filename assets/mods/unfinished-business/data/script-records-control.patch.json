@@ -1,0 +1,155 @@
+[
+  {
+    "op": "test",
+    "path": "/meanwhiles/0/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/0/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/1/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/1/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/2/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/2/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/3/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/3/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/4/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/4/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/5/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/5/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/6/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/6/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/7/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/7/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/8/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/8/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/9/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/9/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/10/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/10/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/11/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/11/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/12/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/12/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/13/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/13/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/14/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/14/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/15/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/15/chars/0"
+  },
+  {
+    "op": "test",
+    "path": "/meanwhiles/16/chars/0/name",
+    "value": "QUEEN"
+  },
+  {
+    "op": "remove",
+    "path": "/meanwhiles/16/chars/0"
+  }
+]

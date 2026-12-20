@@ -22,6 +22,7 @@
 #include "Campaign.h"
 #include "Campaign_Types.h"
 #include "ContentManager.h"
+#include "DealerModel.h"
 #include "Dialogue_Control.h"
 #include "Directories.h"
 #include "FileMan.h"
@@ -53,6 +54,7 @@
 #include "PreBattle_Interface.h"
 #include "Queen_Command.h"
 #include "Quests.h"
+#include "RPCSmallFaceModel.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
 #include "SaveLoadScreen.h"
@@ -290,10 +292,69 @@ BinaryProfileData ReadProfiles(ST::string const& file)
 }
 
 
+/** The kind and the internal name of a profile, as the data files give them */
+void CheckCharacter(ProfileID const id, ST::string const& name, MercType const type)
+{
+	MercProfileInfo const& info = *GCM->getMercProfileInfo(id);
+	Check(info.internalName == name, ST::format("profile {} is called {}, not {}", id, name, info.internalName));
+	Check(info.mercType == type, ST::format("profile {} is of kind {}, not {}", id, static_cast<int>(type), static_cast<int>(info.mercType)));
+	MercProfileInfo const* const by_name = GCM->getMercProfileInfoByName(name);
+	Check(by_name && by_name->profileID == id, ST::format("the name {} stands for profile {}", name, id));
+}
+
+
+/** The data files that name characters give the slots that Unfinished Business
+ * fills with characters of its own to these characters (stage 4a, task 2).
+ * Without Unfinished Business the characters of Jagged Alliance 2 keep them. */
+void CheckCharacterData()
+{
+	if (!UB::IsActive())
+	{
+		CheckCharacter(57, "MIGUEL", MercType::RPC);
+		CheckCharacter(58, "CARLOS", MercType::RPC);
+		CheckCharacter(61, "DEVIN", MercType::RPC);
+		CheckCharacter(75, "QUEEN", MercType::NPC);
+		Check(GCM->getDealer(ARMS_DEALER_DEVIN)->profileID == 61, "Devin is a dealer");
+		Check(GCM->getDealer(ARMS_DEALER_PERKO)->profileID == 74, "Perko is a dealer");
+		Check(GCM->getRPCSmallFaceOffsets(57) != nullptr, "Miguel has a small face");
+		Check(GCM->listNpcPlacements().count(61) == 1, "Devin moves around Arulco");
+		Check(GCM->listNpcPlacements().count(63) == 1, "Hamous moves around Arulco");
+		return;
+	}
+
+	for (SelfTest::UBCharacter const& c : SelfTest::UB_CHARACTERS)
+	{
+		CheckCharacter(c.id, c.name, c.type);
+	}
+	// No dealer of Jagged Alliance 2 has become a character of Unfinished
+	// Business. Betty and Raul are dealers there, Biggens and Morris are not.
+	for (DealerModel const* const dealer : GCM->getDealers())
+	{
+		ProfileID const id = dealer->profileID;
+		bool const ub_character = std::any_of(std::begin(SelfTest::UB_CHARACTERS), std::end(SelfTest::UB_CHARACTERS),
+			[id](SelfTest::UBCharacter const& c) { return c.id == id; });
+		Check(!ub_character || id == 73 || id == 74,
+			ST::format("dealer {} is not {}", static_cast<int>(dealer->dealerID), GCM->getMercProfileInfo(id)->internalName));
+	}
+	// The faces of the characters for the small portrait, as in the original
+	Check(GCM->getRPCSmallFaceOffsets(57) == nullptr, "the I.M.P. slot 57 has no small face of an RPC");
+	RPCSmallFaceModel const* const gaston = GCM->getRPCSmallFaceOffsets(58);
+	Check(gaston && gaston->bEyesX == 13 && gaston->bEyesY == 5 && gaston->bMouthX == 10 && gaston->bMouthY == 25,
+		"Gaston has his small face");
+	RPCSmallFaceModel const* const jerry = GCM->getRPCSmallFaceOffsets(76);
+	Check(jerry && jerry->bEyesX == 9 && jerry->bEyesY == 3 && jerry->bMouthX == 8 && jerry->bMouthY == 25,
+		"Jerry has his small face");
+	// Devin and Hamous do not move around in Unfinished Business
+	Check(GCM->listNpcPlacements().count(61) == 0, "Biggens has no places to move around");
+	Check(GCM->listNpcPlacements().count(63) == 0, "profile 63 has no places to move around");
+}
+
+
 /** Unfinished Business reads its profiles from ja25prof.dat, Jagged Alliance 2
  * from prof.dat. Slot 58 has another merc in each, and Morris (75) waits in
- * L15-3 in the profile of Unfinished Business. The names come from the data
- * files, not from this test. */
+ * L15-3 in the profile of Unfinished Business. The names of the mercs come
+ * from the data files, not from this test. The internal names and kinds of the
+ * characters are those of the mod (CheckCharacterData). */
 bool ProfilesStep()
 {
 	LoadMercProfiles();
@@ -326,6 +387,7 @@ bool ProfilesStep()
 	{
 		Check(name == ja2_name, ST::format("profile 58 is the merc of prof.dat, not {}", name));
 	}
+	CheckCharacterData();
 	return true;
 }
 

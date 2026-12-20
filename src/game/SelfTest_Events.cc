@@ -1,7 +1,9 @@
 #include "SelfTest_Events.h"
 #include "SelfTest_World.h"
 
+#include "BinaryProfileData.h"
 #include "ContentManager.h"
+#include "Directories.h"
 #include "EMail.h"
 #include "Game_Event_Hook.h"
 #include "Game_Events.h"
@@ -11,13 +13,14 @@
 #include "Observable.h"
 #include "Overhead.h"
 #include "Quests.h"
+#include "SGPFile.h"
 #include "Soldier_Profile.h"
 #include "Strategic_Movement.h"
-#include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 
+#include <algorithm>
 #include <set>
 
 extern Observable<STRATEGICEVENT*, BOOLEAN_S*> OnStrategicEvent;
@@ -96,6 +99,24 @@ bool HasLetter()
 }
 
 
+SelfTest::UBCharacter const SelfTest::UB_CHARACTERS[14] = {
+	{ 57, "PGMALE4",  MercType::IMP  },
+	{ 58, "GASTON",   MercType::MERC },
+	{ 59, "STOGIE",   MercType::MERC },
+	{ 60, "MANUEL",   MercType::RPC  },
+	{ 61, "BIGGENS",  MercType::RPC  },
+	{ 62, "JOHN_K",   MercType::RPC  },
+	{ 63, "ROBOT_UB", MercType::RPC  },
+	{ 64, "TEX",      MercType::RPC  },
+	{ 65, "SLAY_UB",  MercType::RPC  },
+	{ 73, "BETTY",    MercType::NPC  },
+	{ 74, "RAUL",     MercType::NPC  },
+	{ 75, "MORRIS",   MercType::NPC  },
+	{ 76, "JERRY",    MercType::NPC  },
+	{ 77, "RUDY",     MercType::NPC  },
+};
+
+
 void SelfTest::RecordEvents()
 {
 	executed.clear();
@@ -141,16 +162,29 @@ void SelfTest::CheckNoArulcoEvents()
 	// Must not divide by their number
 	MakeRemainingTerroristsTougher();
 
+	// The characters of Unfinished Business wait where its profiles put them
+	BinaryProfileData const ub_profiles = BinaryProfileData::deserialize(
+		AutoSGPFile{ GCM->openGameResForReading(BINARYDATADIR "/ja25prof.dat") });
 	ST::string placed;
+	int ub_placed = 0;
 	for (MercProfile const* const profile : GCM->listMercProfiles())
 	{
 		MERCPROFILESTRUCT const& p = profile->getStruct();
 		if (!profile->isNPCorRPC() && !profile->isVehicle()) continue;
-		// Morris of Unfinished Business, who has the profile of Deidranna until stage 4
-		if (profile->getID() == UB::MORRIS_PROFILE && p.sSector == UB::MISSILE_SECTOR) continue;
-		if (p.sSector.IsValid() && IsInWorld(p.sSector)) placed += ST::format(" {} ({}) in {}", p.zNickname, profile->getID(), p.sSector);
+		if (!p.sSector.IsValid() || !IsInWorld(p.sSector)) continue;
+		ProfileID const id = profile->getID();
+		bool const ub_character = std::any_of(std::begin(UB_CHARACTERS), std::end(UB_CHARACTERS),
+			[id](UBCharacter const& c) { return c.id == id; });
+		if (ub_character && p.sSector == ub_profiles.getProfile(id)->sSector)
+		{
+			++ub_placed;
+			continue;
+		}
+		placed += ST::format(" {} ({}) in {}", p.zNickname, id, p.sSector);
 	}
 	Check(placed.empty(), ST::format("no character of Arulco in the world, not{}", placed));
+	// Manuel, Biggens, Betty, Raul, Morris, Jerry and Rudy
+	Check(ub_placed == 7, ST::format("seven characters of Unfinished Business in the world, not {}", ub_placed));
 
 	Check(!GetProfile(IGGY).sSector.IsValid(), "Iggy is nowhere");
 	for (Fact const fact : { FACT_MIKE_AVAILABLE_TO_ARMY, FACT_CLUB_OPEN, FACT_MUSEUM_OPEN })

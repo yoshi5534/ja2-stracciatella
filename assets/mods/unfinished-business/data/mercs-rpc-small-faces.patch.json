@@ -1,0 +1,226 @@
+[
+  {
+    "op": "test",
+    "path": "/1/profile",
+    "value": "CARLOS"
+  },
+  {
+    "op": "replace",
+    "path": "/1",
+    "value": {
+      "profile": "GASTON",
+      "eyesXY": [
+        13,
+        5
+      ],
+      "mouthXY": [
+        10,
+        25
+      ]
+    }
+  },
+  {
+    "op": "test",
+    "path": "/2/profile",
+    "value": "IRA"
+  },
+  {
+    "op": "replace",
+    "path": "/2",
+    "value": {
+      "profile": "STOGIE",
+      "eyesXY": [
+        9,
+        4
+      ],
+      "mouthXY": [
+        8,
+        22
+      ]
+    }
+  },
+  {
+    "op": "test",
+    "path": "/3/profile",
+    "value": "DIMITRI"
+  },
+  {
+    "op": "replace",
+    "path": "/3",
+    "value": {
+      "profile": "MANUEL",
+      "eyesXY": [
+        14,
+        2
+      ],
+      "mouthXY": [
+        13,
+        22
+      ]
+    }
+  },
+  {
+    "op": "test",
+    "path": "/4/profile",
+    "value": "DEVIN"
+  },
+  {
+    "op": "replace",
+    "path": "/4",
+    "value": {
+      "profile": "BIGGENS",
+      "eyesXY": [
+        5,
+        6
+      ],
+      "mouthXY": [
+        5,
+        25
+      ]
+    }
+  },
+  {
+    "op": "test",
+    "path": "/5/profile",
+    "value": "ROBOT"
+  },
+  {
+    "op": "replace",
+    "path": "/5",
+    "value": {
+      "profile": "JOHN_K",
+      "eyesXY": [
+        6,
+        4
+      ],
+      "mouthXY": [
+        6,
+        24
+      ]
+    }
+  },
+  {
+    "op": "test",
+    "path": "/6/profile",
+    "value": "HAMOUS"
+  },
+  {
+    "op": "replace",
+    "path": "/6",
+    "value": {
+      "profile": "ROBOT_UB",
+      "eyesXY": [
+        0,
+        0
+      ],
+      "mouthXY": [
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "op": "test",
+    "path": "/7/profile",
+    "value": "SLAY"
+  },
+  {
+    "op": "replace",
+    "path": "/7",
+    "value": {
+      "profile": "TEX",
+      "eyesXY": [
+        3,
+        6
+      ],
+      "mouthXY": [
+        3,
+        23
+      ]
+    }
+  },
+  {
+    "op": "test",
+    "path": "/8/profile",
+    "value": "RPC65"
+  },
+  {
+    "op": "replace",
+    "path": "/8",
+    "value": {
+      "profile": "SLAY_UB",
+      "eyesXY": [
+        8,
+        8
+      ],
+      "mouthXY": [
+        8,
+        22
+      ]
+    }
+  },
+  {
+    "op": "test",
+    "path": "/16/profile",
+    "value": "DARREL"
+  },
+  {
+    "op": "replace",
+    "path": "/16",
+    "value": {
+      "profile": "BETTY",
+      "eyesXY": [
+        0,
+        0
+      ],
+      "mouthXY": [
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "op": "test",
+    "path": "/17/profile",
+    "value": "PERKO"
+  },
+  {
+    "op": "replace",
+    "path": "/17",
+    "value": {
+      "profile": "RAUL",
+      "eyesXY": [
+        0,
+        0
+      ],
+      "mouthXY": [
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "profile": "JERRY",
+      "eyesXY": [
+        9,
+        3
+      ],
+      "mouthXY": [
+        8,
+        25
+      ]
+    }
+  },
+  {
+    "op": "test",
+    "path": "/0/profile",
+    "value": "MIGUEL"
+  },
+  {
+    "op": "remove",
+    "path": "/0"
+  }
+]

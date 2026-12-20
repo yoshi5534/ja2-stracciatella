@@ -1,0 +1,237 @@
+[
+  {
+    "op": "test",
+    "path": "/51/profileID",
+    "value": 57
+  },
+  {
+    "op": "test",
+    "path": "/51/internalName",
+    "value": "MIGUEL"
+  },
+  {
+    "op": "replace",
+    "path": "/51/internalName",
+    "value": "PGMALE4"
+  },
+  {
+    "op": "replace",
+    "path": "/51/type",
+    "value": "IMP"
+  },
+  {
+    "op": "test",
+    "path": "/52/profileID",
+    "value": 58
+  },
+  {
+    "op": "test",
+    "path": "/52/internalName",
+    "value": "CARLOS"
+  },
+  {
+    "op": "replace",
+    "path": "/52/internalName",
+    "value": "GASTON"
+  },
+  {
+    "op": "replace",
+    "path": "/52/type",
+    "value": "MERC"
+  },
+  {
+    "op": "test",
+    "path": "/53/profileID",
+    "value": 59
+  },
+  {
+    "op": "test",
+    "path": "/53/internalName",
+    "value": "IRA"
+  },
+  {
+    "op": "replace",
+    "path": "/53/internalName",
+    "value": "STOGIE"
+  },
+  {
+    "op": "replace",
+    "path": "/53/type",
+    "value": "MERC"
+  },
+  {
+    "op": "test",
+    "path": "/54/profileID",
+    "value": 60
+  },
+  {
+    "op": "test",
+    "path": "/54/internalName",
+    "value": "DIMITRI"
+  },
+  {
+    "op": "replace",
+    "path": "/54/internalName",
+    "value": "MANUEL"
+  },
+  {
+    "op": "test",
+    "path": "/55/profileID",
+    "value": 61
+  },
+  {
+    "op": "test",
+    "path": "/55/internalName",
+    "value": "DEVIN"
+  },
+  {
+    "op": "replace",
+    "path": "/55/internalName",
+    "value": "BIGGENS"
+  },
+  {
+    "op": "test",
+    "path": "/56/profileID",
+    "value": 62
+  },
+  {
+    "op": "test",
+    "path": "/56/internalName",
+    "value": "ROBOT"
+  },
+  {
+    "op": "replace",
+    "path": "/56/internalName",
+    "value": "JOHN_K"
+  },
+  {
+    "op": "test",
+    "path": "/57/profileID",
+    "value": 63
+  },
+  {
+    "op": "test",
+    "path": "/57/internalName",
+    "value": "HAMOUS"
+  },
+  {
+    "op": "replace",
+    "path": "/57/internalName",
+    "value": "ROBOT_UB"
+  },
+  {
+    "op": "test",
+    "path": "/58/profileID",
+    "value": 64
+  },
+  {
+    "op": "test",
+    "path": "/58/internalName",
+    "value": "SLAY"
+  },
+  {
+    "op": "replace",
+    "path": "/58/internalName",
+    "value": "TEX"
+  },
+  {
+    "op": "test",
+    "path": "/59/profileID",
+    "value": 65
+  },
+  {
+    "op": "test",
+    "path": "/59/internalName",
+    "value": "RPC65"
+  },
+  {
+    "op": "replace",
+    "path": "/59/internalName",
+    "value": "SLAY_UB"
+  },
+  {
+    "op": "test",
+    "path": "/67/profileID",
+    "value": 73
+  },
+  {
+    "op": "test",
+    "path": "/67/internalName",
+    "value": "DARREL"
+  },
+  {
+    "op": "replace",
+    "path": "/67/internalName",
+    "value": "BETTY"
+  },
+  {
+    "op": "replace",
+    "path": "/67/type",
+    "value": "NPC"
+  },
+  {
+    "op": "test",
+    "path": "/68/profileID",
+    "value": 74
+  },
+  {
+    "op": "test",
+    "path": "/68/internalName",
+    "value": "PERKO"
+  },
+  {
+    "op": "replace",
+    "path": "/68/internalName",
+    "value": "RAUL"
+  },
+  {
+    "op": "replace",
+    "path": "/68/type",
+    "value": "NPC"
+  },
+  {
+    "op": "test",
+    "path": "/69/profileID",
+    "value": 75
+  },
+  {
+    "op": "test",
+    "path": "/69/internalName",
+    "value": "QUEEN"
+  },
+  {
+    "op": "replace",
+    "path": "/69/internalName",
+    "value": "MORRIS"
+  },
+  {
+    "op": "test",
+    "path": "/70/profileID",
+    "value": 76
+  },
+  {
+    "op": "test",
+    "path": "/70/internalName",
+    "value": "AUNTIE"
+  },
+  {
+    "op": "replace",
+    "path": "/70/internalName",
+    "value": "JERRY"
+  },
+  {
+    "op": "test",
+    "path": "/71/profileID",
+    "value": 77
+  },
+  {
+    "op": "test",
+    "path": "/71/internalName",
+    "value": "ENRICO"
+  },
+  {
+    "op": "replace",
+    "path": "/71/internalName",
+    "value": "RUDY"
+  }
+]
