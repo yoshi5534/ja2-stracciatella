@@ -4,6 +4,7 @@
 #include "Types.h"
 
 #include <array>
+#include <functional>
 #include <optional>
 #include <span>
 #include <vector>
@@ -90,8 +91,9 @@ namespace UB
 		Attack,
 	};
 
-	/** One check for an attack on the target. roll is Random(120). */
-	AttackDecision RaiseAttackChance(AttackState& state, size_t target, UINT32 roll);
+	/** One check for an attack on the target. roll gives Random(120); as in
+	 * the original it is called only once the chance is above the minimum. */
+	AttackDecision RaiseAttackChance(AttackState& state, size_t target, std::function<UINT32()> const& roll);
 
 	/** Number of soldiers of an attack, at most MAX_STRATEGIC_TEAM_SIZE.
 	 * roll is Random(rule.random + 2 * counter). */

@@ -144,12 +144,13 @@ std::optional<size_t> UB::AttackTarget(std::vector<SGPSector> const& owned)
 }
 
 
-UB::AttackDecision UB::RaiseAttackChance(AttackState& state, size_t const target, UINT32 const roll)
+UB::AttackDecision UB::RaiseAttackChance(AttackState& state, size_t const target, std::function<UINT32()> const& roll)
 {
+	// SAI.c 2098-2107
 	AttackRule const& rule = ATTACK_RULES[target];
 	UINT8& chance = state.chance[target];
 	chance = std::min<UINT8>(chance + rule.increase, MAX_ATTACK_CHANCE);
-	if (rule.minimum >= chance || roll >= chance) return AttackDecision::NotYet;
+	if (rule.minimum >= chance || roll() >= chance) return AttackDecision::NotYet;
 
 	if (state.en_route[target]) return AttackDecision::NoAttack;
 
@@ -363,11 +364,13 @@ void UB::UpdateStrategicAI()
 	std::optional<size_t> const target = AttackTarget(OwnedSectors());
 	// No attack underground while the mercs go from one sector to another:
 	// the prebattle interface would not come up. The check comes afterwards
-	// (plan 3b, decision 2).
-	if (target && ATTACK_RULES[*target].sector.z != 0 && gfTacticalTraversal) return;
+	// (plan 3b, decision 2). Nor while another prebattle interface is coming
+	// up or there already: the new one would take its place.
+	if (target && ATTACK_RULES[*target].sector.z != 0 &&
+		(gfTacticalTraversal || gfEnteringMapScreenToEnterPreBattleInterface || gfPreBattleInterfaceActive)) return;
 
 	state.last_check = now;
-	if (!target || RaiseAttackChance(state, *target, Random(120)) != AttackDecision::Attack ||
+	if (!target || RaiseAttackChance(state, *target, [] { return Random(120); }) != AttackDecision::Attack ||
 		// The attack is used up
 		AreAllMercsTravelling())
 	{

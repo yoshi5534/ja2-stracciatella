@@ -39,9 +39,9 @@ Nach dem [Entwurf](../superpowers/specs/2026-12-13-unfinished-business-design.md
 von UB: das Kraftwerk mit Lüfter und elektrischem Zaun, der Tunnel, der Komplex, die Raketen
 (`QUEST_DESTROY_MISSLES`), das Ende und die Videos, die dafür umgewandelt und abgespielt werden
 müssen. Fertig ist die Etappe, wenn sich die Hauptquest von H7 bis zum Abspann ohne Cheats
-abschließen lässt. Dazu gehören die Angriffe der Gegner im Untergrund (K15-1, K15-2, L15-2) und
-ihr Verhalten in Tunnel und Komplex, die Etappe 2b ausgelassen hat. Die betroffenen Patches
-stehen in [progress.md](progress.md) mit „Etappe 3“.
+abschließen lässt. Die Angriffe der Gegner im Untergrund (K15-1, K15-2, L15-2) und ihr Verhalten
+in Tunnel und Komplex, die Etappe 2b ausgelassen hat, sind mit 3b erledigt. Die betroffenen
+Patches stehen in [progress.md](progress.md) mit „Etappe 3“, „Etappe 3c“ oder „Etappe 3d“.
 
 ### Etappe 3b: erledigt, weiter mit 3c
 
@@ -77,10 +77,6 @@ Offene Punkte aus 3a und 3b:
   `Ja25 Strategic Ai.c:2609-2622`).
 - Pausensperre auf der Kartenansicht, einmal nach Söldner-Zitaten in einem Selbsttest gesehen. Beim
   nächsten Auftreten den Grund der Sperre ins Log schreiben.
-- Die Prüfung der Angriffe würfelt die Zufallszahl (bis 120 Minuten) vor dem Test der
-  Mindestwahrscheinlichkeit, wie in Etappe 2b. Betrifft nur UB, ändert aber die Zufallsfolge.
-- Kein Selbsttest ohne UB für den neuen Zweig in `SetCurrentWorldSector` (Gegnergruppen im
-  Untergrund kommen in den schon geladenen Sektor). JA2 hat dort nie Gruppen.
 - `attack-l15-2` stellt den Sektorwechsel nur mit dem Merker `gfTacticalTraversal` nach.
 - In `ApproachOf` (`UB_StrategicAI.cc`) fehlt ein Kommentar, dass der Rückfall nie erreicht wird.
 - Die Hilfsfunktionen der Selbsttests (Betreten, Laden, Speichern, Gegner töten) stehen doppelt in

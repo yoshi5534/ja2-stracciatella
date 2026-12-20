@@ -456,7 +456,7 @@ void SetCurrentWorldSector(const SGPSector& sector)
 		{
 			PrepareEnemyForSectorBattle();
 		}
-		else if (sector.z > 0)
+		else if (UB::IsActive() && sector.z > 0)
 		{
 			// The attackers of Unfinished Business, while enemies are there already
 			AddEnemyGroupsToUndergroundBattle();

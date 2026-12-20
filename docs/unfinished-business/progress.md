@@ -82,8 +82,10 @@ Stand: Ende von Etappe 3b (Tunnel, Komplex und Angriffe im Untergrund), Dezember
 
 Tunnel, Tor, Komplex und Angriffe im Untergrund
 ([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-3b.md), 66654390b..951341580 und
-der Dokumentationscommit danach). Der Trupp kommt jetzt von J14-1 bis L15-3, das zeigt der
-Selbsttest `complexwalk`.
+der Dokumentationscommit danach). Der Trupp kommt jetzt von J14-1 bis L15-3. Der Selbsttest
+`complexwalk` prüft den Weg: Er sucht jeweils einen Pfad zum Ziel und setzt den Trupp dann daneben.
+Das Tor tritt er wie ein Spieler, die anderen Türen öffnet eine Hilfsfunktion des Tests direkt
+und entfernt ihre Schlösser.
 
 Entscheidungen des Plans:
 
@@ -131,17 +133,19 @@ Bei der Umsetzung entschieden:
 - **Kampfvorschau nach dem Laden:** Wartet eine Angreifergruppe im Untergrund auf den Kampf, wenn
   der Spielstand geladen wird, öffnet sich die Kampfvorschau wieder. Im Original bliebe die Gruppe
   stehen, ohne je zu kämpfen.
-- **Drei Änderungen an JA2-Code ohne Schalter für UB.** Sie wirken nur auf Gegnergruppen im
+- **Zwei Änderungen an JA2-Code ohne Schalter für UB.** Sie wirken nur auf Gegnergruppen im
   Untergrund, und die gibt es in JA2 nie (dort stehen Gegner im Untergrund fest in ihrem Sektor).
   Die Selbsttests ohne UB (`undergroundgroup` im Keller von Tixa, `autoresolve-retreat`,
   `counterattack`, `load`) zeigen unverändertes Verhalten.
-  1. `SetCurrentWorldSector` (`StrategicMap.cc`): Ist der Zielsektor im Untergrund schon geladen
-     und stehen dort lebende Gegner, kommen wartende Gegnergruppen dazu.
-  2. `LoadStrategicAI` (`Strategic_AI.cc`): Ruhende Gruppen im Untergrund verteilt das Laden nicht
+  1. `LoadStrategicAI` (`Strategic_AI.cc`): Ruhende Gruppen im Untergrund verteilt das Laden nicht
      mehr als „schwebende Gruppe“ neu. Sonst verschwänden die Angreifer nach dem Laden.
-  3. `AddEnemyGroupsToUndergroundBattle` (`Queen_Command.cc`): Beim Betreten eines Sektors im
+  2. `AddEnemyGroupsToUndergroundBattle` (`Queen_Command.cc`): Beim Betreten eines Sektors im
      Untergrund kommen alle Gruppen dort in den Kampf, auch nach dem Laden. Dazu zählt
      `NumEnemiesInAnySector` Gruppen auf allen Ebenen.
+
+  Die dritte Änderung, in `SetCurrentWorldSector` (`StrategicMap.cc`), gilt nur mit UB
+  (`UB::IsActive()`): Ist der Zielsektor im Untergrund schon geladen und stehen dort lebende
+  Gegner, kommen wartende Gegnergruppen dazu. Kein Selbsttest ohne UB erreicht diesen Zweig.
 
 Was der Selbsttest `complexwalk` über den Weg zeigt:
 
@@ -149,9 +153,10 @@ Was der Selbsttest `complexwalk` über den Weg zeigt:
   über den Rand gehen, wenn sein ganzer Trupp am Rand steht. Die Zeit im Untergrund rechnet die
   Funktion erst ab Ebene 2 (`z > 1`), wie im Original und in JA2. Wer allein gehen will, braucht
   einen eigenen Trupp. Auf Ebene 2 (K15-2 nach L15-2) darf ein Söldner allein gehen. Das bleibt so.
-- **Das Tor** 4742 ist der einzige Weg von K14-1 nach K15-1. Treten öffnet es nach einigen Versuchen.
-- **K15-1 nach K15-2 nur über K15:** Vom Tunnel aus versperrt die befestigte Tür den Weg nach
-  unten, auch wenn alle anderen Türen offen sind. Der Trupp muss nach K15 hinauf, dort den Schalter
+- **Das Tor** 4742 ist der einzige Weg von K14-1 nach K15-1, auch wenn alle anderen Türen offen
+  sind. Treten öffnet es nach einigen Versuchen.
+- **K15-1 nach K15-2 nur über K15:** Vom Tunnel aus findet sich kein Pfad nach unten, solange die
+  befestigte Tür zu ist, auch wenn die Hilfsfunktion alle anderen Türen geöffnet hat. Der Trupp muss nach K15 hinauf, dort den Schalter
   (Feld 12439) benutzen und nach K15-1 zurückkehren. Das ist der Weg des Originals.
 
 Bekannte Grenzen:
@@ -170,6 +175,9 @@ Bekannte Grenzen:
 - Gegnergruppen speichern ihre Herkunft ohne Ebene. Das schadet nicht: Im Untergrund bestimmt das
   Angriffsfeld, wo sie ankommen.
 - Die Explosion an der Tür in K15-1 (aufsprengen statt Schalter) prüft kein Test.
+- **K15 gehört dem Spieler, der Schalter dort ist nicht benutzt:** Angreifer auf K15-1 kommen dann
+  auf Feld 11739 hinter der geschlossenen befestigten Tür an. Sie erreichen die Söldner nicht und
+  die Söldner sie nicht, und Rückzug ist verboten. Das ist das Verhalten des Originals.
 
 ## Etappe 3a: Abweichungen und Grenzen
 
@@ -306,8 +314,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH127 | 88f97d74 | StrategicAI | handle update SAI | erledigt | Prüfung in jedem Bild auf der taktischen und der Kartenansicht (9b30d2846), Zustand beim Spielstart (c715a297f) |
 | PATCH128 | 62538090 | Campaign/Sectors | no omerta | erledigt | Omerta hat in UB keine Sektoren (92e840de2), die Abfrage in `Player_Command.cc` greift nie |
 | PATCH128 | d903dcc0 | Campaign/Sectors | no omerta | erledigt | Wie oben, die Abfrage in `Keys.cc` greift nie |
-| PATCH140 | 9380b39c | Campaign/NPC | Logic related to NPC Morris | offen | Etappe 3 |
-| PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | offen | Teilweise: Start, Zustand im Spielstand, Geld in H9 und I10 (9a19a460f). Rest Etappe 3b und 3c |
+| PATCH140 | 9380b39c | Campaign/NPC | Logic related to NPC Morris | offen | Etappe 3c |
+| PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | offen | Teilweise: Start, Zustand im Spielstand, Geld in H9 und I10 (9a19a460f). Rest Etappe 3c, die Videos des Endes Etappe 3d |
 | PATCH141 | 608bdd8c | Campaign/Sectors | CAMPAIGN - more power generator fan logic | erledigt | Anhalten, Anlaufen, Sprengen, Durchgang (6065835ce, a86b311ce). Ohne Zitate und Töne, Grafik nur getauscht |
 | PATCH141 | 63ddc4f2 | Campaign/Sectors | PowerGen sector logic | erledigt | Wie oben, dazu Gegner im Tunnel (a86b311ce) |
 | PATCH166 | 7f55d90a | Campaign/Sectors | Campaign - sector modification | offen | Teilweise: Geld in H9 und I10, Ventilator in J13 beim Laden (9a19a460f, 6065835ce), befestigte Tür beim Betreten von K15-1 (e49959194), Gegner in K15-1 nach Lärm am Tor (21947dbb8). Schaltpult in L15-3 fehlt, Etappe 3c |

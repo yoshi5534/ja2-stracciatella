@@ -528,6 +528,16 @@ bool SelfTest::AttackL15_2Step()
 			gfTacticalTraversal = FALSE;
 			Check(UB::LoadAttackState() == state, "no check while the mercs go from one sector to another");
 			Check(EnemyGroups().empty() && !gfPreBattleInterfaceActive, "no attack while the mercs go from one sector to another");
+			// Nor while another prebattle interface is coming up or there already
+			// (final review 3b, finding 3)
+			for (BOOLEAN* const pbi : { &gfEnteringMapScreenToEnterPreBattleInterface, &gfPreBattleInterfaceActive })
+			{
+				*pbi = TRUE;
+				UB::UpdateStrategicAI();
+				*pbi = FALSE;
+				Check(UB::LoadAttackState() == state, "no check while another prebattle interface is pending");
+				Check(EnemyGroups().empty(), "no attack while another prebattle interface is pending");
+			}
 			// Afterwards
 			UB::UpdateStrategicAI();
 			Check(UB::LoadAttackState().last_check == now, "the check comes afterwards");

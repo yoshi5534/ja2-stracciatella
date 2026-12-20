@@ -9,6 +9,7 @@
 #include "UB_StrategicAI.h"
 
 #include <array>
+#include <functional>
 #include <vector>
 
 using UB::AttackDecision;
@@ -27,6 +28,12 @@ static size_t IndexOf(SGPSector const& sector)
 	}
 	ADD_FAILURE() << "no rule for " << sector.AsShortString().c_str();
 	return 0;
+}
+
+/** A roll of Random(120) that always gives n */
+static std::function<UINT32()> Roll(UINT32 const n)
+{
+	return [n] { return n; };
 }
 
 TEST(UBStrategicAI, rulesAreThoseOfTheOriginal)
@@ -179,7 +186,7 @@ TEST(UBStrategicAI, theComplexIsAttackedAsInTheOriginal)
 		UB::AttackDecision decision = AttackDecision::NotYet;
 		for (int check = 0; check < 60 && decision == AttackDecision::NotYet; ++check)
 		{
-			decision = UB::RaiseAttackChance(state, i, 0);
+			decision = UB::RaiseAttackChance(state, i, Roll(0));
 		}
 		EXPECT_EQ(decision, AttackDecision::Attack) << e.sector.AsShortString().c_str();
 	}
@@ -194,7 +201,7 @@ TEST(UBStrategicAI, theTunnelsAndTheLastLevelAreNeverAttacked)
 		UB::AttackState state;
 		for (int check = 0; check < 100; ++check)
 		{
-			EXPECT_EQ(UB::RaiseAttackChance(state, i, 0), AttackDecision::NotYet) << sector.AsShortString().c_str();
+			EXPECT_EQ(UB::RaiseAttackChance(state, i, Roll(0)), AttackDecision::NotYet) << sector.AsShortString().c_str();
 		}
 	}
 }
@@ -205,7 +212,7 @@ TEST(UBStrategicAI, theChanceGrowsUpToItsMaximum)
 	UB::AttackState state;
 	for (int expected : { 10, 20, 30, 40, 50, 60, 60 })
 	{
-		EXPECT_EQ(UB::RaiseAttackChance(state, i10, 119), AttackDecision::NotYet);
+		EXPECT_EQ(UB::RaiseAttackChance(state, i10, Roll(119)), AttackDecision::NotYet);
 		EXPECT_EQ(state.chance[i10], expected);
 	}
 	// Other sectors don't change
@@ -218,18 +225,42 @@ TEST(UBStrategicAI, noAttackUntilTheChanceIsAboveTheMinimum)
 	UB::AttackState state;
 	for (int chance = 1; chance <= 15; ++chance)
 	{
-		EXPECT_EQ(UB::RaiseAttackChance(state, h9, 0), AttackDecision::NotYet);
+		EXPECT_EQ(UB::RaiseAttackChance(state, h9, Roll(0)), AttackDecision::NotYet);
 		EXPECT_EQ(state.chance[h9], chance);
 	}
-	EXPECT_EQ(UB::RaiseAttackChance(state, h9, 0), AttackDecision::Attack);
+	EXPECT_EQ(UB::RaiseAttackChance(state, h9, Roll(0)), AttackDecision::Attack);
+}
+
+TEST(UBStrategicAI, noRollUntilTheChanceIsAboveTheMinimum)
+{
+	// SAI.c 2098-2107: the original rolls only after the minimum test
+	int rolls = 0;
+	auto const roll = [&] { ++rolls; return UINT32(0); };
+	size_t const h9 = IndexOf(H9);
+	UB::AttackState state;
+	for (int chance = 1; chance <= 15; ++chance)
+	{
+		EXPECT_EQ(UB::RaiseAttackChance(state, h9, roll), AttackDecision::NotYet);
+	}
+	EXPECT_EQ(rolls, 0);
+	EXPECT_EQ(UB::RaiseAttackChance(state, h9, roll), AttackDecision::Attack);
+	EXPECT_EQ(rolls, 1);
+
+	// Underground sectors without chance never roll
+	size_t const k14_1 = IndexOf(SGPSector(14, 11, 1));
+	for (int check = 0; check < 10; ++check)
+	{
+		EXPECT_EQ(UB::RaiseAttackChance(state, k14_1, roll), AttackDecision::NotYet);
+	}
+	EXPECT_EQ(rolls, 1);
 }
 
 TEST(UBStrategicAI, theRollMustBeBelowTheChance)
 {
 	size_t const i10 = IndexOf(SGPSector(10, 9));
 	UB::AttackState state;
-	EXPECT_EQ(UB::RaiseAttackChance(state, i10, 10), AttackDecision::NotYet);
-	EXPECT_EQ(UB::RaiseAttackChance(state, i10, 19), AttackDecision::Attack);
+	EXPECT_EQ(UB::RaiseAttackChance(state, i10, Roll(10)), AttackDecision::NotYet);
+	EXPECT_EQ(UB::RaiseAttackChance(state, i10, Roll(19)), AttackDecision::Attack);
 	EXPECT_EQ(state.chance[i10], 0);
 }
 
@@ -239,7 +270,7 @@ TEST(UBStrategicAI, sectorWithoutChanceIsNeverAttacked)
 	UB::AttackState state;
 	for (int i = 0; i < 100; ++i)
 	{
-		EXPECT_EQ(UB::RaiseAttackChance(state, i11, 0), AttackDecision::NotYet);
+		EXPECT_EQ(UB::RaiseAttackChance(state, i11, Roll(0)), AttackDecision::NotYet);
 	}
 	EXPECT_EQ(state.chance[i11], 0);
 }
@@ -251,7 +282,7 @@ TEST(UBStrategicAI, noSecondAttackWhileOneIsOnItsWay)
 	state.chance[h8] = 30;
 	state.en_route[h8] = true;
 	state.counter = 4;
-	EXPECT_EQ(UB::RaiseAttackChance(state, h8, 0), AttackDecision::NoAttack);
+	EXPECT_EQ(UB::RaiseAttackChance(state, h8, Roll(0)), AttackDecision::NoAttack);
 	EXPECT_EQ(state.chance[h8], 33);
 	EXPECT_EQ(state.counter, 4u);
 	EXPECT_EQ(state.last_target, 0u);
@@ -262,21 +293,21 @@ TEST(UBStrategicAI, attacksOnTheSameSectorCount)
 	size_t const h8 = IndexOf(H8);
 	UB::AttackState state;
 	state.chance[h8] = 30;
-	EXPECT_EQ(UB::RaiseAttackChance(state, h8, 0), AttackDecision::Attack);
+	EXPECT_EQ(UB::RaiseAttackChance(state, h8, Roll(0)), AttackDecision::Attack);
 	EXPECT_EQ(state.last_target, h8);
 	EXPECT_EQ(state.counter, 0u);
 
 	for (UINT32 expected : { 1, 2 })
 	{
 		state.chance[h8] = 30;
-		EXPECT_EQ(UB::RaiseAttackChance(state, h8, 0), AttackDecision::Attack);
+		EXPECT_EQ(UB::RaiseAttackChance(state, h8, Roll(0)), AttackDecision::Attack);
 		EXPECT_EQ(state.counter, expected);
 	}
 
 	// The first target is H7
 	UB::AttackState start;
 	start.chance[0] = 30;
-	EXPECT_EQ(UB::RaiseAttackChance(start, 0, 0), AttackDecision::Attack);
+	EXPECT_EQ(UB::RaiseAttackChance(start, 0, Roll(0)), AttackDecision::Attack);
 	EXPECT_EQ(start.counter, 1u);
 }
 
