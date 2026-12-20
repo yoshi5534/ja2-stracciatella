@@ -35,4 +35,13 @@ namespace UB
 
 	/** Virtual path of a map file of the Unfinished Business campaign. */
 	ST::string MapResourcePath(ST::string const& mapName);
+
+	/** Name of the game data file to read instead of the given one.
+	 *
+	 * Unfinished Business keeps some of its data in files of its own, next to
+	 * the files of the same kind that it shares with Jagged Alliance 2, such as
+	 * binarydata/ja25prof.dat next to binarydata/prof.dat. The names compare
+	 * without regard to case. Without Unfinished Business, and for every other
+	 * file, the name stays. */
+	ST::string DataFile(ST::string const& name, bool ub_active);
 }

@@ -17,6 +17,7 @@
 #include "AI.h"
 #include "Assignments.h"
 #include "Auto_Resolve.h"
+#include "BinaryProfileData.h"
 #include "Campaign.h"
 #include "Campaign_Types.h"
 #include "ContentManager.h"
@@ -250,6 +251,39 @@ bool NewGameStep()
 		Check(state.last_battle == 1860 && state.last_check == 1860,
 			ST::format("the strategic AI starts at 1860, not {} and {}", state.last_battle, state.last_check));
 		Check(UB::AttackTarget(UB::OwnedSectors()) == 0u, "the crash site would be attacked");
+	}
+	return true;
+}
+
+
+/** The profiles in a profile file of the game data */
+BinaryProfileData ReadProfiles(ST::string const& file)
+{
+	return BinaryProfileData::deserialize(AutoSGPFile{ GCM->openGameResForReading(file) });
+}
+
+
+/** Unfinished Business reads its profiles from ja25prof.dat, Jagged Alliance 2
+ * from prof.dat. Slot 58 has another merc in each, and Morris (75) waits in
+ * L15-3 in the profile of Unfinished Business. The names come from the data
+ * files, not from this test. */
+bool ProfilesStep()
+{
+	LoadMercProfiles();
+	ProfileID const slot = 58;
+	ST::string const name = GetProfile(slot).zName;
+	ST::string const ja2_name = ReadProfiles(BINARYDATADIR "/prof.dat").getProfile(slot)->zName;
+	if (UB::IsActive())
+	{
+		ST::string const ub_name = ReadProfiles(BINARYDATADIR "/ja25prof.dat").getProfile(slot)->zName;
+		Check(!ub_name.empty() && ub_name != ja2_name, "ja25prof.dat has another merc in slot 58 than prof.dat");
+		Check(name == ub_name, ST::format("profile 58 is the merc of ja25prof.dat, not {}", name));
+		SGPSector const& sector = GetProfile(UB::MORRIS_PROFILE).sSector;
+		Check(sector == UB::MISSILE_SECTOR, ST::format("the profile of Morris has L15-3, not {}", sector));
+	}
+	else
+	{
+		Check(name == ja2_name, ST::format("profile 58 is the merc of prof.dat, not {}", name));
 	}
 	return true;
 }
@@ -1162,6 +1196,7 @@ constexpr Test TESTS[] = {
 	{ "load", LoadStep },
 	{ "newgame", NewGameStep },
 	{ "history", HistoryStep },
+	{ "profiles", ProfilesStep },
 	{ "saveload", SaveLoadStep },
 	{ "saveload-prelanding", SaveLoadPrelandingStep },
 	{ "ubsave", UBSaveStep },

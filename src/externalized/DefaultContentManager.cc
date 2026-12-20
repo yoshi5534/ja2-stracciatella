@@ -892,7 +892,8 @@ void DefaultContentManager::loadStringRes(const ST::string& name, std::vector<ST
 bool DefaultContentManager::loadGameData()
 {
 	auto stringLoader = TranslatableString::FileLoader(m_vfs.get(), m_schemaManager.get(), m_gameVersion);
-	auto binaryProfileData = BinaryProfileData::deserialize(AutoSGPFile{ openGameResForReading(BinaryProfileData::profilesFilename()) });
+	ST::string const profiles = UB::DataFile(BinaryProfileData::profilesFilename(), UB::IsEnabledIn(getEnabledMods()));
+	auto binaryProfileData = BinaryProfileData::deserialize(AutoSGPFile{ openGameResForReading(profiles) });
 
 	return loadGameData(stringLoader, binaryProfileData);
 }

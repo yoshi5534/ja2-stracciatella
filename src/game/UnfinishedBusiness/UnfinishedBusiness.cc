@@ -1,11 +1,13 @@
 #include "UnfinishedBusiness.h"
 
 #include "ContentManager.h"
+#include "Directories.h"
 #include "GameInstance.h"
 #include "SaveLoadGameStates.h"
 #include "UB_GameStart.h"
 
 #include <array>
+#include <utility>
 #include <variant>
 
 /** The only place in C++ that knows the id of the Unfinished Business mod. */
@@ -73,4 +75,21 @@ UB::SaveAge UB::AgeOfSave(SavedGameStates const& save_states, ModList const& sav
 ST::string UB::MapResourcePath(ST::string const& mapName)
 {
 	return "campaigns/unfinished business/" + mapName;
+}
+
+/** Data files of Jagged Alliance 2 and the files of Unfinished Business that take their place */
+static std::pair<char const*, char const*> const UB_DATA_FILES[] =
+{
+	{ BINARYDATADIR "/prof.dat",    BINARYDATADIR "/ja25prof.dat" },
+	{ BINARYDATADIR "/quests.edt",  BINARYDATADIR "/quests25.edt" },
+};
+
+ST::string UB::DataFile(ST::string const& name, bool const ub_active)
+{
+	if (!ub_active) return name;
+	for (auto const& [ja2_file, ub_file] : UB_DATA_FILES)
+	{
+		if (name.compare_i(ja2_file) == 0) return ub_file;
+	}
+	return name;
 }

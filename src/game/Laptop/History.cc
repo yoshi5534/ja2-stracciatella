@@ -766,9 +766,9 @@ UINT32 GetTimeQuestWasStarted(const UINT8 ubCode)
 
 /* Unfinished Business has the texts of its quests in quests25.edt. Its
  * quests.edt, like that of Jagged Alliance 2, ends before quest 23. */
-static char const* QuestTextFile()
+static ST::string QuestTextFile()
 {
-	return UB::IsActive() ? BINARYDATADIR "/quests25.edt" : BINARYDATADIR "/quests.edt";
+	return UB::DataFile(BINARYDATADIR "/quests.edt", UB::IsActive());
 }
 
 

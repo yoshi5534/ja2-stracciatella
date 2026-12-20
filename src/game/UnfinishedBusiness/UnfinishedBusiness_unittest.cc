@@ -17,6 +17,18 @@ TEST(UnfinishedBusiness, mapsComeFromTheCampaignFolder)
 	EXPECT_EQ(UB::MapResourcePath("J13_b1.dat"), "campaigns/unfinished business/J13_b1.dat");
 }
 
+TEST(UnfinishedBusiness, dataFilesOfTheCampaign)
+{
+	EXPECT_EQ(UB::DataFile("binarydata/prof.dat", true), "binarydata/ja25prof.dat");
+	EXPECT_EQ(UB::DataFile("BINARYDATA/Prof.dat", true), "binarydata/ja25prof.dat");
+	EXPECT_EQ(UB::DataFile("binarydata/quests.edt", true), "binarydata/quests25.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/prof.dat", false), "binarydata/prof.dat");
+	EXPECT_EQ(UB::DataFile("binarydata/quests.edt", false), "binarydata/quests.edt");
+	// Files without a counterpart stay
+	EXPECT_EQ(UB::DataFile("binarydata/itemdesc.edt", true), "binarydata/itemdesc.edt");
+	EXPECT_EQ(UB::DataFile("prof.dat", true), "prof.dat");
+}
+
 TEST(UnfinishedBusiness, savesStayInTheirCampaign)
 {
 	UB::ModList const ja2{{"generous-rebels", "1.0.0"}};
