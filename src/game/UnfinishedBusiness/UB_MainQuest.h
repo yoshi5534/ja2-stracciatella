@@ -196,8 +196,7 @@ namespace UB
 	/** Is the tile one of the nine of the fan, where an explosion blows it up? */
 	bool IsFanGridNo(GridNo gridno);
 
-	/** The quest to destroy the missiles begins with the game. Morris waits
-	 * in L15-3. */
+	/** The quest to destroy the missiles begins with the game. */
 	void StartMainQuest();
 
 	/** Does the soldier of this profile, created in the sector, get Morris'
@@ -206,7 +205,9 @@ namespace UB
 	bool ShouldGetMorrisNote(MainQuestState const& state, UINT8 profile, SGPSector const& sector, bool carries_note);
 
 	/** A soldier of a profile has been created in the sector. Morris gets his
-	 * note, in his second big pocket as in the original, or any free one. */
+	 * note if he doesn't carry it: his profile in ja25prof.dat has it, this
+	 * only makes sure. In his second big pocket as in the original, or any
+	 * free one. */
 	void GiveMorrisHisNote(SOLDIERTYPE& s, SGPSector const& sector);
 
 	/** An item has been placed into the inventory of a soldier. Is it Morris'

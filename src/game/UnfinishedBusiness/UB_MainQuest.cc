@@ -25,7 +25,6 @@
 #include "SaveLoadMap.h"
 #include "Soldier_Control.h"
 #include "Soldier_Init_List.h"
-#include "Soldier_Profile.h"
 #include "Soldier_Tile.h"
 #include "Sound_Control.h"
 #include "StrategicMap.h"
@@ -116,9 +115,6 @@ bool UB::IsFanGridNo(GridNo const gridno)
 void UB::StartMainQuest()
 {
 	StartQuest(QUEST_DESTROY_MISSLES, SGPSector(-1, -1));
-	// The profile of Jagged Alliance 2 has Deidranna in P3. The placement of
-	// L15-3 adds Morris only where his profile is.
-	GetProfile(MORRIS_PROFILE).sSector = MISSILE_SECTOR;
 }
 
 
@@ -566,7 +562,7 @@ void UB::GiveMorrisHisNote(SOLDIERTYPE& s, SGPSector const& sector)
 {
 	bool const carries_note = FindObj(&s, MORRIS_NOTE_ITEM) != NO_SLOT;
 	if (!ShouldGetMorrisNote(LoadMainQuestState(), s.ubProfile, sector, carries_note)) return;
-	// His profile in the original has it there
+	// His profile in ja25prof.dat has it there
 	INT8 slot = BIGPOCK2POS;
 	if (s.inv[slot].usItem != NOTHING) slot = FindEmptySlotWithin(&s, BIGPOCK1POS, SMALLPOCK8POS);
 	if (slot == NO_SLOT)

@@ -383,6 +383,13 @@ bool ProfilesStep()
 		MERCPROFILESTRUCT const& morris = GetProfile(UB::MORRIS_PROFILE);
 		Check(std::find(std::begin(morris.inv), std::end(morris.inv), 43) != std::end(morris.inv) &&
 			GCM->getItem(43)->getItemClass() == IC_GUN, "Morris carries the gun 43");
+		// His note comes from the profile, once, so the game gives him no second one
+		int notes = 0;
+		for (size_t i = 0; i < std::size(morris.inv); ++i)
+		{
+			if (morris.inv[i] == UB::MORRIS_NOTE_ITEM) notes += morris.bInvNumber[i];
+		}
+		Check(notes == 1, ST::format("the profile of Morris has one note, not {}", notes));
 	}
 	else
 	{

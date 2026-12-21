@@ -56,16 +56,20 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 	UB::ModList const stage3b{{"unfinished-business", "0.5.0"}};
 	UB::ModList const stage3c{{"unfinished-business", "0.6.0"}};
 	UB::ModList const stage3{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.7.0"}};
+	UB::ModList const stage4a{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.8.0"}};
 
 	SavedGameStates states;
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION);
-	EXPECT_EQ(UB::AgeOfSave(states, stage3), SaveAge::CURRENT);
+	EXPECT_EQ(UB::AgeOfSave(states, stage4a), SaveAge::CURRENT);
 	// The version in the game states decides
 	EXPECT_EQ(UB::AgeOfSave(states, stage1), SaveAge::CURRENT);
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION - 1);
-	EXPECT_EQ(UB::AgeOfSave(states, stage3), SaveAge::OLDER);
+	EXPECT_EQ(UB::AgeOfSave(states, stage4a), SaveAge::OLDER);
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION + 1);
-	EXPECT_EQ(UB::AgeOfSave(states, stage3), SaveAge::NEWER);
+	EXPECT_EQ(UB::AgeOfSave(states, stage4a), SaveAge::NEWER);
+	// Saves of stage 3 have the profiles and items of Jagged Alliance 2
+	states.Set(UB::STATE_VERSION_KEY, 7);
+	EXPECT_EQ(UB::AgeOfSave(states, stage3), SaveAge::OLDER);
 
 	// Without a version that can be read, the version of the mod decides
 	for (SavedGameStates const& unreadable : { SavedGameStates{}, [] {
@@ -80,8 +84,9 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 		EXPECT_EQ(UB::AgeOfSave(unreadable, stage3a), SaveAge::OLDER);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, stage3b), SaveAge::OLDER);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, stage3c), SaveAge::OLDER);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, stage3), SaveAge::OLDER);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.0.9"}}), SaveAge::OLDER);
-		EXPECT_EQ(UB::AgeOfSave(unreadable, stage3), SaveAge::CURRENT);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, stage4a), SaveAge::CURRENT);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.10.0"}}), SaveAge::CURRENT);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "1.0"}}), SaveAge::CURRENT);
 	}

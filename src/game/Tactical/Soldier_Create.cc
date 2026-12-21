@@ -220,7 +220,7 @@ try
 	{
 		CopyProfileItems(*s, c);
 		if (team_id == OUR_TEAM) InitSoldierFace(*s);
-		// Morris of Unfinished Business carries a note his profile doesn't have
+		// Morris of Unfinished Business gets his note if he doesn't carry it yet
 		if (UB::IsActive()) UB::GiveMorrisHisNote(*s, c.sSector);
 	}
 

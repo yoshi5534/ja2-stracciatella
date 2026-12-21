@@ -125,7 +125,7 @@ void SelfTest::CheckArrival()
 	Check(gCurrentUIMode != LOCKUI_MODE, "the user interface is not locked");
 	Check(!StrategicMap[start.AsStrategicIndex()].fEnemyControlled, "the start sector belongs to the player");
 	Check(giTimeCompressMode == TIME_COMPRESS_X1 && !GamePaused(), "time passes at normal speed");
-	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 7, "ub.version is 7");
+	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 8, "ub.version is 8");
 	Check(UB::WasHeliCrashVideoPlayed(), "the crash has had its turn on the intro screen");
 	CheckProgress(44);
 }
