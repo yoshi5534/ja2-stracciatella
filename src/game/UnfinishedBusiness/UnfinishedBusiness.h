@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Types.h"
+
 #include <string_theory/string>
 
 #include <utility>
@@ -44,4 +46,9 @@ namespace UB
 	 * without regard to case. Without Unfinished Business, and for every other
 	 * file, the name stays. */
 	ST::string DataFile(ST::string const& name, bool ub_active);
+
+	/** The mercs that Unfinished Business adds to M.E.R.C., in profile slots
+	 * that Jagged Alliance 2 gives to Carlos and Ira. */
+	constexpr UINT8 GASTON = 58;
+	constexpr UINT8 STOGIE = 59;
 }

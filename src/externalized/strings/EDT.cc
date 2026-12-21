@@ -13,6 +13,7 @@
 #include <string_view>
 #include <vector>
 #include "TranslatableString.h"
+#include "UnfinishedBusiness.h"
 #include "string_theory/string"
 
 namespace {
@@ -117,7 +118,9 @@ public:
 IEDT::uptr DefaultContentManager::openEDT(std::string_view const filename,
 	IEDT::column_list columns) const
 {
-	return IEDT::uptr{ new ClassicEDT(*this, filename, columns) };
+	// Unfinished Business has some texts in files of its own, such as aimpol25.edt
+	ST::string const file = UB::DataFile(ST::string{ filename }, UB::IsEnabledIn(getEnabledMods()));
+	return IEDT::uptr{ new ClassicEDT(*this, file.view(), columns) };
 }
 
 
@@ -125,5 +128,7 @@ IEDT::uptr ModPackContentManager::openEDT(std::string_view const filename,
 	IEDT::column_list columns) const
 {
 	auto stringLoader = TranslatableString::FileLoader(m_vfs.get(), m_schemaManager.get(), m_gameVersion);
-	return IEDT::uptr{ new JsonEDT(*this, stringLoader, filename, columns) };
+	// Unfinished Business has some texts in files of its own, such as aimpol25.edt
+	ST::string const file = UB::DataFile(ST::string{ filename }, UB::IsEnabledIn(getEnabledMods()));
+	return IEDT::uptr{ new JsonEDT(*this, stringLoader, file.view(), columns) };
 }

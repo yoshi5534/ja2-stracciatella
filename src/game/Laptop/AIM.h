@@ -87,4 +87,7 @@ void OpenAIMTexts();
 void CloseAIMTexts();
 ST::string LoadAIMText(UINT32 entry);
 
+// Whether A.I.M. shows the advertisement of Bobby Ray's
+bool AimAdvertisesBobbyRay();
+
 #endif

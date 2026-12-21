@@ -1,6 +1,7 @@
 #include "MapScreen.h"
 #include "Animated_ProgressBar.h"
 #include "Campaign.h"
+#include "CharProfile.h"
 #include "Cheats.h"
 #include "ContentManager.h"
 #include "Creature_Spreading.h"
@@ -619,7 +620,7 @@ static void RenderHandPosItem()
 static void RenderIconsForUpperLeftCornerPiece(const SOLDIERTYPE* const s)
 {
 	// if merc is an AIM merc
-	if (s->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC)
+	if (HasAimContractThatEnds(*s))
 	{
 		// finite contract length icon
 		BltVideoObject(guiSAVEBUFFER, guiULICONS, 0, CHAR_ICON_X, CHAR_ICON_CONTRACT_Y);
@@ -746,6 +747,90 @@ static void DrawCharHealth(SOLDIERTYPE const& s)
 static ST::string ConvertMinTimeToETADayHourMinString(UINT32 uiTimeInMin);
 
 
+ST::string GetMapscreenContractString(SOLDIERTYPE const& s)
+{
+	if (UB::IsActive())
+	{ // Everybody stays for good: the days since the hiring (PATCH147)
+		INT32 const days = GetWorldTotalMin() / NUM_MIN_IN_DAY - s.iStartContractTime + 1;
+		return ST::format("{}{}", days, gpStrategicString[STR_PB_DAYS_ABBREVIATION]);
+	}
+
+	// Remaining contract length
+	MERCPROFILESTRUCT const& p = GetProfile(s.ubProfile);
+	ST::string contract = gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];
+	if (s.bLife > 0)
+	{
+		if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC || IsSlay(s))
+		{
+			// Amount of time left on contract
+			INT32 time_remaining = s.iEndofContractTime - GetWorldTotalMin();
+
+			if (s.bAssignment == IN_TRANSIT &&
+					time_remaining > (INT32)(s.iTotalContractLength * NUM_MIN_IN_DAY))
+			{ /* If the merc is in transit and if the time left on the contract is
+				* greater than the contract time */
+				time_remaining = s.iTotalContractLength * NUM_MIN_IN_DAY;
+			}
+
+			if (time_remaining >= 24 * 60)
+			{ // More than a day, display in green
+				// Calculate the exact time left on the contract (e.g. 1.8 days)
+				float          const time_left = time_remaining / (60 * 24.0);
+				ST::string days      = gpStrategicString[STR_PB_DAYS_ABBREVIATION];
+				contract = ST::format("{.1f}{}/{}{}", time_left, days, s.iTotalContractLength, days);
+			}
+			else
+			{ // Less than a day, display hours left in red
+				if (time_remaining > 5) time_remaining += 59;
+				time_remaining /= 60;
+				ST::string hours = gpStrategicString[STR_PB_HOURS_ABBREVIATION];
+				ST::string days  = gpStrategicString[STR_PB_DAYS_ABBREVIATION];
+				contract = ST::format("{}{}/{}{}", time_remaining, hours, s.iTotalContractLength, days);
+			}
+		}
+		else if (s.ubWhatKindOfMercAmI == MERC_TYPE__MERC)
+		{
+			INT32          const been_hired_for = GetWorldTotalMin() / NUM_MIN_IN_DAY - s.iStartContractTime;
+			ST::string days = gpStrategicString[STR_PB_DAYS_ABBREVIATION];
+			contract = ST::format("{}{}/{}{}", p.iMercMercContractLength, days, been_hired_for, days);
+		}
+	}
+	return contract;
+}
+
+
+INT32 GetMapscreenDailyCost(SOLDIERTYPE const& s)
+{
+	MERCPROFILESTRUCT const& p = GetProfile(s.ubProfile);
+	if (UB::IsActive())
+	{ // The one-time fee, which is the weekly salary for A.I.M. and M.E.R.C.
+		switch (s.ubWhatKindOfMercAmI)
+		{
+			case MERC_TYPE__PLAYER_CHARACTER: return COST_OF_PROFILE;
+			case MERC_TYPE__AIM_MERC:
+			case MERC_TYPE__MERC:             return p.uiWeeklySalary;
+			default:                          return p.sSalary;
+		}
+	}
+
+	INT32 daily_cost;
+	if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC)
+	{ // Daily rate
+		switch (s.bTypeOfLastContract)
+		{
+			case CONTRACT_EXTEND_2_WEEK: daily_cost = p.uiBiWeeklySalary / 14; break;
+			case CONTRACT_EXTEND_1_WEEK: daily_cost = p.uiWeeklySalary   /  7; break;
+			default:                     daily_cost = p.sSalary;               break;
+		}
+	}
+	else
+	{
+		daily_cost = p.sSalary;
+	}
+	return daily_cost;
+}
+
+
 // "character" refers to hired people AND vehicles
 static void DrawCharacterInfo(SOLDIERTYPE const& s)
 {
@@ -834,70 +919,20 @@ static void DrawCharacterInfo(SOLDIERTYPE const& s)
 
 	DrawCharStats(s);
 
-	// Remaining contract length
-	ST::string contract = gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];
-	if (s.bLife > 0)
-	{
-		if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC || IsSlay(s))
-		{
-			// Amount of time left on contract
-			INT32 time_remaining = s.iEndofContractTime - GetWorldTotalMin();
-
-			if (s.bAssignment == IN_TRANSIT &&
-					time_remaining > (INT32)(s.iTotalContractLength * NUM_MIN_IN_DAY))
-			{ /* If the merc is in transit and if the time left on the contract is
-				* greater than the contract time */
-				time_remaining = s.iTotalContractLength * NUM_MIN_IN_DAY;
-			}
-
-			if (time_remaining >= 24 * 60)
-			{ // More than a day, display in green
-				// Calculate the exact time left on the contract (e.g. 1.8 days)
-				float          const time_left = time_remaining / (60 * 24.0);
-				ST::string days      = gpStrategicString[STR_PB_DAYS_ABBREVIATION];
-				buf = ST::format("{.1f}{}/{}{}", time_left, days, s.iTotalContractLength, days);
-			}
-			else
-			{ // Less than a day, display hours left in red
-				if (time_remaining > 5) time_remaining += 59;
-				time_remaining /= 60;
-				ST::string hours = gpStrategicString[STR_PB_HOURS_ABBREVIATION];
-				ST::string days  = gpStrategicString[STR_PB_DAYS_ABBREVIATION];
-				buf = ST::format("{}{}/{}{}", time_remaining, hours, s.iTotalContractLength, days);
-			}
-			contract = buf;
-		}
-		else if (s.ubWhatKindOfMercAmI == MERC_TYPE__MERC)
-		{
-			INT32          const been_hired_for = GetWorldTotalMin() / NUM_MIN_IN_DAY - s.iStartContractTime;
-			ST::string days = gpStrategicString[STR_PB_DAYS_ABBREVIATION];
-			buf = ST::format("{}{}/{}{}", p.iMercMercContractLength, days, been_hired_for, days);
-			contract = buf;
-		}
-	}
+	ST::string const contract = GetMapscreenContractString(s);
 	SetFontForeground(CHAR_TEXT_FONT_COLOR);
 	DrawStringCentered(contract, CHAR_TIME_REMAINING_X, CHAR_TIME_REMAINING_Y, CHAR_TIME_REMAINING_WID, CHAR_TIME_REMAINING_HEI, CHAR_FONT);
 
-	// Salary
-	INT32 daily_cost;
-	if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC)
-	{ // Daily rate
-		switch (s.bTypeOfLastContract)
-		{
-			case CONTRACT_EXTEND_2_WEEK: daily_cost = p.uiBiWeeklySalary / 14; break;
-			case CONTRACT_EXTEND_1_WEEK: daily_cost = p.uiWeeklySalary   /  7; break;
-			default:                     daily_cost = p.sSalary;               break;
-		}
-	}
-	else
-	{
-		daily_cost = p.sSalary;
-	}
+	INT32 const daily_cost = GetMapscreenDailyCost(s);
 	buf = SPrintMoney(daily_cost);
 	DrawStringRight(buf, CHAR_SALARY_X, CHAR_SALARY_Y, CHAR_SALARY_WID, CHAR_SALARY_HEI, CHAR_FONT);
 
-	// Medical deposit
-	if (p.sMedicalDepositAmount > 0)
+	// Medical deposit, none in Unfinished Business
+	if (UB::IsActive())
+	{
+		DrawStringRight(gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION], CHAR_MEDICAL_X, CHAR_MEDICAL_Y, CHAR_MEDICAL_WID, CHAR_MEDICAL_HEI, CHAR_FONT);
+	}
+	else if (p.sMedicalDepositAmount > 0)
 	{
 		buf = SPrintMoney(p.sMedicalDepositAmount);
 		DrawStringRight(buf, CHAR_MEDICAL_X, CHAR_MEDICAL_Y, CHAR_MEDICAL_WID, CHAR_MEDICAL_HEI, CHAR_FONT);
@@ -5159,7 +5194,7 @@ static void HandleShadingOfLinesForContractMenu(void)
 	Assert(CanExtendContractForSoldier(s));
 
 	// is guy in AIM? and well enough to talk and make such decisions?
-	if (s->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC && s->bLife >= OKLIFE)
+	if (HasAimContractThatEnds(*s) && s->bLife >= OKLIFE)
 	{
 		MERCPROFILESTRUCT const& p       = GetProfile(s->ubProfile);
 		INT32             const  balance = LaptopSaveInfo.iCurrentBalance;
@@ -6921,7 +6956,7 @@ static BOOLEAN HandleCtrlOrShiftInTeamPanel(INT8 bCharNumber)
 
 static INT32 GetContractExpiryTime(const SOLDIERTYPE* const pSoldier)
 {
-	if( ( pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC ) || IsSlay(*pSoldier) )
+	if (HasAimContractThatEnds(*pSoldier) || IsSlay(*pSoldier))
 	{
 		return ( pSoldier->iEndofContractTime );
 	}
@@ -7696,7 +7731,7 @@ no_destination:
 
 ST::string GetMapscreenMercDepartureString(SOLDIERTYPE const& s, UINT8* text_colour)
 {
-	if ((s.ubWhatKindOfMercAmI != MERC_TYPE__AIM_MERC && !IsSlay(s)) ||
+	if ((!HasAimContractThatEnds(s) && !IsSlay(s)) ||
 			s.bLife == 0)
 	{
 		return gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];

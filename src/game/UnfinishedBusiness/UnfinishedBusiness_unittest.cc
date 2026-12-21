@@ -26,6 +26,8 @@ TEST(UnfinishedBusiness, dataFilesOfTheCampaign)
 	EXPECT_EQ(UB::DataFile("binarydata/quests.edt", false), "binarydata/quests.edt");
 	EXPECT_EQ(UB::DataFile("binarydata/itemdesc.edt", true), "binarydata/itmdsc25.edt");
 	EXPECT_EQ(UB::DataFile("binarydata/itemdesc.edt", false), "binarydata/itemdesc.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/aimpol.edt", true), "binarydata/aimpol25.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/aimpol.edt", false), "binarydata/aimpol.edt");
 	// Files without a counterpart stay
 	EXPECT_EQ(UB::DataFile("binarydata/braydesc.edt", true), "binarydata/braydesc.edt");
 	EXPECT_EQ(UB::DataFile("prof.dat", true), "prof.dat");

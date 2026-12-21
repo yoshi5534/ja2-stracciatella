@@ -486,6 +486,7 @@ void MakeRemainingAssassinsTougher()
 static void StartSomeMercsOnAssignment(void)
 {
 	UINT32 uiChance;
+	bool const ub = UB::IsActive();
 
 	// some randomly picked A.I.M. mercs will start off "on assignment" at the beginning of each new game
 	for (auto profile : GCM->listMercProfiles())
@@ -494,8 +495,25 @@ static void StartSomeMercsOnAssignment(void)
 
 		MERCPROFILESTRUCT& p = profile->getStruct();
 
-		// calc chance to start on assignment
-		uiChance = 5 * p.bExpLevel;
+		if (ub)
+		{
+			/* Unfinished Business walks the profiles up to Gaston, who is always
+			 * there. Stogie stays as the data have him. */
+			ProfileID const id = profile->getID();
+			if (id > UB::GASTON) continue;
+			if (id == UB::GASTON)
+			{
+				p.bMercStatus            = MERC_OK;
+				p.uiDayBecomesAvailable  = 0;
+				p.uiPrecedentQuoteSaid   = 0;
+				p.ubDaysOfMoraleHangover = 0;
+				continue;
+			}
+			if (p.bMercStatus == MERC_IS_DEAD) continue;
+		}
+
+		// calc chance to start on assignment, lower in Unfinished Business
+		uiChance = (ub ? 3 : 5) * p.bExpLevel;
 
 		if (Random(100) < uiChance)
 		{
@@ -724,6 +742,9 @@ BOOLEAN RecruitRPC( UINT8 ubCharNum )
 	{
 		AddCharacterToAnySquad( pNewSoldier );
 	}
+
+	// Unfinished Business: the map screen shows the days since the hiring of everybody
+	if (UB::IsActive()) pNewSoldier->iStartContractTime = GetWorldDay();
 
 	ResetDeadSquadMemberList( pNewSoldier->bAssignment );
 

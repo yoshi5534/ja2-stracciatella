@@ -49,6 +49,11 @@ void MakeCharacterDialogueEventContractEndingNoAskEquip(SOLDIERTYPE&);
 
 BOOLEAN WillMercRenew( SOLDIERTYPE	*pSoldier, BOOLEAN fSayQuote );
 void CheckIfMercGetsAnotherContract(SOLDIERTYPE&);
+
+/* Does the merc have a contract of A.I.M. that runs out? Jagged Alliance 2
+ * hires A.I.M. mercs for a day or for one or two weeks, Unfinished Business for
+ * good, for a one-time fee. */
+bool HasAimContractThatEnds(SOLDIERTYPE const&);
 void FindOutIfAnyMercAboutToLeaveIsGonnaRenew( void );
 
 void BeginContractRenewalSequence(void);

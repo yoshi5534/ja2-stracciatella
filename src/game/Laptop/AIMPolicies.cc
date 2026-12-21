@@ -12,6 +12,7 @@
 #include "Video.h"
 #include "VSurface.h"
 #include "Font_Control.h"
+#include "UnfinishedBusiness.h"
 
 #include <optional>
 #include <string_theory/format>
@@ -130,8 +131,31 @@ enum AimPolicyTextLocations
 	POLICY_MEDICAL_3B,
 	POLICY_MEDICAL_4,
 
-	NUM_AIM_POLICY_LOCATIONS
+	NUM_AIM_POLICY_LOCATIONS,
+
+	// Only in aimpol25.edt of Unfinished Business, each one at the end of its section
+	UB_LENGTH_OF_ENGAGEMENT_1_4 = NUM_AIM_POLICY_LOCATIONS,
+	UB_CONTRACT_EXTENSIONS_4,
+	UB_EQUIPMENT_AND_INVENTORY_3
 };
+
+
+/* The row of a paragraph in the file. The policies of Unfinished Business have
+ * three paragraphs more, one in each of three sections (PATCH063). */
+static UINT32 PolicyRow(UINT32 const location)
+{
+	if (!UB::IsActive()) return location;
+	switch (location)
+	{
+		case UB_LENGTH_OF_ENGAGEMENT_1_4:  return PolicyRow(LENGTH_OF_ENGAGEMENT_2) - 1;
+		case UB_CONTRACT_EXTENSIONS_4:     return PolicyRow(TERMS_OF_PAYMENT) - 1;
+		case UB_EQUIPMENT_AND_INVENTORY_3: return PolicyRow(POLICY_MEDICAL) - 1;
+	}
+	return location +
+		(location >= LENGTH_OF_ENGAGEMENT_2) +
+		(location >= TERMS_OF_PAYMENT) +
+		(location >= POLICY_MEDICAL);
+}
 
 
 //Toc menu mouse regions
@@ -279,6 +303,10 @@ void RenderAimPolicies()
 			usNumPixles += DisplayAimPolicySubParagraph(usNumPixles, LENGTH_OF_ENGAGEMENT_1_1, (FLOAT)2.11) + AIM_POLICY_PARAGRAPH_GAP;
 			usNumPixles += DisplayAimPolicySubParagraph(usNumPixles, LENGTH_OF_ENGAGEMENT_1_2, (FLOAT)2.12) + AIM_POLICY_PARAGRAPH_GAP;
 			usNumPixles += DisplayAimPolicySubParagraph(usNumPixles, LENGTH_OF_ENGAGEMENT_1_3, (FLOAT)2.13) + AIM_POLICY_PARAGRAPH_GAP;
+			if (UB::IsActive())
+			{
+				usNumPixles += DisplayAimPolicySubParagraph(usNumPixles, UB_LENGTH_OF_ENGAGEMENT_1_4, (FLOAT)2.14) + AIM_POLICY_PARAGRAPH_GAP;
+			}
 			usNumPixles += DisplayAimPolicyParagraph(usNumPixles, LENGTH_OF_ENGAGEMENT_2, (FLOAT)2.2) + AIM_POLICY_PARAGRAPH_GAP;
 			break;
 
@@ -304,6 +332,10 @@ void RenderAimPolicies()
 			usNumPixles += DisplayAimPolicyParagraph(usNumPixles, CONTRACT_EXTENSIONS_1, (FLOAT)4.1) + AIM_POLICY_PARAGRAPH_GAP;
 			usNumPixles += DisplayAimPolicyParagraph(usNumPixles, CONTRACT_EXTENSIONS_2, (FLOAT)4.2) + AIM_POLICY_PARAGRAPH_GAP;
 			usNumPixles += DisplayAimPolicyParagraph(usNumPixles, CONTRACT_EXTENSIONS_3, (FLOAT)4.3) + AIM_POLICY_PARAGRAPH_GAP;
+			if (UB::IsActive())
+			{
+				usNumPixles += DisplayAimPolicyParagraph(usNumPixles, UB_CONTRACT_EXTENSIONS_4, (FLOAT)4.4) + AIM_POLICY_PARAGRAPH_GAP;
+			}
 			break;
 
 		case 6:
@@ -335,6 +367,10 @@ void RenderAimPolicies()
 			usNumPixles = AIM_POLICY_PARAGRAPH_Y;
 			usNumPixles += DisplayAimPolicyParagraph(usNumPixles, EQUIPMENT_AND_INVENTORY_1, (FLOAT)8.1) + AIM_POLICY_PARAGRAPH_GAP;
 			usNumPixles += DisplayAimPolicyParagraph(usNumPixles, EQUIPMENT_AND_INVENTORY_2, (FLOAT)8.2) + AIM_POLICY_PARAGRAPH_GAP;
+			if (UB::IsActive())
+			{
+				usNumPixles += DisplayAimPolicyParagraph(usNumPixles, UB_EQUIPMENT_AND_INVENTORY_3, (FLOAT)8.3) + AIM_POLICY_PARAGRAPH_GAP;
+			}
 			break;
 
 		case 10:
@@ -393,32 +429,49 @@ static void ExitAimPolicyMenuBar()
 }
 
 
-static ST::string LoadAIMPolicyText(UINT32 Offset)
+static ST::string LoadAIMPolicyText(UINT32 const location)
 {
-	return gAimPolicyTexts->at(Offset);
+	return gAimPolicyTexts->at(PolicyRow(location));
+}
+
+
+// The titles of the sections, in the order of the table of contents
+static AimPolicyTextLocations const SECTION_TITLES[NUM_AIM_POLICY_TOC_BUTTONS] =
+{
+	DEFINITIONS,
+	LENGTH_OF_ENGAGEMENT,
+	LOCATION_0F_ENGAGEMENT,
+	CONTRACT_EXTENSIONS,
+	TERMS_OF_PAYMENT,
+	TERMS_OF_ENGAGEMENT,
+	ENGAGEMENT_TERMINATION,
+	EQUIPMENT_AND_INVENTORY,
+	POLICY_MEDICAL
+};
+
+
+std::vector<ST::string> GetAimPolicyTitles()
+{
+	EDTFile const texts(EDTFile::AIM_POLICIES);
+	std::vector<ST::string> titles;
+	for (AimPolicyTextLocations const title : SECTION_TITLES)
+	{
+		titles.push_back(texts.at(PolicyRow(title)));
+	}
+	return titles;
 }
 
 
 static void DrawAimPolicyMenu(void)
 {
 	UINT16 i, usPosY;
-	UINT8  ubLocInFile[] = {
-		DEFINITIONS,
-		LENGTH_OF_ENGAGEMENT,
-		LOCATION_0F_ENGAGEMENT,
-		CONTRACT_EXTENSIONS,
-		TERMS_OF_PAYMENT,
-		TERMS_OF_ENGAGEMENT,
-		ENGAGEMENT_TERMINATION,
-		EQUIPMENT_AND_INVENTORY,
-		POLICY_MEDICAL};
 
 	usPosY = AIM_POLICY_TOC_Y;
 	for(i=0; i<NUM_AIM_POLICY_TOC_BUTTONS; i++)
 	{
 		BltVideoObject(FRAME_BUFFER, guiContentButton, 0, AIM_POLICY_TOC_X, usPosY);
 
-		ST::string sText = LoadAIMPolicyText(ubLocInFile[i]);
+		ST::string sText = LoadAIMPolicyText(SECTION_TITLES[i]);
 		DrawTextToScreen(sText, AIM_POLICY_TOC_X + AIM_POLICY_TOC_TEXT_OFFSET_X, usPosY + AIM_POLICY_TOC_TEXT_OFFSET_Y, AIM_CONTENTBUTTON_WIDTH, AIM_POLICY_TOC_FONT, AIM_POLICY_TOC_COLOR, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
 
 		usPosY += AIM_POLICY_TOC_GAP_Y;

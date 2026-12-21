@@ -5,6 +5,7 @@
 #include "Types.h"
 #include "Merc_Contract.h"
 #include "Soldier_Profile.h"
+#include "UnfinishedBusiness.h"
 #include "History.h"
 #include "Finances.h"
 #include "Game_Clock.h"
@@ -518,6 +519,12 @@ BOOLEAN SoldierWantsToDelayRenewalOfContract( SOLDIERTYPE *pSoldier )
 */
 
 
+bool HasAimContractThatEnds(SOLDIERTYPE const& s)
+{
+	return s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC && !UB::IsActive();
+}
+
+
 // this is called once a day (daily update) for every merc working for the player
 void CheckIfMercGetsAnotherContract(SOLDIERTYPE& s)
 {
@@ -1021,6 +1028,8 @@ static BOOLEAN ContractIsGoingToExpireSoon(SOLDIERTYPE* pSoldier)
 {
 	// get hour contract is going to expire....
 	UINT32 uiCheckHour;
+
+	if (!HasAimContractThatEnds(*pSoldier)) return FALSE;
 
 	// First at least make sure same day....
 	if( ( pSoldier->iEndofContractTime /1440 ) <= (INT32)GetWorldDay( ) )

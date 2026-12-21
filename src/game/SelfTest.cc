@@ -7,6 +7,7 @@
 #include "SelfTest_Ending.h"
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Hiring.h"
 #include "SelfTest_Items.h"
 #include "SelfTest_MapSurvey.h"
 #include "SelfTest_PowerPlant.h"
@@ -1318,6 +1319,7 @@ constexpr Test TESTS[] = {
 	{ "ubsave", UBSaveStep },
 	{ "ubsave-refused", UBSaveRefusedStep },
 	{ "mercleaves", MercLeavesStep },
+	{ "hiring", HiringStep },
 	{ "firstbattle", FirstBattleStep },
 	{ "world", WorldStep },
 	{ "takesector", TakeSectorStep },

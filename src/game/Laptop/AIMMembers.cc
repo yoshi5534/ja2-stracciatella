@@ -53,6 +53,8 @@
 #include "GameInstance.h"
 #include "GamePolicy.h"
 #include "GameRes.h"
+#include "UnfinishedBusiness.h"
+#include "NewStrings.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -702,20 +704,35 @@ void RenderAIMMembers()
 	DrawTextToScreen(CharacterInfo[AIM_MEMBER_FEE],      FEE_X,          FEE_Y,          0,                  AIM_M_FONT_PREV_NEXT_CONTACT, AIM_M_FEE_CONTRACT_COLOR, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
 	DrawTextToScreen(CharacterInfo[AIM_MEMBER_CONTRACT], AIM_CONTRACT_X, AIM_CONTRACT_Y, AIM_CONTRACT_WIDTH, AIM_M_FONT_PREV_NEXT_CONTACT, AIM_M_FEE_CONTRACT_COLOR, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
 
-	//Draw pay period (day, week, 2 week)
-	DrawTextToScreen(CharacterInfo[AIM_MEMBER_1_DAY],   ONEDAY_X,  EXPLEVEL_Y,    AIM_CONTRACT_WIDTH, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_STATIC_TEXT, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
-	DrawTextToScreen(CharacterInfo[AIM_MEMBER_1_WEEK],  ONEWEEK_X, MARKSMAN_Y,    AIM_CONTRACT_WIDTH, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_STATIC_TEXT, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
-	DrawTextToScreen(CharacterInfo[AIM_MEMBER_2_WEEKS], TWOWEEK_X, MECHANAICAL_Y, AIM_CONTRACT_WIDTH, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_STATIC_TEXT, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
+	//Draw pay period (day, week, 2 week), in Unfinished Business the one-time fee
+	if (UB::IsActive())
+	{
+		DrawTextToScreen(*GCM->getNewString(NS_AIM_ONE_TIME_FEE), ONEDAY_X, EXPLEVEL_Y, AIM_CONTRACT_WIDTH, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_STATIC_TEXT, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
+	}
+	else
+	{
+		DrawTextToScreen(CharacterInfo[AIM_MEMBER_1_DAY],   ONEDAY_X,  EXPLEVEL_Y,    AIM_CONTRACT_WIDTH, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_STATIC_TEXT, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
+		DrawTextToScreen(CharacterInfo[AIM_MEMBER_1_WEEK],  ONEWEEK_X, MARKSMAN_Y,    AIM_CONTRACT_WIDTH, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_STATIC_TEXT, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
+		DrawTextToScreen(CharacterInfo[AIM_MEMBER_2_WEEKS], TWOWEEK_X, MECHANAICAL_Y, AIM_CONTRACT_WIDTH, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_STATIC_TEXT, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
+	}
 
 	//Display AIM Member text
 	DrawTextToScreen(CharacterInfo[AIM_MEMBER_ACTIVE_MEMBERS], AIM_MEMBER_ACTIVE_TEXT_X, AIM_MEMBER_ACTIVE_TEXT_Y, AIM_MEMBER_ACTIVE_TEXT_WIDTH, AIM_MAINTITLE_FONT, AIM_M_ACTIVE_MEMBER_TITLE_COLOR, FONT_MCOLOR_BLACK, CENTER_JUSTIFIED);
 
-	//Display Option Gear Cost text
-	DrawTextToScreen(CharacterInfo[AIM_MEMBER_OPTIONAL_GEAR], AIM_MEMBER_OPTIONAL_GEAR_X, AIM_MEMBER_OPTIONAL_GEAR_Y, 0, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_STATIC_TEXT, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
-
 	MERCPROFILESTRUCT const& p = GetProfile(gbCurrentSoldier);
-	uiPosX = AIM_MEMBER_OPTIONAL_GEAR_X + StringPixLength( CharacterInfo[AIM_MEMBER_OPTIONAL_GEAR], AIM_M_FONT_STATIC_TEXT) + 5;
-	DrawTextToScreen(SPrintMoney(p.usOptionalGearCost), uiPosX, AIM_MEMBER_OPTIONAL_GEAR_Y, 0, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_DYNAMIC_TEXT, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
+	if (UB::IsActive())
+	{
+		// Unfinished Business: the gear is part of the fee
+		DrawTextToScreen(*GCM->getNewString(NS_AIM_GEAR_INCLUDED), AIM_MEMBER_OPTIONAL_GEAR_X, AIM_MEMBER_OPTIONAL_GEAR_Y, 0, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_STATIC_TEXT, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
+	}
+	else
+	{
+		//Display Option Gear Cost text
+		DrawTextToScreen(CharacterInfo[AIM_MEMBER_OPTIONAL_GEAR], AIM_MEMBER_OPTIONAL_GEAR_X, AIM_MEMBER_OPTIONAL_GEAR_Y, 0, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_STATIC_TEXT, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
+
+		uiPosX = AIM_MEMBER_OPTIONAL_GEAR_X + StringPixLength( CharacterInfo[AIM_MEMBER_OPTIONAL_GEAR], AIM_M_FONT_STATIC_TEXT) + 5;
+		DrawTextToScreen(SPrintMoney(p.usOptionalGearCost), uiPosX, AIM_MEMBER_OPTIONAL_GEAR_Y, 0, AIM_M_FONT_STATIC_TEXT, AIM_M_COLOR_DYNAMIC_TEXT, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
+	}
 
 	DisableAimButton();
 
@@ -801,10 +818,17 @@ static void SelectFaceMovementRegionCallBack(MOUSE_REGION* pRegion, UINT32 iReas
 
 static void UpdateMercInfo(void)
 {
-	//Display the salaries
-	DrawMoneyToScreen(gMercProfiles[gbCurrentSoldier].sSalary, FEE_WIDTH, FEE_X, HEALTH_Y, AIM_M_NUMBER_FONT, AIM_M_COLOR_DYNAMIC_TEXT	);
-	DrawMoneyToScreen(gMercProfiles[gbCurrentSoldier].uiWeeklySalary, FEE_WIDTH, FEE_X, AGILITY_Y, AIM_M_NUMBER_FONT, AIM_M_COLOR_DYNAMIC_TEXT	);
-	DrawMoneyToScreen(gMercProfiles[gbCurrentSoldier].uiBiWeeklySalary, FEE_WIDTH, FEE_X, DEXTERITY_Y, AIM_M_NUMBER_FONT, AIM_M_COLOR_DYNAMIC_TEXT	);
+	//Display the salaries, in Unfinished Business the one-time fee, which is the weekly salary
+	if (UB::IsActive())
+	{
+		DrawMoneyToScreen(gMercProfiles[gbCurrentSoldier].uiWeeklySalary, FEE_WIDTH, FEE_X, HEALTH_Y, AIM_M_NUMBER_FONT, AIM_M_COLOR_DYNAMIC_TEXT);
+	}
+	else
+	{
+		DrawMoneyToScreen(gMercProfiles[gbCurrentSoldier].sSalary, FEE_WIDTH, FEE_X, HEALTH_Y, AIM_M_NUMBER_FONT, AIM_M_COLOR_DYNAMIC_TEXT	);
+		DrawMoneyToScreen(gMercProfiles[gbCurrentSoldier].uiWeeklySalary, FEE_WIDTH, FEE_X, AGILITY_Y, AIM_M_NUMBER_FONT, AIM_M_COLOR_DYNAMIC_TEXT	);
+		DrawMoneyToScreen(gMercProfiles[gbCurrentSoldier].uiBiWeeklySalary, FEE_WIDTH, FEE_X, DEXTERITY_Y, AIM_M_NUMBER_FONT, AIM_M_COLOR_DYNAMIC_TEXT	);
+	}
 
 	//if medical deposit is required
 	if( gMercProfiles[gbCurrentSoldier].bMedicalDeposit )
@@ -1109,6 +1133,17 @@ static void BtnBuyEquipmentButtonCallback(GUI_BUTTON *btn, UINT32 reason)
 
 
 static INT8    AimMemberHireMerc(void);
+
+
+/* The buttons behind a message box don't look disabled. Unfinished Business
+ * has only one of them. */
+static void ShowEquipmentButtonsUnshaded()
+{
+	for (GUIButtonRef const b : giBuyEquipmentButton)
+	{
+		if (b) b->SpecifyDisabledStyle(GUI_BUTTON::DISABLED_STYLE_NONE);
+	}
+}
 static BOOLEAN CanMercBeHired(void);
 static void    EnableDisableCurrentVideoConferenceButtons(BOOLEAN fEnable);
 static void    CreateAimPopUpBox(const ST::string& sString1, const ST::string& sString2, UINT16 usPosX, UINT16 usPosY, UINT8 ubData);
@@ -1142,8 +1177,7 @@ static void BtnAuthorizeButtonCallback(GUI_BUTTON *btn, UINT32 reason)
 					//Disable the buttons behind the message box
 					EnableDisableCurrentVideoConferenceButtons( TRUE );
 
-					giBuyEquipmentButton[0]->SpecifyDisabledStyle(GUI_BUTTON::DISABLED_STYLE_NONE);
-					giBuyEquipmentButton[1]->SpecifyDisabledStyle(GUI_BUTTON::DISABLED_STYLE_NONE);
+					ShowEquipmentButtonsUnshaded();
 				}
 			}
 #if 0 // XXX was commented out
@@ -1176,8 +1210,7 @@ static INT8 AimMemberHireMerc(void)
 
 		// Disable the buttons behind the message box
 		EnableDisableCurrentVideoConferenceButtons(TRUE);
-		giBuyEquipmentButton[0]->SpecifyDisabledStyle(GUI_BUTTON::DISABLED_STYLE_NONE);
-		giBuyEquipmentButton[1]->SpecifyDisabledStyle(GUI_BUTTON::DISABLED_STYLE_NONE);
+		ShowEquipmentButtonsUnshaded();
 
 		DelayMercSpeech(gbCurrentSoldier, QUOTE_REFUSAL_TO_JOIN_LACK_OF_FUNDS, 750, TRUE, FALSE);
 		return FALSE;
@@ -1347,20 +1380,14 @@ static void DrawButtonSelection(GUI_BUTTON const* const btn, bool const selected
 
 static void DisplaySelectLights()
 {
-	{ // First draw the select light for the contract length buttons.
-		size_t selected = gubContractLength;
-		FOR_EACH(GUIButtonRef, i, giContractLengthButton)
-		{
-			DrawButtonSelection(*i, selected-- == 0);
-		}
+	// Each button holds the choice it stands for. Unfinished Business has only one of each.
+	for (GUIButtonRef const b : giContractLengthButton)
+	{
+		if (b) DrawButtonSelection(b, b->GetUserData() == gubContractLength);
 	}
-
-	{ // Draw the select light for the buy equipment buttons.
-		size_t selected = gfBuyEquipment;
-		FOR_EACH(GUIButtonRef, i, giBuyEquipmentButton)
-		{
-			DrawButtonSelection(*i, selected-- == 0);
-		}
+	for (GUIButtonRef const b : giBuyEquipmentButton)
+	{
+		if (b) DrawButtonSelection(b, b->GetUserData() == gfBuyEquipment);
 	}
 
 	InvalidateRegion(LAPTOP_SCREEN_UL_X, LAPTOP_SCREEN_WEB_UL_Y, LAPTOP_SCREEN_LR_X, LAPTOP_SCREEN_WEB_LR_Y);
@@ -1393,8 +1420,9 @@ static void DisplayMercChargeAmount(void)
 		// If there is a medical deposit, add it in
 		if (p.bMedicalDeposit) amount += p.sMedicalDepositAmount;
 
-		// If hired with the equipment, add it in aswell
-		if (gfBuyEquipment) amount += p.usOptionalGearCost;
+		// If hired with the equipment, add it in aswell. In Unfinished Business
+		// the one-time fee, the weekly salary, includes it (PATCH065).
+		if (gfBuyEquipment && !UB::IsActive()) amount += p.usOptionalGearCost;
 
 		giContractAmount = amount;
 	}
@@ -2378,7 +2406,8 @@ static void InitDeleteVideoConferencePopUp(void)
 			gubVideoConferencingPreviousMode = gubVideoConferencingMode;
 			gubMercAttitudeLevel  = 0;
 			gubContractLength     = AIM_CONTRACT_LENGTH_ONE_WEEK;
-			gfBuyEquipment        = GetProfile(gbCurrentSoldier).usOptionalGearCost != 0;
+			// Unfinished Business: a merc always comes with the gear
+			gfBuyEquipment        = UB::IsActive() || GetProfile(gbCurrentSoldier).usOptionalGearCost != 0;
 			gfMercIsTalking       = FALSE;
 			gfVideoFaceActive     = FALSE;
 			guiLastHandleMercTime = 0;
@@ -2429,7 +2458,23 @@ static void InitDeleteVideoConferencePopUp(void)
 			// Contract Length button
 			BUTTON_PICS* const img0 = LoadButtonImage(LAPTOPDIR "/videoconfbuttons.sti", 0, 1);
 			guiVideoConferenceButtonImage[0] = img0;
-			{ UINT16 usPosY = AIM_MEMBER_BUY_CONTRACT_LENGTH_Y;
+			if (UB::IsActive())
+			{ // A one-time fee, which is the weekly salary, with the gear (PATCH065)
+				GUIButtonRef const contract = MakeButtonVideo(img0, *GCM->getNewString(NS_AIM_ONE_TIME_FEE), AIM_MEMBER_BUY_CONTRACT_LENGTH_X, AIM_MEMBER_BUY_CONTRACT_LENGTH_Y, BtnContractLengthButtonCallback);
+				contract->SpecifyTextJustification(GUI_BUTTON::TEXT_LEFT);
+				contract->SpecifyDisabledStyle(GUI_BUTTON::DISABLED_STYLE_NONE);
+				contract->SetUserData(AIM_CONTRACT_LENGTH_ONE_WEEK);
+				giContractLengthButton[0] = contract;
+
+				GUIButtonRef const gear = MakeButtonVideo(img0, *GCM->getNewString(NS_AIM_GEAR_INCLUDED), AIM_MEMBER_BUY_EQUIPMENT_X, AIM_MEMBER_BUY_CONTRACT_LENGTH_Y, BtnBuyEquipmentButtonCallback);
+				gear->SpecifyTextJustification(GUI_BUTTON::TEXT_LEFT);
+				gear->SpecifyDisabledStyle(GUI_BUTTON::DISABLED_STYLE_NONE);
+				gear->SetUserData(TRUE);
+				giBuyEquipmentButton[0] = gear;
+			}
+			else
+			{
+				UINT16 usPosY = AIM_MEMBER_BUY_CONTRACT_LENGTH_Y;
 				for (UINT8 i = 0; i < 3; ++i)
 				{
 					GUIButtonRef const btn = MakeButtonVideo(img0, VideoConfercingText[AIM_MEMBER_ONE_DAY + i], AIM_MEMBER_BUY_CONTRACT_LENGTH_X, usPosY, BtnContractLengthButtonCallback);
@@ -2439,10 +2484,9 @@ static void InitDeleteVideoConferencePopUp(void)
 					btn->SetUserData(i);
 					usPosY += AIM_MEMBER_BUY_EQUIPMENT_GAP;
 				}
-			}
 
-			// BuyEquipment button
-			{ UINT16 usPosY = AIM_MEMBER_BUY_CONTRACT_LENGTH_Y;
+				// BuyEquipment button
+				usPosY = AIM_MEMBER_BUY_CONTRACT_LENGTH_Y;
 				for (UINT8 i = 0; i < 2; ++i)
 				{
 					GUIButtonRef const btn = MakeButtonVideo(img0, VideoConfercingText[AIM_MEMBER_NO_EQUIPMENT + i], AIM_MEMBER_BUY_EQUIPMENT_X, usPosY, BtnBuyEquipmentButtonCallback);
@@ -2452,10 +2496,10 @@ static void InitDeleteVideoConferencePopUp(void)
 					btn->SetUserData(i);
 					usPosY += AIM_MEMBER_BUY_EQUIPMENT_GAP;
 				}
-			}
-			if (GetProfile(gbCurrentSoldier).usOptionalGearCost == 0)
-			{
-				DisableButton(giBuyEquipmentButton[1]);
+				if (GetProfile(gbCurrentSoldier).usOptionalGearCost == 0)
+				{
+					DisableButton(giBuyEquipmentButton[1]);
+				}
 			}
 
 			// Authorize button
@@ -2581,8 +2625,9 @@ static void DeleteVideoConfPopUp(void)
 		// equipment.
 		case AIM_VIDEO_HIRE_MERC_MODE:
 			for (UINT16 i = 0; i < 2; ++i) UnloadButtonImage(guiVideoConferenceButtonImage[i]);
-			for (UINT16 i = 0; i < 3; ++i) RemoveButton(giContractLengthButton[i]);
-			for (UINT16 i = 0; i < 2; ++i) RemoveButton(giBuyEquipmentButton[i]);
+			// Unfinished Business has only one of each
+			for (GUIButtonRef& b : giContractLengthButton) if (b) RemoveButton(b);
+			for (GUIButtonRef& b : giBuyEquipmentButton)   if (b) RemoveButton(b);
 			for (UINT16 i = 0; i < 2; ++i) RemoveButton(giAuthorizeButton[i]);
 			break;
 
@@ -2699,8 +2744,9 @@ static void EnableDisableCurrentVideoConferenceButtons(BOOLEAN const fEnable)
 
 	//HB: typo missing "!"
 	// Enable/disable buttons behind the acknowlegde button
-	for (INT8 i = 0; i != 3; ++i) EnableButton(giContractLengthButton[i], !fEnable);
-	for (INT8 i = 0; i != 2; ++i) EnableButton(giBuyEquipmentButton[i],   !fEnable);
+	// Unfinished Business has only one of each
+	for (GUIButtonRef const b : giContractLengthButton) if (b) EnableButton(b, !fEnable);
+	for (GUIButtonRef const b : giBuyEquipmentButton)   if (b) EnableButton(b, !fEnable);
 	for (INT8 i = 0; i != 2; ++i) EnableButton(giAuthorizeButton[i],      !fEnable);
 }
 

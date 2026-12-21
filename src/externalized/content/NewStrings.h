@@ -13,6 +13,9 @@ enum NewStrings
 	NS_DIAGONALITY_WARNING,
 	// Unfinished Business: a merc has picked up Morris' note in L15-3
 	NS_MORRIS_NOTE,
+	// Unfinished Business: A.I.M. hires for a one-time fee, with the gear
+	NS_AIM_ONE_TIME_FEE,
+	NS_AIM_GEAR_INCLUDED,
 
 	NS__LAST
 };

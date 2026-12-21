@@ -5,6 +5,7 @@
 #include "GameRes.h"
 #include "Laptop.h"
 #include "AIM.h"
+#include "UnfinishedBusiness.h"
 #include "Types.h"
 #include "VObject.h"
 #include "Timer_Control.h"
@@ -969,6 +970,13 @@ static BOOLEAN DisplayBobbyRAd(BOOLEAN fInit, BOOLEAN fRedraw)
 }
 
 
+bool AimAdvertisesBobbyRay()
+{
+	// Unfinished Business has no Bobby Ray's
+	return LaptopSaveInfo.fBobbyRSiteCanBeAccessed && !UB::IsActive();
+}
+
+
 static UINT8 GetNextAimAd(UINT8 ubCurrentAd)
 {
 	UINT8 ubNextAd;
@@ -979,7 +987,7 @@ static UINT8 GetNextAimAd(UINT8 ubCurrentAd)
 		if( uiDay < AIM_AD_BOBBYR_AD_STARTS )
 		{
 			//if the player has NOT ever been to drassen
-			if( !LaptopSaveInfo.fBobbyRSiteCanBeAccessed )
+			if (!AimAdvertisesBobbyRay())
 			{
 				ubNextAd = AIM_AD_FOR_ADS;
 			}

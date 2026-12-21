@@ -1,4 +1,5 @@
 #include "Map_Screen_Interface.h"
+#include "Merc_Contract.h"
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "Directories.h"
@@ -3578,7 +3579,7 @@ void UpdateHelpTextForMapScreenMercIcons()
 	const SOLDIERTYPE* const s = GetSelectedInfoChar();
 
 	// if merc is an AIM merc
-	ST::string contract = s && s->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC ?
+	ST::string contract = s && HasAimContractThatEnds(*s) ?
 		zMarksMapScreenText[21] : ST::string();
 	gContractIconRegion.SetFastHelpText(contract);
 

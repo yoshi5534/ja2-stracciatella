@@ -212,6 +212,9 @@ INT8 HireMerc(MERC_HIRE_STRUCT& h)
 		s->ubWhatKindOfMercAmI = MERC_TYPE__NPC;
 	}
 
+	// Unfinished Business: the map screen shows the days since the hiring of everybody
+	if (UB::IsActive()) s->iStartContractTime = GetWorldDay();
+
 	// remove the merc from the Personnel screens departed list (if they have never been hired before, its ok to call it)
 	RemoveNewlyHiredMercFromPersonnelDepartedList(s->ubProfile);
 
