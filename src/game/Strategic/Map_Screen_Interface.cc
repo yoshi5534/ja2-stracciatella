@@ -57,6 +57,7 @@
 #include "Text.h"
 #include "Timer_Control.h"
 #include "TownModel.h"
+#include "UB_Laptop.h"
 #include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 #include "Video.h"
@@ -3737,6 +3738,8 @@ void NotifyPlayerWhenEnemyTakesControlOfImportantSector(const SGPSector& sec)
 			if (town_id == SAN_MONA) return;
 
 			buf = st_format_printf(pMapErrorString[25], sector_desc);
+			// Unfinished Business: the town may have been lost with the last merc
+			if (UB::IsActive()) UB::CheckWhetherPlayerHasLost();
 		}
 	}
 	DoScreenIndependantMessageBox(buf, MSG_BOX_FLAG_OK, MapScreenDefaultOkBoxCallback);

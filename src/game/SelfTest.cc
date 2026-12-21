@@ -15,6 +15,7 @@
 #include "SelfTest_IMP.h"
 #include "SelfTest_Items.h"
 #include "SelfTest_JerryMap.h"
+#include "SelfTest_LaptopQuest.h"
 #include "SelfTest_MapSurvey.h"
 #include "SelfTest_PowerPlant.h"
 #include "SelfTest_Sectors.h"
@@ -1536,6 +1537,9 @@ constexpr Test TESTS[] = {
 	{ "crashscene", CrashSceneStep, 2 * MAX_FRAMES },
 	// Waits for Jerry's lines, then for the squad to get up after the crash
 	{ "jerrymap", JerryMapStep, 2 * MAX_FRAMES },
+	// Waits for the squad to get up after the crash, then for the laptop and
+	// the trade screen
+	{ "laptopquest", LaptopQuestStep, 2 * MAX_FRAMES },
 };
 
 

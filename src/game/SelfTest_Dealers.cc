@@ -283,6 +283,75 @@ void CheckUsedGoods(ArmsDealerID const slot, int const lowest, int const highest
 	for (UINT16 i = 1; i != MAXITEMS; ++i) CheckUsed(slot, i, lowest, highest);
 }
 
+}
+
+
+namespace SelfTest
+{
+
+void AddDealer(ProfileID const id)
+{
+	SOLDIERTYPE const* const merc = GetSelectedMan();
+	Check(merc != nullptr, "a merc is selected");
+	SOLDIERCREATE_STRUCT c{};
+	c.bTeam            = CIV_TEAM;
+	c.ubProfile        = id;
+	c.sSector          = gWorldSector;
+	c.sInsertionGridNo = merc->sGridNo;
+	SOLDIERTYPE* const s = TacticalCreateSoldier(c);
+	Check(s != nullptr, ST::format("dealer {} can be created", id));
+	AddSoldierToSector(s);
+	Check(s->bInSector, ST::format("dealer {} is in the sector", id));
+}
+
+
+void ClickFirstGoods()
+{
+	SDL_MouseButtonEvent e{};
+	e.button = SDL_BUTTON_LEFT;
+	e.x = FIRST_GOODS_SLOT_X;
+	e.y = FIRST_GOODS_SLOT_Y;
+	MouseButtonDown(&e);
+	MouseButtonUp(&e);
+}
+
+
+bool ClickTransaction()
+{
+	for (GUI_BUTTON* const b : ButtonList)
+	{
+		if (!b || ST::string::from_utf32(b->codepoints.data(), b->codepoints.size()) != SKI_Text[SKI_TEXT_TRANSACTION]) continue;
+		if (!b->Enabled()) return false;
+		b->ClickCallback(b, MSYS_CALLBACK_REASON_POINTER_UP);
+		return true;
+	}
+	return false;
+}
+
+
+bool LeaveShop()
+{
+	if (guiCurrentScreen == MSG_BOX_SCREEN)
+	{
+		if (IsSettledIn(MSG_BOX_SCREEN)) PressKey(SDLK_RETURN);
+		return false;
+	}
+	if (guiCurrentScreen == SHOPKEEPER_SCREEN)
+	{
+		if (IsSettledIn(SHOPKEEPER_SCREEN)) PressKey(SDLK_ESCAPE);
+		return false;
+	}
+	return IsSettledIn(GAME_SCREEN);
+}
+
+
+}
+
+
+namespace
+{
+
+
 
 /** One day later, then the upkeep of the dealers, so that the rules which
  * depend on the day (orders, arrival) see distinct days */
@@ -455,47 +524,6 @@ void CheckJA2Upkeep()
 }
 
 
-/** The character of the profile, as a civilian next to the selected merc */
-void AddDealer(ProfileID const id)
-{
-	SOLDIERTYPE const* const merc = GetSelectedMan();
-	Check(merc != nullptr, "a merc is selected");
-	SOLDIERCREATE_STRUCT c{};
-	c.bTeam            = CIV_TEAM;
-	c.ubProfile        = id;
-	c.sSector          = gWorldSector;
-	c.sInsertionGridNo = merc->sGridNo;
-	SOLDIERTYPE* const s = TacticalCreateSoldier(c);
-	Check(s != nullptr, ST::format("dealer {} can be created", id));
-	AddSoldierToSector(s);
-	Check(s->bInSector, ST::format("dealer {} is in the sector", id));
-}
-
-
-void ClickFirstGoods()
-{
-	SDL_MouseButtonEvent e{};
-	e.button = SDL_BUTTON_LEFT;
-	e.x = FIRST_GOODS_SLOT_X;
-	e.y = FIRST_GOODS_SLOT_Y;
-	MouseButtonDown(&e);
-	MouseButtonUp(&e);
-}
-
-
-bool ClickTransaction()
-{
-	for (GUI_BUTTON* const b : ButtonList)
-	{
-		if (!b || ST::string::from_utf32(b->codepoints.data(), b->codepoints.size()) != SKI_Text[SKI_TEXT_TRANSACTION]) continue;
-		if (!b->Enabled()) return false;
-		b->ClickCallback(b, MSYS_CALLBACK_REASON_POINTER_UP);
-		return true;
-	}
-	return false;
-}
-
-
 /** The price of a new item without attachments for the dealer and the
  * selected merc, as the trade screen works it out */
 UINT32 Price(ArmsDealerID const slot, UINT16 const item, bool const dealer_sells, FLOAT const factor)
@@ -505,23 +533,6 @@ UINT32 Price(ArmsDealerID const slot, UINT16 const item, bool const dealer_sells
 	UINT32 const price = static_cast<UINT32>(CalcValueOfItemToDealer(slot, item, dealer_sells) * 1.0f * factor);
 	Check(price > 0, ST::format("item {} has a price", item));
 	return price;
-}
-
-
-/** Leave the trade screen once it is quiet, confirming the questions on the way */
-bool LeaveShop()
-{
-	if (guiCurrentScreen == MSG_BOX_SCREEN)
-	{
-		if (SelfTest::IsSettledIn(MSG_BOX_SCREEN)) SelfTest::PressKey(SDLK_RETURN);
-		return false;
-	}
-	if (guiCurrentScreen == SHOPKEEPER_SCREEN)
-	{
-		if (SelfTest::IsSettledIn(SHOPKEEPER_SCREEN)) SelfTest::PressKey(SDLK_ESCAPE);
-		return false;
-	}
-	return SelfTest::IsSettledIn(GAME_SCREEN);
 }
 
 

@@ -60,6 +60,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_IMP.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Items.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_JerryMap.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_LaptopQuest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_MapSurvey.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_PowerPlant.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Sectors.cc

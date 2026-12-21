@@ -27,6 +27,10 @@ enum NewStrings
 	NS_IMP_NEXT_ATTRIBUTES,
 	// Unfinished Business: Jerry has broken the antenna of the laptop getting up after the crash
 	NS_JERRY_BROKE_TRANSMITTER,
+	// Unfinished Business: the transmitter bought from Betty fixes the laptop
+	NS_TRANSMITTER_FITTED_TO_LAPTOP,
+	// Unfinished Business: no merc is left and the broken laptop hires nobody new
+	NS_NO_MERCS_AND_NO_LAPTOP,
 
 	NS__LAST
 };

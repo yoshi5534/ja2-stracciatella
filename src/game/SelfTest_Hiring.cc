@@ -40,6 +40,7 @@
 #include "NewStrings.h"
 #include "Overhead.h"
 #include "Personnel.h"
+#include "Quests.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
 #include "ScreenIDs.h"
@@ -1336,6 +1337,9 @@ bool SelfTest::HiringStep()
 			CheckStaysEast();
 			if (++gLockCase == LOCKED_SECTORS.size())
 			{
+				// Jerry has broken the antenna, the transmitter from Betty
+				// fixes it (laptopquest)
+				EndQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
 				SetPendingNewScreen(LAPTOP_SCREEN);
 				phase = SPECK_LATER;
 				return false;

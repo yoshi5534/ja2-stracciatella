@@ -37,6 +37,7 @@
 #include "Finances.h"
 #include "Quests.h"
 #include "UB_EMail.h"
+#include "UB_Laptop.h"
 #include "UnfinishedBusiness.h"
 
 #include "ContentManager.h"
@@ -134,6 +135,35 @@ void StrategicHandlePlayerTeamMercDeath(SOLDIERTYPE& s)
 
 /* MercDailyUpdate() gets called every day at midnight.  If something is to
  * happen to a merc that day, add an event for it. */
+/** The merc has come back from a job and replies to the message the player
+ * left for him at A.I.M. */
+static void SendMercIsBackMail(INT32 const cnt)
+{
+	//remove the Flag, so if the merc goes on another assignment, the player can leave an email.
+	GetProfile(cnt).ubMiscFlags3 &= ~PROFILE_MISC_FLAG3_PLAYER_LEFT_MSG_FOR_MERC_AT_AIM;
+
+	// TO DO: send E-mail to player telling him the merc has returned from an assignment
+	INT32 const first  = UB::IsActive() ? UB::MAIL_AIM_REPLY_BARRY.offset : AIM_REPLY_BARRY;
+	INT32 const length = UB::IsActive() ? UB::MAIL_AIM_REPLY_BARRY.length : AIM_REPLY_LENGTH_BARRY;
+	AddEmail(first + cnt * length, length, 6 + cnt, GetWorldTotalMin());
+}
+
+
+void HandleAddingAnyAimAwayEmailsWhenLaptopGoesOnline()
+{
+	for (INT32 cnt = 0; cnt < NUM_PROFILES; ++cnt)
+	{
+		MERCPROFILESTRUCT const& p = GetProfile(cnt);
+		if (p.uiDayBecomesAvailable == 0 &&
+				p.bMercStatus != MERC_FIRED_AS_A_POW &&
+				(p.ubMiscFlags3 & PROFILE_MISC_FLAG3_PLAYER_LEFT_MSG_FOR_MERC_AT_AIM))
+		{
+			SendMercIsBackMail(cnt);
+		}
+	}
+}
+
+
 void MercDailyUpdate()
 {
 	// if its the first day, leave
@@ -322,16 +352,12 @@ void MercDailyUpdate()
 			{
 				p.bMercStatus = MERC_OK;
 
-				// if the player has left a message for this merc
-				if (p.ubMiscFlags3 & PROFILE_MISC_FLAG3_PLAYER_LEFT_MSG_FOR_MERC_AT_AIM)
+				// if the player has left a message for this merc. Unfinished
+				// Business: the broken laptop gets it once it works again.
+				if ((p.ubMiscFlags3 & PROFILE_MISC_FLAG3_PLAYER_LEFT_MSG_FOR_MERC_AT_AIM) &&
+						!UB::IsLaptopBroken())
 				{
-					//remove the Flag, so if the merc goes on another assignment, the player can leave an email.
-					p.ubMiscFlags3 &= ~PROFILE_MISC_FLAG3_PLAYER_LEFT_MSG_FOR_MERC_AT_AIM;
-
-					// TO DO: send E-mail to player telling him the merc has returned from an assignment
-					INT32 const first  = UB::IsActive() ? UB::MAIL_AIM_REPLY_BARRY.offset : AIM_REPLY_BARRY;
-					INT32 const length = UB::IsActive() ? UB::MAIL_AIM_REPLY_BARRY.length : AIM_REPLY_LENGTH_BARRY;
-					AddEmail(first + cnt * length, length, 6 + cnt, GetWorldTotalMin());
+					SendMercIsBackMail(cnt);
 				}
 			}
 		}

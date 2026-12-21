@@ -36,6 +36,7 @@
 #include "Arms_Dealer_Init.h"
 #include "UB_Dialogue.h"
 #include "UB_Items.h"
+#include "UB_Laptop.h"
 #include "UnfinishedBusiness.h"
 #include "English.h"
 #include "Faces.h"
@@ -845,6 +846,7 @@ static void ExitShopKeeperInterface(void)
 	{
 		UB::CheckQuotesWhenLeavingDealer(SelectedArmsDealer()->profileID, false);
 	}
+	if (UB::IsActive()) UB::OnLeavingTradeScreen();
 }
 
 static void DisplayArmsDealerCurrentInventoryPage(void);
@@ -966,6 +968,10 @@ static void HandleShopKeeperInterface(void)
 	if( gfSkiDisplayDropItemToGroundText )
 	{
 		DisplayTheSkiDropItemToGroundString();
+	}
+	else if (UB::IsActive())
+	{
+		UB::HandleTransmitterMessage();
 	}
 }
 
@@ -3411,7 +3417,17 @@ static void MoveAllArmsDealersItemsInOfferAreaToPlayersOfferArea(void)
 		//if there is an item here
 		if (a->fActive)
 		{
-			bSlotID = AddItemToPlayersOfferArea(NO_PROFILE, a, -1);
+			// Unfinished Business: the transmitter from Betty goes into the
+			// laptop, not to the player
+			if (UB::IsActive() && UB::KeepTransmitterFromPlayer(gbSelectedArmsDealerID, a->sItemIndex))
+			{
+				bSlotID = -1;
+				OnItemTransacted((INT8)gbSelectedArmsDealerID, a->sItemIndex, TRUE);
+			}
+			else
+			{
+				bSlotID = AddItemToPlayersOfferArea(NO_PROFILE, a, -1);
+			}
 
 			if( bSlotID != -1 )
 			{

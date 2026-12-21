@@ -27,6 +27,7 @@
 #include "StrategicMap.h"
 #include "Tactical_Save.h"
 #include "Town_Militia.h"
+#include "UB_Laptop.h"
 #include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 
@@ -1160,7 +1161,8 @@ void EndQuest(UINT8 ubQuest, const SGPSector& sector)
 
 void InternalEndQuest(UINT8 ubQuest, const SGPSector& sector, BOOLEAN fUpdateHistory)
 {
-	if ( gubQuest[ubQuest ] == QUESTINPROGRESS )
+	bool const was_in_progress = gubQuest[ubQuest] == QUESTINPROGRESS;
+	if (was_in_progress)
 	{
 		gubQuest[ubQuest] = QUESTDONE;
 
@@ -1180,6 +1182,12 @@ void InternalEndQuest(UINT8 ubQuest, const SGPSector& sector, BOOLEAN fUpdateHis
 		// still in the brothel with Maria...
 		gMercProfiles[ MADAME ].bNPCData = 0;
 		gMercProfiles[ MADAME ].bNPCData2 = 0;
+	}
+
+	// Unfinished Business: the transmitter from Betty is in the laptop
+	if (UB::IsActive() && ubQuest == QUEST_FIX_LAPTOP && was_in_progress)
+	{
+		UB::OnLaptopFixed();
 	}
 
 	OnQuestEnded(ubQuest, sector.x, sector.y, fUpdateHistory);

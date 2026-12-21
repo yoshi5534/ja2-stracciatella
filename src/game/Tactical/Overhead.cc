@@ -100,6 +100,7 @@
 #include "Logger.h"
 #include "NewStrings.h"
 #include "Soldier.h"
+#include "UB_Laptop.h"
 #include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 
@@ -4330,6 +4331,7 @@ BOOLEAN CheckForEndOfCombatMode( BOOLEAN fIncrementTurnsNotSeen )
 static void DeathNoMessageTimerCallback(void)
 {
 	CheckAndHandleUnloadingOfCurrentWorld();
+	if (UB::IsActive()) UB::CheckWhetherPlayerHasLost();
 }
 
 
@@ -5908,6 +5910,7 @@ static void EndBattleWithUnconsciousGuysCallback(MessageBoxReturnValue const bEx
 {
 	// Enter mapscreen.....
 	CheckAndHandleUnloadingOfCurrentWorld();
+	if (UB::IsActive()) UB::CheckWhetherPlayerHasLost();
 }
 
 

@@ -11,4 +11,7 @@ void MercComplainAboutEquipment(ProfileID);
 BOOLEAN SoldierHasWorseEquipmentThanUsedTo( SOLDIERTYPE *pSoldier );
 void UpdateBuddyAndHatedCounters( void );
 void HourlyCamouflageUpdate();
+/** Unfinished Business: the laptop works again. The mercs who came back from
+ * a job while it was broken reply to the messages the player left them. */
+void HandleAddingAnyAimAwayEmailsWhenLaptopGoesOnline();
 #endif

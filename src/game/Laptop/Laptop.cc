@@ -82,6 +82,7 @@
 #include "Button_System.h"
 #include "UILayout.h"
 #include "UB_EMail.h"
+#include "UB_Laptop.h"
 #include "UnfinishedBusiness.h"
 
 #include "policy/GamePolicy.h"
@@ -1457,6 +1458,9 @@ void HaventMadeImpMercEmailCallBack()
 	//if the player STILL hasnt made an imp merc yet, and still could
 	if (CanCreateAnotherIMPCharacter() && !LaptopSaveInfo.fSentImpWarningAlready)
 	{
+		// Unfinished Business: the broken laptop gets it once it works again
+		if (UB::IsActive() && UB::HoldBackImpReminder()) return;
+
 		LaptopSaveInfo.fSentImpWarningAlready = TRUE;
 		if (UB::IsActive())
 		{
@@ -1768,6 +1772,17 @@ void GoToWebPage(INT32 iPageId)
 
 	gfShowBookmarks   = FALSE;
 	fReDrawScreenFlag = TRUE;
+
+	// Unfinished Business: without its antenna the laptop reaches no site
+	if (UB::IsLaptopBroken())
+	{
+		guiCurrentWWWMode    = LAPTOP_MODE_BROKEN_LINK;
+		guiCurrentLaptopMode = LAPTOP_MODE_BROKEN_LINK;
+		// slow load
+		fFastLoadFlag    = FALSE;
+		fLoadPendingFlag = TRUE;
+		return;
+	}
 
 	switch (iPageId)
 	{

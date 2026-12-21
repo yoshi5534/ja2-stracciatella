@@ -79,6 +79,7 @@
 #include "TownModel.h"
 #include "UB_Campaign.h"
 #include "UB_JerryMap.h"
+#include "UB_Laptop.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "Video.h"
@@ -1790,7 +1791,11 @@ ScreenID MapScreenHandle(void)
 
 	InterruptTimeForMenus( );
 
-	if (UB::IsActive()) UB::HandleJerryMapQuotes();
+	if (UB::IsActive())
+	{
+		UB::HandleJerryMapQuotes();
+		UB::HandlePlayerLostMessage();
+	}
 
 	// place down background
 	BlitBackgroundToSaveBuffer( );
