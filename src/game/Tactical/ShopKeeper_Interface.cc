@@ -34,6 +34,8 @@
 #include "Cursor_Control.h"
 #include "Input.h"
 #include "Arms_Dealer_Init.h"
+#include "UB_Items.h"
+#include "UnfinishedBusiness.h"
 #include "English.h"
 #include "Faces.h"
 #include "Dialogue_Control.h"
@@ -3410,6 +3412,12 @@ static void MoveAllArmsDealersItemsInOfferAreaToPlayersOfferArea(void)
 					gArmsDealerStatus[ gbSelectedArmsDealerID ].ubSpecificDealerFlags |= ARMS_DEALER_FLAG__FRANZ_HAS_SOLD_VIDEO_CAMERA_TO_PLAYER;
 				}
 
+				// Unfinished Business: Raul has sold his Barrett and gets no other
+				if (UB::IsActive() && gbSelectedArmsDealerID == ARMS_DEALER_RAUL && a->sItemIndex == UB::BARRETT)
+				{
+					gArmsDealerStatus[ gbSelectedArmsDealerID ].ubSpecificDealerFlags |= ARMS_DEALER_FLAG__RAUL_HAS_SOLD_BARRETT_TO_PLAYER;
+				}
+
 				OnItemTransacted((INT8)gbSelectedArmsDealerID, a->sItemIndex, TRUE);
 			}
 
@@ -4640,7 +4648,8 @@ static void EvaluateItemAddedToPlayersOfferArea(INT8 bSlotID, BOOLEAN fFirstOne)
 
 	// say "Hmm... Let's see" once per trading session to start evaluation
 	// SPECIAL: Devin doesn't have this quote (he's the only one)
-	if( !gfDealerHasSaidTheEvaluateQuoteOnceThisSession && ( gbSelectedArmsDealerID != ARMS_DEALER_DEVIN ) )
+	// Unfinished Business leaves it out, Betty has the slot of Devin
+	if( !UB::IsActive() && !gfDealerHasSaidTheEvaluateQuoteOnceThisSession && ( gbSelectedArmsDealerID != ARMS_DEALER_DEVIN ) )
 	{
 		gfDealerHasSaidTheEvaluateQuoteOnceThisSession = TRUE;
 		StartShopKeeperTalking( SK_QUOTES_PLAYER_REQUESTED_EVALUATION );

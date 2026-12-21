@@ -12,6 +12,8 @@
 #include "ShopKeeper_Interface.h"
 #include "Random.h"
 #include "Items.h"
+#include "UB_Items.h"
+#include "UnfinishedBusiness.h"
 
 #include "CalibreModel.h"
 #include "ContentManager.h"
@@ -127,6 +129,10 @@ static UINT8 GetCurrentSuitabilityForItem(ArmsDealerID const bArmsDealer, UINT16
 			return(ITEM_SUITABILITY_ALWAYS);
 	}
 
+	// Unfinished Business: always for Betty and Raul, though Betty has the
+	// slot of Devin
+	if (IsUBDealer(bArmsDealer)) return ITEM_SUITABILITY_HIGH;
+
 	switch (bArmsDealer)
 	{
 		case ARMS_DEALER_BOBBYR:
@@ -198,6 +204,14 @@ UINT8 ChanceOfItemTransaction(ArmsDealerID const bArmsDealer, UINT16 const usIte
 
 	// Bobby Ray has an easier time getting resupplied than the local dealers do
 	BOOLEAN const fBobbyRay = bArmsDealer == ARMS_DEALER_BOBBYR;
+	bool const ub = IsUBDealer(bArmsDealer);
+
+	// Once Raul has sold his Barrett, he gets no other
+	if (UB::IsActive() && bArmsDealer == ARMS_DEALER_RAUL && usItemIndex == UB::BARRETT && !fDealerIsSelling &&
+		(gArmsDealerStatus[bArmsDealer].ubSpecificDealerFlags & ARMS_DEALER_FLAG__RAUL_HAS_SOLD_BARRETT_TO_PLAYER))
+	{
+		return 0;
+	}
 
 	ubItemCoolness = GCM->getItem(usItemIndex)->getCoolness();
 
@@ -225,7 +239,17 @@ UINT8 ChanceOfItemTransaction(ArmsDealerID const bArmsDealer, UINT16 const usIte
 			break;
 
 		case ITEM_SUITABILITY_HIGH:
-			ubChance = (fBobbyRay) ? 75 : 50;
+			if (ub)
+			{
+				// Unfinished Business wants most guns available and restocks at 80%.
+				// Its test of the kind of item, ARMS_DEALER_BIG_GUNS & type without
+				// parentheses, is true for every item.
+				ubChance = fDealerIsSelling ? 75 : 80;
+			}
+			else
+			{
+				ubChance = (fBobbyRay) ? 75 : 50;
+			}
 			break;
 
 		case ITEM_SUITABILITY_ALWAYS:

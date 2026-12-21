@@ -62,7 +62,11 @@ enum ArmsDealerID
 	// added only in GameVersion 55
 	ARMS_DEALER_MANNY,
 
-	NUM_ARMS_DEALERS
+	NUM_ARMS_DEALERS,
+
+	// Unfinished Business has its two dealers in these slots
+	ARMS_DEALER_BETTY = ARMS_DEALER_DEVIN,
+	ARMS_DEALER_RAUL  = ARMS_DEALER_PERKO
 };
 
 static inline ArmsDealerID operator ++(ArmsDealerID& a)

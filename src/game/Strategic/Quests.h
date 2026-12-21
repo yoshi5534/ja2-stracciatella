@@ -68,6 +68,9 @@ enum Quests
 	QUEST_LEATHER_SHOP_DREAM,
 	QUEST_FREE_SHANK,
 	QUEST_DESTROY_MISSLES, // 23, Unfinished Business
+	QUEST_FIX_LAPTOP, // 24, Unfinished Business
+	// 25 in Unfinished Business, which has no quest to kill Deidranna
+	QUEST_GET_RID_BLOODCATS_AT_BETTYS = 25,
 
 	QUEST_KILL_DEIDRANNA = 25,
 

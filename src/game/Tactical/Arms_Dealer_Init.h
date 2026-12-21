@@ -73,6 +73,8 @@
 #define ARMS_DEALER_FLAG__FREDO_HAS_SAID_ROCKET_RIFLE_QUOTE 0x00000001 // Alex Fredo has already repaired the Rocket Rifle
 // Franz Hinkle
 #define ARMS_DEALER_FLAG__FRANZ_HAS_SOLD_VIDEO_CAMERA_TO_PLAYER 0x00000001 // Franz Hinkle has sold the video camera to the player
+// Raul (Unfinished Business)
+#define ARMS_DEALER_FLAG__RAUL_HAS_SOLD_BARRETT_TO_PLAYER 0x00000001 // Raul has sold the Barrett to the player
 
 
 
@@ -171,6 +173,18 @@ void SaveArmsDealerInventoryToSaveGameFile(HWFILE);
 void LoadArmsDealerInventoryFromSavedGameFile(HWFILE, UINT32 savegame_version);
 
 void DailyUpdateOfArmsDealersInventory(void);
+
+/** Betty or Raul while Unfinished Business is active. Rules of Unfinished
+ * Business apply to them only, the dealers of Jagged Alliance 2 keep theirs. */
+bool IsUBDealer(ArmsDealerID);
+
+/** Unfinished Business: Betty and Raul order what they lack, and it arrives
+ * at once, Betty's first aid kits and medikits half as many again. The
+ * original does this when the bloodcats at Betty's are dead. */
+void RestockUBDealersInstantly();
+
+/** Unfinished Business: Betty sells the videos of Tex from the start */
+void AddTexsVideosToBettysInventory();
 
 ArmsDealerType GetTypeOfArmsDealer( ArmsDealerID ubDealerID );
 

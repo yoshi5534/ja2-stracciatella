@@ -10,8 +10,11 @@
 #include "ContentManager.h"
 #include "DealerInventory.h"
 #include "DealerModel.h"
+#include "Finances.h"
+#include "Game_Clock.h"
 #include "GameInstance.h"
 #include "GameLoop.h"
+#include "GameScreen.h"
 #include "Input.h"
 #include "ItemModel.h"
 #include "Items.h"
@@ -20,6 +23,8 @@
 #include "MercProfile.h"
 #include "MercProfileInfo.h"
 #include "Overhead.h"
+#include "Quests.h"
+#include "SaveLoadGame.h"
 #include "ScreenIDs.h"
 #include "ShopKeeper_Interface.h"
 #include "Soldier_Add.h"
@@ -34,6 +39,7 @@
 
 #include <bitset>
 #include <initializer_list>
+#include <set>
 
 using SelfTest::Check;
 
@@ -43,8 +49,16 @@ namespace
 constexpr ProfileID BETTY = 73;
 constexpr ProfileID RAUL = 74;
 // Unfinished Business puts them in the slots of these dealers
-constexpr ArmsDealerID BETTY_SLOT = ARMS_DEALER_DEVIN;
-constexpr ArmsDealerID RAUL_SLOT = ARMS_DEALER_PERKO;
+constexpr ArmsDealerID BETTY_SLOT = ARMS_DEALER_BETTY;
+constexpr ArmsDealerID RAUL_SLOT = ARMS_DEALER_RAUL;
+static_assert(BETTY_SLOT == ARMS_DEALER_DEVIN && RAUL_SLOT == ARMS_DEALER_PERKO);
+
+/** Goods of Betty that she never sells to other customers. She has the
+ * videos of Tex from the start, the transmitter until the laptop works. */
+constexpr char const* KEPT_GOODS[] = {
+	"TEX_MOVIE_ATTACK_CLYDESDALES", "TEX_MOVIE_WILD_EAST", "TEX_MOVIE_HAVE_HONDA", "LAPTOP_TRANSMITTER" };
+/** Goods of Betty that come only after the bloodcats at her shop are dead */
+constexpr char const* QUEST_GOODS[] = { "FIRSTAIDKIT", "MEDICKIT", "COMPOUND18", "CERAMIC_PLATES", "LAME_BOY" };
 
 // The first slot of the dealer's goods in the trade screen, ShopKeeper_Interface.cc
 constexpr UINT16 FIRST_GOODS_SLOT_X = 165 + 10;
@@ -113,7 +127,7 @@ void CheckTable(ArmsDealerID const slot, std::initializer_list<std::pair<char co
 	{
 		UINT16 const item = Item(name);
 		INT8 const amount = GetDealersMaxItemAmount(slot, item);
-		Check(amount == optimal, ST::format("dealer {} keeps {} of {}, not {}", static_cast<int>(slot), optimal, name, amount));
+		Check(amount == optimal, ST::format("dealer {} should keep {} of {}, keeps {}", static_cast<int>(slot), optimal, name, amount));
 		Check(InTable(slot, item), ST::format("dealer {} has {} in the table", static_cast<int>(slot), name));
 		if (GCM->getDealer(slot)->type == ARMS_DEALER_BUYS_SELLS)
 		{
@@ -132,15 +146,19 @@ void CheckNotInTable(ArmsDealerID const slot, std::initializer_list<char const*>
 }
 
 
-/** Every item in stock is in the table of the dealer, no more than the table says */
-void CheckStockFromTable(ArmsDealerID const slot)
+/** Every item in stock is in the table of the dealer, no more than the
+ * table says, except the given ones */
+void CheckStockFromTable(ArmsDealerID const slot, std::initializer_list<char const*> const except = {})
 {
+	std::set<UINT16> excepted;
+	for (char const* const name : except) excepted.insert(Item(name));
 	int kinds = 0;
 	for (UINT16 i = 1; i != MAXITEMS; ++i)
 	{
 		UINT8 const n = gArmsDealersInventory[slot][i].ubTotalItems;
 		if (n == 0) continue;
 		++kinds;
+		if (excepted.count(i)) continue;
 		INT8 const optimal = GetDealersMaxItemAmount(slot, i);
 		Check(n <= optimal, ST::format("dealer {} has {} of item {}, at most {}", static_cast<int>(slot), n, i, optimal));
 	}
@@ -151,7 +169,7 @@ void CheckStockFromTable(ArmsDealerID const slot)
 void CheckStock(ArmsDealerID const slot, char const* const name, int const expected)
 {
 	UINT8 const n = gArmsDealersInventory[slot][Item(name)].ubTotalItems;
-	Check(n == expected, ST::format("dealer {} has {} of {}, not {}", static_cast<int>(slot), expected, name, n));
+	Check(n == expected, ST::format("dealer {} should have {} of {}, has {}", static_cast<int>(slot), expected, name, n));
 }
 
 
@@ -187,9 +205,16 @@ void CheckUBDealers()
 		{ "CHE_GUEVARA_CANTEEN", 0 }, { "SAM_GARVER_COMBAT_KNIFE", 0 }, { "MERC_UMBRELLA", 0 } });
 	CheckNotInTable(BETTY_SLOT, { "LASERSCOPE", "METALDETECTOR", "BARRETT" });
 
-	for (ArmsDealerID const slot : { BETTY_SLOT, RAUL_SLOT }) CheckStockFromTable(slot);
+	CheckStockFromTable(RAUL_SLOT);
+	CheckStockFromTable(BETTY_SLOT, { KEPT_GOODS[0], KEPT_GOODS[1], KEPT_GOODS[2], KEPT_GOODS[3] });
 	// Staples that a dealer always gets, the rest is chance
 	CheckStock(RAUL_SLOT, "CLIP9_15", 8);
+	// One Barrett until he has sold it, new
+	CheckStock(RAUL_SLOT, "BARRETT", 1);
+	Check(gArmsDealersInventory[RAUL_SLOT][Item("BARRETT")].ubPerfectItems == 1, "the Barrett of Raul is new");
+	for (char const* const name : KEPT_GOODS) CheckStock(BETTY_SLOT, name, 1);
+	for (char const* const name : QUEST_GOODS) CheckStock(BETTY_SLOT, name, 0);
+	Check(gArmsDealersInventory[BETTY_SLOT][Item("PORNOS")].ubTotalItems >= 1, "Betty has a porno");
 	CheckStock(BETTY_SLOT, "CANTEEN", 5);
 	CheckStock(BETTY_SLOT, "JAR", 3);
 	CheckEligible(RAUL_SLOT, { "BARRETT", "PSG1", "CLIP9_50", "CLIP9_50_AP" });
@@ -214,6 +239,210 @@ void CheckJA2Dealers()
 	{
 		Check(gArmsDealersInventory[ARMS_DEALER_PERKO][i].ubTotalItems == 0, ST::format("Perko has no item {}", i));
 	}
+}
+
+
+bool RaulHasSoldBarrett()
+{
+	return gArmsDealerStatus[RAUL_SLOT].ubSpecificDealerFlags & ARMS_DEALER_FLAG__RAUL_HAS_SOLD_BARRETT_TO_PLAYER;
+}
+
+
+/** The open orders of the dealer arrive in min_days to max_days. The upkeep
+ * delivers every order on the next day, so all open orders are new. */
+void CheckOrders(ArmsDealerID const slot, UINT32 const min_days, UINT32 const max_days, int& orders)
+{
+	UINT32 const today = GetWorldDay();
+	for (UINT16 i = 1; i != MAXITEMS; ++i)
+	{
+		DEALER_ITEM_HEADER const& h = gArmsDealersInventory[slot][i];
+		if (h.ubQtyOnOrder == 0) continue;
+		++orders;
+		UINT32 const days = h.uiOrderArrivalTime - today;
+		Check(min_days <= days && days <= max_days, ST::format("dealer {} should get item {} in {} to {} days, gets it in {}",
+			static_cast<int>(slot), i, min_days, max_days, days));
+	}
+}
+
+
+/** Used items of the dealer are in the given condition */
+void CheckUsed(ArmsDealerID const slot, UINT16 const item, int const lowest, int const highest)
+{
+	for (DEALER_SPECIAL_ITEM const& s : gArmsDealersInventory[slot][item].SpecialItem)
+	{
+		if (!s.fActive || s.Info.bItemCondition == 100) continue;
+		Check(lowest <= s.Info.bItemCondition && s.Info.bItemCondition <= highest,
+			ST::format("dealer {} should have item {} in condition {} to {}, has it in {}",
+			static_cast<int>(slot), item, lowest, highest, s.Info.bItemCondition));
+	}
+}
+
+
+void CheckUsedGoods(ArmsDealerID const slot, int const lowest, int const highest)
+{
+	for (UINT16 i = 1; i != MAXITEMS; ++i) CheckUsed(slot, i, lowest, highest);
+}
+
+
+/** How many of 200 fresh items the dealer gets used, each in the given condition */
+int UsedOf200(ArmsDealerID const slot, char const* const name, int const lowest, int const highest)
+{
+	UINT16 const item = Item(name);
+	gArmsDealersInventory[slot][item] = DEALER_ITEM_HEADER{};
+	GuaranteeAtLeastXItemsOfIndex(slot, item, 200);
+	DEALER_ITEM_HEADER const& h = gArmsDealersInventory[slot][item];
+	Check(h.ubTotalItems == 200, ST::format("dealer {} has got 200 of {}", static_cast<int>(slot), name));
+	CheckUsed(slot, item, lowest, highest);
+	int const used = h.ubTotalItems - h.ubPerfectItems;
+	gArmsDealersInventory[slot][item] = DEALER_ITEM_HEADER{};
+	return used;
+}
+
+
+/** Tony gets half of his goods used, as in Jagged Alliance 2, also in
+ * Unfinished Business, which leaves the dealers of Jagged Alliance 2 alone.
+ * 200 with a chance of 50 %: 100 +- 30 is more than 4 standard deviations. */
+void CheckTonysUsedGoods()
+{
+	int const used = UsedOf200(ARMS_DEALER_TONY, "GLOCK_17", 20, 79);
+	Check(70 <= used && used <= 130, ST::format("Tony should get about 100 of 200 pistols used, gets {}", used));
+}
+
+
+/** Betty and Raul get every item of their tables that they get at all with
+ * a chance of 80 %: suitability is always high, and the original raises the
+ * chance for restocking, as it says for the big guns, but its test of the
+ * kind of item is always true. Once sold, Raul gets no Barrett anymore. */
+void CheckUBChances()
+{
+	UINT16 const barrett = Item("BARRETT");
+	for (ArmsDealerID const slot : { BETTY_SLOT, RAUL_SLOT })
+	{
+		int high = 0;
+		for (auto const item : *GCM->items())
+		{
+			UINT16 const i = item->getItemIndex();
+			if (i == NOTHING || GetDealersMaxItemAmount(slot, i) <= 0) continue;
+			UINT8 const chance = ChanceOfItemTransaction(slot, i, DEALER_BUYING, FALSE);
+			if (slot == RAUL_SLOT && i == barrett && RaulHasSoldBarrett())
+			{
+				Check(chance == 0, ST::format("Raul gets no Barrett after selling it, not with {} %", chance));
+				continue;
+			}
+			Check(chance == 0 || chance == 80 || chance == 100,
+				ST::format("dealer {} should get {} with 0, 80 or 100 %, not {} %", static_cast<int>(slot), item->getInternalName(), chance));
+			if (chance == 80) ++high;
+		}
+		Check(high > 0, ST::format("dealer {} gets goods with 80 %", static_cast<int>(slot)));
+	}
+}
+
+
+/** Days of upkeep for Betty and Raul with the rules of the original */
+void CheckUBUpkeep(int const days)
+{
+	bool const sold = RaulHasSoldBarrett();
+	bool const quest_done = gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] == QUESTDONE;
+	UINT16 const barrett = Item("BARRETT");
+	// More than the one she keeps, other customers would buy them
+	for (char const* const name : KEPT_GOODS) GuaranteeAtLeastXItemsOfIndex(BETTY_SLOT, Item(name), 5);
+	// Not the cash they start with, which JA2 gives the dealers every day
+	UINT32 const raul_cash = 19876;
+	UINT32 const betty_cash = 9876;
+	gArmsDealerStatus[RAUL_SLOT].uiArmsDealersCash = raul_cash;
+	gArmsDealerStatus[BETTY_SLOT].uiArmsDealersCash = betty_cash;
+	int orders = 0;
+	for (int day = 0; day != days; ++day)
+	{
+		DailyUpdateOfArmsDealersInventory();
+		Check(gArmsDealerStatus[RAUL_SLOT].uiArmsDealersCash == raul_cash, "Raul gets no new cash");
+		Check(gArmsDealerStatus[BETTY_SLOT].uiArmsDealersCash == betty_cash, "Betty gets no new cash");
+		DEALER_ITEM_HEADER const& b = gArmsDealersInventory[RAUL_SLOT][barrett];
+		Check(b.ubTotalItems == (sold ? 0 : 1), ST::format("Raul should have {} Barrett, has {}", sold ? 0 : 1, b.ubTotalItems));
+		Check(b.ubPerfectItems == b.ubTotalItems, "the Barrett of Raul is new");
+		Check(gArmsDealersInventory[BETTY_SLOT][Item("PORNOS")].ubTotalItems >= 1, "Betty has a porno");
+		for (char const* const name : KEPT_GOODS) CheckStock(BETTY_SLOT, name, 5);
+		if (!quest_done)
+		{
+			for (char const* const name : QUEST_GOODS) CheckStock(BETTY_SLOT, name, 0);
+		}
+		for (ArmsDealerID const slot : { BETTY_SLOT, RAUL_SLOT })
+		{
+			CheckUsedGoods(slot, 40, 89);
+			// Devin waits 2-3 days for his goods in Jagged Alliance 2
+			CheckOrders(slot, 1, 2, orders);
+		}
+	}
+	Check(orders > 0, "Betty and Raul order goods");
+}
+
+
+/** 30 % used, 200 with a chance of 30 %: 60 +- 25 is nearly 4 standard
+ * deviations, and far from the 100 of Jagged Alliance 2. The Barrett is
+ * always new. */
+void CheckUBUsedGoods()
+{
+	int const used = UsedOf200(RAUL_SLOT, "GLOCK_17", 40, 89);
+	Check(35 <= used && used <= 85, ST::format("Raul should get about 60 of 200 pistols used, gets {}", used));
+	Check(UsedOf200(RAUL_SLOT, "BARRETT", 100, 100) == 0, "Raul gets every Barrett new");
+	// Back to one, or none once sold
+	DailyUpdateOfArmsDealersInventory();
+	CheckTonysUsedGoods();
+}
+
+
+/** The goods that come after the bloodcat quest */
+void CheckQuestGoods()
+{
+	gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] = QUESTDONE;
+	// Half as many again, at once
+	for (char const* const name : { "FIRSTAIDKIT", "MEDICKIT" })
+	{
+		DEALER_ITEM_HEADER& h = gArmsDealersInventory[BETTY_SLOT][Item(name)];
+		h = DEALER_ITEM_HEADER{};
+		h.fPreviouslyEligible = TRUE;
+	}
+	RestockUBDealersInstantly();
+	CheckStock(BETTY_SLOT, "FIRSTAIDKIT", 7);
+	CheckStock(BETTY_SLOT, "MEDICKIT", 4);
+
+	std::set<ST::string> seen;
+	for (int day = 0; day != 10; ++day)
+	{
+		DailyUpdateOfArmsDealersInventory();
+		for (char const* const name : QUEST_GOODS)
+		{
+			if (gArmsDealersInventory[BETTY_SLOT][Item(name)].ubTotalItems > 0) seen.insert(name);
+		}
+	}
+	for (char const* const name : QUEST_GOODS)
+	{
+		Check(seen.count(name) == 1, ST::format("Betty sells {} after the quest", name));
+	}
+
+	gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] = QUESTNOTSTARTED;
+	DailyUpdateOfArmsDealersInventory();
+	for (char const* const name : QUEST_GOODS) CheckStock(BETTY_SLOT, name, 0);
+}
+
+
+/** Upkeep of the dealers of Jagged Alliance 2 */
+void CheckJA2Upkeep()
+{
+	gArmsDealerStatus[ARMS_DEALER_DEVIN].uiArmsDealersCash = 123;
+	int orders = 0;
+	for (int day = 0; day != 20; ++day)
+	{
+		DailyUpdateOfArmsDealersInventory();
+		UINT32 const cash = gArmsDealerStatus[ARMS_DEALER_DEVIN].uiArmsDealersCash;
+		Check(cash == 5000, ST::format("Devin should get his 5000 dollars every day, has {}", cash));
+		// Imported goods
+		CheckOrders(ARMS_DEALER_DEVIN, 2, 3, orders);
+		Check(gArmsDealersInventory[ARMS_DEALER_SAM][JAR].ubTotalItems >= 1, "Sam has a jar");
+		Check(gArmsDealersInventory[ARMS_DEALER_FRANZ][VIDEO_CAMERA].ubTotalItems >= 1, "Franz has a video camera");
+	}
+	Check(orders > 0, "Devin orders goods");
+	CheckTonysUsedGoods();
 }
 
 
@@ -287,6 +516,10 @@ bool LeaveShop()
 }
 
 
+/** Frames to wait for a trade to finish */
+constexpr int TRADE_FRAMES = 300;
+
+
 struct Money
 {
 	UINT32 raul, betty;
@@ -304,8 +537,11 @@ Money Now()
 
 bool SelfTest::DealersStep()
 {
-	static enum { START, LAND, RAUL_SHOP, RAUL_OFFER, RAUL_PAY, RAUL_LEAVE, BETTY_SHOP, BETTY_PAY, BETTY_LEAVE } phase = START;
+	static enum { START, LAND, RAUL_SHOP, RAUL_OFFER, RAUL_PAY, RAUL_LEAVE, BETTY_SHOP, BETTY_PAY, BETTY_LEAVE, LOADED } phase = START;
 	static Money before;
+	// Of the goods that are not traded, or of those that the dealer buys
+	static UINT8 stock;
+	static int waited;
 	switch (phase)
 	{
 		case START:
@@ -313,9 +549,13 @@ bool SelfTest::DealersStep()
 			if (!UB::IsActive())
 			{
 				CheckJA2Dealers();
+				CheckJA2Upkeep();
 				return true;
 			}
 			CheckUBDealers();
+			CheckUBChances();
+			CheckUBUpkeep(10);
+			CheckUBUsedGoods();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
 			phase = LAND;
@@ -326,13 +566,21 @@ bool SelfTest::DealersStep()
 			if (!Land()) return false;
 			SelectSoldier(&FirstMerc(), SELSOLDIER_FORCE_RESELECT);
 			AddDealer(RAUL);
-			// Only the staple that he always has, on the first place of the trade screen
+			// Only the Barrett, on the first place of the trade screen, and a staple
+			UINT16 const barrett = Item("BARRETT");
 			UINT16 const clip = Item("CLIP9_15");
 			for (UINT16 i = 1; i != MAXITEMS; ++i)
 			{
-				if (i != clip) gArmsDealersInventory[RAUL_SLOT][i] = DEALER_ITEM_HEADER{};
+				if (i != barrett && i != clip) gArmsDealersInventory[RAUL_SLOT][i] = DEALER_ITEM_HEADER{};
+			}
+			CheckStock(RAUL_SLOT, "BARRETT", 1);
+			stock = gArmsDealersInventory[RAUL_SLOT][clip].ubTotalItems;
+			if (LaptopSaveInfo.iCurrentBalance < 20000)
+			{
+				AddTransactionToPlayersBook(ANONYMOUS_DEPOSIT, 0, GetWorldTotalMin(), 20000);
 			}
 			before = Now();
+			waited = 0;
 			EnterShopKeeperInterfaceScreen(RAUL);
 			phase = RAUL_SHOP;
 			return false;
@@ -358,13 +606,16 @@ bool SelfTest::DealersStep()
 				return false;
 			}
 			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
+			// Until the money has gone
+			if (Now().balance == before.balance && ++waited < TRADE_FRAMES) return false;
 			Money const after = Now();
-			UINT16 const clip = Item("CLIP9_15");
-			UINT32 const price = Price(RAUL_SLOT, clip, true, 1.8f);
-			Check(after.raul == before.raul + price, ST::format("Raul gets {} dollars for a magazine, not {}", price, after.raul - before.raul));
+			UINT32 const price = Price(RAUL_SLOT, Item("BARRETT"), true, 1.8f);
+			Check(after.raul == before.raul + price, ST::format("Raul should get {} dollars for the Barrett, gets {}", price, after.raul - before.raul));
 			Check(after.balance == before.balance - static_cast<INT32>(price),
-				ST::format("the magazine costs the player {} dollars, not {}", price, before.balance - after.balance));
-			CheckStock(RAUL_SLOT, "CLIP9_15", 7);
+				ST::format("the Barrett should cost the player {} dollars, costs {}", price, before.balance - after.balance));
+			CheckStock(RAUL_SLOT, "BARRETT", 0);
+			CheckStock(RAUL_SLOT, "CLIP9_15", stock);
+			Check(RaulHasSoldBarrett(), "Raul knows that he has sold the Barrett");
 			phase = RAUL_LEAVE;
 			return false;
 		}
@@ -377,6 +628,8 @@ bool SelfTest::DealersStep()
 			CreateItem(Item("CANTEEN"), 100, &canteen);
 			AddItemToPlayersOfferAreaAfterShopKeeperOpen(&canteen, -1);
 			before = Now();
+			stock = gArmsDealersInventory[BETTY_SLOT][Item("CANTEEN")].ubTotalItems;
+			waited = 0;
 			EnterShopKeeperInterfaceScreen(BETTY);
 			phase = BETTY_SHOP;
 			return false;
@@ -391,17 +644,38 @@ bool SelfTest::DealersStep()
 		case BETTY_PAY:
 		{
 			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
+			if (Now().betty == before.betty && ++waited < TRADE_FRAMES) return false;
 			Money const after = Now();
 			UINT32 const price = Price(BETTY_SLOT, Item("CANTEEN"), false, 0.75f);
-			Check(after.betty == before.betty - price, ST::format("Betty pays {} dollars for a canteen, not {}", price, before.betty - after.betty));
+			Check(after.betty == before.betty - price, ST::format("Betty should pay {} dollars for a canteen, pays {}", price, before.betty - after.betty));
 			Check(after.raul == before.raul && after.balance == before.balance, "nobody else pays");
-			CheckStock(BETTY_SLOT, "CANTEEN", 6);
+			CheckStock(BETTY_SLOT, "CANTEEN", stock + 1);
 			phase = BETTY_LEAVE;
 			return false;
 		}
 
 		case BETTY_LEAVE:
-			return LeaveShop();
+			if (!LeaveShop()) return false;
+			CheckUBChances();
+			CheckUBUpkeep(5);
+			CheckUBUsedGoods();
+			Check(SaveGame("dealers", "dealers"), "the game can be saved");
+			// The save has to bring it back
+			gArmsDealerStatus[RAUL_SLOT].ubSpecificDealerFlags = 0;
+			LoadSavedGame("dealers");
+			// The load screen does the same at the end
+			UnPauseGame();
+			EnterTacticalScreen();
+			phase = LOADED;
+			return false;
+
+		case LOADED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(RaulHasSoldBarrett(), "Raul knows after loading that he has sold the Barrett");
+			CheckUBChances();
+			CheckUBUpkeep(5);
+			CheckQuestGoods();
+			return true;
 	}
 	return false;
 }

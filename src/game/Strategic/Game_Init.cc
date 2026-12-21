@@ -212,6 +212,7 @@ void InitNewGame()
 	{
 		LoadMercProfiles();
 		InitAllArmsDealers();
+		if (UB::IsActive()) AddTexsVideosToBettysInventory();
 		InitBobbyRayInventory();
 	}
 

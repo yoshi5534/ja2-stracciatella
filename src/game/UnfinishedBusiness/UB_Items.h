@@ -14,4 +14,10 @@ namespace UB
 	constexpr UINT16 GL_FLARE            = __ITEM_154;
 	constexpr UINT16 CHE_GUEVARA_CANTEEN = __ITEM_332;
 	constexpr UINT16 MERC_WRISTWATCH     = __ITEM_333;
+	constexpr UINT16 BARRETT             = CREATURE_YOUNG_MALE_CLAWS;
+	constexpr UINT16 PORNOS              = __ITEM_257;
+	constexpr UINT16 TEX_MOVIE_ATTACK_CLYDESDALES = __ITEM_328;
+	constexpr UINT16 TEX_MOVIE_WILD_EAST = __ITEM_329;
+	constexpr UINT16 TEX_MOVIE_HAVE_HONDA = __ITEM_330;
+	constexpr UINT16 LAPTOP_TRANSMITTER  = __ITEM_331;
 }

@@ -17,6 +17,8 @@
 #include "DealerModel.h"
 #include "GameInstance.h"
 #include "MagazineModel.h"
+#include "UB_Items.h"
+#include "UnfinishedBusiness.h"
 #include "WeaponModels.h"
 
 #include <algorithm>
@@ -47,6 +49,12 @@ Observable<> OnDealerInventoryUpdated;
 
 static void AdjustCertainDealersInventory(void);
 static void InitializeOneArmsDealer(ArmsDealerID);
+
+
+bool IsUBDealer(ArmsDealerID const d)
+{
+	return UB::IsActive() && (d == ARMS_DEALER_BETTY || d == ARMS_DEALER_RAUL);
+}
 
 void InitAllArmsDealers()
 {
@@ -233,6 +241,7 @@ void LoadArmsDealerInventoryFromSavedGameFile(HWFILE const f, UINT32 const saveg
 
 static void ConvertCreatureBloodToElixir(void);
 void DailyCheckOnItemQuantities();
+static void CheckOnItemQuantities(bool instantly);
 static void SimulateArmsDealerCustomer(void);
 
 
@@ -249,6 +258,24 @@ void DailyUpdateOfArmsDealersInventory()
 
 	//make sure certain items are in stock and certain limits are respected
 	AdjustCertainDealersInventory( );
+}
+
+
+// Unfinished Business: Betty keeps the videos of Tex and the transmitter for
+// the player
+static bool CanItemBeSoldToSimulatedCustomer(ArmsDealerID const d, UINT16 const item)
+{
+	if (d != ARMS_DEALER_BETTY || !UB::IsActive()) return true;
+	switch (item)
+	{
+		case UB::TEX_MOVIE_ATTACK_CLYDESDALES:
+		case UB::TEX_MOVIE_WILD_EAST:
+		case UB::TEX_MOVIE_HAVE_HONDA:
+		case UB::LAPTOP_TRANSMITTER:
+			return false;
+		default:
+			return true;
+	}
 }
 
 
@@ -275,6 +302,8 @@ static void SimulateArmsDealerCustomer(void)
 		for (auto item : *GCM->items())
 		{
 			const auto usItemIndex = item->getItemIndex();
+			if (!CanItemBeSoldToSimulatedCustomer(ubArmsDealer, usItemIndex)) continue;
+
 			//if there are some of these in stock
 			if( gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].ubTotalItems > 0)
 			{
@@ -319,6 +348,19 @@ static void SimulateArmsDealerCustomer(void)
 
 void DailyCheckOnItemQuantities()
 {
+	CheckOnItemQuantities(false);
+}
+
+
+void RestockUBDealersInstantly()
+{
+	CheckOnItemQuantities(true);
+}
+
+
+// instantly: Unfinished Business, Betty and Raul get what they order at once
+static void CheckOnItemQuantities(bool const instantly)
+{
 	UINT8   ubMaxSupply;
 	UINT8   ubNumItems;
 	UINT32  uiArrivalDay;
@@ -333,8 +375,15 @@ void DailyCheckOnItemQuantities()
 		if( gArmsDealerStatus[ ubArmsDealer ].fOutOfBusiness )
 			continue;
 
-		//Reset the arms dealers cash on hand to the default initial value
-		gArmsDealerStatus[ ubArmsDealer ].uiArmsDealersCash = dealer->initialCash;
+		if (instantly && !IsUBDealer(ubArmsDealer)) continue;
+
+		// Unfinished Business: Betty and Raul keep the cash they have, what
+		// they start with is all they get
+		if (!IsUBDealer(ubArmsDealer))
+		{
+			//Reset the arms dealers cash on hand to the default initial value
+			gArmsDealerStatus[ ubArmsDealer ].uiArmsDealersCash = dealer->initialCash;
+		}
 
 		//if the arms dealer isn't supposed to have any items (includes all repairmen)
 		if( dealer->hasFlag(ArmsDealerFlag::HAS_NO_INVENTORY ))
@@ -366,6 +415,13 @@ void DailyCheckOnItemQuantities()
 							// figure out how many items to reorder (items are reordered an entire batch at a time)
 							ubNumItems = HowManyItemsToReorder( ubMaxSupply, gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].ubTotalItems );
 
+							// Betty gets half as many kits again when they arrive at once
+							if (instantly && ubArmsDealer == ARMS_DEALER_BETTY &&
+								(usItemIndex == MEDICKIT || usItemIndex == FIRSTAIDKIT))
+							{
+								ubNumItems = static_cast<UINT8>(ubMaxSupply + ubMaxSupply / 2);
+							}
+
 							// if this is the first day the player is eligible to have access to this thing
 							if ( !fPrevElig )
 							{
@@ -376,7 +432,12 @@ void DailyCheckOnItemQuantities()
 							}
 							else
 							{
-								if ( ( ubArmsDealer == ARMS_DEALER_TONY ) || ( ubArmsDealer == ARMS_DEALER_DEVIN ) )
+								if (instantly)
+								{
+									ubReorderDays = 0;
+								}
+								// Unfinished Business has Betty in the slot of Devin
+								else if (!UB::IsActive() && (ubArmsDealer == ARMS_DEALER_TONY || ubArmsDealer == ARMS_DEALER_DEVIN))
 								{
 									// the stuff Tony and Devin sell is imported, so it takes longer
 									// to arrive (for game balance)
@@ -393,6 +454,14 @@ void DailyCheckOnItemQuantities()
 								// post new order
 								gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].ubQtyOnOrder = ubNumItems;
 								gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].uiOrderArrivalTime = uiArrivalDay;
+
+								if (instantly)
+								{
+									// The order arrives today
+									ArmsDealerGetsFreshStock(ubArmsDealer, usItemIndex, ubNumItems);
+									gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].ubQtyOnOrder = 0;
+									gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].uiOrderArrivalTime = 0;
+								}
 							}
 						}
 					}
@@ -445,9 +514,82 @@ static void GuaranteeMinimumAlcohol(ArmsDealerID);
 static void LimitArmsDealersInventory(ArmsDealerID, UINT32 uiDealerItemType, UINT8 ubMaxNumberOfItemType);
 
 
+static void GuaranteeAtMostNumOfItemsForItem(ArmsDealerID const ubArmsDealer, UINT16 const usItemIndex, UINT8 const ubAtMostNumItems)
+{
+	DEALER_ITEM_HEADER& item = gArmsDealersInventory[ubArmsDealer][usItemIndex];
+	while (item.ubTotalItems > ubAtMostNumItems)
+	{
+		if (item.ubTotalItems > item.ubPerfectItems)
+		{
+			// remove special ones first
+			auto const special = std::find_if(item.SpecialItem.begin(), item.SpecialItem.end(),
+				[](DEALER_SPECIAL_ITEM const& s) { return s.fActive; });
+			Assert(special != item.SpecialItem.end());
+			RemoveSpecialItemFromArmsDealerInventoryAtElement(ubArmsDealer, usItemIndex,
+				static_cast<UINT8>(special - item.SpecialItem.begin()));
+		}
+		else
+		{
+			SPECIAL_ITEM_INFO SpclItemInfo;
+			SetSpecialItemInfoToDefaults(&SpclItemInfo);
+			RemoveItemFromArmsDealerInventory(ubArmsDealer, usItemIndex, &SpclItemInfo,
+				static_cast<UINT8>(item.ubTotalItems - ubAtMostNumItems));
+		}
+	}
+}
+
+
+// The daily rules of Unfinished Business for Betty and Raul
+static void AdjustUBDealersInventory()
+{
+	// One Barrett until Raul has sold it
+	if (!(gArmsDealerStatus[ARMS_DEALER_RAUL].ubSpecificDealerFlags & ARMS_DEALER_FLAG__RAUL_HAS_SOLD_BARRETT_TO_PLAYER))
+	{
+		GuaranteeAtLeastXItemsOfIndex(ARMS_DEALER_RAUL, UB::BARRETT, 1);
+		GuaranteeAtMostNumOfItemsForItem(ARMS_DEALER_RAUL, UB::BARRETT, 1);
+	}
+	else
+	{
+		GuaranteeAtMostNumOfItemsForItem(ARMS_DEALER_RAUL, UB::BARRETT, 0);
+	}
+
+	// The transmitter until the laptop works
+	if (gubQuest[QUEST_FIX_LAPTOP] != QUESTDONE)
+	{
+		GuaranteeAtLeastXItemsOfIndex(ARMS_DEALER_BETTY, UB::LAPTOP_TRANSMITTER, 1);
+	}
+	else
+	{
+		GuaranteeAtMostNumOfItemsForItem(ARMS_DEALER_BETTY, UB::LAPTOP_TRANSMITTER, 0);
+	}
+
+	GuaranteeAtLeastXItemsOfIndex(ARMS_DEALER_BETTY, UB::PORNOS, 1);
+
+	// Some goods only after the bloodcats at Betty's are dead
+	if (gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] != QUESTDONE)
+	{
+		for (UINT16 const item : { FIRSTAIDKIT, MEDICKIT, COMPOUND18, CERAMIC_PLATES, LAME_BOY })
+		{
+			GuaranteeAtMostNumOfItemsForItem(ARMS_DEALER_BETTY, item, 0);
+		}
+	}
+}
+
+
+void AddTexsVideosToBettysInventory()
+{
+	for (UINT16 const video : { UB::TEX_MOVIE_ATTACK_CLYDESDALES, UB::TEX_MOVIE_WILD_EAST, UB::TEX_MOVIE_HAVE_HONDA })
+	{
+		GuaranteeAtLeastXItemsOfIndex(ARMS_DEALER_BETTY, video, 1);
+	}
+}
+
+
 static void AdjustCertainDealersInventory(void)
 {
 	auto const& dealers = GCM->getDealers();
+
+	if (UB::IsActive()) AdjustUBDealersInventory();
 
 	//Adjust Tony's items (this restocks *instantly* 1/day, doesn't use the reorder system)
 	GuaranteeAtLeastOneItemOfType( ARMS_DEALER_TONY, ARMS_DEALER_BIG_GUNS );
@@ -1116,12 +1258,23 @@ static UINT8 DetermineDealerItemCondition(ArmsDealerID const ubArmsDealer, UINT1
 	if ( ( GCM->getItem(usItemIndex)->getFlags() & ITEM_DAMAGEABLE ) && !ItemContainsLiquid( usItemIndex ) )
 	{
 		auto dealer = GCM->getDealer(ubArmsDealer);
+		bool const ub = IsUBDealer(ubArmsDealer);
 		// if he ONLY has used items, or 50% of the time if he carries both used & new items
+		// (Unfinished Business: 30%)
 		if ( ( dealer->hasFlag(ArmsDealerFlag::ONLY_USED_ITEMS) ) ||
-			( ( dealer->hasFlag(ArmsDealerFlag::SOME_USED_ITEMS) ) && ( Random( 100 ) < 50 ) ) )
+			( ( dealer->hasFlag(ArmsDealerFlag::SOME_USED_ITEMS) ) && ( Random( 100 ) < (ub ? 30u : 50u) ) ) )
 		{
 			// make the item a used one
-			ubCondition = (UINT8)(20 + Random( 60 ));
+			if (ub)
+			{
+				ubCondition = (UINT8)(40 + Random( 50 ));
+				// The Barrett is always new
+				if (usItemIndex == UB::BARRETT) ubCondition = 100;
+			}
+			else
+			{
+				ubCondition = (UINT8)(20 + Random( 60 ));
+			}
 		}
 	}
 
