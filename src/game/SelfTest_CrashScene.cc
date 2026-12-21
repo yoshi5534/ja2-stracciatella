@@ -1,0 +1,317 @@
+#include "SelfTest_CrashScene.h"
+#include "SelfTest_Game.h"
+#include "SelfTest_World.h"
+
+#include "Animation_Control.h"
+#include "Campaign_Types.h"
+#include "Dialogue_Control.h"
+#include "Game_Clock.h"
+#include "GameLoop.h"
+#include "GameScreen.h"
+#include "Handle_UI.h"
+#include "Isometric_Utils.h"
+#include "JAScreens.h"
+#include "LOS.h"
+#include "Logger.h"
+#include "Map_Information.h"
+#include "OppList.h"
+#include "Overhead.h"
+#include "SaveLoadGame.h"
+#include "SaveLoadGameStates.h"
+#include "Soldier_Add.h"
+#include "Soldier_Control.h"
+#include "Soldier_Create.h"
+#include "Soldier_Profile.h"
+#include "Timer_Control.h"
+#include "UB_Dialogue.h"
+#include "UB_GameStart.h"
+#include "UnfinishedBusiness.h"
+#include "WorldMan.h"
+
+#include <string_theory/format>
+
+#include <algorithm>
+#include <map>
+#include <set>
+#include <vector>
+
+using namespace SelfTest;
+
+namespace
+{
+
+/** HireMercs() makes the last one the player's own character */
+constexpr ProfileID PLAYER_CHARACTER = NUM_HIRED - 1;
+constexpr UINT16 QUOTE_BRR = QUOTE_DEPARTING_COMMENT_CONTRACT_NOT_RENEWED_OR_48_OR_MORE;
+/** Frames to wait for the mercs to get up after loading */
+constexpr int MAX_FRAMES_AFTER_LOAD = 2000;
+
+std::vector<std::pair<UINT8, UINT16>> gQuotes;
+
+void RecordQuote(UINT8 const character, UINT16 const quote)
+{
+	gQuotes.emplace_back(character, quote);
+}
+
+bool HasSaid(UINT8 const merc, UINT16 const quote)
+{
+	return std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(merc, quote)) != gQuotes.end();
+}
+
+
+std::map<ST::string, int32_t> Scene()
+{
+	if (!g_gameStates.HasKey(UB::CRASH_SCENE_KEY)) return {};
+	return g_gameStates.GetMap<int32_t>(UB::CRASH_SCENE_KEY);
+}
+
+
+bool LiesOnTheGround(SOLDIERTYPE const& s)
+{
+	return s.bCollapsed && (s.usAnimState == STAND_FALLFORWARD_STOP || s.usAnimState == FALLBACKHIT_STOP);
+}
+
+
+bool Stands(SOLDIERTYPE const& s)
+{
+	return !s.bCollapsed && gAnimControl[s.usAnimState].ubEndHeight == ANIM_STAND;
+}
+
+
+/** The squad as it lies on the ground at the first frame after the crash */
+void CheckLanding()
+{
+	std::map<ST::string, int32_t> const scene = Scene();
+	Check(scene.size() == NUM_HIRED, ST::format("{} mercs lie on the ground, not {}", NUM_HIRED, scene.size()));
+	std::set<INT16> tiles;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		Check(LiesOnTheGround(*s), ST::format("{} lies on the ground (animation {})", s->name, s->usAnimState));
+		Check(UB::IsLyingAfterCrash(*s), ST::format("{} waits to get up", s->name));
+		INT8 const lost = s->bLifeMax - s->bLife;
+		Check(3 <= lost && lost <= 7, ST::format("{} has lost 3 to 7 points of life, not {}", s->name, lost));
+		Check(1500 <= s->sBreathRed && s->sBreathRed <= 2900, ST::format("{} is out of breath ({})", s->name, s->sBreathRed));
+		Check(s->bActionPoints == 0, ST::format("{} has no action points", s->name));
+		auto const it = scene.find(ST::string::from_uint(static_cast<unsigned>(s->ubProfile)));
+		Check(it != scene.end() && 0 < it->second && it->second <= UB::GET_UP_DELAYS[UB::NUM_SQUAD_GET_UP_DELAYS - 1],
+			ST::format("{} gets up within the delays of the original", s->name));
+		tiles.insert(s->sGridNo);
+	}
+	for (INT16 const tile : UB::CRASH_SITE_GRIDNOS)
+	{
+		Check(tiles.count(tile) != 0, ST::format("a merc lies on tile {}", tile));
+	}
+}
+
+
+/** An enemy turns up, the squad sees it and the battle begins */
+void EnemyTurnsUp()
+{
+	SECTORINFO& sector = SectorInfo[UB::CRASH_SITE_SECTOR.AsByte()];
+	sector.ubNumTroops = 1;
+	sector.ubTroopsInBattle = 1;
+	SOLDIERTYPE* const enemy = TacticalCreateEnemySoldier(SOLDIER_CLASS_ARMY);
+	Check(enemy != nullptr, "an enemy can be created");
+	SOLDIERTYPE* merc = nullptr;
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->bInSector) { merc = s; break; }
+	}
+	Check(merc != nullptr, "a merc is in the sector");
+	GridNo tile = NOWHERE;
+	for (GridNo g = 0; g < WORLD_MAX; ++g)
+	{
+		INT16 const d = PythSpacesAway(merc->sGridNo, g);
+		if (d < 4 || d > 7 || !GridNoOnVisibleWorldTile(g) || !IsLocationSittableExcludingPeople(g, FALSE)) continue;
+		tile = g;
+		break;
+	}
+	Check(tile != NOWHERE, "there is a tile near the squad");
+	enemy->sInsertionGridNo = tile;
+	enemy->bOrders = STATIONARY;
+	AddSoldierToSector(enemy);
+	AllTeamsLookForAll(FALSE);
+	if (!(gTacticalStatus.uiFlags & INCOMBAT)) EnterCombatMode(OUR_TEAM);
+	Check(gTacticalStatus.uiFlags & INCOMBAT, "the battle is turn-based");
+	SLOGI("Self test: an enemy on tile {} during the crash", enemy->sGridNo);
+}
+
+
+/** "Brr, it's cold" belongs to H7 on the surface */
+void CheckBrr()
+{
+	SOLDIERTYPE* const pc = FindSoldierByProfileIDOnPlayerTeam(PLAYER_CHARACTER);
+	Check(pc != nullptr, "the player's character is on the team");
+	SGPSector const h7 = pc->sSector;
+	UINT32 const param = PLAYER_CHARACTER + (static_cast<UINT32>(QUOTE_BRR) << 16);
+	for (SGPSector const elsewhere : { SGPSector(7, 8, 1), SGPSector(7, 9, 0), SGPSector(8, 8, 0) })
+	{
+		gQuotes.clear();
+		pc->sSector = elsewhere;
+		UB::SayDelayedMercQuote(param);
+		pc->sSector = h7;
+		Check(!HasSaid(PLAYER_CHARACTER, QUOTE_BRR), ST::format("nobody says it is cold in {}", elsewhere));
+	}
+	gQuotes.clear();
+	UB::SayDelayedMercQuote(param);
+	Check(HasSaid(PLAYER_CHARACTER, QUOTE_BRR), "the player's character says it is cold in H7");
+}
+
+}
+
+
+bool SelfTest::CrashSceneStep()
+{
+	static enum { START, LANDING, LOADED, AFTER_LOAD } phase = START;
+	static bool landed = false;
+	static UINT32 landed_at = 0;
+	static bool saved = false;
+	static std::set<UINT8> lying;
+	static std::set<UINT8> waiting_in_save;
+	static std::set<UINT8> getting_up_in_save;
+	static std::map<UINT8, UINT32> got_up_after;
+	static int frames = 0;
+	bool const ub = UB::IsActive();
+
+	switch (phase)
+	{
+		case START:
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			gQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (guiCurrentScreen == GAME_SCREEN && gfWorldLoaded && !DidGameJustStart())
+			{
+				if (!landed)
+				{
+					landed = true;
+					landed_at = GetJA2Clock();
+					if (!ub)
+					{
+						CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+						{
+							Check(!s->bCollapsed, ST::format("{} does not lie on the ground in Jagged Alliance 2", s->name));
+						}
+						Check(!g_gameStates.HasKey(UB::CRASH_SCENE_KEY), "Jagged Alliance 2 has no crash");
+					}
+					else
+					{
+						CheckLanding();
+						CFOR_EACH_IN_TEAM(s, OUR_TEAM) lying.insert(s->ubProfile);
+					}
+				}
+				else if (ub && UB::IsCrashSceneRunning())
+				{
+					Check(gCurrentUIMode == LOCKUI_MODE || guiPendingOverrideEvent == LU_BEGINUILOCK,
+						"the interface is locked while mercs lie on the ground");
+				}
+
+				if (ub)
+				{
+					std::map<ST::string, int32_t> const scene = Scene();
+					CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+					{
+						if (!lying.count(s->ubProfile) || LiesOnTheGround(*s)) continue;
+						// Up now
+						Check(!scene.count(ST::string::from_uint(static_cast<unsigned>(s->ubProfile))), ST::format("{} is done with the crash", s->name));
+						lying.erase(s->ubProfile);
+						got_up_after[s->ubProfile] = GetJA2Clock() - landed_at;
+						if (s->ubProfile == PLAYER_CHARACTER)
+						{
+							Check(HasSaid(PLAYER_CHARACTER, QUOTE_REPUTATION_REFUSAL), "the player's character says why on the way up");
+						}
+					}
+
+					// Save while one merc is on the way up and others still lie
+					// there, one of them long enough to be seen in the
+					// tactical view after loading
+					size_t getting_up = 0;
+					size_t waiting = 0;
+					size_t waiting_long = 0;
+					for (auto const& [profile, ms] : scene)
+					{
+						++(ms == UB::GETTING_UP ? getting_up : waiting);
+						if (ms >= 1000) ++waiting_long;
+					}
+					if (!saved && getting_up > 0 && waiting >= 2 && waiting_long > 0)
+					{
+						for (auto const& [profile, ms] : scene)
+						{
+							(ms == UB::GETTING_UP ? getting_up_in_save : waiting_in_save).insert(static_cast<UINT8>(profile.to_uint()));
+						}
+						Check(SaveGame("crashscene", "crashscene"), "the game can be saved while mercs lie on the ground");
+						saved = true;
+					}
+				}
+			}
+			if (!Land()) return false;
+
+			// Land() waits until everybody is up
+			gOnCharacterDialogue = nullptr;
+			if (!ub) return true;
+			Check(!UB::IsCrashSceneRunning(), "nobody lies on the ground any more");
+			Check(got_up_after.size() == NUM_HIRED, ST::format("all {} mercs have got up, not {}", NUM_HIRED, got_up_after.size()));
+			for (auto const& [profile, ms] : got_up_after)
+			{
+				SLOGI("Self test: merc {} got up after {} ms", profile, ms);
+				Check(ms >= 1000, ST::format("merc {} lies on the ground for a while, not {} ms", profile, ms));
+			}
+			CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				Check(Stands(*s), ST::format("{} stands", s->name));
+			}
+			gOnCharacterDialogue = RecordQuote;
+			CheckBrr();
+			gOnCharacterDialogue = nullptr;
+
+			Check(saved, "the game was saved in the middle of the crash");
+			LoadSavedGame("crashscene");
+			// Right after loading, before the clock of the scene runs on
+			CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				if (waiting_in_save.count(s->ubProfile))
+				{
+					Check(LiesOnTheGround(*s), ST::format("{} still lies on the ground after loading", s->name));
+				}
+				else if (getting_up_in_save.count(s->ubProfile))
+				{
+					Check(!UB::IsLyingAfterCrash(*s), ST::format("{}, who was on the way up, is up after loading", s->name));
+				}
+			}
+			Check(UB::IsCrashSceneRunning(), "the crash goes on after loading");
+			UnPauseGame();
+			EnterTacticalScreen();
+			phase = LOADED;
+			return false;
+
+		case LOADED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(UB::IsCrashSceneRunning(), "the crash goes on in the tactical view");
+			EnemyTurnsUp();
+			frames = 0;
+			phase = AFTER_LOAD;
+			return false;
+
+		case AFTER_LOAD:
+			Check(++frames < MAX_FRAMES_AFTER_LOAD, ST::format("everybody gets up after loading, {} still lie on the ground", Scene().size()));
+			if (UB::IsCrashSceneRunning() || !DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
+			// The lock ends with the next frames
+			if (!IsSettledIn(GAME_SCREEN) || gCurrentUIMode == LOCKUI_MODE) return false;
+			CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				if (s->bLife < OKLIFE) continue;
+				// In the battle a merc may stop on the way up, as in the
+				// original, but no longer lies there helpless
+				SLOGI("Self test: {} is up in the battle, animation {}", s->name, s->usAnimState);
+				Check(!s->bCollapsed && !UB::IsLyingAfterCrash(*s), ST::format("{} is up after loading", s->name));
+			}
+			Check(gTacticalStatus.ubCurrentTeam == OUR_TEAM, "it is the turn of the squad");
+			return true;
+	}
+	return false;
+}

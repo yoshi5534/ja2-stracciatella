@@ -111,6 +111,7 @@ void SelfTest::CheckArrival()
 
 		Check(s->bInSector, ST::format("{} is on the map", s->name));
 		Check(s->bLife >= OKLIFE, ST::format("{} is fit", s->name));
+		Check(!s->bCollapsed && !UB::IsLyingAfterCrash(*s), ST::format("{} has got up after the crash", s->name));
 		Check(0 <= s->sGridNo && s->sGridNo < WORLD_MAX, ST::format("{} is on a valid tile", s->name));
 		Check(tiles.insert(s->sGridNo).second, ST::format("{} has a tile of their own", s->name));
 	}
@@ -144,6 +145,8 @@ bool SelfTest::Land(HeliCrashVideo const video)
 {
 	static bool travelling = false;
 	static int frames = 0;
+	// In the start sector, the first frame there is checked
+	static bool arrived = false;
 	// The intro screen on the way, and the frames in which it played the video
 	static bool on_intro = false;
 	static int intro_entries = 0;
@@ -220,7 +223,7 @@ bool SelfTest::Land(HeliCrashVideo const video)
 	}
 
 	if (guiCurrentScreen != GAME_SCREEN) return false;
-	if (frames == 0)
+	if (!arrived)
 	{
 		bool const ub = UB::IsActive();
 		Check(intro_entries == (ub ? 1 : 0), ST::format("the intro screen comes {} times on the way to the start sector, not {}",
@@ -240,12 +243,16 @@ bool SelfTest::Land(HeliCrashVideo const video)
 			Check(space_pressed, "SPACE is pressed during the video");
 		}
 	}
-	if (frames == 0 && UB::IsActive())
+	if (!arrived && UB::IsActive())
 	{
 		// Later on the view scrolls away, because the mouse is at the edge of the screen
 		Check(GridNoOnScreen(UB::CRASH_SITE_VIEW_GRIDNO), "the view shows the crash site");
 		Check(DialogueQueueIsEmptyAndNobodyIsTalking(), "nobody comments on the arrival");
 	}
+	arrived = true;
+	// In Unfinished Business the mercs lie on the ground after the crash and
+	// get up one after the other, and say something on the way
+	if (UB::IsCrashSceneRunning() || !DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
 	if (++frames < 100) return false;
 	CheckArrival();
 	return true;

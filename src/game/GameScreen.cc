@@ -433,7 +433,11 @@ ScreenID MainGameScreenHandle(void)
 		ExecuteOverhead();
 
 		// After the overhead, which may end the lock of the interface
-		if (UB::IsActive()) UB::HandleEnding();
+		if (UB::IsActive())
+		{
+			UB::HandleCrashScene();
+			UB::HandleEnding();
+		}
 	}
 
 	// Handle animated cursors

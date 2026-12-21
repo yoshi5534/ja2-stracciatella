@@ -74,6 +74,7 @@
 #include "Tile_Animation.h"
 #include "Timer_Control.h"
 #include "Utilities.h"
+#include "UB_GameStart.h"
 #include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
@@ -5278,6 +5279,10 @@ void BeginSoldierGetup( SOLDIERTYPE *pSoldier )
 	{
 		return;
 	}
+
+	// The crash of Unfinished Business decides when the merc gets up
+	// (fIgnoreGetupFromCollapseCheck of the original)
+	if (UB::IsActive() && UB::IsLyingAfterCrash(*pSoldier)) return;
 
 	if ( pSoldier->bCollapsed )
 	{

@@ -47,6 +47,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Attacks.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Characters.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Complex.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_CrashScene.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Dealers.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Dialogue.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_EMails.cc

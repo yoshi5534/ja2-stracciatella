@@ -107,6 +107,7 @@
 #include "Timer_Control.h"
 #include "Types.h"
 #include "UILayout.h"
+#include "UB_GameStart.h"
 #include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 #include "Vehicles.h"
@@ -1231,6 +1232,8 @@ void LoadSavedGame(const ST::string &saveName)
 	if (UB::IsActive()) UB::ApplyFanToLoadedMap();
 	// The open control panel in L15-3 is not in the map temp file
 	if (UB::IsActive()) UB::RevealControlPanel();
+	// Mercs who were lying on the ground after the crash lie there again
+	if (UB::IsActive()) UB::ResumeCrashSceneAfterLoad();
 
 	// fix squads
 	CheckSquadMovementGroups();

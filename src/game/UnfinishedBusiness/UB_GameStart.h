@@ -50,9 +50,46 @@ namespace UB
 	 * crash site that no other merc of the team uses. */
 	void PlaceAtCrashSite(SOLDIERTYPE& s);
 
+	/** How long the mercs lie on the ground after the crash, in milliseconds,
+	 * as in the original (Merc Hiring.c). The first six go to the squad, the
+	 * seventh belongs to Jerry. */
+	constexpr UINT16 GET_UP_DELAYS[] = {1300, 2000, 2750, 3400, 4160, 4700, 5630};
+	constexpr size_t NUM_SQUAD_GET_UP_DELAYS = 6;
+
+	/** The mercs who lie on the ground after the crash, by profile number:
+	 * the milliseconds until they get up, or GETTING_UP while they say why on
+	 * the way up. Without the key, or with an empty map, nobody lies there. */
+	constexpr char CRASH_SCENE_KEY[] = "ub.crash.getup";
+	constexpr int32_t GETTING_UP = -1;
+
+	/** The delays for a squad of the given size, drawn as the original draws
+	 * them: the first six of GET_UP_DELAYS in random order, then 1000 to
+	 * 2999 ms for everybody who comes after that. */
+	std::vector<UINT32> PickGetUpDelays(size_t mercs);
+
 	/** Start playing at the crash site, once the squad has arrived there.
-	 * Takes the place of the helicopter flight. */
+	 * Takes the place of the helicopter flight. The mercs lie on the ground,
+	 * hurt and out of breath, and the interface stays locked until all of
+	 * them have got up. */
 	void BeginAtCrashSite();
+
+	/** Is the merc lying on the ground after the crash, or saying why on the
+	 * way up? The ordinary rules don't let such a merc get up. */
+	bool IsLyingAfterCrash(SOLDIERTYPE const&);
+
+	/** Are mercs still lying on the ground after the crash? */
+	bool IsCrashSceneRunning();
+
+	/** Let the mercs get up after the crash, one after the other, and keep
+	 * the interface locked until all of them are up. Call it once per frame
+	 * of the tactical view while Unfinished Business is active. */
+	void HandleCrashScene();
+
+	/** A game has been loaded while mercs were lying on the ground after the
+	 * crash: they lie on the ground again, and a merc who was already saying
+	 * why gets up at once. Call it once the loaded sector is set up while
+	 * Unfinished Business is active. */
+	void ResumeCrashSceneAfterLoad();
 
 	/** Set up the Unfinished Business data in the game states of a new game. */
 	void InitNewGameState();

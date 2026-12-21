@@ -2,6 +2,7 @@
 #include "SelfTest_Attacks.h"
 #include "SelfTest_Characters.h"
 #include "SelfTest_Complex.h"
+#include "SelfTest_CrashScene.h"
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Dialogue.h"
 #include "SelfTest_EMails.h"
@@ -1504,12 +1505,16 @@ constexpr Test TESTS[] = {
 	{ "strength-hard", [] { return StrengthStep(DIF_LEVEL_HARD); } },
 	{ "fan", [] { return FanStep(DIF_LEVEL_EASY); } },
 	{ "fan-hard", [] { return FanStep(DIF_LEVEL_HARD); } },
-	{ "fanblast", [] { return FanBlastStep(DIF_LEVEL_MEDIUM); } },
+	// Waits for the squad to get up after the crash, then for the enemies in
+	// the tunnels
+	{ "fanblast", [] { return FanBlastStep(DIF_LEVEL_MEDIUM); }, 2 * MAX_FRAMES },
 	{ "gate", GateStep },
 	{ "fortifieddoor", FortifiedDoorStep },
 	{ "complex", ComplexStep },
 	{ "complexwalk", ComplexWalkStep, 2 * MAX_FRAMES },
-	{ "undergroundgroup", UndergroundGroupStep },
+	// Waits for the squad to get up after the crash, then for a battle in
+	// K15-1
+	{ "undergroundgroup", UndergroundGroupStep, 2 * MAX_FRAMES },
 	{ "autoresolve-retreat", AutoresolveRetreatStep },
 	{ "attack-k15-1", AttackK15_1Step },
 	{ "attack-l15-2", AttackL15_2Step },
@@ -1522,6 +1527,7 @@ constexpr Test TESTS[] = {
 	{ "ending-missing", [] { return EndingStep(EndingVideoData::Missing); } },
 	{ "ending-video", [] { return EndingStep(EndingVideoData::TestClip); } },
 	{ "helicrash", HeliCrashStep },
+	{ "crashscene", CrashSceneStep },
 };
 
 
