@@ -4,6 +4,7 @@
 # Needs a build with WITH_UNITTESTS. The tests are in src/game/SelfTest.cc.
 # Everything the game writes goes to a temporary home directory, which is
 # removed afterwards. SELFTEST_TMP changes where that directory is created.
+# The game log of a failed test stays there, as <test>-<date>.log.
 #
 # Exit code: 0 = passed, 1 = failed, 77 = data missing
 
@@ -122,6 +123,9 @@ run_test() {
 	fi
 	if [ -s "$home/tmp/ja2.log" ]; then
 		tail -n 40 "$home/tmp/ja2.log" >&2
+		local kept
+		kept=$tmp_root/$1-$(date +%Y%m%d-%H%M%S)-$$.log
+		cp -- "$home/tmp/ja2.log" "$kept" && echo "Game log kept: $kept" >&2
 	else
 		tail -n 40 "$home/output.txt" >&2
 	fi

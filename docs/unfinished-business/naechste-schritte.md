@@ -86,15 +86,21 @@ Offene Punkte aus 4a und 4b:
   und 57).
 - **Kleines Porträt von Maria:** UB streicht es, die Mod behält es (harmlos, Maria fehlt in UB).
 - **`firstbattle` mit UB** scheitert selten an „time passes at normal speed“ bei der Landung, zweimal
-  gesehen. Rate siehe [progress.md](progress.md). Grund nicht untersucht.
+  gesehen. Rate siehe [progress.md](progress.md). Scheitert er wieder, nennt die Meldung den Zustand
+  der Pause, und das Spielprotokoll bleibt im Ordner `selftest-tmp` des Builds. Damit den Grund
+  suchen, ohne den Test zu wiederholen.
 - **Händlercode von Devin** gilt noch für Händler 5 (jetzt Betty). In 4e anpassen, mit der Ware des
   Originals für Betty.
 - **Anwerben:** Die UB-Regeln in `RecruitRPC` (Tex getarnt, Vertragsbeginn, Spruch, Aktion 309) in
   4c oder Etappe 5 übernehmen.
 - **Gesprächsaktionen** von JA2 mit JA2-Figuren und die UB-Aktionen 301 bis 310: Etappe 5.
-- Kleinigkeiten aus den Reviews: `quietweek` prüft nicht, welche sieben UB-Figuren in der Welt
-  stehen; kein direkter Test, dass Händler 5 und 16 Betty und Raul sind; der Selbsttest `items`
-  prüft das Bild eines Tilesets ohne Nullprüfung.
+- **Gesicht von Jerry:** Das Original lädt Jerry (76) mit den Gesichtern für Gespräche ohne Figur
+  vor. Im Fork steht diese Liste im C++-Code (`Dialogue_Control.cc`). Mit seinen Gesprächen in
+  Etappe 5 übernehmen.
+- **Spruchtabellen ab Profil 75:** `QArray.cc` prüft die Profilnummer nicht gegen die Größe der
+  Tabellen, wie im Original. Nur ändern, falls je eine Figur ab 75 dorthin gelangt.
+- **Faustschläge:** Die Sicherheitsprüfung lässt im Fork auch leere Hände zu (`IC_NONE`), das
+  Original nicht. Eine ältere Abweichung des Forks, auch ohne UB.
 
 Vor dem Push:
 

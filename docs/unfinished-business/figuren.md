@@ -1,6 +1,6 @@
 # Figuren von Unfinished Business
 
-Stand: 21. Dezember 2026 (Etappe 4a, Aufgabe 3).
+Stand: 21. Dezember 2026 (Etappen 4a und 4b).
 
 UB liest seine Profile aus `JA25PROF.DAT` statt aus `PROF.DAT` (Etappe 4a, Aufgabe 1). Dort stehen in
 den Profilnummern 57 bis 65 und 73 bis 77 andere Figuren als in JA2. Die Mod gibt diesen Nummern in
@@ -29,8 +29,8 @@ Tabelle.
 
 Die Sektoren stehen in `JA25PROF.DAT`, nicht in der Mod. Die Profile 66 bis 72 und ab 78 sind in UB
 dieselben Figuren wie in JA2. Die fest verdrahteten Nummern im C++-Code (`SLAY`, `DEVIN`, `QUEEN`
-und andere) bleiben die Namen von JA2. Wo die JA2-Regel mit UB falsch wäre, bekommt sie in Aufgabe 3
-eine UB-Weiche.
+und andere) bleiben die Namen von JA2. Wo die JA2-Regel mit UB falsch wäre, hat sie eine UB-Weiche
+(siehe unten).
 
 ## Gepatchte JSON-Dateien
 
@@ -63,7 +63,7 @@ endgültigen Plätze fest und bringt die Ware und die Regeln der beiden.
 ## Sonderregeln von JA2 im Code
 
 Der C++-Code nennt die Nummern mit den Namen von JA2 (`SLAY`, `DEVIN`, `ROBOT`, `QUEEN` …). Mit UB
-gelten diese Regeln nicht für die UB-Figur derselben Nummer (Aufgabe 3). Das Original hatte dafür
+gelten diese Regeln nicht für die UB-Figur derselben Nummer. Das Original hatte dafür
 seine Aufzählung umnummeriert und die Regeln für Deidranna, Ira, Miguel und andere auskommentiert.
 
 | Nummer | Regel von JA2, mit UB abgeschaltet |
@@ -82,13 +82,18 @@ Arulco, Terroristen). Die Aktionen der Gesprächsskripte von JA2 (z. B. Slay aus
 Roboter bei Madlab) bleiben bis Etappe 5, die die Gespräche von UB bringt. Selbsttest:
 `characters`.
 
+Der Roboter von UB ist Profil 63 (`ROBOT_UB`), nicht 62. Die Regeln für den Roboter im C++-Code
+hängen an 62 (`ROBOT`, mit UB John Kulba) und sind mit UB abgeschaltet. Wer sie für UB übernimmt,
+muss sie auf 63 setzen.
+
 ## Selbsttests
 
-- `profiles` prüft mit UB Namen und Arten aller Figuren der Tabelle, die Händler, die kleinen
-  Porträts von Gaston und Jerry und die fehlenden Umherzieh-Sektoren von Biggens und Profil 63. Ohne
-  UB prüft er die JA2-Einträge für 57, 58, 61 und 75, Devin und Perko als Händler und die
-  Umherzieh-Sektoren von Devin und Hamous.
-- `quietweek` lässt mit UB die sieben UB-Figuren zu, die in der Welt von UB stehen, solange sie in
-  den Sektoren aus `JA25PROF.DAT` bleiben: Manuel, Biggens, Betty, Raul, Morris, Jerry und Rudy.
+- `profiles` prüft mit UB Namen und Arten aller Figuren der Tabelle, die Händler (Betty auf dem
+  Platz von Devin, Raul auf dem von Perko), die kleinen Porträts von Gaston und Jerry und die
+  fehlenden Umherzieh-Sektoren von Biggens und Profil 63. Ohne UB prüft er die JA2-Einträge für 57,
+  58, 61 und 75, Devin und Perko als Händler und die Umherzieh-Sektoren von Devin und Hamous.
+- `quietweek` verlangt mit UB genau die sieben UB-Figuren in der Welt, in den Sektoren aus
+  `JA25PROF.DAT`: Manuel (60), Biggens (61), Betty (73), Raul (74), Morris (75), Jerry (76) und
+  Rudy (77).
 - `march` erwartet die Meldung „jemand im Sektor“ in I9 (Manuel) und J13 (Rudy). Betty, Raul und
   Biggens stehen in Städten, dort gibt es die Meldung nicht. Das Original meldet dasselbe.

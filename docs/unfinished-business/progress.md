@@ -80,8 +80,8 @@ abgeschlossen. Von Etappe 4 fehlen noch 4c bis 4f. Anleitung: [README.md](README
 
 **Selbsttests**
 - `firstbattle` mit UB scheitert selten bei der Landung an der Prüfung „time passes at normal
-  speed“ (das Spiel ist pausiert oder im Zeitraffer). Der nächste Lauf besteht. Die Rate steht
-  unter „Etappe 4a“. Der Grund ist nicht untersucht.
+  speed“ (das Spiel ist pausiert oder im Zeitraffer). Der nächste Lauf besteht. Die Rate und die
+  Hilfen zur Diagnose stehen unter „Etappe 4a“. Der Grund ist nicht bekannt.
 
 **Fehler, die JA2 auch ohne UB hat**
 - Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war, und auch nicht nach dem
@@ -127,13 +127,13 @@ Sonderregeln von JA2, die mit UB für die Figur derselben Nummer abgeschaltet si
 | 62 Roboter → John Kulba | Fakten beim Tod und beim Betreten eines Sektors (mit UB ein Absturz, weil Madlab keinen Sektor hat), Fernsteuerung, nur die Hand im Laptop-Inventar, kein Gesprächsskript | `Overhead.cc`, `StrategicMap.cc`, `Soldier_Control.cc`, `Personnel.cc`, `NPC.cc` |
 | 75 Deidranna → Morris | Gegenstände nach dem Tod sofort sichtbar, KI zur Treppe in Meduna, Lügenprobe gegen ihre Werte | `Rotting_Corpses.cc`, `DecideAction.cc`, `AIMain.cc`, `SkillCheck.cc` |
 | 59 Ira → Stogie, 60 Dimitri → Manuel, 57 Miguel → I.M.P. | Ausnahmen bei Sprüchen, Ira beim Anwerben, Weigerung und Spruch beim Ansprechen | `Dialogue_Control.cc`, `Handle_UI.cc`, `Soldier_Profile.cc` |
-| 59, 60, 64, 74, 75 und 57 | Fakten zu Ira, Dimitri, Slay, Perko, der Königin und Miguel: mit UB gilt der gespeicherte Wert, wie im Original | `Quests.cc` |
+| 59, 60, 64, 74, 75 und 57 | Fakten zu Ira, Dimitri, Slay, Perko, der Königin und Miguel: mit UB gilt der gespeicherte Wert, im Spiel dasselbe Ergebnis wie im Original (siehe unten) | `Quests.cc` |
 | 57 bis 64 | Werte pro Profil in den Spruchtabellen (Kopfschuss, Geschlecht, Waffe, „mag nicht“): mit UB die Werte des Originals | `QArray.cc` |
 
 Andere Stellen mit diesen Nummern sind mit UB harmlos (sie brauchen JA2-Figuren wie Carmen oder
 Madlab, Meduna oder einen alten Spielstand) oder waren schon abgeschaltet (Zwischenszenen,
-Ereignisse in Arulco, Terroristen, Loyalität). Die vollständige Liste steht im Bericht von Aufgabe 3
-des Plans, eine kurze Fassung in [figuren.md](figuren.md).
+Ereignisse in Arulco, Terroristen, Loyalität). Eine kurze Fassung steht in
+[figuren.md](figuren.md).
 
 Entscheidungen:
 
@@ -157,8 +157,10 @@ Bei der Umsetzung entschieden:
   Feld sieht. Bisher machte das die Regel für Deidranna sofort. Die Selbsttests `morris` und
   `controlpanel` stellen den Schützen deshalb neben ihn.
 - **Fakten von JA2-Figuren** (Ira, Dimitri, Slay, Perko, Miguel, Königin) liefert `CheckFact` mit UB
-  aus dem gespeicherten Wert, statt sie aus den Figuren zu berechnen. Das Original hat diese Fälle
-  auskommentiert oder rechnet Slay mit Profil 65, das nie auftaucht.
+  aus dem gespeicherten Wert, statt sie aus den Figuren zu berechnen. Das Original hat die meisten
+  dieser Fälle auskommentiert. Die beiden Fakten zu Slay berechnet es aus seinem Slay, Profil 65.
+  Der steht ohne den Import aus JA2-Spielständen nie auf einer Karte und wird nie angeheuert, also
+  sind beide Fakten dort wie hier falsch. Im Spiel ist das Ergebnis dasselbe, der Weg ein anderer.
 
 Bekannte Grenzen:
 
@@ -176,11 +178,20 @@ Bekannte Grenzen:
   den es nicht gibt (Entscheidung des Nutzers).
 - **Profil 63** (Roboter von UB) bekommt anders als im Original ein Gesprächsskript, falls es eins
   gäbe. Es taucht nie auf.
-- **`quietweek`** zählt die sieben UB-Figuren in der Welt und prüft ihre Sektoren, aber nicht, welche
-  sieben es sind.
+- **Gesichter für Gespräche ohne Figur:** Das Original setzt Jerry (76) in die Liste der Gesichter,
+  die es beim Start für Gespräche ohne Figur auf der Karte lädt (`uiExternalFaceProfileIds`). Der
+  Fork hat diese Liste im C++-Code (`preloadedExternalNPCFaces` in `Dialogue_Control.cc`) und lädt
+  fehlende Gesichter bei Bedarf. Jerry kommt mit seinen Gesprächen in Etappe 5 dazu.
+- **Spruchtabellen ab Profil 75:** Die Zugriffe in `QArray.cc` prüfen die Profilnummer nicht gegen
+  die Größe der Tabellen, wie im Original und im Fork ohne UB. Sie bekommen nur Söldner des Trupps,
+  deren Nummern unter 75 liegen.
 - **`firstbattle` mit UB** scheiterte bisher in zwei Läufen der Etappen 4a und 4b an der Prüfung
   „time passes at normal speed“ bei der Landung (in 4b einmal in zehn Läufen). In der Abnahme von 4a
-  bestand er zehn von zehn Läufen und den Gesamtlauf. Der Grund ist nicht untersucht.
+  bestand er zehn von zehn Läufen und den Gesamtlauf, in der Endabnahme 30 von 30. Der Grund ist
+  nicht bekannt. Seit der Nachbesserung nennt die Prüfung den Zustand der Pause (Sperre und ihr
+  Grund, Pause durch den Spieler, Zeitraffer, Bildschirm, Meldungsfenster), und `tools/selftest.sh`
+  behält bei einem Fehler das Spielprotokoll. Ein Verdacht: die Meldung „jemand im Sektor“ für
+  Jerry in H7, die im selben Bild aufgehen könnte, in dem der Test prüft.
 
 ## Etappe 4b: Abweichungen und Grenzen
 
@@ -237,11 +248,12 @@ Entscheidungen des Plans:
    Gegenstands. Ist die Zahl größer als die Plätze der Gruppe (60 für Waffen, 149 für P1ITEMS),
    zählt es in der nächsten Gruppe weiter. Ein Platz ohne Bild zeigt das erste Bild der Gruppe. Der
    Fork rechnet genauso. Die UB-Karten nehmen die Gegenstandsbilder aus Tileset 50. Es hat 66
-   Waffen- und 145 P1ITEMS-Bilder: Die neuen Waffen 43 bis 48, 57, 63, 66 und 67, die neuen
-   Magazine und die Leuchtgranate haben dort echte Bilder. Alles mit den Waffenbildern 60 bis 69 (Hartford, Messer und Schirm, Kanonenkugel,
-   Filme, Laptop-Sender, Feldflasche, Uhr) zeigt eins der ersten zehn Bilder von P1ITEMS, wie im
-   Original. Tileset 50 hat nur 37 P2ITEMS-Bilder, deshalb zeigen dort auch fünf JA2-Gegenstände
-   (325, 327, 197, 198, 217) das erste Bild der Gruppe, ebenfalls wie im Original.
+   Waffen- und 145 P1ITEMS-Bilder: Die neuen Waffen 43 bis 48, 57, 63, 66 und 67, die neuen Magazine
+   und die Leuchtgranate haben dort echte Bilder. Alles mit den Waffenbildern 60 bis 69 (Hartford,
+   Messer und Schirm, Kanonenkugel, Filme, Laptop-Sender, Feldflasche, Uhr) zeigt eins der ersten
+   zehn Bilder von P1ITEMS, wie im Original. Tileset 50 hat nur 37 P2ITEMS-Bilder, deshalb zeigen
+   dort auch fünf JA2-Gegenstände (325, 327, 197, 198, 217) das erste Bild der Gruppe, ebenfalls wie
+   im Original.
 3. **Kaliber:** Kanonenkugel, .50 und 9 mm VAL kommen als 17 bis 19 dazu. Die Bezeichnungen sind
    eigene: „Kanonenkugel“, „.50“ und „9mm VAL“ auf Deutsch, „Cannon ball“, „.50“ und „9mm VAL“
    auf Englisch. Die übrigen Sprachen bekommen die englischen.
@@ -272,15 +284,15 @@ Bekannte Grenzen:
   haben dafür kein Feld. Feuerstöße kann sie ohnehin nicht.
 - **Editor:** Setzt man mit UB im Editor eine Kreatur, bekommt sie die Waffen der Nummern 43 bis 48
   und 57, also UB-Waffen. Der Cheat für den Körpertyp ist mit UB abgefangen.
-- **Faustschläge:** Die Sicherheitsprüfung lässt im Fork auch leere Hände zu. Das ist eine ältere
-  Abweichung des Forks, auch ohne UB.
+- **Faustschläge:** Die Sicherheitsprüfung in `CalcChanceHTH` lässt im Fork auch leere Hände zu
+  (`IC_NONE | IC_PUNCH`), das Original nur `IC_PUNCH`. Das ist eine ältere Abweichung des Forks,
+  auch ohne UB.
 - **Tileset 1:** Zwei UB-Karten (I13-1 und J13-1) benutzen das JA2-Tileset 1. Für alles, was es
   nicht selbst hat, nimmt das Original Tileset 0, der Fork mit UB-Daten Tileset 50. Dort zeigen
-  deshalb Gegenstände mit den Waffenbildern 50 bis 59 und den P1ITEMS-Bildern 138 bis 144 ihr
-  echtes Bild auf dem Boden, im Original das erste Bild ihrer Gruppe. Bei P2ITEMS ist es
-  umgekehrt (Tileset 0 hat 43 Bilder, Tileset 50 nur 37). Auch andere Bildgruppen können sich auf
-  diesen zwei Karten unterscheiden. Das ist eine ältere Eigenheit des Forks (`GetDefaultTileset`), nicht
-  geprüft.
+  deshalb Gegenstände mit den Waffenbildern 50 bis 59 und den P1ITEMS-Bildern 138 bis 144 ihr echtes
+  Bild auf dem Boden, im Original das erste Bild ihrer Gruppe. Bei P2ITEMS ist es umgekehrt (Tileset
+  0 hat 43 Bilder, Tileset 50 nur 37). Auch andere Bildgruppen können sich auf diesen zwei Karten
+  unterscheiden. Das ist eine ältere Eigenheit des Forks (`GetDefaultTileset`), nicht geprüft.
 - **Händler und Bobby Ray:** Die neuen Gegenstände tragen die Kaufbarkeit des Originals. Die
   Händler von UB kommen in 4e.
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
@@ -343,9 +355,9 @@ Bei der Umsetzung entschieden:
 - **Kann die Karte den Trupp beim ersten Zeitraffer nicht gehen lassen** (etwa weil gerade jemand
   spricht), betritt er H7 ohne Video. Das Video ist dann für dieses Spiel vorbei. Bricht der Ausgang
   zum Intro-Bildschirm unterwegs ab, kommt das Video beim nächsten Zeitraffer: Als gespielt gilt es
-  erst, wenn der Intro-Bildschirm es zeigt. Das braucht es auch, weil `StartTimeCompression()` (Leertaste,
-  Klick auf die Uhr) den Spielbeginn zweimal hintereinander behandelt; der zweite Aufruf führte vorher
-  ohne Video nach H7.
+  erst, wenn der Intro-Bildschirm es zeigt. Das braucht es auch, weil `StartTimeCompression()`
+  (Leertaste, Klick auf die Uhr) den Spielbeginn zweimal hintereinander behandelt; der zweite Aufruf
+  führte vorher ohne Video nach H7.
 - **Leertaste und ESC auf dem Intro-Bildschirm** wirken mit UB nur, wenn die Taste dort auch
   gedrückt wurde. Die Leertaste, die auf der Karte den Zeitraffer startet, wird erst auf dem
   Intro-Bildschirm losgelassen und übersprang sonst sofort das Video. Ohne UB bleibt es wie in JA2.
@@ -360,11 +372,12 @@ Bekannte Grenzen:
   (`ios.yml` von Hand auf diesem Branch starten). Hier ist nur gcc mit `-Werror=narrowing`
   geprüft.
 - **Kleinigkeiten aus den Reviews:** Der Unit-Test mit den beschädigten Kopien prüft nur, dass
-  nichts abstürzt; Speicherfehler zeigt er erst mit AddressSanitizer. Ob der Ton-Decoder eine Datei lesen kann, wird beim Öffnen
-  nicht geprüft. Das Skript bricht bei einem Fehler ab, lässt aber ein schon fertiges erstes Video
-  liegen; der nächste Lauf braucht dann `--force`. Ob ein Ziel im Repository liegt, erkennt es an
-  seinem eigenen Ort, nicht über git. Der Test des Skripts braucht GNU-Werkzeuge (`stat -c`,
-  `date -d`). Die Umgebungsvariable `FFMPEG` (anderes ffmpeg) steht nur im Kopf des Skripts.
+  nichts abstürzt; Speicherfehler zeigt er erst mit AddressSanitizer. Ob der Ton-Decoder eine Datei
+  lesen kann, wird beim Öffnen nicht geprüft. Das Skript bricht bei einem Fehler ab, lässt aber ein
+  schon fertiges erstes Video liegen; der nächste Lauf braucht dann `--force`. Ob ein Ziel im
+  Repository liegt, erkennt es an seinem eigenen Ort, nicht über git. Der Test des Skripts braucht
+  GNU-Werkzeuge (`stat -c`, `date -d`). Die Umgebungsvariable `FFMPEG` (anderes ffmpeg) steht nur im
+  Kopf des Skripts.
 
 ## Etappe 3c: Abweichungen und Grenzen
 
@@ -532,8 +545,9 @@ Was der Selbsttest `complexwalk` über den Weg zeigt:
 - **Das Tor** 4742 ist der einzige Weg von K14-1 nach K15-1, auch wenn alle anderen Türen offen
   sind. Treten öffnet es nach einigen Versuchen.
 - **K15-1 nach K15-2 nur über K15:** Vom Tunnel aus findet sich kein Pfad nach unten, solange die
-  befestigte Tür zu ist, auch wenn die Hilfsfunktion alle anderen Türen geöffnet hat. Der Trupp muss nach K15 hinauf, dort den Schalter
-  (Feld 12439) benutzen und nach K15-1 zurückkehren. Das ist der Weg des Originals.
+  befestigte Tür zu ist, auch wenn die Hilfsfunktion alle anderen Türen geöffnet hat. Der Trupp muss
+  nach K15 hinauf, dort den Schalter (Feld 12439) benutzen und nach K15-1 zurückkehren. Das ist der
+  Weg des Originals.
 
 Bekannte Grenzen:
 

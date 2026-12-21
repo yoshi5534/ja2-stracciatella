@@ -15,6 +15,7 @@
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
+#include "MessageBoxScreen.h"
 #include "Merc_Hiring.h"
 #include "Overhead.h"
 #include "SaveLoadGameStates.h"
@@ -124,7 +125,14 @@ void SelfTest::CheckArrival()
 	Check(!gfTacticalDoHeliRun && !gfFirstHeliRun, "no helicopter is coming");
 	Check(gCurrentUIMode != LOCKUI_MODE, "the user interface is not locked");
 	Check(!StrategicMap[start.AsStrategicIndex()].fEnemyControlled, "the start sector belongs to the player");
-	Check(giTimeCompressMode == TIME_COMPRESS_X1 && !GamePaused(), "time passes at normal speed");
+	// Why the time stands still, for the rare run in which it does
+	Check(giTimeCompressMode == TIME_COMPRESS_X1 && !GamePaused(),
+		ST::format("time passes at normal speed (paused {}, pause lock {} for reason {}, "
+			"paused by the player {}, time compression {}, current screen {}, "
+			"pending screen {}, message box open {})",
+			GamePaused() != FALSE, gfLockPauseState != FALSE, guiLockPauseStateLastReasonId,
+			gfPauseDueToPlayerGamePause != FALSE, giTimeCompressMode, int(guiCurrentScreen),
+			int(guiPendingScreen), gfInMsgBox));
 	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 8, "ub.version is 8");
 	Check(UB::WasHeliCrashVideoPlayed(), "the crash has had its turn on the intro screen");
 	CheckProgress(44);

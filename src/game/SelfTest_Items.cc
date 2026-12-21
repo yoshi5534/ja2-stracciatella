@@ -249,7 +249,9 @@ void CheckUBItems()
  * tile database. */
 std::pair<UINT32, UINT16> OriginalGroundTile(UINT32 type, UINT16 subIndex)
 {
-	while (subIndex > gNumTilesPerType[type]) subIndex -= gNumTilesPerType[type++];
+	while (type < NUMBEROFTILETYPES && subIndex > gNumTilesPerType[type]) subIndex -= gNumTilesPerType[type++];
+	Check(type < NUMBEROFTILETYPES && gTileSurfaceArray[type],
+		ST::format("the tile type {} the original counts into has images", type));
 	UINT32 const images = gTileSurfaceArray[type]->vo->SubregionCount();
 	return { type, static_cast<UINT16>(subIndex <= images ? subIndex - 1 : 0) };
 }

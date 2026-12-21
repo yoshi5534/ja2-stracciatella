@@ -337,6 +337,8 @@ void CheckCharacterData()
 		Check(!ub_character || id == 73 || id == 74,
 			ST::format("dealer {} is not {}", static_cast<int>(dealer->dealerID), GCM->getMercProfileInfo(id)->internalName));
 	}
+	Check(GCM->getDealer(ARMS_DEALER_DEVIN)->profileID == 73, "Betty is the dealer in the slot of Devin");
+	Check(GCM->getDealer(ARMS_DEALER_PERKO)->profileID == 74, "Raul is the dealer in the slot of Perko");
 	// The faces of the characters for the small portrait, as in the original
 	Check(GCM->getRPCSmallFaceOffsets(57) == nullptr, "the I.M.P. slot 57 has no small face of an RPC");
 	RPCSmallFaceModel const* const gaston = GCM->getRPCSmallFaceOffsets(58);

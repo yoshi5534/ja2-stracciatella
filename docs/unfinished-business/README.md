@@ -3,27 +3,27 @@
 Mit der Mod `unfinished-business` startet Stracciatella die Kampagne „Jagged Alliance 2:
 Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 
-**Stand: Etappe 3 von 6 abgeschlossen, von Etappe 4 die Teile 4a (Figuren) und 4b (Gegenstände).** Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man
-kann speichern und laden. Die Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche
-und acht im Untergrund. In jedem stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco
-tritt mehr auf. Einkommen, Miliz, Loyalität, Bobby Ray's, Versicherung und Skyrider gibt es nicht.
-Die Gegner greifen an wie in UB: am ersten Morgen um 7:10 Uhr die Absturzstelle, danach den am
-weitesten vorgerückten Sektor des Spielers, auch im Untergrund. Sie sind so stark wie in UB.
-Die Hauptquest „Raketen zerstören“ läuft von Spielbeginn an. Im Kraftwerk J13 lässt sich der
-Ventilator im Kampf anhalten oder sprengen, danach führt ein Durchgang in den Tunnel J14-1, wo
-Gegner warten. Durch den Tunnel und das Tor in K14-1 kommt der Trupp in den Komplex (K15-1, K15-2,
-L15-2) bis L15-3. Lärm am Tor warnt die Gegner im Komplex, der Schalter in K15 öffnet die
-befestigte Tür in K15-1, und die Gegner greifen auch im Untergrund an. In L15-3 trägt Morris
-seine Notiz. Wer sie aufhebt, öffnet das Schaltpult, der Schalter dahinter zerstört die Raketen,
-und das Spiel endet über K16 mit dem Abspann von UB. Sind die Videos umgewandelt (Einrichten,
-Schritt 3), spielt vor der Ankunft in H7 der Absturz des Hubschraubers und am Ende das Video der
-Raketen. Die Hauptquest lässt sich also von H7 bis zum Abspann spielen. Seit Etappe 4a und 4b
-kommen die Figuren aus den UB-Profilen (Manuel, Biggens, Betty, Raul, Morris, Jerry, Rudy stehen in
-ihren Sektoren), und alle Gegenstände und Waffen von UB sind da. Es fehlen noch die Regeln fürs
-Anheuern, I.M.P., die Händler und die E-Mails von UB (4c bis 4f) sowie Gespräche, Quests, Texte und
-Zitate (Etappe 5).
-Was fehlt und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht,
-steht in [naechste-schritte.md](naechste-schritte.md).
+**Stand: Etappe 3 von 6 abgeschlossen, von Etappe 4 die Teile 4a (Figuren) und 4b (Gegenstände).**
+Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man kann speichern und laden. Die
+Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche und acht im Untergrund. In jedem
+stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco tritt mehr auf. Einkommen, Miliz,
+Loyalität, Bobby Ray's, Versicherung und Skyrider gibt es nicht. Die Gegner greifen an wie in UB: am
+ersten Morgen um 7:10 Uhr die Absturzstelle, danach den am weitesten vorgerückten Sektor des
+Spielers, auch im Untergrund. Sie sind so stark wie in UB. Die Hauptquest „Raketen zerstören“ läuft
+von Spielbeginn an. Im Kraftwerk J13 lässt sich der Ventilator im Kampf anhalten oder sprengen,
+danach führt ein Durchgang in den Tunnel J14-1, wo Gegner warten. Durch den Tunnel und das Tor in
+K14-1 kommt der Trupp in den Komplex (K15-1, K15-2, L15-2) bis L15-3. Lärm am Tor warnt die Gegner
+im Komplex, der Schalter in K15 öffnet die befestigte Tür in K15-1, und die Gegner greifen auch im
+Untergrund an. In L15-3 trägt Morris seine Notiz. Wer sie aufhebt, öffnet das Schaltpult, der
+Schalter dahinter zerstört die Raketen, und das Spiel endet über K16 mit dem Abspann von UB. Sind
+die Videos umgewandelt (Einrichten, Schritt 3), spielt vor der Ankunft in H7 der Absturz des
+Hubschraubers und am Ende das Video der Raketen. Die Hauptquest lässt sich also von H7 bis zum
+Abspann spielen. Seit Etappe 4a und 4b kommen die Figuren aus den UB-Profilen (Manuel, Biggens,
+Betty, Raul, Morris, Jerry, Rudy stehen in ihren Sektoren), und alle Gegenstände und Waffen von UB
+sind da. Es fehlen noch die Regeln fürs Anheuern, I.M.P., die Händler und die E-Mails von UB (4c bis
+4f) sowie Gespräche, Quests, Texte und Zitate (Etappe 5). Was fehlt und welche Grenzen bekannt sind,
+steht in [progress.md](progress.md). Wie es weitergeht, steht in
+[naechste-schritte.md](naechste-schritte.md).
 
 ## Benötigte Daten
 
@@ -164,8 +164,8 @@ dann geht es in der taktischen Ansicht weiter.
   Berechnung. Im Kampf kommen die Angreifer von oben (gehört K15 dem Spieler, von unten am großen
   Tor) und suchen den Trupp.
 - [ ] L15-3, Morris: Er steht auf Feld 14752, mit Namen und Ausrüstung aus seinem UB-Profil
-  (Barrett, eine Notiz). Stirbt er, liegt seine Notiz auf seinem Feld, sobald ein Söldner es sieht. Achten auf: Die Notiz hat Namen und Bild, auch auf dem
-  Boden und in der Tasche.
+  (Barrett, eine Notiz). Stirbt er, liegt seine Notiz auf seinem Feld, sobald ein Söldner es sieht.
+  Achten auf: Die Notiz hat Namen und Bild, auch auf dem Boden und in der Tasche.
 - [ ] Notiz aufheben: Ein Textfenster erscheint (eigener Wortlaut, Deutsch oder Englisch). Danach
   zeigt ein Zeiger auf das Schaltpult, außerhalb des Kampfes nach 3 Sekunden ein zweiter auf Feld
   14744. Weitergeben oder fallen lassen und wieder aufheben zeigt das Fenster nicht noch einmal.
@@ -196,7 +196,8 @@ ohne UB hat.
 
 `tools/selftest.sh` startet das Spiel ohne Fenster und Ton mit den Originaldaten und eigenem,
 temporärem `HOME`. Der Build braucht `WITH_UNITTESTS=ON`. Ohne das Skript laufen die Tests nicht,
-denn sie überschreiben Spielstände.
+denn sie überschreiben Spielstände. Scheitert ein Test, bleibt sein Spielprotokoll im Ordner
+`selftest-tmp` des Builds (oder in `SELFTEST_TMP`).
 
 ```sh
 BUILD=/pfad/zum/build
@@ -299,7 +300,7 @@ tools/selftest.sh $BUILD $JA2 - ending
 | `mapsurvey` | Liest die Kartendaten aus, die Etappe 3 braucht (Ventilator, Türen, Schalter, Gegnerplätze), und prüft sie gegen die Annahmen der Mod. Nur mit UB. |
 | `newgame` | Acht Söldner anheuern, Zeit laufen lassen, Ankunft prüfen. Mit UB kommt auf dem Weg nach H7 einmal der Intro-Bildschirm, ohne Video (das Skript legt für jeden Test außer `helicrash` eine kaputte `intro/intro.mpg` in den Datenordner des temporären `HOME`), ohne UB nicht. Mit UB läuft die Quest „Raketen zerstören“ (23), ohne UB gibt es weder sie noch Fakt 422 noch Zustand von UB. |
 | `history` | Nach der Landung endet die Hauptquest. Mit UB zeigt der Verlauf im Laptop Start und Ende von Quest 23 mit Texten aus `QUESTS25.EDT` der UB-Daten, ohne Fehler. Mit `-` (JA2): Start und Ende von Quest 22 (Shank befreien) mit den Texten aus `quests.edt` wie bisher. |
-| `profiles` | Mit UB kommen die Profile aus `JA25PROF.DAT`: Profil 58 trägt den Namen von dort, der nicht leer ist und sich vom Namen in `PROF.DAT` unterscheidet; Morris (75) steht in L15-3, trägt die Waffe 43 (Barrett) und genau eine Notiz (336) in seinem Profil. Die Namen vergleicht der Test zur Laufzeit zwischen beiden Dateien. Mit `-` (JA2): Profil 58 trägt den Namen aus `PROF.DAT` wie bisher. In beiden gibt es jeden Gegenstand, den ein Profil trägt. Dazu Namen und Arten der Figuren in den JSON-Dateien, die Händler, kleine Porträts und Umherzieh-Sektoren, mit UB wie in [figuren.md](figuren.md), ohne UB wie in JA2. |
+| `profiles` | Mit UB kommen die Profile aus `JA25PROF.DAT`: Profil 58 trägt den Namen von dort, der nicht leer ist und sich vom Namen in `PROF.DAT` unterscheidet; Morris (75) steht in L15-3, trägt die Waffe 43 (Barrett) und genau eine Notiz (336) in seinem Profil. Die Namen vergleicht der Test zur Laufzeit zwischen beiden Dateien. Mit `-` (JA2): Profil 58 trägt den Namen aus `PROF.DAT` wie bisher. In beiden gibt es jeden Gegenstand, den ein Profil trägt. Dazu Namen und Arten der Figuren in den JSON-Dateien, die Händler (mit UB Betty auf dem Platz von Devin, Raul auf dem von Perko), kleine Porträts und Umherzieh-Sektoren, mit UB wie in [figuren.md](figuren.md), ohne UB wie in JA2. |
 | `items` | Mit UB gibt es jede Gegenstandsnummer des Originals (1 bis 336 ohne dessen Lücken). Jeder Gegenstand trägt den Namen aus `ITMDSC25.EDT` der UB-Daten, auch die von JA2 übernommenen (der Test liest die Datei selbst); nur das kleine Kreaturengas 160 hat dort keinen. Inventar- und Großbild jedes Gegenstands laden. Mit Tileset 50 hat jeder Gegenstand ein Bodenbild, und zwar das, welches das Original aus Bildgruppe und Nummer errechnet (Überlauf in die nächste Gruppe, leere Plätze mit dem ersten Bild); fest geprüft für Barrett, Hand Cannon, Leuchtgranate, einen Film von Tex, die M.E.R.C.-Uhr und Morris' Notiz. Stichproben mit Werten aus dem UB-Code: Barrett (43), TAR21 (47), VAL (48), Micro Uzi (57), Hand Cannon (63), Calico 950 (66), Hartford (68), Magazine 115, 116, 117, 120 samt ihrer Waffe, Leuchtgranate (154), Laptop-Sender (331), die Waffengeräusche von Barrett, VAL und Hand Cannon und die Kaliber 17 bis 19. Regeln der UB-Patches: die VAL ist ohne Schalldämpfer leise, ein Schalldämpfer zählt mit seinem Zustand wie im Original (PATCH177); die Leuchtgranate passt in beide Granatwerfer (PATCH060); die besten Waffen der Armee (Stufe 10) sind die PSG1; die Hand Cannon braucht doppelt so lange zum Nachladen und ihre Kugel geht öfter durch (PATCH161); Kupferdraht macht aus der Armbanduhr einen Zünder; Knicklicht und Leuchtgranate klingen nach `breaklight.wav` (PATCH033); die KI nimmt keinen Unterlauf-Granatwerfer (PATCH174). Mit `-` (JA2): 43 bis 48, 57, 63, 115, 154 und 331 sind die Gegenstände von JA2, die neuen Nummern und Kaliber fehlen, Namen aus `itemdesc.edt`; 48 ist laut, 154 passt in keinen Granatwerfer, Stufe 10 beginnt mit dem Raketengewehr, kein Knicklichtgeräusch, die KI nimmt den Unterlauf-Granatwerfer; mit Tileset 0 hat jeder Gegenstand das Bodenbild, das die Rechnung des Originals ergibt. |
 | `characters` | Nach der Landung kommen Figuren der Profile 61, 62, 64 und 75 neben den Trupp, die ersten drei treten ihm bei wie nach einem Gespräch. Mit UB greift keine Sonderregel von JA2 für diese Nummern: Biggens (61) ist nicht wie Devin zum Umherziehen eingerichtet und verlässt den Trupp nicht, wenn er gelernt hat, einen Söldner zu hassen; Tex (64) hat keinen Vertrag wie Slay und verlässt den Trupp nicht eines Tages; mit John Kulba (62) im Trupp gilt beim Betreten eines Sektors nichts vom Roboter; was Morris (75) bei sich trägt, ist nach seinem Tod nicht sofort sichtbar. Mit `-` (JA2): Devin, Slay, der Roboter und Deidranna folgen diesen Regeln wie bisher. |
 | `shooting` | Mit UB feuern Söldner nach der Landung Barrett (43), TAR21 (47), VAL (48), Micro Uzi (57) und Hand Cannon (63) je einmal: gewöhnliche Kugeln (keine Flammen, kein Kreaturenspeichel), eine Patrone weniger im Magazin, kein Gas am Ziel. Keine Waffe hinterlässt das große Kreaturengas (159), und wie im Original gibt es keinen sicheren Treffer gegen einen sterbenden Söldner: ein Messer trifft ihn nicht sicher, 47 (kein Messer) kann nicht stechen. Ein Söldner trinkt aus der Feldflasche von Che Guevara wie aus einer Feldflasche (PATCH060). Vom Spiel ausgerüstete Gegner bekommen weder Messer noch Kleinteile (PATCH179). Mit `-` (JA2): Der Flammenwerfer (63) feuert Flammen, Königin (48) und Kleinkreatur (57) spucken, die Spucke der Königin hinterlässt das große Kreaturengas; ein Messer trifft einen sterbenden Söldner sicher, die Tentakel (47) nicht; manche Gegner bekommen Messer und Kleinteile. |
@@ -310,7 +311,7 @@ tools/selftest.sh $BUILD $JA2 - ending
 | `firstbattle` | Nach dem ersten Kampf plant JA2 eine Zwischensequenz. Mit UB kommt keine. |
 | `world` | Die Strategiekarte zeigt die Welt der Kampagne: Bewegung, Auswahl, Städte, Ladebildschirme, Radar und die Gegner auf allen drei Schwierigkeitsstufen. |
 | `takesector` | Der Trupp nimmt H8 ein. Besitz und Fortschritt bleiben über Speichern und Laden erhalten. Nur mit UB. |
-| `quietweek` | Mit UB vergehen acht Tage ohne ein Ereignis aus Arulco, ohne UB beginnt Arulco innerhalb von zwei Tagen. Mit UB stehen nur die sieben UB-Figuren in der Welt, in ihren Sektoren aus `JA25PROF.DAT`. |
+| `quietweek` | Mit UB vergehen acht Tage ohne ein Ereignis aus Arulco, ohne UB beginnt Arulco innerhalb von zwei Tagen. Mit UB stehen nur die sieben UB-Figuren in der Welt (60, 61, 73, 74, 75, 76, 77), in ihren Sektoren aus `JA25PROF.DAT`. |
 | `alldown` | Zwei Söldner gehen zu Boden. Mit UB gibt es keine Aufgabe und keine Gefangennahme. |
 | `economy` | Mit UB keine Kaution, kein Einkommen, keine Miliz, keine Loyalität, kein Bobby Ray's, keine Versicherung, kein Skyrider. Die Landezone geht nur in eigene Sektoren. |
 | `sectors` | Der Trupp betritt auf leicht alle 23 Sektoren in der taktischen Ansicht. Dort stehen so viele Gegner wie auf der Strategiekarte. In H9 und I10 liegt das Geld des Originals. Nur mit UB. |

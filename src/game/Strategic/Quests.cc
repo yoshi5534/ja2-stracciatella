@@ -486,7 +486,11 @@ static bool InTownSectorWithTrainingLoyalty(UINT8 const sector)
 
 /* Does the game work out this fact from a character of Jagged Alliance 2 whose
  * profile has another character in Unfinished Business? Unfinished Business
- * keeps the stored value of these facts. */
+ * keeps the stored value of these facts. The original commented most of them
+ * out. It still works out the two facts about Slay, from its own Slay, profile
+ * 65. Without the import of mercs from games of Jagged Alliance 2, which the
+ * fork does not have, 65 is never placed or hired, so both facts are false
+ * there as here: the same result in play, not the same computation. */
 static bool IsFactOfReplacedCharacter(Fact const fact)
 {
 	switch (fact)

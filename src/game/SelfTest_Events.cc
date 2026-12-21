@@ -166,7 +166,7 @@ void SelfTest::CheckNoArulcoEvents()
 	BinaryProfileData const ub_profiles = BinaryProfileData::deserialize(
 		AutoSGPFile{ GCM->openGameResForReading(BINARYDATADIR "/ja25prof.dat") });
 	ST::string placed;
-	int ub_placed = 0;
+	std::set<ProfileID> ub_placed;
 	for (MercProfile const* const profile : GCM->listMercProfiles())
 	{
 		MERCPROFILESTRUCT const& p = profile->getStruct();
@@ -177,14 +177,22 @@ void SelfTest::CheckNoArulcoEvents()
 			[id](UBCharacter const& c) { return c.id == id; });
 		if (ub_character && p.sSector == ub_profiles.getProfile(id)->sSector)
 		{
-			++ub_placed;
+			ub_placed.insert(id);
 			continue;
 		}
 		placed += ST::format(" {} ({}) in {}", p.zNickname, id, p.sSector);
 	}
 	Check(placed.empty(), ST::format("no character of Arulco in the world, not{}", placed));
 	// Manuel, Biggens, Betty, Raul, Morris, Jerry and Rudy
-	Check(ub_placed == 7, ST::format("seven characters of Unfinished Business in the world, not {}", ub_placed));
+	std::set<ProfileID> const ub_expected{ 60, 61, 73, 74, 75, 76, 77 };
+	auto const ids = [](std::set<ProfileID> const& set)
+	{
+		ST::string text;
+		for (ProfileID const id : set) text += ST::format(" {}", id);
+		return text;
+	};
+	Check(ub_placed == ub_expected, ST::format("the characters{} of Unfinished Business in the world, not{}",
+		ids(ub_expected), ids(ub_placed)));
 
 	Check(!GetProfile(IGGY).sSector.IsValid(), "Iggy is nowhere");
 	for (Fact const fact : { FACT_MIKE_AVAILABLE_TO_ARMY, FACT_CLUB_OPEN, FACT_MUSEUM_OPEN })
