@@ -72,6 +72,27 @@ using CrashScene = std::map<ST::string, int32_t>;
  * the scene goes on from the first frame. */
 std::optional<UINT32> g_last_frame;
 
+/** Has the scene locked the interface? Not saved: a game loaded in the
+ * middle of the scene ends a lock that the scene of the game before had
+ * left, and locks again if it has the scene itself. */
+bool g_locked = false;
+
+
+void Lock()
+{
+	guiPendingOverrideEvent = LU_BEGINUILOCK;
+	g_locked = true;
+}
+
+
+void Unlock()
+{
+	if (!g_locked) return;
+	g_locked = false;
+	// In the enemy's turn the turn of the squad ends the lock
+	if (gTacticalStatus.ubCurrentTeam == OUR_TEAM) guiPendingOverrideEvent = LU_ENDUILOCK;
+}
+
 
 CrashScene LoadCrashScene()
 {
@@ -121,6 +142,23 @@ void GetUp(SOLDIERTYPE& s)
 }
 
 
+/** The merc no longer takes part in the scene. A merc who is fit but has
+ * left the sector doesn't stay collapsed; a dying one is left to the
+ * ordinary rules. */
+void DropFromScene(SOLDIERTYPE* const s)
+{
+	if (!s || s->bLife < OKLIFE) return;
+	if (s->bInSector)
+	{
+		GetUp(*s);
+	}
+	else
+	{
+		s->bCollapsed = FALSE;
+	}
+}
+
+
 /** Everybody is up: the interface is free and the mercs say what they think
  * of who else has arrived (HandleMercArrivesQuotesFromHeliCrashSequence of
  * the original, which comes at the end of Jerry's talk, action 302). */
@@ -128,8 +166,7 @@ void EndCrashScene()
 {
 	SLOGI("Everybody has got up after the crash");
 	g_last_frame.reset();
-	// In the enemy's turn the turn of the squad ends the lock
-	if (gTacticalStatus.ubCurrentTeam == OUR_TEAM) guiPendingOverrideEvent = LU_ENDUILOCK;
+	Unlock();
 	FOR_EACH_IN_TEAM(s, OUR_TEAM)
 	{
 		if (s->bInSector && s->bLife >= OKLIFE) HandleMercArrivesQuotes(*s);
@@ -226,7 +263,7 @@ void UB::BeginAtCrashSite()
 	}
 	g_last_frame.reset();
 	StoreCrashScene(std::move(scene));
-	if (IsCrashSceneRunning()) guiPendingOverrideEvent = LU_BEGINUILOCK;
+	if (IsCrashSceneRunning()) Lock();
 }
 
 
@@ -263,6 +300,7 @@ void UB::HandleCrashScene()
 		SOLDIERTYPE* const s = MercOf(it->first);
 		if (!TakesPartInScene(s))
 		{
+			DropFromScene(s);
 			it = scene.erase(it);
 			continue;
 		}
@@ -288,7 +326,7 @@ void UB::HandleCrashScene()
 	// The explosion queue and the turns of the teams end the lock, it stays
 	if (IsCrashSceneRunning() && (!gfDisableRegionActive || guiPendingOverrideEvent == LU_ENDUILOCK))
 	{
-		guiPendingOverrideEvent = LU_BEGINUILOCK;
+		Lock();
 	}
 }
 
@@ -296,7 +334,11 @@ void UB::HandleCrashScene()
 void UB::ResumeCrashSceneAfterLoad()
 {
 	g_last_frame.reset();
-	if (!IsCrashSceneRunning()) return;
+	if (!IsCrashSceneRunning())
+	{
+		Unlock();
+		return;
+	}
 
 	CrashScene scene = LoadCrashScene();
 	for (auto it = scene.begin(); it != scene.end();)
@@ -304,6 +346,7 @@ void UB::ResumeCrashSceneAfterLoad()
 		SOLDIERTYPE* const s = MercOf(it->first);
 		if (!TakesPartInScene(s))
 		{
+			DropFromScene(s);
 			it = scene.erase(it);
 			continue;
 		}
@@ -318,7 +361,7 @@ void UB::ResumeCrashSceneAfterLoad()
 		++it;
 	}
 	StoreCrashScene(std::move(scene));
-	if (IsCrashSceneRunning()) guiPendingOverrideEvent = LU_BEGINUILOCK;
+	if (IsCrashSceneRunning()) Lock();
 }
 
 void UB::InitNewGameState()

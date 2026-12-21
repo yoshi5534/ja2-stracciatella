@@ -4,7 +4,9 @@
 
 #include "Animation_Control.h"
 #include "Campaign_Types.h"
+#include "ContentManager.h"
 #include "Dialogue_Control.h"
+#include "GameInstance.h"
 #include "Game_Clock.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
@@ -162,7 +164,8 @@ void CheckBrr()
 
 bool SelfTest::CrashSceneStep()
 {
-	static enum { START, LANDING, LOADED, AFTER_LOAD } phase = START;
+	static enum { START, LANDING, LOADED, LOADED_WITHOUT_SCENE, LOADED_AGAIN, AFTER_LOAD } phase = START;
+	static bool keys_pressed = false;
 	static bool landed = false;
 	static UINT32 landed_at = 0;
 	static bool saved = false;
@@ -209,6 +212,20 @@ bool SelfTest::CrashSceneStep()
 				{
 					Check(gCurrentUIMode == LOCKUI_MODE || guiPendingOverrideEvent == LU_BEGINUILOCK,
 						"the interface is locked while mercs lie on the ground");
+					if (keys_pressed)
+					{
+						Check(guiPendingScreen == NO_PENDING_SCREEN || guiPendingScreen == GAME_SCREEN,
+							ST::format("the keys lead to no other screen while mercs lie on the ground, not to {}", int(guiPendingScreen)));
+					}
+					else if (gfDisableRegionActive)
+					{
+						// The map, saving, loading and the options
+						PressKey(SDLK_M);
+						PressKey(SDLK_S, SDL_KMOD_ALT);
+						PressKey(SDLK_L, SDL_KMOD_ALT);
+						PressKey(SDLK_O);
+						keys_pressed = true;
+					}
 				}
 
 				if (ub)
@@ -255,6 +272,9 @@ bool SelfTest::CrashSceneStep()
 			gOnCharacterDialogue = nullptr;
 			if (!ub) return true;
 			Check(!UB::IsCrashSceneRunning(), "nobody lies on the ground any more");
+			Check(gCurrentUIMode != LOCKUI_MODE && !gfDisableRegionActive, "the interface is free once everybody stands");
+			Check(keys_pressed, "keys were pressed while the interface was locked");
+			Check(!GCM->saveGameFiles()->exists(GetSaveGamePath(GetQuickSaveName())), "the quick save key did nothing while mercs lay on the ground");
 			Check(got_up_after.size() == NUM_HIRED, ST::format("all {} mercs have got up, not {}", NUM_HIRED, got_up_after.size()));
 			for (auto const& [profile, ms] : got_up_after)
 			{
@@ -270,6 +290,7 @@ bool SelfTest::CrashSceneStep()
 			gOnCharacterDialogue = nullptr;
 
 			Check(saved, "the game was saved in the middle of the crash");
+			Check(SaveGame("afterscene", "afterscene"), "the game can be saved after the crash");
 			LoadSavedGame("crashscene");
 			// Right after loading, before the clock of the scene runs on
 			CFOR_EACH_IN_TEAM(s, OUR_TEAM)
@@ -290,6 +311,33 @@ bool SelfTest::CrashSceneStep()
 			return false;
 
 		case LOADED:
+			// Until the scene has locked the interface again
+			if (!IsSettledIn(GAME_SCREEN) || !gfDisableRegionActive) return false;
+			Check(UB::IsCrashSceneRunning(), "the crash goes on in the tactical view");
+			// A game without the scene, loaded in the middle of it
+			LoadSavedGame("afterscene");
+			UnPauseGame();
+			EnterTacticalScreen();
+			frames = 0;
+			phase = LOADED_WITHOUT_SCENE;
+			return false;
+
+		case LOADED_WITHOUT_SCENE:
+			if (!IsSettledIn(GAME_SCREEN) || ++frames < 30) return false;
+			Check(!UB::IsCrashSceneRunning(), "nobody lies on the ground in the game saved after the crash");
+			Check(gCurrentUIMode != LOCKUI_MODE && !gfDisableRegionActive,
+				"the interface is free in a game without the crash, loaded in the middle of it");
+			CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				Check(Stands(*s), ST::format("{} stands in the game saved after the crash", s->name));
+			}
+			LoadSavedGame("crashscene");
+			UnPauseGame();
+			EnterTacticalScreen();
+			phase = LOADED_AGAIN;
+			return false;
+
+		case LOADED_AGAIN:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(UB::IsCrashSceneRunning(), "the crash goes on in the tactical view");
 			EnemyTurnsUp();

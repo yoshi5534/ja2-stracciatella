@@ -85,10 +85,11 @@ namespace UB
 	 * of the tactical view while Unfinished Business is active. */
 	void HandleCrashScene();
 
-	/** A game has been loaded while mercs were lying on the ground after the
-	 * crash: they lie on the ground again, and a merc who was already saying
-	 * why gets up at once. Call it once the loaded sector is set up while
-	 * Unfinished Business is active. */
+	/** A game has been loaded. If mercs were lying on the ground after the
+	 * crash, they lie on the ground again, and a merc who was already saying
+	 * why gets up at once. If not, a lock of the interface that the scene of
+	 * the game before had left ends. Call it once the loaded sector is set up
+	 * while Unfinished Business is active. */
 	void ResumeCrashSceneAfterLoad();
 
 	/** Set up the Unfinished Business data in the game states of a new game. */
