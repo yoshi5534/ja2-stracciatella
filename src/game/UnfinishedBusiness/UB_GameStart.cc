@@ -1,22 +1,31 @@
 #include "UB_GameStart.h"
 
 #include "Animation_Control.h"
+#include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "Game_Clock.h"
+#include "GameInstance.h"
 #include "GameScreen.h"
 #include "Handle_UI.h"
 #include "Interface.h"
+#include "Interface_Dialogue.h"
 #include "Logger.h"
-#include "Merc_Hiring.h"
+#include "MessageBoxScreen.h"
+#include "NewStrings.h"
+#include "NPC.h"
 #include "Overhead.h"
 #include "Player_Command.h"
+#include "Quests.h"
 #include "Random.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
+#include "Soldier_Macros.h"
 #include "Soldier_Profile.h"
+#include "Sound_Control.h"
 #include "Strategic.h"
 #include "Strategic_Turns.h"
 #include "Timer_Control.h"
+#include "UB_Dialogue.h"
 #include "UB_Mercs.h"
 
 #include <algorithm>
@@ -77,6 +86,9 @@ std::optional<UINT32> g_last_frame;
  * left, and locks again if it has the scene itself. */
 bool g_locked = false;
 
+/** Is the message about the antenna open? A message box can't be saved. */
+bool g_transmitter_message_open = false;
+
 
 void Lock()
 {
@@ -107,9 +119,10 @@ ST::string KeyOf(UINT8 const profile)
 }
 
 
-SOLDIERTYPE* MercOf(ST::string const& key)
+/** The merc, or Jerry */
+SOLDIERTYPE* SoldierOf(ST::string const& key)
 {
-	return FindSoldierByProfileIDOnPlayerTeam(static_cast<ProfileID>(key.to_uint()));
+	return FindSoldierByProfileID(static_cast<ProfileID>(key.to_uint()));
 }
 
 
@@ -142,6 +155,14 @@ void GetUp(SOLDIERTYPE& s)
 }
 
 
+/** Up at the end of the scene. Jerry lands on the antenna of the laptop. */
+void GetUpAfterCrash(SOLDIERTYPE& s)
+{
+	GetUp(s);
+	if (s.ubProfile == UB::JERRY) PlayJA2SampleFromFile(UB::ANTENNA_SOUND, HIGHVOLUME, 1, MIDDLEPAN);
+}
+
+
 /** The merc no longer takes part in the scene. A merc who is fit but has
  * left the sector doesn't stay collapsed; a dying one is left to the
  * ordinary rules. */
@@ -159,18 +180,17 @@ void DropFromScene(SOLDIERTYPE* const s)
 }
 
 
-/** Everybody is up: the interface is free and the mercs say what they think
- * of who else has arrived (HandleMercArrivesQuotesFromHeliCrashSequence of
- * the original, which comes at the end of Jerry's talk, action 302). */
+/** Everybody is up: the interface is free, and a little later the player
+ * learns that Jerry has broken the antenna (DelayedMercQuote(JERRY, 0xffff,
+ * 4) in Dialogue Control.c, active in the game as shipped). What the mercs
+ * think of who else has arrived comes at the end of Jerry's talk. */
 void EndCrashScene()
 {
 	SLOGI("Everybody has got up after the crash");
 	g_last_frame.reset();
 	Unlock();
-	FOR_EACH_IN_TEAM(s, OUR_TEAM)
-	{
-		if (s->bInSector && s->bLife >= OKLIFE) HandleMercArrivesQuotes(*s);
-	}
+	UB::SetJerryTalk(UB::JerryTalk::Waiting);
+	UB::DelayedMercQuote(UB::JERRY, UB::DQ_JERRY_BROKE_TRANSMITTER, GetWorldTotalSeconds() + UB::TRANSMITTER_MESSAGE_DELAY);
 }
 
 
@@ -202,7 +222,7 @@ class DialogueEventGetUpAfterCrash : public CharacterDialogueEvent
 			if (it == scene.end() || it->second != UB::GETTING_UP || soldier_.ubProfile != profile_) return false;
 
 			scene.erase(it);
-			if (TakesPartInScene(&soldier_)) GetUp(soldier_);
+			if (TakesPartInScene(&soldier_)) GetUpAfterCrash(soldier_);
 			StoreCrashScene(std::move(scene));
 			return false;
 		}
@@ -215,8 +235,10 @@ class DialogueEventGetUpAfterCrash : public CharacterDialogueEvent
 /** The time is up for the merc: say why, then get up */
 void BeginToGetUp(SOLDIERTYPE& s)
 {
-	// Gaston, Stogie and the player's own characters have a quote for it
-	if (UB::IsQualifiedInitialHire(s.ubProfile, s.ubWhatKindOfMercAmI))
+	// Gaston, Stogie and the player's own characters have a quote for it.
+	// Fixed: the original also asks Jerry for it, whose kind of merc reads
+	// as a player's own character, but he has no such quote.
+	if (s.bTeam == OUR_TEAM && UB::IsQualifiedInitialHire(s.ubProfile, s.ubWhatKindOfMercAmI))
 	{
 		TacticalCharacterDialogue(&s, QUOTE_REPUTATION_REFUSAL);
 	}
@@ -225,6 +247,57 @@ void BeginToGetUp(SOLDIERTYPE& s)
 		DoMercBattleSound(&s, BATTLE_SOUND_CURSE1);
 	}
 	DialogueEvent::Add(new DialogueEventGetUpAfterCrash(s));
+}
+
+
+/** A merc of the squad in the loaded sector who is awake, at random.
+ * RandomSoldierIdForAnyMercInSector of the original, which draws from an
+ * empty list when everybody there is unconscious. */
+SOLDIERTYPE* RandomMercInSector()
+{
+	std::vector<SOLDIERTYPE*> mercs;
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (!s->bInSector || s->bLife < CONSCIOUSNESS) continue;
+		if (s->uiStatusFlags & SOLDIER_VEHICLE || AM_A_ROBOT(s)) continue;
+		mercs.push_back(s);
+	}
+	if (mercs.empty()) return nullptr;
+	return mercs[Random(static_cast<UINT32>(mercs.size()))];
+}
+
+
+/** The player has read the message: Jerry's record 10 (action 301), as
+ * InitJerriesSpeechCallBack of the original */
+void TransmitterMessageRead(MessageBoxReturnValue)
+{
+	g_transmitter_message_open = false;
+	UB::SetJerryTalk(UB::JerryTalk::Talking);
+	// Without Jerry nobody can talk about him
+	if (!FindSoldierByProfileID(UB::JERRY))
+	{
+		UB::EndJerrysTalk();
+		return;
+	}
+	TriggerNPCRecord(UB::JERRY, 10);
+}
+
+
+/** A merc has heard the antenna break (DisplayJerryBreakingLaptopTransmitterPopup
+ * of the original). The original shows its own text in a box at the top of
+ * the tactical view, here it is a message of our own, after any talk. */
+void ShowTransmitterMessage()
+{
+	if (g_transmitter_message_open || DialogueActive() || gfInTalkPanel) return;
+	SOLDIERTYPE const* const s = RandomMercInSector();
+	if (!s)
+	{
+		// The original stops here. Nobody is there to talk with Jerry.
+		UB::SetJerryTalk(UB::JerryTalk::Done);
+		return;
+	}
+	g_transmitter_message_open = true;
+	DoScreenIndependantMessageBox(st_format_printf(*GCM->getNewString(NS_JERRY_BROKE_TRANSMITTER), s->name), MSG_BOX_FLAG_OK, TransmitterMessageRead);
 }
 
 }
@@ -261,6 +334,18 @@ void UB::BeginAtCrashSite()
 		LieDown(s);
 		scene[KeyOf(s.ubProfile)] = static_cast<int32_t>(delays[i]);
 	}
+
+	// UpdateJerryMiloInInitialSector of the original: Jerry lies there too
+	// and gets up last
+	SOLDIERTYPE* const jerry = FindSoldierByProfileID(JERRY);
+	if (jerry && TakesPartInScene(jerry))
+	{
+		LieDown(*jerry);
+		scene[KeyOf(JERRY)] = static_cast<int32_t>(GET_UP_DELAYS[NUM_SQUAD_GET_UP_DELAYS] + 800 + Random(400));
+	}
+	// The antenna of the laptop breaks under him, the internet is gone
+	StartQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
+
 	g_last_frame.reset();
 	StoreCrashScene(std::move(scene));
 	if (IsCrashSceneRunning()) Lock();
@@ -282,6 +367,7 @@ bool UB::IsCrashSceneRunning()
 
 void UB::HandleCrashScene()
 {
+	if (GetJerryTalk() == JerryTalk::Message) ShowTransmitterMessage();
 	if (!IsCrashSceneRunning()) return;
 
 	// The original counts real time, and stops the clock of each merc while
@@ -297,7 +383,7 @@ void UB::HandleCrashScene()
 	CrashScene scene = LoadCrashScene();
 	for (auto it = scene.begin(); it != scene.end();)
 	{
-		SOLDIERTYPE* const s = MercOf(it->first);
+		SOLDIERTYPE* const s = SoldierOf(it->first);
 		if (!TakesPartInScene(s))
 		{
 			DropFromScene(s);
@@ -306,7 +392,7 @@ void UB::HandleCrashScene()
 		}
 		if (it->second == GETTING_UP && queue_empty)
 		{
-			GetUp(*s);
+			GetUpAfterCrash(*s);
 			it = scene.erase(it);
 			continue;
 		}
@@ -334,6 +420,9 @@ void UB::HandleCrashScene()
 void UB::ResumeCrashSceneAfterLoad()
 {
 	g_last_frame.reset();
+	g_transmitter_message_open = false;
+	// The rest of the talk is not in the save, its end comes at once
+	if (GetJerryTalk() == JerryTalk::Talking) EndJerrysTalk();
 	if (!IsCrashSceneRunning())
 	{
 		Unlock();
@@ -343,7 +432,7 @@ void UB::ResumeCrashSceneAfterLoad()
 	CrashScene scene = LoadCrashScene();
 	for (auto it = scene.begin(); it != scene.end();)
 	{
-		SOLDIERTYPE* const s = MercOf(it->first);
+		SOLDIERTYPE* const s = SoldierOf(it->first);
 		if (!TakesPartInScene(s))
 		{
 			DropFromScene(s);
@@ -353,7 +442,7 @@ void UB::ResumeCrashSceneAfterLoad()
 		if (it->second == GETTING_UP)
 		{
 			// What the merc was saying is not in the save
-			GetUp(*s);
+			GetUpAfterCrash(*s);
 			it = scene.erase(it);
 			continue;
 		}
@@ -364,7 +453,46 @@ void UB::ResumeCrashSceneAfterLoad()
 	if (IsCrashSceneRunning()) Lock();
 }
 
+
+void UB::PlaceJerryAtCrashSite()
+{
+	MERCPROFILESTRUCT& p = GetProfile(JERRY);
+	p.sSector                  = CRASH_SITE_SECTOR;
+	p.sGridNo                  = JERRY_GRIDNO;
+	p.fUseProfileInsertionInfo = TRUE;
+	p.ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
+	p.usStrategicInsertionData = JERRY_GRIDNO;
+}
+
+
 void UB::InitNewGameState()
 {
 	g_gameStates.Set(STATE_VERSION_KEY, STATE_VERSION);
+}
+
+
+UB::JerryTalk UB::GetJerryTalk()
+{
+	if (!g_gameStates.HasKey(JERRY_TALK_KEY)) return JerryTalk::None;
+	return static_cast<JerryTalk>(g_gameStates.Get<int32_t>(JERRY_TALK_KEY));
+}
+
+
+void UB::SetJerryTalk(JerryTalk const talk)
+{
+	g_gameStates.Set(JERRY_TALK_KEY, static_cast<int32_t>(talk));
+}
+
+
+bool UB::IsJerryTalkPending()
+{
+	JerryTalk const talk = GetJerryTalk();
+	return talk != JerryTalk::None && talk != JerryTalk::Done;
+}
+
+
+void UB::JerryBrokeTransmitter()
+{
+	if (GetJerryTalk() != JerryTalk::Waiting) return;
+	SetJerryTalk(JerryTalk::Message);
 }

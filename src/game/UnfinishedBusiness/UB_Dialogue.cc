@@ -2,11 +2,14 @@
 
 #include "Dialogue_Control.h"
 #include "Facts.h"
+#include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "Interface_Dialogue.h"
 #include "Isometric_Utils.h"
 #include "Logger.h"
 #include "LOS.h"
+#include "Merc_Hiring.h"
+#include "NPC.h"
 #include "OppList.h"
 #include "Overhead.h"
 #include "Quests.h"
@@ -85,6 +88,21 @@ void OpenTradeScreen(UINT8 const dealer)
 }
 
 
+/** Action 301: Jerry has told the squad how the crash went. Everybody with
+ * the quotes of Unfinished Business says something about it, then Jerry
+ * answers with record 11 (action 302). PerformJerryMiloAction301 of the
+ * original. */
+void TalkAboutTheCrash()
+{
+	for (SOLDIERTYPE* const s : UB::QualifiedMercsInSector())
+	{
+		TacticalCharacterDialogue(s, QUOTE_DEATH_RATE_REFUSAL);
+	}
+	TriggerNPCRecord(UB::JERRY, 11);
+	DeleteTalkingMenu();
+}
+
+
 /** An action that comes in a later part of stage 5 */
 void Later(UINT16 const action, char const* const part)
 {
@@ -109,8 +127,12 @@ bool DoNPCAction(UINT8 const npc, UINT16 const action, UINT8 const quote)
 	switch (action)
 	{
 		case NPC_ACTION_TRIGGER_JERRY_CONVERSATION_WITH_PGC_1:
+			TalkAboutTheCrash();
+			return true;
+
 		case NPC_ACTION_TRIGGER_JERRY_CONVERSATION_WITH_PGC_2:
-			Later(action, "5b");
+			EndJerrysTalk();
+			DeleteTalkingMenu();
 			return true;
 
 		case 303:
@@ -207,7 +229,7 @@ void SayDelayedMercQuote(UINT32 const event_param)
 	switch (quote)
 	{
 		case DQ_JERRY_BROKE_TRANSMITTER:
-			LaterEvent(quote, "5b");
+			JerryBrokeTransmitter();
 			break;
 
 		case DQ_MORRIS_NOTE_NEW_MERC_DELAY:
@@ -232,6 +254,33 @@ void SayDelayedMercQuote(UINT32 const event_param)
 			SLOGW("Unknown delayed quote {#x} of Unfinished Business for profile {}", quote, profile);
 			break;
 	}
+}
+
+
+void EndJerrysTalk()
+{
+	// PerformJerryMiloAction302 of the original. Fixed: it collects the
+	// mercs into room for three, so a fourth one overran it.
+	std::vector<SOLDIERTYPE*> const mercs = QualifiedMercsInSector();
+	if (!mercs.empty())
+	{
+		UINT32 const n = static_cast<UINT32>(mercs.size());
+		UINT32 const lame = Random(n);
+		TacticalCharacterDialogue(mercs[lame], QUOTE_LAME_REFUSAL);
+		UINT32 cold = lame;
+		if (n > 1)
+		{
+			do cold = Random(n); while (cold == lame);
+		}
+		DelayedMercQuote(mercs[cold]->ubProfile, QUOTE_DEPARTING_COMMENT_CONTRACT_NOT_RENEWED_OR_48_OR_MORE, GetWorldTotalSeconds() + 15);
+	}
+
+	// HandleMercArrivesQuotesFromHeliCrashSequence of the original
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->bInSector && s->bLife >= OKLIFE) HandleMercArrivesQuotes(*s);
+	}
+	SetJerryTalk(JerryTalk::Done);
 }
 
 }

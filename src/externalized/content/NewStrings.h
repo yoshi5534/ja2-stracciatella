@@ -25,6 +25,8 @@ enum NewStrings
 	NS_IMP_NEXT_VOICE,
 	NS_IMP_NEXT_SPECIALTIES,
 	NS_IMP_NEXT_ATTRIBUTES,
+	// Unfinished Business: Jerry has broken the antenna of the laptop getting up after the crash
+	NS_JERRY_BROKE_TRANSMITTER,
 
 	NS__LAST
 };

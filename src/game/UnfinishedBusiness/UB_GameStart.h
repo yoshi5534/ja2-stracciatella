@@ -62,6 +62,41 @@ namespace UB
 	constexpr char CRASH_SCENE_KEY[] = "ub.crash.getup";
 	constexpr int32_t GETTING_UP = -1;
 
+	/** Jerry, the pilot, lies on this tile after the crash and gets up after
+	 * the squad, GET_UP_DELAYS[6] + 800 + Random(400) ms after the landing
+	 * (UpdateJerryMiloInInitialSector of the original). Getting up he breaks
+	 * the antenna of the laptop. */
+	constexpr ProfileID JERRY = 76;
+	constexpr INT16 JERRY_GRIDNO = 15109;
+	constexpr char ANTENNA_SOUND[] = "sounds/metal antenna crunch.wav";
+	/** Seconds of the game clock between the last one getting up and the
+	 * message that the antenna is broken */
+	constexpr UINT32 TRANSMITTER_MESSAGE_DELAY = 4;
+
+	/** What has happened since Jerry got up. Without the key, as in Jagged
+	 * Alliance 2 and in a game saved before the crash, it is None. */
+	enum class JerryTalk : int32_t
+	{
+		None = 0,
+		/** Everybody is up, the message about the antenna comes */
+		Waiting = 1,
+		/** The message is due, in the tactical view */
+		Message = 2,
+		/** The player has read it, Jerry and the mercs talk (actions 301 and 302) */
+		Talking = 3,
+		Done = 4
+	};
+	constexpr char JERRY_TALK_KEY[] = "ub.crash.jerry";
+	JerryTalk GetJerryTalk();
+	void SetJerryTalk(JerryTalk);
+
+	/** Is the message about the antenna or the talk after it still to come? */
+	bool IsJerryTalkPending();
+
+	/** The time for the message about the antenna has come (the delayed
+	 * quote DQ_JERRY_BROKE_TRANSMITTER). The tactical view shows it. */
+	void JerryBrokeTransmitter();
+
 	/** The delays for a squad of the given size, drawn as the original draws
 	 * them: the first six of GET_UP_DELAYS in random order, then 1000 to
 	 * 2999 ms for everybody who comes after that. */
@@ -91,6 +126,10 @@ namespace UB
 	 * the game before had left ends. Call it once the loaded sector is set up
 	 * while Unfinished Business is active. */
 	void ResumeCrashSceneAfterLoad();
+
+	/** Jerry comes to his tile at the crash site through his profile, when
+	 * the squad lands. InitJerryMiloInfo of the original. */
+	void PlaceJerryAtCrashSite();
 
 	/** Set up the Unfinished Business data in the game states of a new game. */
 	void InitNewGameState();

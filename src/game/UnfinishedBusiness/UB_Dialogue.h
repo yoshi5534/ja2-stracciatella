@@ -58,4 +58,11 @@ namespace UB
 	/** The event of DelayedMercQuote() has come. Only call it while
 	 * Unfinished Business is active. */
 	void SayDelayedMercQuote(UINT32 event_param);
+
+	/** The end of Jerry's talk after the crash, action 302: one of the mercs
+	 * with the quotes of Unfinished Business finds Jerry's story a lame
+	 * excuse, another one (the same if alone) says in 15 seconds that it is
+	 * cold, unless gone from H7, and the mercs say what they think of who
+	 * else has arrived. */
+	void EndJerrysTalk();
 }

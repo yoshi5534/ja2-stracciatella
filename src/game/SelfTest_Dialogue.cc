@@ -116,9 +116,10 @@ void CheckNewGame()
 }
 
 
-/** Action 304 sets fact 413 in Unfinished Business, the others of 301-310
- * that come in later parts of stage 5 change nothing yet. Jagged Alliance 2
- * has no action 304. */
+/** Action 304 sets fact 413 in Unfinished Business, the others of 303-310
+ * that come in later parts of stage 5 change nothing yet. Jerry's actions
+ * 301 and 302 are in the test crashscene. Jagged Alliance 2 has no action
+ * 304. */
 void CheckActions()
 {
 	bool const ub = UB::IsActive();
@@ -131,7 +132,7 @@ void CheckActions()
 
 	std::vector<UINT8> const facts(std::begin(gubFact), std::end(gubFact));
 	std::vector<UINT8> const quests(std::begin(gubQuest), std::end(gubQuest));
-	for (UINT16 const action : { 301, 302, 303, 305, 306, 307, 308, 309 })
+	for (UINT16 const action : { 303, 305, 306, 307, 308, 309 })
 	{
 		Check(UB::DoNPCAction(BETTY, action, 0), ST::format("Unfinished Business handles action {}", action));
 		Check(std::equal(facts.begin(), facts.end(), gubFact) && std::equal(quests.begin(), quests.end(), gubQuest),

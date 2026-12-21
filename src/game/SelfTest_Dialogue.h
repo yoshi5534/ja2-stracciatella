@@ -9,7 +9,7 @@ namespace SelfTest
 	 * been stopped (fact 422). Fact 402 (Tex is in Betty's store) is set at the
 	 * start of a game, the facts of the import of a game of Jagged Alliance 2
 	 * are not, and quest 26 exists. Action 304 sets fact 413, the other
-	 * actions 301-309 change nothing yet. In a conversation with Betty, Buy/Sell
+	 * actions 303-309 change nothing yet. In a conversation with Betty, Buy/Sell
 	 * brings her record 14, which starts quest 25 and opens her trade screen
 	 * (action 310). With fact 413 set, the player's own character, who stands
 	 * next to Betty, says something about her when the player leaves the

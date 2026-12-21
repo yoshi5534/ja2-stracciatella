@@ -8,6 +8,8 @@
 #include "Dialogue_Control.h"
 #include "GameInstance.h"
 #include "Game_Clock.h"
+#include "Game_Events.h"
+#include "Game_Event_Hook.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "Handle_UI.h"
@@ -16,14 +18,17 @@
 #include "LOS.h"
 #include "Logger.h"
 #include "Map_Information.h"
+#include "MessageBoxScreen.h"
 #include "OppList.h"
 #include "Overhead.h"
+#include "Quests.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Add.h"
 #include "Soldier_Control.h"
 #include "Soldier_Create.h"
 #include "Soldier_Profile.h"
+#include "Sound_Control.h"
 #include "Timer_Control.h"
 #include "UB_Dialogue.h"
 #include "UB_GameStart.h"
@@ -49,6 +54,12 @@ constexpr UINT16 QUOTE_BRR = QUOTE_DEPARTING_COMMENT_CONTRACT_NOT_RENEWED_OR_48_
 constexpr int MAX_FRAMES_AFTER_LOAD = 2000;
 
 std::vector<std::pair<UINT8, UINT16>> gQuotes;
+bool gAntennaCrunched = false;
+
+void RecordSample(char const* const file)
+{
+	if (ST::string(file).to_lower() == UB::ANTENNA_SOUND) gAntennaCrunched = true;
+}
 
 void RecordQuote(UINT8 const character, UINT16 const quote)
 {
@@ -58,6 +69,40 @@ void RecordQuote(UINT8 const character, UINT16 const quote)
 bool HasSaid(UINT8 const merc, UINT16 const quote)
 {
 	return std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(merc, quote)) != gQuotes.end();
+}
+
+
+/** Where the merc said the quote first among gQuotes, gQuotes.size() if not */
+size_t WhenSaid(UINT8 const merc, UINT16 const quote)
+{
+	return static_cast<size_t>(std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(merc, quote)) - gQuotes.begin());
+}
+
+
+/** The event of a delayed quote of the merc */
+STRATEGICEVENT const* DelayedQuoteEvent(ProfileID const merc, UINT16 const quote)
+{
+	for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+	{
+		if (e->ubCallbackID == EVENT_UB_DELAYED_MERC_QUOTE && e->uiParam == merc + (static_cast<UINT32>(quote) << 16)) return e;
+	}
+	return nullptr;
+}
+
+
+/** Action 302 has come: one merc says it is a lame excuse, and in 15
+ * seconds "brr, it's cold". The test has only the player's own character
+ * with the quotes of Unfinished Business. */
+void CheckEndOfTalk(UINT32 const talk_ended, ST::string const& when)
+{
+	Check(UB::GetJerryTalk() == UB::JerryTalk::Done, "Jerry's talk is over " + when);
+	Check(HasSaid(PLAYER_CHARACTER, QUOTE_LAME_REFUSAL), "the player's character finds it a lame excuse " + when);
+	STRATEGICEVENT const* const brr = DelayedQuoteEvent(PLAYER_CHARACTER, QUOTE_BRR);
+	Check(brr != nullptr, "the player's character is going to say it is cold " + when);
+	// The test sees the end of the talk within a frame of it
+	Check(talk_ended + 14 <= brr->uiTimeStamp && brr->uiTimeStamp <= talk_ended + 15,
+		ST::format("it is cold 15 seconds after the talk {}, not at {} (talk ended by {})", when, brr->uiTimeStamp, talk_ended));
+	Check(gubQuest[QUEST_FIX_LAPTOP] == QUESTINPROGRESS, "the laptop needs fixing " + when);
 }
 
 
@@ -84,7 +129,20 @@ bool Stands(SOLDIERTYPE const& s)
 void CheckLanding()
 {
 	std::map<ST::string, int32_t> const scene = Scene();
-	Check(scene.size() == NUM_HIRED, ST::format("{} mercs lie on the ground, not {}", NUM_HIRED, scene.size()));
+	Check(scene.size() == NUM_HIRED + 1, ST::format("{} mercs and Jerry lie on the ground, not {}", NUM_HIRED, scene.size()));
+
+	SOLDIERTYPE const* const jerry = FindSoldierByProfileID(UB::JERRY);
+	Check(jerry != nullptr, "Jerry is in H7");
+	Check(jerry->sGridNo == UB::JERRY_GRIDNO, ST::format("Jerry is on tile {}, not {}", UB::JERRY_GRIDNO, jerry->sGridNo));
+	Check(LiesOnTheGround(*jerry), ST::format("Jerry lies on the ground (animation {})", jerry->usAnimState));
+	Check(jerry->bLife == jerry->bLifeMax, "Jerry is not hurt");
+	auto const jerry_delay = scene.find(ST::string::from_uint(unsigned{UB::JERRY}));
+	INT32 const first = UB::GET_UP_DELAYS[UB::NUM_SQUAD_GET_UP_DELAYS] + 800;
+	Check(jerry_delay != scene.end() && first <= jerry_delay->second && jerry_delay->second < first + 400,
+		ST::format("Jerry gets up {} to {} ms after the landing", first, first + 399));
+	Check(gubQuest[QUEST_FIX_LAPTOP] == QUESTINPROGRESS, "the laptop needs fixing from the crash on");
+	Check(UB::GetJerryTalk() == UB::JerryTalk::None, "Jerry has not talked yet");
+
 	std::set<INT16> tiles;
 	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
 	{
@@ -173,6 +231,10 @@ bool SelfTest::CrashSceneStep()
 	static std::set<UINT8> waiting_in_save;
 	static std::set<UINT8> getting_up_in_save;
 	static std::map<UINT8, UINT32> got_up_after;
+	static bool message_due = false;
+	static bool message_seen = false;
+	static bool talk_saved = false;
+	static UINT32 talk_ended = 0;
 	static int frames = 0;
 	bool const ub = UB::IsActive();
 
@@ -184,10 +246,19 @@ bool SelfTest::CrashSceneStep()
 			SetPendingNewScreen(MAP_SCREEN);
 			gQuotes.clear();
 			gOnCharacterDialogue = RecordQuote;
+			gOnSampleFromFile = RecordSample;
 			phase = LANDING;
 			return false;
 
 		case LANDING:
+			if (ub && guiCurrentScreen == MSG_BOX_SCREEN && UB::GetJerryTalk() == UB::JerryTalk::Message && !message_seen)
+			{
+				message_seen = true;
+				Check(gMsgBox.usFlags == MSG_BOX_FLAG_OK, "the player is told that the antenna is broken, not asked");
+				Check(lying.empty() && !UB::IsCrashSceneRunning(), "the message comes once everybody stands");
+				Check(gubQuest[QUEST_FIX_LAPTOP] == QUESTINPROGRESS, "the laptop needs fixing when the antenna is broken");
+				Check(!HasSaid(PLAYER_CHARACTER, QUOTE_DEATH_RATE_REFUSAL), "nobody talks about Jerry before the message");
+			}
 			if (guiCurrentScreen == GAME_SCREEN && gfWorldLoaded && !DidGameJustStart())
 			{
 				if (!landed)
@@ -206,6 +277,7 @@ bool SelfTest::CrashSceneStep()
 					{
 						CheckLanding();
 						CFOR_EACH_IN_TEAM(s, OUR_TEAM) lying.insert(s->ubProfile);
+						lying.insert(UB::JERRY);
 					}
 				}
 				else if (ub && UB::IsCrashSceneRunning())
@@ -231,6 +303,42 @@ bool SelfTest::CrashSceneStep()
 				if (ub)
 				{
 					std::map<ST::string, int32_t> const scene = Scene();
+					SOLDIERTYPE const* const jerry = FindSoldierByProfileID(UB::JERRY);
+					if (lying.count(UB::JERRY) && jerry && !LiesOnTheGround(*jerry))
+					{
+						Check(!scene.count(ST::string::from_uint(unsigned{UB::JERRY})), "Jerry is done with the crash");
+						Check(lying.size() == 1, "Jerry gets up after the squad");
+						Check(gAntennaCrunched, "the antenna crunches under Jerry");
+						Check(!HasSaid(UB::JERRY, QUOTE_REPUTATION_REFUSAL), "Jerry, who has no such quote, is not asked why he gets up");
+						lying.erase(UB::JERRY);
+					}
+					if (UB::GetJerryTalk() == UB::JerryTalk::Talking)
+					{
+						Check(message_seen, "the talk comes after the message");
+						// Action 301 has come: everybody with the quotes of
+						// Unfinished Business says something, Jerry answers
+						// with record 11 (action 302)
+						if (!talk_saved && HasSaid(PLAYER_CHARACTER, QUOTE_DEATH_RATE_REFUSAL) && !HasSaid(PLAYER_CHARACTER, QUOTE_LAME_REFUSAL))
+						{
+							Check(SaveGame("jerrytalk", "jerrytalk"), "the game can be saved while Jerry and the mercs talk");
+							talk_saved = true;
+						}
+					}
+					if (UB::GetJerryTalk() == UB::JerryTalk::Waiting && !message_due)
+					{
+						// DelayedMercQuote(JERRY, 0xffff, 4) of the original
+						message_due = true;
+						STRATEGICEVENT const* const e = DelayedQuoteEvent(UB::JERRY, UB::DQ_JERRY_BROKE_TRANSMITTER);
+						Check(e && e->uiTimeStamp + 1 >= GetWorldTotalSeconds() + UB::TRANSMITTER_MESSAGE_DELAY && e->uiTimeStamp <= GetWorldTotalSeconds() + UB::TRANSMITTER_MESSAGE_DELAY,
+							"the message about the antenna comes 4 seconds after the last one got up");
+						Check(DialogueQueueIsEmptyAndNobodyIsTalking(), "nobody says what they think of the others before Jerry's talk");
+					}
+					if (UB::GetJerryTalk() == UB::JerryTalk::Done && talk_ended == 0)
+					{
+						// Before Land() lets the time pass to the cold
+						talk_ended = GetWorldTotalSeconds();
+						CheckEndOfTalk(talk_ended, "after the crash");
+					}
 					CFOR_EACH_IN_TEAM(s, OUR_TEAM)
 					{
 						if (!lying.count(s->ubProfile) || LiesOnTheGround(*s)) continue;
@@ -268,9 +376,34 @@ bool SelfTest::CrashSceneStep()
 			}
 			if (!Land()) return false;
 
-			// Land() waits until everybody is up
+			// Land() waits until everybody is up and Jerry's talk is over
 			gOnCharacterDialogue = nullptr;
-			if (!ub) return true;
+			gOnSampleFromFile = nullptr;
+			if (!ub)
+			{
+				Check(!g_gameStates.HasKey(UB::JERRY_TALK_KEY) && gubQuest[QUEST_FIX_LAPTOP] == QUESTNOTSTARTED,
+					"Jagged Alliance 2 has no Jerry and no broken laptop");
+				return true;
+			}
+			Check(lying.empty(), "Jerry got up");
+			{
+				SOLDIERTYPE const* const jerry = FindSoldierByProfileID(UB::JERRY);
+				Check(jerry && Stands(*jerry), "Jerry stands");
+			}
+			Check(message_due && message_seen, "the player was told that the antenna is broken");
+			Check(talk_saved, "the game was saved while Jerry and the mercs talked");
+			Check(talk_ended != 0, "Jerry's talk is over");
+			Check(HasSaid(PLAYER_CHARACTER, QUOTE_BRR), "the player's character says it is cold in H7 after the talk");
+			Check(WhenSaid(PLAYER_CHARACTER, QUOTE_DEATH_RATE_REFUSAL) < WhenSaid(PLAYER_CHARACTER, QUOTE_LAME_REFUSAL),
+				"the mercs talk about Jerry (action 301) before the lame excuse (action 302)");
+			{
+				// Jerry's record 11 comes between the two
+				size_t const first = WhenSaid(PLAYER_CHARACTER, QUOTE_DEATH_RATE_REFUSAL);
+				size_t const last = WhenSaid(PLAYER_CHARACTER, QUOTE_LAME_REFUSAL);
+				bool jerry_between = false;
+				for (size_t i = first; i < last; ++i) jerry_between |= gQuotes[i].first == UB::JERRY;
+				Check(jerry_between, "Jerry answers the mercs between action 301 and action 302");
+			}
 			Check(!UB::IsCrashSceneRunning(), "nobody lies on the ground any more");
 			Check(gCurrentUIMode != LOCKUI_MODE && !gfDisableRegionActive, "the interface is free once everybody stands");
 			Check(keys_pressed, "keys were pressed while the interface was locked");
@@ -304,6 +437,12 @@ bool SelfTest::CrashSceneStep()
 					Check(!UB::IsLyingAfterCrash(*s), ST::format("{}, who was on the way up, is up after loading", s->name));
 				}
 			}
+			if (waiting_in_save.count(UB::JERRY))
+			{
+				SOLDIERTYPE const* const jerry = FindSoldierByProfileID(UB::JERRY);
+				Check(jerry && LiesOnTheGround(*jerry) && jerry->sGridNo == UB::JERRY_GRIDNO, "Jerry still lies on his tile after loading");
+			}
+			Check(UB::GetJerryTalk() == UB::JerryTalk::None, "Jerry has not talked yet in the game saved during the crash");
 			Check(UB::IsCrashSceneRunning(), "the crash goes on after loading");
 			UnPauseGame();
 			EnterTacticalScreen();
@@ -359,6 +498,14 @@ bool SelfTest::CrashSceneStep()
 				Check(!s->bCollapsed && !UB::IsLyingAfterCrash(*s), ST::format("{} is up after loading", s->name));
 			}
 			Check(gTacticalStatus.ubCurrentTeam == OUR_TEAM, "it is the turn of the squad");
+
+			// The game saved while Jerry and the mercs talked: the rest of the
+			// talk is not in the save, so action 302 comes at once
+			gQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
+			LoadSavedGame("jerrytalk");
+			gOnCharacterDialogue = nullptr;
+			CheckEndOfTalk(GetWorldTotalSeconds(), "after loading the game saved during the talk");
 			return true;
 	}
 	return false;

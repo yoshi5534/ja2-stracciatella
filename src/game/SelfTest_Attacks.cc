@@ -908,7 +908,9 @@ bool SelfTest::StartSectorAttackStep()
 			if (groups.empty())
 			{
 				Check(GetWorldTotalMin() < StartSectorAttackToday() + 2, "the enemies attack the crash site by 7:12");
-				WarpGameTime(60, WARPTIME_PROCESS_EVENTS_NORMALLY);
+				// To the next full minute: the attackers set out at 7:10:00
+				// and arrive a second later, which the test is to see apart
+				WarpGameTime(60 - GetWorldTotalSeconds() % 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
 				return false;
 			}
 			Check(GetWorldTotalMin() >= StartSectorAttackToday(), "no attack before 7:10");

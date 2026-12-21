@@ -352,8 +352,12 @@ UINT32 PlayJA2Sample(const char *sample, UINT32 const ubVolume, UINT32 const ubL
 }
 
 
+void (*gOnSampleFromFile)(char const* file) = nullptr;
+
+
 UINT32 PlayJA2SampleFromFile(char const* const szFileName, UINT32 const ubVolume, UINT32 const ubLoops, UINT32 const uiPan)
 {
+	if (gOnSampleFromFile) gOnSampleFromFile(szFileName);
 	// does the same thing as PlayJA2Sound, but one only has to pass the filename, not the index of the sound array
 	UINT32 const vol = CalculateSoundEffectsVolume(ubVolume);
 	return SoundPlay(szFileName, vol, uiPan, ubLoops, NULL, NULL);

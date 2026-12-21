@@ -4,13 +4,16 @@
 #include "Campaign.h"
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
+#include "Faces.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
+#include "Game_Events.h"
 #include "Game_Init.h"
 #include "GameInstance.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "Handle_UI.h"
+#include "Interface_Dialogue.h"
 #include "Intro.h"
 #include "JAScreens.h"
 #include "Logger.h"
@@ -222,6 +225,13 @@ bool SelfTest::Land(HeliCrashVideo const video)
 		}
 	}
 
+	// Once everybody is up in Unfinished Business, the player is told that
+	// Jerry has broken the antenna of the laptop
+	if (UB::IsActive() && UB::GetJerryTalk() == UB::JerryTalk::Message && IsSettledIn(MSG_BOX_SCREEN))
+	{
+		PressKey(SDLK_RETURN);
+		return false;
+	}
 	if (guiCurrentScreen != GAME_SCREEN) return false;
 	if (!arrived)
 	{
@@ -250,9 +260,34 @@ bool SelfTest::Land(HeliCrashVideo const video)
 		Check(DialogueQueueIsEmptyAndNobodyIsTalking(), "nobody comments on the arrival");
 	}
 	arrived = true;
+	// The delayed "brr, it's cold" after Jerry's talk, if it is still to come
+	STRATEGICEVENT const* brr = nullptr;
+	if (UB::IsActive())
+	{
+		for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+		{
+			if (e->ubCallbackID == EVENT_UB_DELAYED_MERC_QUOTE && e->uiParam >> 16 == QUOTE_DEPARTING_COMMENT_CONTRACT_NOT_RENEWED_OR_48_OR_MORE) brr = e;
+		}
+		// The test doesn't wait for the message about the antenna and the
+		// cold, and skips the lines of Jerry's talk and after it as a player
+		// can
+		UB::JerryTalk const talk = UB::GetJerryTalk();
+		if (talk == UB::JerryTalk::Waiting) WarpGameTime(UB::TRANSMITTER_MESSAGE_DELAY, WARPTIME_PROCESS_EVENTS_NORMALLY);
+		if (talk == UB::JerryTalk::Done && brr && DialogueQueueIsEmptyAndNobodyIsTalking())
+		{
+			UINT32 const now = GetWorldTotalSeconds();
+			WarpGameTime(brr->uiTimeStamp > now ? brr->uiTimeStamp - now : 0, WARPTIME_PROCESS_EVENTS_NORMALLY);
+		}
+		if ((talk == UB::JerryTalk::Talking || talk == UB::JerryTalk::Done) && gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking)
+		{
+			// At once, not after the half second a player has to listen
+			InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+		}
+	}
 	// In Unfinished Business the mercs lie on the ground after the crash and
-	// get up one after the other, and say something on the way
-	if (UB::IsCrashSceneRunning() || !DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
+	// get up one after the other, and say something on the way. Then Jerry
+	// talks with them, and one of them finds it cold.
+	if (UB::IsCrashSceneRunning() || UB::IsJerryTalkPending() || brr || !DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
 	if (++frames < 100) return false;
 	CheckArrival();
 	return true;

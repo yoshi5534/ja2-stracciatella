@@ -1115,6 +1115,9 @@ bool FirstBattleStep()
 				Check(IsCutsceneScheduled(), "a cutscene is scheduled");
 				return true;
 			}
+			// Not the attack of the enemies of H8 at 7:10, which has a test of
+			// its own
+			DeleteAllStrategicEventsOfType(EVENT_UB_ATTACK_START_SECTOR);
 			WarpGameTime(10 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
 			phase = AFTER;
 			return false;
@@ -1487,7 +1490,7 @@ constexpr Test TESTS[] = {
 	{ "takesector", TakeSectorStep },
 	{ "quietweek", QuietWeekStep },
 	{ "alldown", AllDownStep },
-	{ "economy", EconomyStep },
+	{ "economy", EconomyStep, 2 * MAX_FRAMES },
 	{ "dealers", DealersStep },
 	{ "dialogue", DialogueStep },
 	// 23 sectors take more frames than the other tests
@@ -1499,7 +1502,7 @@ constexpr Test TESTS[] = {
 	{ "attack-saveload", AttackSaveLoadStep },
 	{ "attack-edge", AttackFromTheEdgeStep },
 	{ "attack-i11", QuietFrontStep },
-	{ "h7attack", StartSectorAttackStep },
+	{ "h7attack", StartSectorAttackStep, 2 * MAX_FRAMES },
 	{ "h7attack-travelling", StartSectorAttackWhileTravellingStep },
 	{ "strength", [] { return StrengthStep(DIF_LEVEL_EASY); } },
 	{ "strength-hard", [] { return StrengthStep(DIF_LEVEL_HARD); } },
@@ -1508,7 +1511,7 @@ constexpr Test TESTS[] = {
 	// Waits for the squad to get up after the crash, then for the enemies in
 	// the tunnels
 	{ "fanblast", [] { return FanBlastStep(DIF_LEVEL_MEDIUM); }, 2 * MAX_FRAMES },
-	{ "gate", GateStep },
+	{ "gate", GateStep, 2 * MAX_FRAMES },
 	{ "fortifieddoor", FortifiedDoorStep },
 	{ "complex", ComplexStep },
 	{ "complexwalk", ComplexWalkStep, 2 * MAX_FRAMES },
@@ -1523,11 +1526,11 @@ constexpr Test TESTS[] = {
 	{ "morris", MorrisStep },
 	{ "controlpanel", ControlPanelStep },
 	{ "missileswitch", MissileSwitchStep, 2 * MAX_FRAMES },
-	{ "ending", [] { return EndingStep(EndingVideoData::Broken); } },
-	{ "ending-missing", [] { return EndingStep(EndingVideoData::Missing); } },
-	{ "ending-video", [] { return EndingStep(EndingVideoData::TestClip); } },
+	{ "ending", [] { return EndingStep(EndingVideoData::Broken); }, 2 * MAX_FRAMES },
+	{ "ending-missing", [] { return EndingStep(EndingVideoData::Missing); }, 2 * MAX_FRAMES },
+	{ "ending-video", [] { return EndingStep(EndingVideoData::TestClip); }, 2 * MAX_FRAMES },
 	{ "helicrash", HeliCrashStep },
-	{ "crashscene", CrashSceneStep },
+	{ "crashscene", CrashSceneStep, 2 * MAX_FRAMES },
 };
 
 

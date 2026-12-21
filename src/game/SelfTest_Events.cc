@@ -141,6 +141,12 @@ void SelfTest::CheckNoArulcoEvents()
 			Check(gubQuest[i] == QUESTINPROGRESS, "the main quest is in progress");
 			continue;
 		}
+		// The laptop breaks in the crash
+		if (i == QUEST_FIX_LAPTOP && UB::IsActive())
+		{
+			Check(gubQuest[i] == QUESTINPROGRESS, "the laptop needs fixing");
+			continue;
+		}
 		Check(gubQuest[i] == QUESTNOTSTARTED, ST::format("quest {} has not started", i));
 	}
 

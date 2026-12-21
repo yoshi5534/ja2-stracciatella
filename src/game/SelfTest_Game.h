@@ -30,8 +30,10 @@ namespace SelfTest
 
 	/** Let the squad of a new game arrive, starting in the map screen. In
 	 * Unfinished Business the intro screen comes once on the way, and plays
-	 * the video of the crash if it is there. Returns true once the squad has
-	 * arrived as it should. */
+	 * the video of the crash if it is there, and the squad lies on the
+	 * ground until everybody is up. Then the test closes the message about
+	 * the antenna, skips the lines of Jerry's talk and lets the time pass to
+	 * "brr, it's cold". Returns true once the squad has arrived as it should. */
 	bool Land(HeliCrashVideo video = HeliCrashVideo::Broken);
 
 	void PressKey(SDL_Keycode key, SDL_Keymod mod = SDL_KMOD_NONE);
