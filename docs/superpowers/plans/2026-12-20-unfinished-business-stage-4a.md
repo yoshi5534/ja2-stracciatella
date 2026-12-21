@@ -61,10 +61,10 @@ Bleibt für Etappe 5: Biggens' Bomben (Aktionen 25/26), Gespräche zum Anwerben,
 **Interfaces:**
 - Produces: `ST::string UB::DataFile(ST::string const& name, bool ub_active)` (Tabelle, Groß-/Kleinschreibung egal), Eintrag `binarydata/prof.dat` → `binarydata/ja25prof.dat`.
 
-- [ ] **Step 1: Failing Unit-Test:** Tabelle bildet `prof.dat` mit UB auf `ja25prof.dat` ab, ohne UB nicht; unbekannte Namen bleiben.
-- [ ] **Step 2: Failing Selbsttest `profiles`:** Mit UB hat Profil 58 den Namen aus `JA25PROF.DAT` (nicht leer, nicht der JA2-Name aus `PROF.DAT`; Vergleich beider Dateien zur Laufzeit, keine Namen im Repo), Morris (75) steht in L15-3; ohne UB unverändert.
-- [ ] **Step 3: Umsetzen.**
-- [ ] **Step 4: Commit** `Read the profiles of Unfinished Business`.
+- [x] **Step 1: Failing Unit-Test:** Tabelle bildet `prof.dat` mit UB auf `ja25prof.dat` ab, ohne UB nicht; unbekannte Namen bleiben.
+- [x] **Step 2: Failing Selbsttest `profiles`:** Mit UB hat Profil 58 den Namen aus `JA25PROF.DAT` (nicht leer, nicht der JA2-Name aus `PROF.DAT`; Vergleich beider Dateien zur Laufzeit, keine Namen im Repo), Morris (75) steht in L15-3; ohne UB unverändert.
+- [x] **Step 3: Umsetzen.**
+- [x] **Step 4: Commit** `Read the profiles of Unfinished Business`.
 
 ### Task 2: Typen, Namen und JSON-Verweise der Mod
 
@@ -72,27 +72,27 @@ Bleibt für Etappe 5: Biggens' Bomben (Aktionen 25/26), Gespräche zum Anwerben,
 - Create: `assets/mods/unfinished-business/data/mercs-profile-info.patch.json` und Patches für jede betroffene JSON-Datei
 - Modify: Selbsttest `profiles`
 
-- [ ] **Step 1: Failing Selbsttest:** Mit UB: Typen und interne Namen wie Entscheidung 2; jede JSON-Datei, die einen Profilnamen nennt, lädt ohne Ausnahme; kein Händlereintrag zeigt auf Biggens oder Morris. Ohne UB unverändert.
-- [ ] **Step 2: Umsetzen** (Entscheidung 2); Namensliste in `docs/unfinished-business/kartendaten.md` oder einer neuen `figuren.md` festhalten.
-- [ ] **Step 3: Commit** `Name the characters of Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest:** Mit UB: Typen und interne Namen wie Entscheidung 2; jede JSON-Datei, die einen Profilnamen nennt, lädt ohne Ausnahme; kein Händlereintrag zeigt auf Biggens oder Morris. Ohne UB unverändert.
+- [x] **Step 2: Umsetzen** (Entscheidung 2); Namensliste in `docs/unfinished-business/kartendaten.md` oder einer neuen `figuren.md` festhalten.
+- [x] **Step 3: Commit** `Name the characters of Unfinished Business`.
 
 ### Task 3: Fest verdrahtete Figurennummern
 
 **Files:**
 - Modify: Fundstellen laut Recherche (u. a. `MapScreen.cc`, `Strategic_Merc_Handler.cc`, `Overhead.cc`, `Soldier_Ani.cc`, `NPC.cc`, `Soldier_Control.cc`, `SaveLoadGame.cc`, `Personnel.cc`, `DecideAction.cc`, `AIMain.cc`, `Rotting_Corpses.cc`, `SkillCheck.cc`)
 
-- [ ] **Step 1: Inventar:** alle Verwendungen der betroffenen Konstanten auflisten, je Fundstelle „mit UB falsch / harmlos / schon abgeschaltet“ mit Grund.
-- [ ] **Step 2: Failing Selbsttests** für die wichtigsten Fälle (Review Focus 5): Biggens verlässt den Trupp nicht wegen Devins Regel; Tex wird im Vertragsfenster nicht wie Slay behandelt; John Kulba/Profil 62 löst keine Roboterlogik aus (soweit ohne Import erreichbar).
-- [ ] **Step 3: Umsetzen** (Entscheidung 3).
-- [ ] **Step 4: Commit** `Keep JA2 rules off the characters of Unfinished Business`.
+- [x] **Step 1: Inventar:** alle Verwendungen der betroffenen Konstanten auflisten, je Fundstelle „mit UB falsch / harmlos / schon abgeschaltet“ mit Grund.
+- [x] **Step 2: Failing Selbsttests** für die wichtigsten Fälle (Review Focus 5): Biggens verlässt den Trupp nicht wegen Devins Regel; Tex wird im Vertragsfenster nicht wie Slay behandelt; John Kulba/Profil 62 löst keine Roboterlogik aus (soweit ohne Import erreichbar).
+- [x] **Step 3: Umsetzen** (Entscheidung 3).
+- [x] **Step 4: Commit** `Keep JA2 rules off the characters of Unfinished Business`.
 
 ### Task 4: Morris, Spielstandversion, Dokumentation, Abnahme
 
 **Files:**
 - Modify: `UB_MainQuest.cc` (Notlösung entfernen, Notiz nur wenn nötig), `UB_GameStart.h`, `manifest.json`, Selbsttests (`newgame`, `saveload`, `ubsave-refused`, `quietweek`, Etappe-3-Tests), `docs/unfinished-business/progress.md`, `README.md`, `naechste-schritte.md`
 
-- [ ] **Step 1: Failing Selbsttest:** Morris trägt genau eine Notiz (Review Focus 3); Spielstand mit `ub.version` 7 wird abgelehnt (Review Focus 4).
-- [ ] **Step 2: Umsetzen** (Entscheidung 4), `STATE_VERSION` 8, Mod `0.8.0`.
-- [ ] **Step 3: Dokumentation:** Überblick über Etappe 4 und Nutzerentscheidungen in `naechste-schritte.md`, Tabelle der Figuren und der abgeschalteten Sonderregeln in `progress.md`, neue Selbsttests im `README.md`.
-- [ ] **Step 4: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein JA2-Spielstand lädt.
-- [ ] **Step 5: Commit** `Document the characters of Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest:** Morris trägt genau eine Notiz (Review Focus 3); Spielstand mit `ub.version` 7 wird abgelehnt (Review Focus 4).
+- [x] **Step 2: Umsetzen** (Entscheidung 4), `STATE_VERSION` 8, Mod `0.8.0`.
+- [x] **Step 3: Dokumentation:** Überblick über Etappe 4 und Nutzerentscheidungen in `naechste-schritte.md`, Tabelle der Figuren und der abgeschalteten Sonderregeln in `progress.md`, neue Selbsttests im `README.md`.
+- [x] **Step 4: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein JA2-Spielstand lädt.
+- [x] **Step 5: Commit** `Document the characters of Unfinished Business`.

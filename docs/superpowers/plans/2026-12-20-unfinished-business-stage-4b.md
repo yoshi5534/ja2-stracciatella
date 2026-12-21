@@ -45,35 +45,35 @@
 - Create: `assets/mods/unfinished-business/data/{items,weapons,magazines,explosives,calibres}.patch.json` (erweitern, wo vorhanden), String-Patches für Kaliber
 - Modify: `UB::DataFile` (Eintrag `itemdesc.edt`), `src/externalized/ItemModel.cc` (~11) o. ä., Selbsttests `profiles`/`maps`/`mapsurvey`, neuer Selbsttest `items`
 
-- [ ] **Step 1: Failing Selbsttest `items`:** Mit UB sind alle Nummern, die das Original definiert, definiert, mit Klasse, Kaliber, Magazin und Werten wie im Original (Stichproben aus der Tabelle der Recherche: 43, 47, 48, 57, 63, 66, 68, 117, 120, 154, 331); jeder Name nicht leer; Inventar- und Großbild laden. Ohne UB unverändert. `profiles` und ein neues UB-Spiel laufen durch (Review Focus 3).
-- [ ] **Step 2: Umsetzen** (Entscheidungen 1, 3, 4).
-- [ ] **Step 3: Commit** `Add the items of Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest `items`:** Mit UB sind alle Nummern, die das Original definiert, definiert, mit Klasse, Kaliber, Magazin und Werten wie im Original (Stichproben aus der Tabelle der Recherche: 43, 47, 48, 57, 63, 66, 68, 117, 120, 154, 331); jeder Name nicht leer; Inventar- und Großbild laden. Ohne UB unverändert. `profiles` und ein neues UB-Spiel laufen durch (Review Focus 3).
+- [x] **Step 2: Umsetzen** (Entscheidungen 1, 3, 4).
+- [x] **Step 3: Commit** `Add the items of Unfinished Business`.
 
 ### Task 2: Fest verdrahtete Gegenstandsnummern
 
 **Files:**
 - Modify: `LOS.cc` (~3282), `Weapons.cc` (~3227, 3386, 3395, 3843, 3862), `Attacks.cc` (~1156, 1386), `Inventory_Choosing.cc` (~1769-1812), `Turn_Based_Input.cc` (~1881) und weitere Fundstellen
 
-- [ ] **Step 1: Inventar:** alle Verwendungen der Konstanten für 43-48, 57, 63, 115, 154, 331 mit „mit UB falsch / harmlos“.
-- [ ] **Step 2: Failing Selbsttests:** Mit UB schießt ein Söldner mit Hand Cannon (63) ohne Flammen, mit TAR21 (47) und VAL (48) als Gewehr; ohne UB unverändert (Review Focus 1, 2).
-- [ ] **Step 3: Umsetzen** (PATCH178, PATCH031 und UB-Weichen).
-- [ ] **Step 4: Commit** `Keep JA2 item rules off the items of Unfinished Business`.
+- [x] **Step 1: Inventar:** alle Verwendungen der Konstanten für 43-48, 57, 63, 115, 154, 331 mit „mit UB falsch / harmlos“.
+- [x] **Step 2: Failing Selbsttests:** Mit UB schießt ein Söldner mit Hand Cannon (63) ohne Flammen, mit TAR21 (47) und VAL (48) als Gewehr; ohne UB unverändert (Review Focus 1, 2).
+- [x] **Step 3: Umsetzen** (PATCH178, PATCH031 und UB-Weichen).
+- [x] **Step 4: Commit** `Keep JA2 item rules off the items of Unfinished Business`.
 
 ### Task 3: Regeln der UB-Gegenstände
 
 **Files:**
 - Modify: Fundstellen der Patches laut Entscheidung 5, `army-gun-choice-*.patch.json`
 
-- [ ] **Step 1: Failing Tests** je Regel (Unit- oder Selbsttest, so klein wie möglich): VAL ohne Schalldämpfer leise; Che-Feldflasche trinkbar; GL_FLARE im Granatwerfer ladbar; Gegner ohne Kleinteile/Messer; Armee Stufe 10 bekommt PSG1; KI ohne Unterlauf-Granatwerfer.
-- [ ] **Step 2: Umsetzen.**
-- [ ] **Step 3: Commit** `Apply the item rules of Unfinished Business`.
+- [x] **Step 1: Failing Tests** je Regel (Unit- oder Selbsttest, so klein wie möglich): VAL ohne Schalldämpfer leise; Che-Feldflasche trinkbar; GL_FLARE im Granatwerfer ladbar; Gegner ohne Kleinteile/Messer; Armee Stufe 10 bekommt PSG1; KI ohne Unterlauf-Granatwerfer.
+- [x] **Step 2: Umsetzen.**
+- [x] **Step 3: Commit** `Apply the item rules of Unfinished Business`.
 
 ### Task 4: Bodenbilder, Abnahme, Dokumentation
 
 **Files:**
 - Modify: Bildwahl für Bodenbilder (Fork-Gegenstück zu `GetTileGraphicForItem`), Selbsttest `maps` (0 übersprungene Gegenstände mit UB), `docs/unfinished-business/progress.md`, `README.md`
 
-- [ ] **Step 1: Failing Selbsttest:** Bodenbild jedes UB-Gegenstands lädt und entspricht dem Überlauf des Originals (Entscheidung 2); `maps` mit UB überspringt 0 Gegenstände.
-- [ ] **Step 2: Umsetzen.**
-- [ ] **Step 3: Dokumentation** (Patches, Entscheidungen, Gegenstandstabelle ohne Originaltexte) und **Gesamtabnahme** wie in den vorigen Etappen.
-- [ ] **Step 4: Commit** `Document the items of Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest:** Bodenbild jedes UB-Gegenstands lädt und entspricht dem Überlauf des Originals (Entscheidung 2); `maps` mit UB überspringt 0 Gegenstände.
+- [x] **Step 2: Umsetzen.**
+- [x] **Step 3: Dokumentation** (Patches, Entscheidungen, Gegenstandstabelle ohne Originaltexte) und **Gesamtabnahme** wie in den vorigen Etappen.
+- [x] **Step 4: Commit** `Document the items of Unfinished Business`.
