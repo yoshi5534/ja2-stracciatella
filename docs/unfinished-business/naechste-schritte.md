@@ -1,9 +1,10 @@
 # Nächste Schritte
 
 Stand: 21. Dezember 2026. Etappe 3 (3a bis 3d) und Etappe 4 (4a bis 4f: Figuren, Gegenstände,
-Anheuern, I.M.P., Händler, E-Mails und Speck) sind abgeschlossen. Als Nächstes kommt Etappe 5
-(Gespräche, Begleiter, Nebenquests und die Reste der Priorität 2). Den Plan dafür stimmen wir erst
-mit dem Nutzer ab, siehe „Etappe 5“ unten.
+Anheuern, I.M.P., Händler, E-Mails und Speck) sind abgeschlossen. Etappe 5 (Gespräche, Begleiter,
+Nebenquests und die Reste der Priorität 2) ist mit dem Nutzer abgestimmt und läuft: Teil 5a
+(Grundlagen für Dialoge, lesbare Spielstände) ist fertig, als Nächstes kommt 5b. Siehe „Etappe 5“
+unten.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -15,7 +16,7 @@ eine der beiden Richtungen.
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
 | 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler, E-Mails | Claude | fertig (4a bis 4f) |
-| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | Plan mit dem Nutzer abstimmen |
+| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a fertig, als Nächstes 5b |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -73,10 +74,7 @@ bleiben, steht in [progress.md](progress.md) unter „Etappe 4a“, „Etappe 4b
 Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b seit 4c nicht mehr, die
 von 4c bis 4e seit 4f nicht mehr (Zustand 10, Mod 0.10.0).
 
-Als Nächstes:
-
-- **Push** von 4f und damit von Etappe 4.
-- **Etappe 5** planen (siehe unten), mit dem Nutzer abstimmen.
+Als Nächstes: Etappe 5, Teil 5b (siehe unten).
 
 Offene Punkte aus 4f:
 
@@ -191,11 +189,55 @@ Offene Punkte aus Etappe 3:
   zwischen Schalter und Prüfung, das kann auf einem langsamen Rechner knapp werden. Ein Söldner mit
   Profil lädt beim Entstehen jedes Mal den Zustand der Hauptquest.
 
-## Etappe 5: gesammelte Punkte
+## Etappe 5: Gespräche, Begleiter, Nebenquests
 
-Etappe 5 umfasst Gespräche, Begleiter, Nebenquests und die Reste der Priorität 2 (Patch-Tabelle in
-[progress.md](progress.md)). **Der Plan wird zuerst mit dem Nutzer abgestimmt**, vorher wird nichts
-gebaut. Alles, was in Etappe 4 dafür liegen blieb:
+Fertig ist Etappe 5, wenn die Ziele des Entwurfs erfüllt sind und der Nutzer die Kampagne unter
+Linux durchgespielt hat. Sie hat acht Teile, je mit eigenem Plan (Überblick im
+[Plan von 5a](../superpowers/plans/2026-12-21-unfinished-business-stage-5a.md)):
+
+| Teil | Inhalt | Stand |
+|---|---|---|
+| 5a | Grundlagen für Dialoge: Kennzeichen 400-431 in den Skripten, NPC-Aktionen 301-310 (304 und 310 fertig), verzögerte Söldnerzitate, lesbare Spielstände ab Zustand 11 | fertig, ebf9bb154..bfb3f963a, der Commit für die Spielstände und der Dokumentationscommit danach |
+| 5b | Absturzszene in H7, Jerry, kaputter Laptop, später angeheuerte Söldner ohne Hubschrauber | als Nächstes |
+| 5c | Betty, Raul, Quests 24 bis 26, Quest-Mails, Geschenke von A.I.M. und M.E.R.C. | offen |
+| 5d | Manuel, Biggens (Bomben, Bezahlung), Tex | offen |
+| 5e | Söldner-Zitate und Hinweise (Ventilator, Tor, Tür, Notiz), Morris | offen |
+| 5f | Abschiedszitate und Laptop am Ende | offen |
+| 5g | Restliche Einträge der Priorität 2 | offen |
+| 5h | Durchspielen durch den Nutzer, Fehlerbehebung | offen |
+
+**Entscheidungen des Nutzers (21. Dezember 2026):**
+
+- Die Absturzszene mit Jerry und dem kaputten Laptop kommt **wie ausgeliefert**, also wie in den
+  UB-Daten angelegt, nicht wie im veröffentlichten Quelltext abgeschaltet.
+- Der Abschied am Ende kommt **vollständig**: Abschiedssprüche der Söldner und der Laptop mit Enricos
+  Mail nach dem Raketenvideo.
+- **Offensichtliche Fehler des Originals werden behoben** und in [progress.md](progress.md)
+  dokumentiert (die von 5a stehen dort unter „Etappe 5a“).
+- **Alle Teile 5a bis 5g** werden fertig, bevor der Nutzer durchspielt.
+
+**Spielstände:** Ab 5a (Zustand 11, Mod 0.11.0) bleiben Spielstände in allen späteren Teilen lesbar.
+Ältere lehnt das Spiel weiter ab. Jeder spätere Teil, der die Version erhöht, bringt einen Schritt
+der Migration mit, und neue Schlüssel unter `ub.` haben Standardwerte. Die Regeln stehen in
+[progress.md](progress.md) unter „Etappe 5a“.
+
+Offene Punkte aus 5a:
+
+- **5b** muss `DQ_JERRY_BROKE_TRANSMITTER` einplanen (im Original auskommentiert, der Nutzer will die
+  ausgelieferte Fassung) und den Satz „Brr, ist das kalt“ im Test prüfen (die Korrektur der Bedingung
+  hat noch keinen Aufrufer).
+- **Verzögerungen:** `DQ_SHOW_RADIO_LOCATOR` und `DQ_FADE_OUT_TO_END_GAME_CINEMATIC` schreiben nur ins
+  Protokoll, weil 3c beides ohne dieses Ereignis tut. In 5e und 5f prüfen, ob die Verzögerung des
+  Originals (3 und 2 Sekunden) fehlt.
+- **5d bis 5f** benutzen die Hilfsfunktionen in `UB_Mercs.h` für die neuen Söldner, statt die Listen
+  neu zu bauen.
+- **Kennzeichen 413** bleibt gesetzt, bis ein passender Söldner im Sektor ist (Korrektur eines Fehlers
+  des Originals).
+- **Raul** wird vor dem Selbstmord noch nicht übergangen; dafür fehlt der Merker aus Aktion 306 (5c).
+
+### Gesammelte Punkte
+
+Alles, was in Etappe 4 für Etappe 5 liegen blieb (Teil in Klammern, wo schon zugeordnet):
 
 **Figuren und Gespräche**
 
@@ -207,7 +249,8 @@ gebaut. Alles, was in Etappe 4 dafür liegen blieb:
   dort vor).
 - **Raul:** Sprengfallen und Selbstmord, seine Sprüche und der Fakt „Bestand seit dem letzten Besuch
   verändert“. **Betty:** Sprüche.
-- **Gesprächsaktionen** von JA2 mit JA2-Figuren und die UB-Aktionen 301 bis 310; Spruchtabellen ab
+- **Gesprächsaktionen** von JA2 mit JA2-Figuren und die UB-Aktionen 301 bis 310 (Verteiler, 304
+  und 310 seit 5a, die übrigen in 5b bis 5d); Spruchtabellen ab
   Profil 75 (`QArray.cc` prüft die Größe nicht; nur ändern, falls je eine Figur ab 75 dorthin gelangt).
 - **Maria:** UB streicht ihr kleines Porträt, die Mod behält es (harmlos).
 - Morris' Zitate, die H8-Warnung und John Kulba.
@@ -236,7 +279,7 @@ die Prüfung `QUEST_FIX_LAPTOP` bei den Antworten von A.I.M. und der Erinnerung 
 
 **Söldner-Zitate**
 
-- Zitate für neue Waffen (PATCH168), `DelayedMercQuote` (PATCH169), Sektorzitate (PATCH185), das Zitat
+- Zitate für neue Waffen (PATCH168), `DelayedMercQuote` (PATCH169, seit 5a mit Ereignis 80), Sektorzitate (PATCH185), das Zitat
   beim Anwerben (PATCH194) und die Hinweise der Söldner an Ventilator, Tor und Tür (bis dahin kurze
   eigene Meldungen).
 - Der Spruch eines Söldners, der ab Spalte 14 nicht geht.

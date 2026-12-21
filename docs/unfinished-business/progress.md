@@ -1,7 +1,7 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 4 (4f: E-Mails und Speck), Dezember 2026. Die Etappen 3 und 4 sind
-abgeschlossen. Anleitung: [README.md](README.md).
+Stand: Etappe 5a (Grundlagen für Dialoge, lesbare Spielstände), Dezember 2026. Die Etappen 3 und 4
+sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -171,7 +171,7 @@ Bekannte Grenzen:
 - **Gesprächsaktionen:** Aktionen der JA2-Skripte, die JA2-Figuren nennen (Slay aus dem Rollstuhl,
   der Roboter bei Madlab, Darrels Ziel, das mit UB Bettys Einträge änderte), bleiben bis Etappe 5.
   Die UB-Skripte der Figuren rufen keine davon auf. Ihre eigenen Aktionen 301 bis 310 kennt der
-  Fork noch nicht, sie tun nichts.
+  Fork seit 5a (siehe „Etappe 5a“).
 - **Anwerben von Tex und anderen:** Das Original hat in `RecruitRPC` eigene Regeln (Tex wird
   getarnt, Vertragsbeginn, Spruch beim Anheuern, Aktion 309). Den Vertragsbeginn setzt seit 4c
   jedes Anwerben, der Rest kommt in Etappe 5.
@@ -302,6 +302,82 @@ Bekannte Grenzen:
   Händler von UB kamen in 4e.
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
+
+## Etappe 5a: Grundlagen für Dialoge, lesbare Spielstände
+
+Grundlagen für Dialoge ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-5a.md),
+ebf9bb154, 88814bfb6, bfb3f963a und der Commit „Keep the saves of Unfinished Business readable“ mit
+dem Dokumentationscommit danach). Die Skripte der Figuren laufen mit den Kennzeichen, Aktionen und
+verzögerten Zitaten von UB, und Spielstände ab 5a bleiben in allen späteren Teilen lesbar. Ohne UB
+bleibt JA2 unverändert: Kennzeichen über 368 in Skripten werden weiter abgeschnitten, alle Aktionen,
+Ereignisse, Zitate, die Zufallsfolge und die Spielstände sind wie vorher.
+
+**Feste Nummern.** Sie stehen im Spielstand und ändern sich ab jetzt nicht mehr:
+
+| Was | Nummern | Wo |
+|---|---|---|
+| Kennzeichen (Fakten) | 400 bis 431 wie im Original; 400-407 und 412-424 mit den Namen des Originals, 425-431 haben dort keine Namen (nur Skripte benutzen sie) | `Facts.h` |
+| Quest | 26 `QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL` | `Quests.h` |
+| Strategieereignisse | 80 verzögertes Söldnerzitat, 81 „jemand im Sektor“, 82 Warnung H8, 83 Enricos Mail „Verstanden“ (81-83 vorerst ohne Wirkung) | `Game_Event_Hook.h` |
+| Pseudo-Zitate | `DQ_*` mit den Werten der `DQ__*` des Originals (0xff00 und 0xfff0 bis 0xffff) | `UB_Dialogue.h` |
+| NPC-Aktionen | 301, 302, 304 bis 310 wie im Original, 303 gibt es dort nicht | `UB_Dialogue.h` |
+
+**Aktionen in 5a.** 304 setzt Kennzeichen 413, danach sagt ein Söldner beim Verlassen von Betty, Raul
+oder Rudy etwas über sie. 310 öffnet das Handelsfenster des Händlers, dessen Eintrag die Aktion
+auslöst. Die übrigen (301, 302, 305 bis 309) schreiben nur ins Protokoll, welcher Teil sie füllt (5b,
+5c oder 5d). Verzögerte Zitate laufen über Ereignis 80 und überstehen Speichern und Laden. Die
+Hilfsfunktionen für die „neuen Söldner“ von UB (Gaston, Stogie, Tex, Biggens, Manuel und der
+Spielercharakter) stehen in `UB_Mercs.h`; spätere Teile benutzen sie, statt die Listen neu zu bauen.
+
+**Fehler des Originals, hier behoben** (Entscheidung des Nutzers):
+
+- **Zählung mit -1:** Das Original kehrt beim Verlassen eines Händlers zurück, wenn „kein passender
+  Söldner“ da ist, prüft dafür aber auf -1. Die Zählung liefert dann 0, also griff die Prüfung nie, und
+  Kennzeichen 413 wurde beim ersten Versuch gelöscht. Jetzt bleibt 413 gesetzt, bis ein passender
+  Söldner im Sektor ist. **Kennzeichen 413 kann deshalb lange gesetzt bleiben.** Ist ein passender
+  Söldner im Sektor, aber zu weit weg, wird es wie im Original gelöscht.
+- **Assert bei anderen Figuren:** Nach dieser Korrektur wäre das `AssertMsg` des Originals für andere
+  Figuren mit Kennzeichen 413 erreichbar. Andere Figuren werden jetzt übergangen.
+- **310 als Verlassen des Händlers:** Aktion 310 schließt das Gesprächsmenü auf dem Weg ins
+  Handelsfenster. Das Original erkennt das nur am Menüeintrag unter dem Mauszeiger, der beim Sprechen
+  zurückgesetzt wird, und zählte es als Verlassen. Jetzt kommt dort kein Zitat, es kann beim Schließen
+  des Handelsfensters kommen.
+- **„Brr, ist das kalt“:** Die Bedingung des Originals (`x != 7 || y != 8 && z != 0`) bindet falsch,
+  ein Söldner an der Oberfläche nördlich oder südlich sagte den Satz trotzdem. Jetzt nur in H7 an der
+  Oberfläche.
+- **Weitere Abweichungen:** John Kulba zählt nicht zu den neuen Söldnern (ohne Import nie im Team).
+  Statt einer festen Tabelle mit sieben Plätzen und `Assert` gibt es Listen. Das Handelsfenster beim
+  Schließen bekommt den Händler selbst, nicht die veraltete Figur des Gesprächsmenüs.
+
+**Spielstände.** `UB::STATE_VERSION` ist 11, die Mod 0.11.0. 11 ist die älteste lesbare Version
+(`UB::OLDEST_READABLE_STATE_VERSION`). Ältere Spielstände (bis 10) lehnt das Spiel weiter ab, ihre
+Skripte sind mit abgeschnittenen Kennzeichen gespeichert; neuere ebenso. Ist die Version im Spielstand
+nicht lesbar, entscheidet wie bisher die Version der Mod (ab 0.11.0 lesbar), und der Spielstand gilt
+als Version 11. Nach dem Laden bringt `UB::MigrateLoadedState` den Zustand auf die aktuelle Version
+und setzt `ub.version` neu.
+
+**Regeln für spätere Teile:**
+
+1. Eine neue Version gibt es nur mit einem Schritt in `UB::MigrateLoadedState` (älteste zuerst) und
+   einem Satz im Kommentar von `STATE_VERSION` (`UB_GameStart.h`). Spielstände ab 11 werden nie
+   abgelehnt.
+2. Jeder neue `ub.*`-Schlüssel hat einen Standardwert beim Lesen („noch nicht passiert“). Dafür
+   braucht es keinen Schritt, nur wenn der Standardwert falsch wäre. Alle Leser von 5a tun das schon
+   (Hauptquest, Strategie-KI, Besitz, „je befreit“, Specks Merker, Absturzvideo).
+3. Ein Spielstand speichert die NPC-Skripte. Lädt eine neuere Version einen älteren Spielstand,
+   ersetzt der Schritt „Skripte neu laden“ (`RefreshAllNPCScripts`) jeden geladenen Eintrag durch den
+   aus den Spieldaten (auch die Sicherungskopien angeworbener Figuren und die Hinweise der Zivilisten)
+   und behält je Eintrag nur, ob er gesagt wurde. Reparierte Skripte wirken so auch in alten
+   Spielständen. Verloren gehen Ziele, die ein Skript im Spiel bekam (eine Figur erreicht ihren Platz
+   nicht, `ReplaceLocationInNPCDataFromProfileID`); die Figur versucht es dann neu.
+4. Zustand, der nur an einer Figur hängt (zum Beispiel zusammengebrochen beim Absturz in 5b), kommt
+   nicht in neue Felder von `SOLDIERTYPE`: entweder unter `ub.*` je Profil, oder er endet, bevor
+   gespeichert werden kann.
+5. Die Nummern oben bleiben. Neue Ereignisse, Kennzeichen oder Aktionen bekommen neue Nummern.
+
+Prüfung: Unit-Tests `NPC.*` (Kennzeichen mit und ohne UB, Neuladen behält „gesagt“) und
+`UnfinishedBusiness.*` (lesbare Versionen 11 bis aktuell, 10 abgelehnt, Version für die Migration);
+die Selbsttests `dialogue` und `migration` (README).
 
 ## Etappe 4: Zusammenfassung
 
@@ -1168,7 +1244,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH108 | d2f4cc93 | Engine | Update strategic layer AutoResolve | offen | Teilweise: Der Spieler bekommt beim Zusammentreffen keinen Vorteil von 21 mehr (442078037). Weitere Unterschiede sind nicht geprüft |
 | PATCH109 | 4ca0e17a | Campaign/Sectors | Disallow retreat from certain sectors at AutoResolve prompt | erledigt | 06e60d977, 1a792d51f. Kein Rückzug im Untergrund, in K15 und H7, keine automatische Berechnung im Untergrund und in K15. Der Rückzugsknopf der automatischen Berechnung ist nur dort aus, nicht überall wie im Original |
 | PATCH113 | df4fd02e | LoadScreens | add loading screens | erledigt | Zuordnung für alle 23 Sektoren, H7 bis zum ersten Besuch von H8 mit dem Absturzbild (92e840de2) |
-| PATCH123 | 63d4a343 | Campaign/NPC | HasNpcSaidQuoteBefore function | offen | Etappe 5 |
+| PATCH123 | 63d4a343 | Campaign/NPC | HasNpcSaidQuoteBefore function | erledigt | `HasNpcSaidQuoteBefore` (88814bfb6) |
 | PATCH124 | 9ad057c0 | Dealer | DATA - new arms dealer inventory | erledigt | Angebot von Raul und Betty, Merker im Datenpatch (e07a47568) |
 | PATCH125 | 22bf608d | Campaign/Sectors | no airport | erledigt | Schalter `helicopter` und `bobby_ray` (7474e2d43) |
 | PATCH126 | 072a59ec | Campaign/Sectors | DATA - changed underground sectors; removed facilities | erledigt | Die acht UB-Ebenen (92e840de2), keine Minen (7474e2d43) |
@@ -1198,7 +1274,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH167 | 925bbc3c | TacticalAI | CAMPAIGN - handling SetEnemiesToFindThePlayerMercs | erledigt | 9b30d2846. Nach einem Angriff suchen die Gegner den Trupp, sobald er den Sektor betritt |
 | PATCH168 | 8dd03c89 | Merc/Quotes | part of new gun quote implementation | offen | Etappe 5 |
 | PATCH168 | dfa05d08 | Merc/Quotes | merc quotes for new weapons | offen | Etappe 5 |
-| PATCH169 | 3048cc13 | Merc/Quotes | QUOTE - implement DelayedMercQuote | offen | Etappe 5 |
+| PATCH169 | 3048cc13 | Merc/Quotes | QUOTE - implement DelayedMercQuote | offen | Teilweise: `DelayedMercQuote` mit Ereignis 80, übersteht Speichern und Laden (bfb3f963a). Die `DQ_*`-Fälle füllen 5b, 5e und 5f |
 | PATCH171 | 319959a9 | TacticalAI | CAMPAIGN prevents NPC / enemies entering certain doors | erledigt | e49959194. Türen in I10, K15 und K15-1 |
 | PATCH174 | 80c2e413 | TacticalAI | AI can't use under-glauncher's | erledigt | 2dceb458c |
 | PATCH177 | b3579f1f | Items/Weapons | VAL_SILENT is silenced without a silencer | erledigt | 2dceb458c |
