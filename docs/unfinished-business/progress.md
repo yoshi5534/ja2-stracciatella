@@ -1,8 +1,7 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 4b (Gegenstände), Dezember 2026. Etappe 3 ist abgeschlossen. Von Etappe 4a
-(Figurendaten) ist der erste Teil fertig (`JA25PROF.DAT`), der Rest folgt. Anleitung:
-[README.md](README.md).
+Stand: Ende von Etappe 4a (Figuren) und 4b (Gegenstände), Dezember 2026. Etappe 3 ist
+abgeschlossen. Von Etappe 4 fehlen noch 4c bis 4f. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -54,10 +53,9 @@ Stand: Ende von Etappe 4b (Gegenstände), Dezember 2026. Etappe 3 ist abgeschlos
 
 **Söldner und Gegenstände**
 - Seit Etappe 4b hat UB alle Gegenstände des Originals mit Werten, Namen aus `ITMDSC25.EDT` und
-  Bildern, siehe „Etappe 4b“. Die Figurendaten kommen aus `JA25PROF.DAT` (4a, erster Teil). Die
-  Rollen der neuen Figuren, die Regeln fürs Anheuern und die Händler folgen in 4a und 4c bis 4f.
-  Ein neues UB-Spiel startet. Bis 4a fertig ist, stehen Figuren wie Manuel aber schon in ihren
-  Sektoren, ohne dass das Spiel ihre Rollen kennt (Selbsttests `quietweek` und `march`).
+  Bildern, siehe „Etappe 4b“. Seit Etappe 4a kommen die Figurendaten aus `JA25PROF.DAT`, und die
+  Figuren tragen ihre UB-Namen und -Rollen, siehe „Etappe 4a“. Die Regeln fürs Anheuern, I.M.P.,
+  die Händler und die E-Mails folgen in 4c bis 4f, die Gespräche in Etappe 5.
 - Einen nicht definierten Gegenstand auf einer UB-Karte lässt das Spiel nicht mehr mit einer
   Warnung weg, die Karte lädt dann wie bei JA2 nicht. Der Selbsttest `maps` prüft, dass es keinen
   gibt.
@@ -70,13 +68,20 @@ Stand: Ende von Etappe 4b (Gegenstände), Dezember 2026. Etappe 3 ist abgeschlos
 - UB-Schnellspeicherstände von vor Commit 1a8ff28d2 heißen `QuickSave`. Schnellladen findet sie
   nicht mehr, der Ladebildschirm zeigt sie noch an.
 - UB-Spielstände aus Etappe 1 und aus anderen Versionen der Mod lehnt das Spiel mit einer Meldung
-  ab (7474e2d43).
+  ab (7474e2d43). Seit Etappe 4a hat die Mod die Version 0.8.0 und den Zustand 8, Spielstände der
+  Etappen 1 bis 3 (bis Mod 0.7.0, Zustand 7) laden nicht mehr. Sie hätten die Profile und
+  Gegenstände von JA2.
 - Dead is Dead mit UB ist nur im Code geprüft, nie gespielt.
 
 **Offene Frage**
 - Kehrt der Trupp in UB nach H9 zurück, ersetzt das Spiel regelmäßig einen der 20 Elitesoldaten
   durch einen neuen. JA2 bringt alle 20 zurück. Gesehen nur mit UB, im Selbsttest `strength`.
   Etappe 2b verursacht das nicht, der Grund ist noch nicht untersucht.
+
+**Selbsttests**
+- `firstbattle` mit UB scheitert selten bei der Landung an der Prüfung „time passes at normal
+  speed“ (das Spiel ist pausiert oder im Zeitraffer). Der nächste Lauf besteht. Die Rate steht
+  unter „Etappe 4a“. Der Grund ist nicht untersucht.
 
 **Fehler, die JA2 auch ohne UB hat**
 - Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war, und auch nicht nach dem
@@ -85,6 +90,97 @@ Stand: Ende von Etappe 4b (Gegenstände), Dezember 2026. Etappe 3 ist abgeschlos
   einer Sekunde je Bild statt in Echtzeit (`UpdateClock()` rechnet dann mit einem Unterlauf). Ein
   Spieler kommt nie so schnell in die taktische Ansicht, die Selbsttests warten deshalb vor dem
   ersten Zeitraffer diese Sekunde ab.
+
+## Etappe 4a: Figuren
+
+Figurendaten ([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-4a.md), 99213a317,
+d2acab19e..75241568e und die Commits der Abnahme danach). Mit UB liest das Spiel die Profile aus
+`JA25PROF.DAT` statt aus `PROF.DAT`. Die Figuren mit den Nummern 57 bis 65 und 73 bis 77 tragen ihre
+UB-Namen, Arten, Sektoren und Ausrüstung, und keine Sonderregel von JA2 für eine dieser Nummern
+trifft die UB-Figur. Ohne UB bleibt JA2 unverändert, auch die Zufallsfolge.
+
+| Nr. | in JA2 | in UB | Sektor in UB |
+|---|---|---|---|
+| 57 | Miguel | siebter I.M.P.-Platz | – |
+| 58 | Carlos | Gaston (M.E.R.C.) | – |
+| 59 | Ira | Stogie (M.E.R.C.) | – |
+| 60 | Dimitri | Manuel | I9 |
+| 61 | Devin | Biggens | I13 |
+| 62 | Roboter | John Kulba | keiner |
+| 63 | Hamous | Roboter, unbenutzt | – |
+| 64 | Slay | Tex | – |
+| 65 | unbenutzt | Slay, unbenutzt | – |
+| 73 | Darrel | Betty, Händlerin | I10 |
+| 74 | Perko | Raul, Händler | I11 |
+| 75 | Deidranna | Morris | L15-3 |
+| 76 | Auntie | Jerry Melo | H7 |
+| 77 | Enrico | Rudy | J13 |
+
+Die internen Namen und die gepatchten JSON-Dateien stehen in [figuren.md](figuren.md).
+
+Sonderregeln von JA2, die mit UB für die Figur derselben Nummer abgeschaltet sind:
+
+| Nummer | Regel von JA2 | Stellen im Code |
+|---|---|---|
+| 61 Devin → Biggens | beim Spielstart zum Umherziehen eingerichtet; verlässt den Trupp, wenn er gelernt hat, jemanden zu hassen | `Game_Init.cc`, `Strategic_Merc_Handler.cc` |
+| 64 Slay → Tex | Vertrag über eine Woche beim Anwerben, Restzeit in Karte und Laptop, verschwindet am letzten Tag; spricht beim Angriff, statt feindlich zu werden; zieht im Kampf nicht als Erster | `Soldier_Profile.cc` (`RecruitRPC`, `IsSlay`), `StrategicMap.cc`, `MapScreen.cc`, `Personnel.cc`, `Overhead.cc`, `TeamTurns.cc` |
+| 62 Roboter → John Kulba | Fakten beim Tod und beim Betreten eines Sektors (mit UB ein Absturz, weil Madlab keinen Sektor hat), Fernsteuerung, nur die Hand im Laptop-Inventar, kein Gesprächsskript | `Overhead.cc`, `StrategicMap.cc`, `Soldier_Control.cc`, `Personnel.cc`, `NPC.cc` |
+| 75 Deidranna → Morris | Gegenstände nach dem Tod sofort sichtbar, KI zur Treppe in Meduna, Lügenprobe gegen ihre Werte | `Rotting_Corpses.cc`, `DecideAction.cc`, `AIMain.cc`, `SkillCheck.cc` |
+| 59 Ira → Stogie, 60 Dimitri → Manuel, 57 Miguel → I.M.P. | Ausnahmen bei Sprüchen, Ira beim Anwerben, Weigerung und Spruch beim Ansprechen | `Dialogue_Control.cc`, `Handle_UI.cc`, `Soldier_Profile.cc` |
+| 59, 60, 64, 74, 75 und 57 | Fakten zu Ira, Dimitri, Slay, Perko, der Königin und Miguel: mit UB gilt der gespeicherte Wert, wie im Original | `Quests.cc` |
+| 57 bis 64 | Werte pro Profil in den Spruchtabellen (Kopfschuss, Geschlecht, Waffe, „mag nicht“): mit UB die Werte des Originals | `QArray.cc` |
+
+Andere Stellen mit diesen Nummern sind mit UB harmlos (sie brauchen JA2-Figuren wie Carmen oder
+Madlab, Meduna oder einen alten Spielstand) oder waren schon abgeschaltet (Zwischenszenen,
+Ereignisse in Arulco, Terroristen, Loyalität). Die vollständige Liste steht im Bericht von Aufgabe 3
+des Plans, eine kurze Fassung in [figuren.md](figuren.md).
+
+Entscheidungen:
+
+1. **Dateiwechsel im C++-Code:** `UB::DataFile` ersetzt mit aktiver Mod `binarydata/prof.dat` durch
+   `binarydata/ja25prof.dat`, kein Umleiten im Dateisystem. JA2 liest nie eine UB-Datei.
+2. **Namen und Arten** der Figuren setzt die Mod in `mercs-profile-info.json`. Jede JSON-Datei, die
+   Figuren über den alten Namen anspricht, wird mitgepatcht (kleine Porträts, Umherzieh-Sektoren,
+   Zwischenszenen, Händler).
+3. **Fest verdrahtete Nummern** bekommen eine UB-Weiche, wo die JA2-Regel mit UB falsch wäre (Tabelle
+   oben).
+4. **Morris:** Die Notlösung aus Etappe 3c, die Profil 75 beim Spielstart nach L15-3 setzte, ist
+   entfallen. Sein UB-Profil stellt ihn dorthin, mit Barrett und Notiz. Das Spiel gibt ihm die
+   Notiz nur noch, wenn er sie nicht schon trägt, also nie eine zweite.
+5. **Spielstände:** Zustand 8, Mod 0.8.0. Spielstände der Etappen 1 bis 3 lehnt das Spiel ab.
+
+Bei der Umsetzung entschieden:
+
+- **Händler-Platzhalter:** `dealers.json` braucht 19 Einträge. Händler 5 (bisher Devin) ist Betty,
+  Händler 16 (bisher Perko) ist Raul, beide vorerst ohne Ware. Ihre Ware kommt in 4e.
+- **Morris' Gegenstände** sind nach seinem Tod wie im Original erst sichtbar, wenn ein Söldner das
+  Feld sieht. Bisher machte das die Regel für Deidranna sofort. Die Selbsttests `morris` und
+  `controlpanel` stellen den Schützen deshalb neben ihn.
+- **Fakten von JA2-Figuren** (Ira, Dimitri, Slay, Perko, Miguel, Königin) liefert `CheckFact` mit UB
+  aus dem gespeicherten Wert, statt sie aus den Figuren zu berechnen. Das Original hat diese Fälle
+  auskommentiert oder rechnet Slay mit Profil 65, das nie auftaucht.
+
+Bekannte Grenzen:
+
+- **Gesprächsaktionen:** Aktionen der JA2-Skripte, die JA2-Figuren nennen (Slay aus dem Rollstuhl,
+  der Roboter bei Madlab, Darrels Ziel, das mit UB Bettys Einträge änderte), bleiben bis Etappe 5.
+  Die UB-Skripte der Figuren rufen keine davon auf. Ihre eigenen Aktionen 301 bis 310 kennt der
+  Fork noch nicht, sie tun nichts.
+- **Anwerben von Tex und anderen:** Das Original hat in `RecruitRPC` eigene Regeln (Tex wird
+  getarnt, Vertragsbeginn, Spruch beim Anheuern, Aktion 309). Sie kommen mit 4c bzw. Etappe 5.
+- **Händlercode von Devin:** Für Händler 5 gelten im Code noch Regeln, die für Devin geschrieben
+  sind. Solange Betty keine Ware hat, wirken sie nicht. 4e muss sie anpassen.
+- **Kleines Porträt von Maria:** UB streicht es, die Mod behält den Eintrag von JA2. Maria kommt in
+  UB nicht vor.
+- **John Kulba** hat keinen Sektor. Er käme nur über den Import von Söldnern aus JA2-Spielständen,
+  den es nicht gibt (Entscheidung des Nutzers).
+- **Profil 63** (Roboter von UB) bekommt anders als im Original ein Gesprächsskript, falls es eins
+  gäbe. Es taucht nie auf.
+- **`quietweek`** zählt die sieben UB-Figuren in der Welt und prüft ihre Sektoren, aber nicht, welche
+  sieben es sind.
+- **`firstbattle` mit UB** scheiterte bisher in zwei Läufen der Etappen 4a und 4b an der Prüfung
+  „time passes at normal speed“ bei der Landung (in 4b einmal in zehn Läufen). In der Abnahme von 4a
+  bestand er zehn von zehn Läufen und den Gesamtlauf. Der Grund ist nicht untersucht.
 
 ## Etappe 4b: Abweichungen und Grenzen
 
@@ -127,7 +223,7 @@ Was aus den Patches dazukam:
   mehr), und eine gestoppte Kugel fällt meistens auf das Feld des Ziels.
 - **PATCH174:** Die KI nimmt keinen Unterlauf-Granatwerfer.
 - **PATCH177:** Die VAL ist ohne Schalldämpfer leise. Wie laut sie ist, hängt wie im Original von
-  ihrem Zustand ab. Diese Formel gilt mit UB für jeden Schalldämpfer, auch das wie im Original.
+  ihrem Zustand ab. Wie im Original gilt diese Formel mit UB auch für jeden Schalldämpfer.
 - **PATCH178** (kein Flammenwerfer): 63 schießt gewöhnliche Kugeln. Der Cheat für den
   Flammenwerfer ist mit UB aus.
 - **PATCH179:** Vom Spiel ausgerüstete Gegner (und Miliz, wie im Original) bekommen weder Messer
@@ -141,9 +237,8 @@ Entscheidungen des Plans:
    Gegenstands. Ist die Zahl größer als die Plätze der Gruppe (60 für Waffen, 149 für P1ITEMS),
    zählt es in der nächsten Gruppe weiter. Ein Platz ohne Bild zeigt das erste Bild der Gruppe. Der
    Fork rechnet genauso. Die UB-Karten nehmen die Gegenstandsbilder aus Tileset 50. Es hat 66
-   Waffen- und 145 P1ITEMS-Bilder: Die
-   neuen Waffen 43 bis 48, 57, 63, 66 und 67, die neuen Magazine und die Leuchtgranate haben dort
-   echte Bilder. Alles mit den Waffenbildern 60 bis 69 (Hartford, Messer und Schirm, Kanonenkugel,
+   Waffen- und 145 P1ITEMS-Bilder: Die neuen Waffen 43 bis 48, 57, 63, 66 und 67, die neuen
+   Magazine und die Leuchtgranate haben dort echte Bilder. Alles mit den Waffenbildern 60 bis 69 (Hartford, Messer und Schirm, Kanonenkugel,
    Filme, Laptop-Sender, Feldflasche, Uhr) zeigt eins der ersten zehn Bilder von P1ITEMS, wie im
    Original. Tileset 50 hat nur 37 P2ITEMS-Bilder, deshalb zeigen dort auch fünf JA2-Gegenstände
    (325, 327, 197, 198, 217) das erste Bild der Gruppe, ebenfalls wie im Original.
@@ -255,7 +350,7 @@ Bei der Umsetzung entschieden:
   gedrückt wurde. Die Leertaste, die auf der Karte den Zeitraffer startet, wird erst auf dem
   Intro-Bildschirm losgelassen und übersprang sonst sofort das Video. Ohne UB bleibt es wie in JA2.
 - **Spielstände** von Etappe 3c (Mod 0.6.0, Zustand 6) lehnt das Spiel ab, die Mod hat jetzt die
-  Version 0.7.0 und den Zustand 7.
+  Version 0.7.0 und den Zustand 7 (seit Etappe 4a: 0.8.0 und 8).
 
 Bekannte Grenzen:
 
@@ -329,6 +424,8 @@ Bei der Umsetzung entschieden:
 - **Morris in L15-3:** Profil 75 hat im `PROF.DAT`, das das Spiel liest, den Sektor P3. Ein neues
   Spiel setzt es deshalb nach L15-3, sonst stünde Morris nie dort. Etappe 4 ersetzt das durch die
   Daten aus `JA25PROF.DAT`. Bis dahin trägt Morris Deidrannas Namen und Ausrüstung.
+  (Seit Etappe 4a entfallen: Morris steht laut seinem UB-Profil in L15-3 und trägt dort Barrett und
+  Notiz.)
 - **Die 2 Sekunden nach dem Schalter** laufen auf der Spieluhr (`GetJA2Clock`), nicht auf der
   Weltuhr. Die Weltuhr steht im Rundenkampf und während die Oberfläche gesperrt ist, das Ende
   begänne sonst nie. Die Zeit weicht dadurch leicht vom Original ab.

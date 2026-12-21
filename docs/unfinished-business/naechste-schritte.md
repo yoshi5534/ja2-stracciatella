@@ -1,7 +1,7 @@
 # Nächste Schritte
 
-Stand: 20. Dezember 2026. Etappe 3 ist abgeschlossen (3a bis 3d). In Etappe 4 ist 4b (Gegenstände)
-fertig, von 4a (Figurendaten) der erste Teil.
+Stand: 21. Dezember 2026. Etappe 3 ist abgeschlossen (3a bis 3d). In Etappe 4 sind 4a (Figuren)
+und 4b (Gegenstände) fertig, als Nächstes kommt 4c (Anheuern).
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -12,7 +12,7 @@ eine der beiden Richtungen.
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
-| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | 4b fertig, 4a läuft, noch nicht gepusht |
+| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | 4a und 4b fertig, als Nächstes 4c |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -40,30 +40,61 @@ Die Sichtprüfung steht im [README](README.md). Sie ist jederzeit möglich.
 
 ## 3. Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler
 
-Etappe 4 hat sechs Teile, je mit eigenem Plan (Überblick im
+Fertig ist Etappe 4, wenn alles UB-Inventar verfügbar ist und die UB-Regeln fürs Anheuern gelten.
+Sie hat sechs Teile, je mit eigenem Plan (Überblick im
 [Plan von 4a](../superpowers/plans/2026-12-20-unfinished-business-stage-4a.md)):
 
 | Teil | Inhalt | Stand |
 |---|---|---|
-| 4a | Figurendaten (`JA25PROF.DAT`, Rollen, fest verdrahtete Figurennummern, Morris) | Task 1 fertig (99213a317), Tasks 2 bis 4 offen |
+| 4a | Figurendaten (`JA25PROF.DAT`, Namen und Rollen, fest verdrahtete Figurennummern, Morris) | fertig, 99213a317, d2acab19e..75241568e und die Commits der Abnahme danach |
 | 4b | Gegenstände, Waffen, Kaliber ([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-4b.md)) | fertig, ecdcd10b6..2c539c2cd und der Dokumentationscommit danach |
-| 4c | Anheuern bei AIM und M.E.R.C., Entlassungssperre ab Spalte 14, Biggens | offen |
-| 4d | IMP (Stufe 4, Calico 950, Stimme 57) | offen |
-| 4e | Händler Raul und Betty | offen |
-| 4f | Specks Sprüche, E-Mails aus `EMAIL25.EDT` | offen |
+| 4c | Anheuern bei AIM und M.E.R.C. (einmalige Gebühr mit Ausrüstung, ohne Kaution und Vertragsende; M.E.R.C. ab Tag 1 mit Gaston und Stogie), Entlassungssperre ab Spalte 14, Biggens | als Nächstes |
+| 4d | I.M.P. (Stufe 4, Calico 950, Stimme 57) | offen |
+| 4e | Händler Raul (I11) und Betty (I10) | offen |
+| 4f | Specks Sprüche auf der M.E.R.C.-Seite, E-Mails aus `EMAIL25.EDT` | offen |
 
-4b kam vor den Tasks 2 bis 4 von 4a, weil ein neues UB-Spiel mit den UB-Figurendaten an
-unbekannten Gegenständen scheiterte. Jetzt startet es. Was in 4b entschieden wurde und welche
-Grenzen bleiben, steht in [progress.md](progress.md) unter „Etappe 4b“.
+**Entscheidungen des Nutzers (20. Dezember 2026):**
+
+- Kein Import von Söldnern aus JA2-Spielständen. Das Original braucht dafür ein eigenes
+  Windows-Programm. Tex ist also im Spiel, John Kulba fehlt, wie im Original ohne Import.
+- Zahlen und Preise von Söldnern, Waffen und Händlern kommen 1:1 aus UB, **außer dem Startgeld**,
+  das wie im Fork bleibt.
+- Die E-Mails von UB kommen schon in Etappe 4 (Teil 4f), nicht erst mit den Gesprächen in Etappe 5.
+- Die Entlassungssperre ab Spalte 14 kommt mit den Regeln fürs Anheuern in 4c.
+
+Für Etappe 5 bleiben: Biggens' Bomben (Aktionen 25 und 26), Gespräche zum Anwerben, Jerrys
+Absturzszene, Rauls Selbstmord und Bettys Ware nach Quests.
+
+4b kam vor den Aufgaben 2 bis 4 von 4a, weil ein neues UB-Spiel mit den UB-Figurendaten an
+unbekannten Gegenständen scheiterte. Was in 4a und 4b entschieden wurde und welche Grenzen
+bleiben, steht in [progress.md](progress.md) unter „Etappe 4a“ und „Etappe 4b“. Spielstände der
+Etappen 1 bis 3 laden seit 4a nicht mehr (Zustand 8, Mod 0.8.0).
 
 Als Nächstes:
 
-- **4a Tasks 2 bis 4** (Typen und Namen der Figuren in der Mod, fest verdrahtete Figurennummern,
-  Morris, Spielstandversion 8 und Mod 0.8.0). Bis dahin scheitern mit UB die Selbsttests
-  `quietweek` und `march`: Die UB-Profile stellen Manuel, Biggens, Betty, Raul, Jerry und Rudy in
-  ihre Sektoren, und `march` hält in I9 bei Manuel an.
-- **Gemeinsamer Push** von 4a und 4b, wenn alle Selbsttests grün sind.
-- Danach 4c bis 4f.
+- **Push** von 4a und 4b.
+- **4c** (Anheuern), danach 4d bis 4f.
+
+Offene Punkte aus 4a und 4b:
+
+- **Tileset 1:** Die Karten I13-1 und J13-1 benutzen das JA2-Tileset 1. Für fehlende Bilder nimmt
+  das Original Tileset 0, der Fork Tileset 50. Einige Bodenbilder von Gegenständen weichen dort
+  ab, siehe [progress.md](progress.md). Prüfen, ob der Fork mit UB auf Tileset 0 zurückfallen soll.
+- **VAL:** Dass sie leise ist, fehlt unter den Vorteilen in der Beschreibung. Der Text steht im
+  Original im Programm, der Fork hat keine Datenstelle dafür.
+- **Editor:** Eine Kreatur, die man mit UB im Editor setzt, bekommt UB-Waffen (Nummern 43 bis 48
+  und 57).
+- **Kleines Porträt von Maria:** UB streicht es, die Mod behält es (harmlos, Maria fehlt in UB).
+- **`firstbattle` mit UB** scheitert selten an „time passes at normal speed“ bei der Landung, zweimal
+  gesehen. Rate siehe [progress.md](progress.md). Grund nicht untersucht.
+- **Händlercode von Devin** gilt noch für Händler 5 (jetzt Betty). In 4e anpassen, mit der Ware des
+  Originals für Betty.
+- **Anwerben:** Die UB-Regeln in `RecruitRPC` (Tex getarnt, Vertragsbeginn, Spruch, Aktion 309) in
+  4c oder Etappe 5 übernehmen.
+- **Gesprächsaktionen** von JA2 mit JA2-Figuren und die UB-Aktionen 301 bis 310: Etappe 5.
+- Kleinigkeiten aus den Reviews: `quietweek` prüft nicht, welche sieben UB-Figuren in der Welt
+  stehen; kein direkter Test, dass Händler 5 und 16 Betty und Raul sind; der Selbsttest `items`
+  prüft das Bild eines Tilesets ohne Nullprüfung.
 
 Vor dem Push:
 
@@ -87,8 +118,8 @@ Offene Punkte aus Etappe 3:
   beginnt.
 - Kein Test für das Speichern während des Endes im Modus „Tot ist tot“. Der Code sperrt es in
   `DoDeadIsDeadSave()`, der Selbsttest `ending` läuft aber nur ohne diesen Modus.
-- Laptop, Abschiedszitate, Morris' Zitate und die Texte der Notiz aus UB kommen in Etappe 5, die
-  Profildaten von Morris in Etappe 4. Bis dahin setzt ein neues Spiel Profil 75 nach L15-3.
+- Laptop, Abschiedszitate, Morris' Zitate und die Texte der Notiz aus UB kommen in Etappe 5. Die
+  Profildaten von Morris kommen seit 4a aus `JA25PROF.DAT`.
 - Kein Selbsttest für die Sprengung des Ventilators, während Söldner in K14-1 stehen. Dafür braucht
   es einen auf zwei Sektoren geteilten Trupp.
 - Sichtprüfung des angehaltenen Ventilators (Untertyp 7) und Abstimmung der Zeichenreihenfolge,
@@ -110,8 +141,8 @@ Offene Punkte aus Etappe 3:
 
 - Selbsttest `world` prüft nur „passierbar/gesperrt“, nicht die Geländeart, und Blutkatzen nur auf
   leicht.
-- `quietweek` prüft Gegnergruppen nur am Ende und hält die Angriffe von UB zurück. Für Etappe 3
-  und 4 anpassen, dann gibt es Quests und Figuren.
+- `quietweek` prüft Gegnergruppen nur am Ende und hält die Angriffe von UB zurück. Für Etappe 5
+  anpassen, dann gibt es Quests.
 - Kein Test für die Gefangennahme bei automatisch berechneten Gefechten.
 - Kein Test für einen verlorenen Kampf im angegriffenen Sektor.
 - Söldner-Zitate, die in einem feindlichen Sektor beginnen, endeten in den Selbsttests ohne Bildschirm
