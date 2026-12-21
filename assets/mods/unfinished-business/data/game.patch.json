@@ -34,5 +34,20 @@
     "op": "replace",
     "path": "/imp/pick_skills_directly",
     "value": true
+  },
+  {
+    "op": "replace",
+    "path": "/unhired_merc_deaths_easy",
+    "value": 0
+  },
+  {
+    "op": "replace",
+    "path": "/unhired_merc_deaths_medium",
+    "value": 0
+  },
+  {
+    "op": "replace",
+    "path": "/unhired_merc_deaths_hard",
+    "value": 0
   }
 ]

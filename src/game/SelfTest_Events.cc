@@ -144,10 +144,14 @@ void SelfTest::CheckNoArulcoEvents()
 		Check(gubQuest[i] == QUESTNOTSTARTED, ST::format("quest {} has not started", i));
 	}
 
-	for (UINT8 const sender : { MAIL_ENRICO, RIS_EMAIL, KING_PIN, JOHN_KULBA })
+	for (UINT8 const sender : { RIS_EMAIL, KING_PIN, JOHN_KULBA, INSURANCE_COMPANY, BOBBY_R })
 	{
 		Check(CountMails(sender) == 0, ST::format("there is no mail from sender {}", sender));
 	}
+	// The call for help and the offer of A.I.M. at the start, the progress
+	// mails of Jagged Alliance 2 don't come
+	Check(CountMails(MAIL_ENRICO) == 1, ST::format("there is one mail from Enrico, not {}", CountMails(MAIL_ENRICO)));
+	Check(CountMails(AIM_SITE) == 1, ST::format("there is one mail from A.I.M., not {}", CountMails(AIM_SITE)));
 	Check(CountMails(CHAR_PROFILE_SITE) > 0, "there is the invitation of I.M.P.");
 	// M.E.R.C. is in the bookmarks from the start
 	Check(CountMails(SPECK_FROM_MERC) == 0, "Speck doesn't write");

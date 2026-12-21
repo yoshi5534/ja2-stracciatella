@@ -133,7 +133,7 @@ void SelfTest::CheckArrival()
 			GamePaused() != FALSE, gfLockPauseState != FALSE, guiLockPauseStateLastReasonId,
 			gfPauseDueToPlayerGamePause != FALSE, giTimeCompressMode, int(guiCurrentScreen),
 			int(guiPendingScreen), gfInMsgBox));
-	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 9, "ub.version is 9");
+	Check(g_gameStates.HasKey("ub.version") && g_gameStates.Get<int32_t>("ub.version") == 10, "ub.version is 10");
 	Check(UB::WasHeliCrashVideoPlayed(), "the crash has had its turn on the intro screen");
 	CheckProgress(44);
 }

@@ -60,6 +60,7 @@
 #include "StrategicMap_Secrets.h"
 #include "Tactical_Save.h"
 #include "Timer_Control.h"
+#include "UB_EMail.h"
 #include "UB_GameStart.h"
 #include "UnfinishedBusiness.h"
 #include "Vehicles.h"
@@ -240,10 +241,24 @@ void InitNewGame()
 			AddPreReadEmail(RIS_REPORT,   RIS_REPORT_LENGTH,   RIS_EMAIL,   now);
 			AddPreReadEmail(OLD_ENRICO_3, OLD_ENRICO_3_LENGTH, MAIL_ENRICO, now);
 		}
+		if (UB::IsActive())
+		{
+			// Strategic/Game Init.c of the original: Enrico's call for help and
+			// the offer of A.I.M.
+			AddEmail(UB::MAIL_START_GAME.offset,   UB::MAIL_START_GAME.length,   MAIL_ENRICO, now);
+			AddEmail(UB::MAIL_AIM_DISCOUNT.offset, UB::MAIL_AIM_DISCOUNT.length, AIM_SITE,    now);
+		}
 		// No invitation to a site that will not make a character for anyone.
 		if (CanCreateAnotherIMPCharacter())
 		{
-			AddEmail(IMP_EMAIL_INTRO, IMP_EMAIL_INTRO_LENGTH, CHAR_PROFILE_SITE, now);
+			if (UB::IsActive())
+			{
+				AddEmail(UB::MAIL_IMP_INTRO.offset, UB::MAIL_IMP_INTRO.length, CHAR_PROFILE_SITE, now);
+			}
+			else
+			{
+				AddEmail(IMP_EMAIL_INTRO, IMP_EMAIL_INTRO_LENGTH, CHAR_PROFILE_SITE, now);
+			}
 		}
 
 		// ATE: Set starting cash

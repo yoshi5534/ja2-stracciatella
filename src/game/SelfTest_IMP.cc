@@ -255,7 +255,9 @@ void BeginSteps()
 {
 	AddSteps(IMP_HOME_PAGE, { [] {
 		// As the home page does with the code the player typed
-		Check(GCM->getIMPPolicy()->isCodeAccepted("XEP624") && CanCreateAnotherIMPCharacter(), "the site takes the code");
+		// The code that the invitation of I.M.P. names
+		ST::string const code = UB::IsActive() ? "GP97SL" : "XEP624";
+		Check(GCM->getIMPPolicy()->isCodeAccepted(code) && CanCreateAnotherIMPCharacter(), ST::format("the site takes the code {}", code));
 		iCurrentImpPage = IMP_MAIN_PAGE;
 		return true;
 	} });

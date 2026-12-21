@@ -301,6 +301,7 @@ tools/selftest.sh $BUILD $JA2 $UB ending-missing
 tools/selftest.sh $BUILD $JA2 $UB helicrash
 tools/selftest.sh $BUILD $JA2 $UB hiring
 tools/selftest.sh $BUILD $JA2 $UB imp
+tools/selftest.sh $BUILD $JA2 $UB emails
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -328,6 +329,7 @@ tools/selftest.sh $BUILD $JA2 - strength
 tools/selftest.sh $BUILD $JA2 - strength-hard
 tools/selftest.sh $BUILD $JA2 - fan
 tools/selftest.sh $BUILD $JA2 - fanblast
+tools/selftest.sh $BUILD $JA2 - emails
 tools/selftest.sh $BUILD $JA2 - gate
 tools/selftest.sh $BUILD $JA2 - fortifieddoor
 tools/selftest.sh $BUILD $JA2 - undergroundgroup

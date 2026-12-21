@@ -30,6 +30,8 @@ TEST(UnfinishedBusiness, dataFilesOfTheCampaign)
 	EXPECT_EQ(UB::DataFile("binarydata/aimpol.edt", false), "binarydata/aimpol.edt");
 	EXPECT_EQ(UB::DataFile("binarydata/imptext.edt", true), "binarydata/imptxt25.edt");
 	EXPECT_EQ(UB::DataFile("binarydata/imptext.edt", false), "binarydata/imptext.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/email.edt", true), "binarydata/email25.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/email.edt", false), "binarydata/email.edt");
 	// Files without a counterpart stay
 	EXPECT_EQ(UB::DataFile("binarydata/braydesc.edt", true), "binarydata/braydesc.edt");
 	EXPECT_EQ(UB::DataFile("prof.dat", true), "prof.dat");
@@ -62,22 +64,26 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 	UB::ModList const stage3{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.7.0"}};
 	UB::ModList const stage4a{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.8.0"}};
 	UB::ModList const stage4c{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.9.0"}};
+	UB::ModList const stage4f{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.10.0"}};
 
 	SavedGameStates states;
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION);
-	EXPECT_EQ(UB::AgeOfSave(states, stage4c), SaveAge::CURRENT);
+	EXPECT_EQ(UB::AgeOfSave(states, stage4f), SaveAge::CURRENT);
 	// The version in the game states decides
 	EXPECT_EQ(UB::AgeOfSave(states, stage1), SaveAge::CURRENT);
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION - 1);
-	EXPECT_EQ(UB::AgeOfSave(states, stage4c), SaveAge::OLDER);
+	EXPECT_EQ(UB::AgeOfSave(states, stage4f), SaveAge::OLDER);
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION + 1);
-	EXPECT_EQ(UB::AgeOfSave(states, stage4c), SaveAge::NEWER);
+	EXPECT_EQ(UB::AgeOfSave(states, stage4f), SaveAge::NEWER);
 	// Saves of stage 3 have the profiles and items of Jagged Alliance 2
 	states.Set(UB::STATE_VERSION_KEY, 7);
 	EXPECT_EQ(UB::AgeOfSave(states, stage3), SaveAge::OLDER);
 	// Saves of stages 4a and 4b have no account at M.E.R.C.
 	states.Set(UB::STATE_VERSION_KEY, 8);
 	EXPECT_EQ(UB::AgeOfSave(states, stage4a), SaveAge::OLDER);
+	// Saves of stages 4c to 4e have the mail offsets of Jagged Alliance 2
+	states.Set(UB::STATE_VERSION_KEY, 9);
+	EXPECT_EQ(UB::AgeOfSave(states, stage4c), SaveAge::OLDER);
 
 	// Without a version that can be read, the version of the mod decides
 	for (SavedGameStates const& unreadable : { SavedGameStates{}, [] {
@@ -95,8 +101,9 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 		EXPECT_EQ(UB::AgeOfSave(unreadable, stage3), SaveAge::OLDER);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.0.9"}}), SaveAge::OLDER);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, stage4a), SaveAge::OLDER);
-		EXPECT_EQ(UB::AgeOfSave(unreadable, stage4c), SaveAge::CURRENT);
-		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.10.0"}}), SaveAge::CURRENT);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, stage4c), SaveAge::OLDER);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, stage4f), SaveAge::CURRENT);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.11.0"}}), SaveAge::CURRENT);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "1.0"}}), SaveAge::CURRENT);
 	}
 }

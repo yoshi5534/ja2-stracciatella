@@ -81,6 +81,7 @@
 #include "Debug.h"
 #include "Button_System.h"
 #include "UILayout.h"
+#include "UB_EMail.h"
 #include "UnfinishedBusiness.h"
 
 #include "policy/GamePolicy.h"
@@ -1457,7 +1458,14 @@ void HaventMadeImpMercEmailCallBack()
 	if (CanCreateAnotherIMPCharacter() && !LaptopSaveInfo.fSentImpWarningAlready)
 	{
 		LaptopSaveInfo.fSentImpWarningAlready = TRUE;
-		AddEmail(IMP_EMAIL_AGAIN,IMP_EMAIL_AGAIN_LENGTH, 1, GetWorldTotalMin());
+		if (UB::IsActive())
+		{
+			AddEmail(UB::MAIL_IMP_AGAIN.offset, UB::MAIL_IMP_AGAIN.length, CHAR_PROFILE_SITE, GetWorldTotalMin());
+		}
+		else
+		{
+			AddEmail(IMP_EMAIL_AGAIN,IMP_EMAIL_AGAIN_LENGTH, 1, GetWorldTotalMin());
+		}
 	}
 }
 

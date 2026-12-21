@@ -18,7 +18,7 @@
 static char const UB_MOD_ID[] = "unfinished-business";
 
 /** The first version of the mod whose saves have the current STATE_VERSION */
-static constexpr std::array<int, 3> MOD_VERSION_OF_STATE{0, 9, 0};
+static constexpr std::array<int, 3> MOD_VERSION_OF_STATE{0, 10, 0};
 
 bool UB::IsEnabledIn(ModList const& mods)
 {
@@ -89,6 +89,7 @@ static std::pair<char const*, char const*> const UB_DATA_FILES[] =
 	{ BINARYDATADIR "/itemdesc.edt", BINARYDATADIR "/itmdsc25.edt" },
 	{ BINARYDATADIR "/aimpol.edt",   BINARYDATADIR "/aimpol25.edt" },
 	{ BINARYDATADIR "/imptext.edt",  BINARYDATADIR "/imptxt25.edt" },
+	{ BINARYDATADIR "/email.edt",    BINARYDATADIR "/email25.edt" },
 };
 
 ST::string UB::DataFile(ST::string const& name, bool const ub_active)

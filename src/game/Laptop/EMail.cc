@@ -21,6 +21,8 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "UB_EMail.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -506,7 +508,8 @@ void AddPreReadEmail(INT32 iMessageOffset, INT32 iMessageLength, UINT8 ubSender,
 
 static ST::string LoadEMailText(UINT32 entry)
 {
-	return GCM->loadEncryptedString(BINARYDATADIR "/email.edt", MAIL_STRING_SIZE * entry, MAIL_STRING_SIZE);
+	// Not read through openEDT, so the file of Unfinished Business is asked for here
+	return GCM->loadEncryptedString(UB::DataFile(BINARYDATADIR "/email.edt", UB::IsActive()), MAIL_STRING_SIZE * entry, MAIL_STRING_SIZE);
 }
 
 
@@ -1628,6 +1631,16 @@ static void UpDateMessageRecordList(void)
 
 static void HandleAnySpecialEmailMessageEvents(INT32 iMessageId)
 {
+	// The offsets of Unfinished Business overlap with those of Jagged Alliance 2
+	if (UB::IsActive())
+	{
+		if (iMessageId == UB::MAIL_IMP_INTRO.offset || iMessageId == UB::MAIL_IMP_AGAIN.offset)
+		{
+			SetBookMark(IMP_BOOKMARK);
+		}
+		return;
+	}
+
 	// handles any special message events
 	switch( iMessageId )
 	{
@@ -1666,6 +1679,10 @@ static void ModifyInsuranceEmails(UINT16 usMessageId, Email* pMail, UINT8 ubNumb
 
 static void HandleMailSpecialMessages(UINT16 usMessageId, Email* pMail)
 {
+	// The offsets of Unfinished Business overlap with those of Jagged Alliance 2,
+	// whose insurance, M.E.R.C. and I.M.P. results mails it doesn't send
+	if (UB::IsActive()) return;
+
 	// this procedure will handle special cases of email messages that are not stored in email.edt, or need special processing
 	switch( usMessageId )
 	{
@@ -2342,7 +2359,8 @@ static void PreProcessEmail(Email* const m)
 	}
 
 	Record* start = pMessageRecordList;
-	if (start && m->usOffset != IMP_EMAIL_PROFILE_RESULTS)
+	// Unfinished Business never sends the results of I.M.P., all its mails have a subject
+	if (start && (UB::IsActive() || m->usOffset != IMP_EMAIL_PROFILE_RESULTS))
 	{ // pass the subject line
 		start = start->Next;
 	}

@@ -1,6 +1,16 @@
 [
   {
     "op": "replace",
+    "path": "/activation_codes",
+    "value": ["GP97SL", "gp97sl"]
+  },
+  {
+    "op": "replace",
+    "path": "/send_profile_results_email",
+    "value": false
+  },
+  {
+    "op": "replace",
     "path": "/starting_level",
     "value": 4
   },

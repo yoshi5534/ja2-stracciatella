@@ -36,6 +36,7 @@
 #include "Soldier_Macros.h"
 #include "Finances.h"
 #include "Quests.h"
+#include "UB_EMail.h"
 #include "UnfinishedBusiness.h"
 
 #include "ContentManager.h"
@@ -328,7 +329,9 @@ void MercDailyUpdate()
 					p.ubMiscFlags3 &= ~PROFILE_MISC_FLAG3_PLAYER_LEFT_MSG_FOR_MERC_AT_AIM;
 
 					// TO DO: send E-mail to player telling him the merc has returned from an assignment
-					AddEmail(AIM_REPLY_BARRY + cnt * AIM_REPLY_LENGTH_BARRY, AIM_REPLY_LENGTH_BARRY, 6 + cnt, GetWorldTotalMin());
+					INT32 const first  = UB::IsActive() ? UB::MAIL_AIM_REPLY_BARRY.offset : AIM_REPLY_BARRY;
+					INT32 const length = UB::IsActive() ? UB::MAIL_AIM_REPLY_BARRY.length : AIM_REPLY_LENGTH_BARRY;
+					AddEmail(first + cnt * length, length, 6 + cnt, GetWorldTotalMin());
 				}
 			}
 		}

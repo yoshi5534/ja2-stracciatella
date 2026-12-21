@@ -3,6 +3,7 @@
 #include "SelfTest_Characters.h"
 #include "SelfTest_Complex.h"
 #include "SelfTest_Dealers.h"
+#include "SelfTest_EMails.h"
 #include "SelfTest_Economy.h"
 #include "SelfTest_EndGame.h"
 #include "SelfTest_Ending.h"
@@ -1325,6 +1326,7 @@ constexpr Test TESTS[] = {
 	{ "hiring", HiringStep, 2 * MAX_FRAMES },
 	// Goes through the I.M.P. site page by page, the quiz takes 32 clicks
 	{ "imp", IMPStep, 2 * MAX_FRAMES },
+	{ "emails", EMailsStep },
 	{ "firstbattle", FirstBattleStep },
 	{ "world", WorldStep },
 	{ "takesector", TakeSectorStep },
