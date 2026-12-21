@@ -43,6 +43,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "policy/GamePolicy.h"
+#include "UnfinishedBusiness.h"
 
 // If you change MAX_ROTTING_CORPSES you MUST also adjust
 // INVALID_STRUCTURE_ID in Structure.h!
@@ -672,8 +673,9 @@ BOOLEAN TurnSoldierIntoCorpse(SOLDIERTYPE& s)
 
 	// ATE: If the queen is killed, she should
 	// make items visible because it ruins end sequence....
+	// Profile 75 is Morris in Unfinished Business.
 	Visibility const bVisible = s.bTeam == OUR_TEAM ||
-					s.ubProfile == QUEEN ?
+					(s.ubProfile == QUEEN && !UB::IsActive()) ?
 					VISIBLE : INVISIBLE;
 
 	// Not for a robot...

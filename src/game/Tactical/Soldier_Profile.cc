@@ -40,6 +40,7 @@
 #include "WeaponModels.h"
 #include "MercProfile.h"
 #include "Strategic.h"
+#include "UnfinishedBusiness.h"
 
 
 Observable<SOLDIERTYPE*> OnRPCRecruited;
@@ -682,6 +683,12 @@ SOLDIERTYPE* ChangeSoldierTeam(SOLDIERTYPE* const old_s, UINT8 const team)
 }
 
 
+bool IsSlay(SOLDIERTYPE const& s)
+{
+	return s.ubProfile == SLAY && !UB::IsActive();
+}
+
+
 BOOLEAN RecruitRPC( UINT8 ubCharNum )
 {
 	SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(ubCharNum);
@@ -696,8 +703,9 @@ BOOLEAN RecruitRPC( UINT8 ubCharNum )
 	// Add this guy to our team!
 	SOLDIERTYPE* const pNewSoldier = ChangeSoldierTeam(pSoldier, OUR_TEAM);
 
-	// handle set up any RPC's that will leave us in time
-	if ( ubCharNum == SLAY )
+	// handle set up any RPC's that will leave us in time. Profile 64 is Tex in
+	// Unfinished Business, who stays.
+	if ( ubCharNum == SLAY && !UB::IsActive() )
 	{
 		// slay will leave in a week
 		pNewSoldier->iEndofContractTime = GetWorldTotalMin() + ( 7 * 24 * 60 );
@@ -742,7 +750,8 @@ BOOLEAN RecruitRPC( UINT8 ubCharNum )
 		}
 	}
 
-	if ( ubCharNum == IRA )
+	// Profile 59 is Stogie in Unfinished Business
+	if ( ubCharNum == IRA && !UB::IsActive() )
 	{
 		// trigger 0th PCscript line
 		TriggerNPCRecord( IRA, 0 );

@@ -484,8 +484,33 @@ static bool InTownSectorWithTrainingLoyalty(UINT8 const sector)
 }
 
 
+/* Does the game work out this fact from a character of Jagged Alliance 2 whose
+ * profile has another character in Unfinished Business? Unfinished Business
+ * keeps the stored value of these facts. */
+static bool IsFactOfReplacedCharacter(Fact const fact)
+{
+	switch (fact)
+	{
+		case FACT_DIMITRI_DEAD:
+		case FACT_IRA_NOT_PRESENT:
+		case FACT_IRA_TALKING:
+		case FACT_IRA_UNHIRED_AND_ALIVE:
+		case FACT_SLAY_HIRED_AND_WORKED_FOR_48_HOURS:
+		case FACT_SLAY_IN_SECTOR:
+		case FACT_QUEEN_DEAD:
+		case FACT_PERKO_ALIVE:
+		case FACT_245:
+			return true;
+		default:
+			return false;
+	}
+}
+
+
 BOOLEAN CheckFact(Fact const usFact, UINT8 const ubProfileID)
 {
+	if (UB::IsActive() && IsFactOfReplacedCharacter(usFact)) return gubFact[usFact];
+
 	INT8 bTown = -1;
 	auto factParams = GCM->getFactParams(usFact);
 	SGPSector sector;

@@ -34,6 +34,7 @@
 #include "WeaponModels.h"
 #include "MercProfile.h"
 #include "TownModel.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -1092,7 +1093,8 @@ static void DisplayCharInventory(SOLDIERTYPE const& s)
 	for (UINT pos = 0; pos < NUM_INV_SLOTS; ++pos)
 	{
 		//if the character is a robot, only display the inv for the hand pos
-		if (s.ubProfile == ROBOT && pos != HANDPOS) continue; // XXX can this ever be true? before is if (AM_A_ROBOT()) return;
+		// Profile 62 is John Kulba in Unfinished Business
+		if (s.ubProfile == ROBOT && !UB::IsActive() && pos != HANDPOS) continue; // XXX can this ever be true? before is if (AM_A_ROBOT()) return;
 
 		OBJECTTYPE const& o       = s.inv[pos];
 		INT32      const  o_count = o.ubNumberOfObjects;
@@ -2285,7 +2287,7 @@ static void DisplayEmploymentinformation(SOLDIERTYPE const& s)
 		{
 			case 0: //Remaining Contract:
 			{
-				if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC || s.ubProfile == SLAY)
+				if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC || IsSlay(s))
 				{
 					const UINT32 uiMinutesInDay = 24 * 60;
 					INT32 iTimeLeftOnContract = s.iEndofContractTime - GetWorldTotalMin();

@@ -9,6 +9,7 @@
 #include "Morale.h"
 #include "Drugs_And_Alcohol.h"
 #include "StrategicMap.h"
+#include "UnfinishedBusiness.h"
 
 
 INT8 EffectiveStrength(const SOLDIERTYPE* s)
@@ -275,6 +276,12 @@ INT32 SkillCheck( SOLDIERTYPE * pSoldier, INT8 bReason, INT8 bChanceMod )
 			iSkill = EffectiveWisdom( pSoldier ) / 10 + EffectiveExpLevel( pSoldier );
 			break;
 		case LIE_TO_QUEEN_CHECK:
+			// Profile 75 is Morris in Unfinished Business, which has no such check
+			if (UB::IsActive())
+			{
+				iSkill = 0;
+				break;
+			}
 			// competitive check vs the queen's wisdom and leadership... poor guy!
 			iSkill = 50 * ( EffectiveWisdom( pSoldier ) + EffectiveLeadership( pSoldier ) ) / ( gMercProfiles[ QUEEN ].bWisdom + gMercProfiles[ QUEEN ].bLeadership );
 			break;

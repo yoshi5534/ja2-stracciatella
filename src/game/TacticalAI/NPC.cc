@@ -36,6 +36,7 @@
 #include "Tactical_Save.h"
 #include "Text.h"
 #include "Timer_Control.h"
+#include "UnfinishedBusiness.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
 #include <memory>
@@ -268,7 +269,8 @@ static void BackupOriginalQuoteFile(UINT8 ubNPC)
 
 static NPCQuoteInfo* EnsureQuoteFileLoaded(UINT8 const ubNPC)
 {
-	if (ubNPC == ROBOT) return 0;
+	// Profile 62 is John Kulba in Unfinished Business, who talks
+	if (ubNPC == ROBOT && !UB::IsActive()) return 0;
 
 	NPCQuoteInfo*& q         = gpNPCQuoteInfoArray[ubNPC];
 	bool           load_file = !q;

@@ -52,6 +52,7 @@
 #include "Squads.h"
 #include "StrategicMap.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 #include "Video.h"
 #include "VSurface.h"
 #include "WCheck.h"
@@ -1350,7 +1351,8 @@ void SayQuoteFromAnyBodyInSector(UINT16 const quote_id)
 		if (s.fMercAsleep)
 			continue;
 
-		if (gTacticalStatus.bNumFoughtInBattle[ENEMY_TEAM] == 0)
+		// Profiles 57, 59 and 60 are other characters in Unfinished Business
+		if (gTacticalStatus.bNumFoughtInBattle[ENEMY_TEAM] == 0 && !UB::IsActive())
 		{
 			// Skip quotes referring to Deidranna's men, if there were no army guys
 			// fought

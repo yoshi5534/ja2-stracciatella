@@ -177,11 +177,21 @@ std::map<SOLDIERTYPE const*, INT8> MoraleOfMercs()
 }
 
 
-/** A merc kills Morris, the way the game lets everybody die who has no life left */
+/** A merc kills Morris, the way the game lets everybody die who has no life
+ * left. The merc stands next to him, as a merc who shoots him sees him: what
+ * Morris carries shows only where the squad sees it, as in the original. */
 void KillMorris()
 {
 	SOLDIERTYPE& s = Morris();
-	s.attacker = &FirstMerc();
+	SOLDIERTYPE& killer = FirstMerc();
+	bool there = false;
+	for (GridNo g = 0; g < WORLD_MAX && !there; ++g)
+	{
+		if (PythSpacesAway(s.sGridNo, g) > 1 || !NewOKDestination(&killer, g, TRUE, 0)) continue;
+		there = TeleportSoldier(killer, g, false);
+	}
+	Check(there, "a merc goes next to Morris");
+	s.attacker = &killer;
 	s.bLife = 0;
 	BOOLEAN made_corpse;
 	HandleSoldierDeath(&s, &made_corpse);

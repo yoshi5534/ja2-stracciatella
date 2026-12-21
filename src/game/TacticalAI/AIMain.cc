@@ -35,6 +35,7 @@
 #include "Civ_Quotes.h"
 #include "Quests.h"
 #include "Queen_Command.h"
+#include "UnfinishedBusiness.h"
 
 
 constexpr milliseconds AI_DELAY = 100ms;
@@ -1916,7 +1917,8 @@ void HandleInitialRedAlert(INT8 bTeam)
 		// alert Queen and Joe if they are around
 		SOLDIERTYPE *			pSoldier;
 
-		pSoldier = FindSoldierByProfileID(QUEEN);
+		// Profile 75 is Morris in Unfinished Business
+		pSoldier = UB::IsActive() ? nullptr : FindSoldierByProfileID(QUEEN);
 		if ( pSoldier )
 		{
 			pSoldier->bAlertStatus = STATUS_RED;

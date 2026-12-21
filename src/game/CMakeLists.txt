@@ -45,6 +45,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/SaveLoadGameStates_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Attacks.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Characters.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Complex.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Economy.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_EndGame.cc

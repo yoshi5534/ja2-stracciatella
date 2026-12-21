@@ -23,6 +23,7 @@
 #include "Environment.h"
 #include "Explosion_Control.h"
 #include "Dialogue_Control.h"
+#include "Soldier_Profile.h"
 #include "Soldier_Profile_Type.h"
 #include "SmokeEffects.h"
 #include "LightEffects.h"
@@ -1743,7 +1744,7 @@ BOOLEAN NPCFirstDraw( SOLDIERTYPE * pSoldier, SOLDIERTYPE * pTargetSoldier )
 {
 	// if attacking an NPC check to see who draws first!
 	if ( pTargetSoldier->ubProfile != NO_PROFILE &&
-		 pTargetSoldier->ubProfile != SLAY &&
+		 !IsSlay(*pTargetSoldier) &&
 		 pTargetSoldier->bNeutral &&
 		 pTargetSoldier->bOppList[ pSoldier->ubID ] == SEEN_CURRENTLY &&
 		(FindAIUsableObjClass( pTargetSoldier, IC_WEAPON ) != NO_SLOT) )

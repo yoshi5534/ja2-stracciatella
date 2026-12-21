@@ -63,6 +63,7 @@
 #include "ScreenIDs.h"
 #include "Soldier_Control.h"
 #include "Soldier_Macros.h"
+#include "Soldier_Profile.h"
 #include "Squads.h"
 #include "StrategicMap.h"
 #include "StrategicMap_Secrets.h"
@@ -837,7 +838,7 @@ static void DrawCharacterInfo(SOLDIERTYPE const& s)
 	ST::string contract = gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];
 	if (s.bLife > 0)
 	{
-		if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC || s.ubProfile == SLAY)
+		if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC || IsSlay(s))
 		{
 			// Amount of time left on contract
 			INT32 time_remaining = s.iEndofContractTime - GetWorldTotalMin();
@@ -6920,7 +6921,7 @@ static BOOLEAN HandleCtrlOrShiftInTeamPanel(INT8 bCharNumber)
 
 static INT32 GetContractExpiryTime(const SOLDIERTYPE* const pSoldier)
 {
-	if( ( pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC ) || ( pSoldier->ubProfile == SLAY ) )
+	if( ( pSoldier->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC ) || IsSlay(*pSoldier) )
 	{
 		return ( pSoldier->iEndofContractTime );
 	}
@@ -7695,7 +7696,7 @@ no_destination:
 
 ST::string GetMapscreenMercDepartureString(SOLDIERTYPE const& s, UINT8* text_colour)
 {
-	if ((s.ubWhatKindOfMercAmI != MERC_TYPE__AIM_MERC && s.ubProfile != SLAY) ||
+	if ((s.ubWhatKindOfMercAmI != MERC_TYPE__AIM_MERC && !IsSlay(s)) ||
 			s.bLife == 0)
 	{
 		return gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];

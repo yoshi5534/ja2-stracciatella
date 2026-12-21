@@ -2239,6 +2239,8 @@ void HandlePlayerTeamMemberDeath(SOLDIERTYPE* pSoldier)
 			}
 
 			case ROBOT:
+				// Profile 62 is John Kulba in Unfinished Business
+				if (UB::IsActive()) break;
 				if (!CheckFact(FACT_FIRST_ROBOT_DESTROYED, 0))
 				{
 					SetFactTrue(FACT_FIRST_ROBOT_DESTROYED);
@@ -5341,7 +5343,7 @@ BOOLEAN ProcessImplicationsOfPCAttack(SOLDIERTYPE* const pSoldier, SOLDIERTYPE* 
 	// JA2 Gold: fix Slay
 	else if (pTarget->bTeam == CIV_TEAM &&
 		pTarget->bNeutral &&
-		pTarget->ubProfile == SLAY &&
+		IsSlay(*pTarget) &&
 		pTarget->bLife >= OKLIFE &&
 		!CheckFact(FACT_155, 0))
 	{

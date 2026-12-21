@@ -207,6 +207,10 @@ SOLDIERTYPE* FindSoldierByProfileIDOnPlayerTeam(ProfileID);
 
 BOOLEAN RecruitRPC( UINT8 ubCharNum );
 
+/* Is this Slay of Jagged Alliance 2, the RPC who stays for a week? Profile 64
+ * is Tex in Unfinished Business. */
+bool IsSlay(SOLDIERTYPE const&);
+
 BOOLEAN RecruitEPC( UINT8 ubCharNum );
 BOOLEAN UnRecruitEPC(ProfileID);
 

@@ -113,8 +113,9 @@ static void InitNPCs()
 	giHospitalRefund = 0;
 	gbHospitalPriceModifier = 0;
 
-	// set up Devin so he will be placed ASAP
-	gMercProfiles[ DEVIN ].bNPCData = 3;
+	// set up Devin so he will be placed ASAP. Profile 61 is Biggens in
+	// Unfinished Business, who stays where he is.
+	if (!UB::IsActive()) gMercProfiles[ DEVIN ].bNPCData = 3;
 }
 
 void InitBloodCatSectors()

@@ -1,5 +1,6 @@
 #include "SelfTest.h"
 #include "SelfTest_Attacks.h"
+#include "SelfTest_Characters.h"
 #include "SelfTest_Complex.h"
 #include "SelfTest_Economy.h"
 #include "SelfTest_EndGame.h"
@@ -1301,6 +1302,7 @@ constexpr Test TESTS[] = {
 	{ "history", HistoryStep },
 	{ "profiles", ProfilesStep },
 	{ "items", ItemsStep },
+	{ "characters", CharactersStep },
 	{ "shooting", ShootingStep },
 	{ "saveload", SaveLoadStep },
 	{ "saveload-prelanding", SaveLoadPrelandingStep },

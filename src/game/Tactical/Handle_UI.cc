@@ -4772,7 +4772,8 @@ BOOLEAN HandleTalkInit(  )
 			// ATE: if our own guy...
 			if ( pTSoldier->bTeam == OUR_TEAM && !AM_AN_EPC( pTSoldier ) )
 			{
-				if ( pTSoldier->ubProfile == DIMITRI )
+				// Profile 60 is Manuel in Unfinished Business
+				if ( pTSoldier->ubProfile == DIMITRI && !UB::IsActive() )
 				{
 					ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(gzLateLocalizedString[STR_LATE_32], pTSoldier->name));
 					return( FALSE );
@@ -4826,7 +4827,8 @@ BOOLEAN HandleTalkInit(  )
 						break;
 				}
 
-				if ( pTSoldier->ubProfile == IRA )
+				// Profile 59 is Stogie in Unfinished Business
+				if ( pTSoldier->ubProfile == IRA && !UB::IsActive() )
 				{
 					ubQuoteNum = QUOTE_PASSING_DISLIKE;
 				}

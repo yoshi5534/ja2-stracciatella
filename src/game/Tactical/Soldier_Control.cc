@@ -8690,8 +8690,9 @@ BOOLEAN ControllingRobot(const SOLDIERTYPE* s)
 		return( FALSE );
 	}
 
-	// Find the robot
-	const SOLDIERTYPE* const pRobot = FindSoldierByProfileIDOnPlayerTeam(ROBOT);
+	// Find the robot. Profile 62 is John Kulba in Unfinished Business, which has
+	// no robot.
+	const SOLDIERTYPE* const pRobot = UB::IsActive() ? nullptr : FindSoldierByProfileIDOnPlayerTeam(ROBOT);
 	if ( !pRobot )
 	{
 		return( FALSE );

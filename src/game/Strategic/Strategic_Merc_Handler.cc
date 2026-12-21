@@ -36,6 +36,7 @@
 #include "Soldier_Macros.h"
 #include "Finances.h"
 #include "Quests.h"
+#include "UnfinishedBusiness.h"
 
 #include "ContentManager.h"
 #include "GameInstance.h"
@@ -661,10 +662,13 @@ void UpdateBuddyAndHatedCounters(void)
 										p.bHated[LEARNED_TO_HATE_SLOT] = p.bLearnToHate;
 										p.bMercOpinion[ubOtherProfileID] = HATED_OPINION;
 
+										// Profiles 61 and 64 are Biggens and Tex in Unfinished Business
+										bool const devin_or_slay = !UB::IsActive() && (
+											s->ubProfile == DEVIN ||
+											s->ubProfile == SLAY);
 										if (s->ubWhatKindOfMercAmI == MERC_TYPE__MERC || (
 											s->ubWhatKindOfMercAmI == MERC_TYPE__NPC && (
-											s->ubProfile == DEVIN ||
-											s->ubProfile == SLAY  ||
+											devin_or_slay         ||
 											s->ubProfile == IGGY  ||
 											s->ubProfile == CONRAD)))
 										{ // Leave now! (handle equipment too)

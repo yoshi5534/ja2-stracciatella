@@ -29,6 +29,7 @@
 #include "Structure_Wrap.h"
 #include "Timer_Control.h"
 #include "WeaponModels.h"
+#include "UnfinishedBusiness.h"
 #include "Weapons.h"
 #include "WorldMan.h"
 #include <string_theory/format>
@@ -1501,7 +1502,8 @@ INT8 DecideActionRed(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK)
 
 	if ( pSoldier->ubProfile != NO_PROFILE )
 	{
-		if ( (pSoldier->ubProfile == QUEEN || pSoldier->ubProfile == JOE) && ubCanMove )
+		// Profile 75 is Morris in Unfinished Business
+		if ( ((pSoldier->ubProfile == QUEEN && !UB::IsActive()) || pSoldier->ubProfile == JOE) && ubCanMove )
 		{
 			if (gWorldSector == meduna && !gfUseAlternateQueenPosition)
 			{
@@ -2522,7 +2524,7 @@ static INT8 DecideActionBlack(SOLDIERTYPE* pSoldier)
 	if ( pSoldier->ubProfile != NO_PROFILE )
 	{
 		// if they see enemies, the Queen will keep going to the staircase, but Joe will fight
-		if ( (pSoldier->ubProfile == QUEEN) && ubCanMove )
+		if ( (pSoldier->ubProfile == QUEEN && !UB::IsActive()) && ubCanMove )
 		{
 			if (gWorldSector == meduna && !gfUseAlternateQueenPosition)
 			{

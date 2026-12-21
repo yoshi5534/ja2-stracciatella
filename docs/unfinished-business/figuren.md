@@ -1,6 +1,6 @@
 # Figuren von Unfinished Business
 
-Stand: 21. Dezember 2026 (Etappe 4a, Aufgabe 2).
+Stand: 21. Dezember 2026 (Etappe 4a, Aufgabe 3).
 
 UB liest seine Profile aus `JA25PROF.DAT` statt aus `PROF.DAT` (Etappe 4a, Aufgabe 1). Dort stehen in
 den Profilnummern 57 bis 65 und 73 bis 77 andere Figuren als in JA2. Die Mod gibt diesen Nummern in
@@ -59,6 +59,27 @@ ihren Profilen 61 und 74 aber Biggens und Raul. Die Mod setzt deshalb Platzhalte
 
 Kein Händlereintrag zeigt auf Biggens, Morris oder eine andere UB-Figur. Etappe 4e legt die
 endgültigen Plätze fest und bringt die Ware und die Regeln der beiden.
+
+## Sonderregeln von JA2 im Code
+
+Der C++-Code nennt die Nummern mit den Namen von JA2 (`SLAY`, `DEVIN`, `ROBOT`, `QUEEN` …). Mit UB
+gelten diese Regeln nicht für die UB-Figur derselben Nummer (Aufgabe 3). Das Original hatte dafür
+seine Aufzählung umnummeriert und die Regeln für Deidranna, Ira, Miguel und andere auskommentiert.
+
+| Nummer | Regel von JA2, mit UB abgeschaltet |
+|---|---|
+| 61 (Devin → Biggens) | Beim Spielstart zum Umherziehen eingerichtet; verlässt den Trupp, wenn er gelernt hat, jemanden zu hassen. |
+| 64 (Slay → Tex) | Vertrag über eine Woche beim Anwerben, Restzeit im Kartenbildschirm und im Laptop, verschwindet am letzten Tag; wird beim Angriff nicht feindlich, sondern spricht; zieht im Kampf nicht als Erster; ein Fakt „Slay im Sektor“ und „Slay 48 Stunden angeheuert“. |
+| 62 (Roboter → John Kulba) | Fakten zum Roboter bei seinem Tod und beim Betreten eines Sektors, Fernsteuerung, nur die Hand im Laptop-Inventar, kein Gesprächsskript. |
+| 75 (Deidranna → Morris) | Gegenstände nach dem Tod sofort sichtbar, KI zur Treppe in Meduna, Alarm in Meduna, Lügenprobe gegen ihre Werte, Fakt „Königin tot“. |
+| 59 (Ira → Stogie), 60 (Dimitri → Manuel), 57 (Miguel → I.M.P.) | Ausnahmen bei Sprüchen „Sektor sicher“ und „Feinde da“, Sprüche beim Ansprechen eines eigenen Söldners, Ira beim Anwerben, Fakten zu Ira, Dimitri und Miguel. |
+| 74 (Perko → Raul) | Fakt „Perko lebt“. |
+
+Andere Stellen sind mit UB harmlos (sie brauchen JA2-Figuren wie Carmen oder Madlab, einen Sektor
+wie Meduna oder einen alten Spielstand) oder schon abgeschaltet (Zwischenszenen, Ereignisse in
+Arulco, Terroristen). Die Aktionen der Gesprächsskripte von JA2 (z. B. Slay aus dem Rollstuhl, der
+Roboter bei Madlab) bleiben bis Etappe 5, die die Gespräche von UB bringt. Selbsttest:
+`characters`.
 
 ## Selbsttests
 

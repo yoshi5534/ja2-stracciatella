@@ -805,7 +805,8 @@ void HandleQuestCodeOnSectorEntry(const SGPSector& sNewSector)
 		}
 	}
 
-	if (!CheckFact(FACT_ROBOT_RECRUITED_AND_MOVED, 0))
+	// Profile 62 is John Kulba in Unfinished Business, not the robot
+	if (!UB::IsActive() && !CheckFact(FACT_ROBOT_RECRUITED_AND_MOVED, 0))
 	{
 		const SOLDIERTYPE* const pRobot = FindSoldierByProfileIDOnPlayerTeam(ROBOT);
 		if (pRobot)
@@ -2951,6 +2952,9 @@ static INT16 PickGridNoToWalkIn(SOLDIERTYPE* pSoldier, UINT8 ubInsertionDirectio
 
 void HandleSlayDailyEvent( void )
 {
+	// Profile 64 is Tex in Unfinished Business, who has no last day
+	if (UB::IsActive()) return;
+
 	SOLDIERTYPE* const pSoldier = FindSoldierByProfileIDOnPlayerTeam(SLAY);
 	if( pSoldier == NULL )
 	{
