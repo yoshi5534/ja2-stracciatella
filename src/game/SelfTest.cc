@@ -1322,8 +1322,9 @@ constexpr Test TESTS[] = {
 	{ "ubsave", UBSaveStep },
 	{ "ubsave-refused", UBSaveRefusedStep },
 	{ "mercleaves", MercLeavesStep },
-	// Hires on two sites, waits weeks and lets mercs talk on their way out
-	{ "hiring", HiringStep, 2 * MAX_FRAMES },
+	// Hires on two sites, waits weeks, lets mercs talk on their way out and
+	// visits Speck four times
+	{ "hiring", HiringStep, 3 * MAX_FRAMES },
 	// Goes through the I.M.P. site page by page, the quiz takes 32 clicks
 	{ "imp", IMPStep, 2 * MAX_FRAMES },
 	{ "emails", EMailsStep },

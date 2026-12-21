@@ -14,11 +14,27 @@
   {
     "op": "add",
     "path": "/-",
-    "value": { "profile": "GASTON", "bioIndex": 11, "quotes": [] }
+    "value": {
+      "profile": "GASTON",
+      "bioIndex": 11,
+      "quotes": [
+        { "type": "ADVERTISE", "quoteID": 94 },
+        { "type": "MERC_DEAD", "quoteID": 96 },
+        { "type": "CROSS_SELL", "quoteID": 98, "profile": "FLO" }
+      ]
+    }
   },
   {
     "op": "add",
     "path": "/-",
-    "value": { "profile": "STOGIE", "bioIndex": 12, "quotes": [] }
+    "value": {
+      "profile": "STOGIE",
+      "bioIndex": 12,
+      "quotes": [
+        { "type": "ADVERTISE", "quoteID": 95 },
+        { "type": "MERC_DEAD", "quoteID": 97 },
+        { "type": "CROSS_SELL", "quoteID": 99, "profile": "BIFF" }
+      ]
+    }
   }
 ]

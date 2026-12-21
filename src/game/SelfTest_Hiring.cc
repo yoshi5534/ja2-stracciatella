@@ -13,6 +13,7 @@
 #include "Dialogue_Control.h"
 #include "EDT.h"
 #include "EMail.h"
+#include "Faces.h"
 #include "FileMan.h"
 #include "Finances.h"
 #include "Game_Clock.h"
@@ -46,11 +47,13 @@
 #include "Soldier_Create.h"
 #include "Soldier_Find.h"
 #include "Soldier_Profile.h"
+#include "Speck_Quotes.h"
 #include "Strategic.h"
 #include "StrategicMap.h"
 #include "Tactical_Save.h"
 #include "Text.h"
 #include "Timer_Control.h"
+#include "UB_EMail.h"
 #include "UB_Items.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
@@ -238,13 +241,57 @@ bool HasBookmark(INT32 const id)
 }
 
 
+/** Unfinished Business gives Gaston and Stogie quotes of their own */
+void CheckNewMercQuotes()
+{
+	struct Expected { ProfileID id; UINT16 advertise; UINT16 dead; UINT16 cross_sell; ProfileID plugged; };
+	for (Expected const& e : { Expected{ UB::GASTON, SPECK_QUOTE_ADVERTISE_GASTON, SPECK_QUOTE_GASTON_DEAD, SPECK_QUOTE_PLAYER_HIRES_GASTON, FLO },
+		Expected{ UB::STOGIE, SPECK_QUOTE_ADVERTISE_STOGIE, SPECK_QUOTE_STOGIE_DEAD, SPECK_QUOTE_PLAYER_HIRES_STOGIE, BIFF } })
+	{
+		auto const& listings = GCM->getMERCListings();
+		auto const it = std::find_if(listings.begin(), listings.end(), [&](MERCListingModel const* const l) { return l->profileID == e.id; });
+		Check(it != listings.end(), ST::format("M.E.R.C. lists profile {}", e.id));
+		auto const one = [&](SpeckQuoteType const type) -> SpeckQuote
+		{
+			auto const quotes = (*it)->getQuotesByType(type);
+			Check(quotes.size() == 1, ST::format("profile {} has one quote of type {}, not {}", e.id, int(type), quotes.size()));
+			return quotes[0];
+		};
+		Check(one(SpeckQuoteType::ADVERTISE)->quoteID == e.advertise, ST::format("Speck advertises profile {} with quote {}", e.id, e.advertise));
+		Check(one(SpeckQuoteType::MERC_DEAD)->quoteID == e.dead, ST::format("Speck mourns profile {} with quote {}", e.id, e.dead));
+		SpeckQuote const cross = one(SpeckQuoteType::CROSS_SELL);
+		Check(cross->quoteID == e.cross_sell && cross->relatedMercID == e.plugged,
+			ST::format("hiring profile {} makes Speck plug profile {} with quote {}", e.id, e.plugged, e.cross_sell));
+	}
+}
+
+
+/** Has Speck written about anything but a refund? In Unfinished Business he
+ * writes only when he refunds the fee of a merc dismissed before the arrival. */
 bool HasMailFromSpeck()
 {
 	for (Email const* m = pEmailList; m; m = m->Next)
 	{
-		if (m->ubSender == SPECK_FROM_MERC) return true;
+		bool const refund = UB::IsActive() && m->usOffset == UB::MAIL_MERC_REFUND.offset;
+		if (m->ubSender == SPECK_FROM_MERC && !refund) return true;
 	}
 	return false;
+}
+
+
+size_t CountMails()
+{
+	size_t n = 0;
+	for (Email const* m = pEmailList; m; m = m->Next) ++n;
+	return n;
+}
+
+
+Email const* LastMail()
+{
+	Email const* last = nullptr;
+	for (Email const* m = pEmailList; m; m = m->Next) last = m;
+	return last;
 }
 
 
@@ -264,6 +311,7 @@ void CheckMercSiteAtStart()
 		Check(LaptopSaveInfo.gubPlayersMercAccountStatus == MERC_ACCOUNT_VALID, "the account at M.E.R.C. is open from the start");
 		Check(HasBookmark(MERC_BOOKMARK), "M.E.R.C. is in the bookmarks from the start");
 		Check(!HasMailFromSpeck(), "Speck doesn't write");
+		CheckNewMercQuotes();
 
 		auto const& listings = GCM->getMERCListings();
 		for (size_t i = ids.size() - 2; i != ids.size(); ++i)
@@ -517,6 +565,7 @@ struct Leaver
 	INT32     refund;
 	INT32     balance;
 	size_t    arrivals;
+	size_t    mails;
 };
 Leaver gLeaver;
 
@@ -533,12 +582,27 @@ bool DismissInTransit(ProfileID const id, INT8 const kind)
 	if (!can) return false;
 
 	INT32 const fee = INT32(GetProfile(id).uiWeeklySalary);
-	gLeaver = Leaver{ id, kind, s.sSector, ItemsIn(s.sSector), kind == MERC_TYPE__MERC ? fee - 10 : fee, LaptopSaveInfo.iCurrentBalance, arrivals };
+	gLeaver = Leaver{ id, kind, s.sSector, ItemsIn(s.sSector), kind == MERC_TYPE__MERC ? fee - 10 : fee, LaptopSaveInfo.iCurrentBalance, arrivals, CountMails() };
 	Check(std::any_of(std::begin(s.inv), std::end(s.inv), [](OBJECTTYPE const& o) { return o.usItem != NOTHING; }), "the merc on the way carries the gear");
 	// The player picks the merc for the contract menu
 	SetInfoChar(&s);
 	DismissMercInContractMenu(s);
 	return true;
+}
+
+
+/** One mail tells of the refund: from A.I.M. or from Speck, about the merc */
+void CheckRefundMail()
+{
+	bool const aim = gLeaver.kind == MERC_TYPE__AIM_MERC;
+	UB::MailText const text = aim ? UB::MAIL_AIM_REFUND : UB::MAIL_MERC_REFUND;
+	UINT8 const sender = aim ? AIM_SITE : SPECK_FROM_MERC;
+	size_t const mails = CountMails();
+	Check(mails == gLeaver.mails + 1, ST::format("one mail tells of the refund, not {}", mails - gLeaver.mails));
+	Email const* const m = LastMail();
+	Check(m->usOffset == text.offset && m->usLength == text.length && m->ubSender == sender && m->uiSecondData == gLeaver.id,
+		ST::format("the mail of the refund is {}+{} from {} about profile {}, not {}+{} from {} about profile {}",
+			text.offset, text.length, sender, gLeaver.id, m->usOffset, m->usLength, m->ubSender, m->uiSecondData));
 }
 
 
@@ -561,6 +625,7 @@ void CheckRefund()
 	Check(!PauseStateLocked(), "the dismissal leaves the pause unlocked");
 	Check(!IsListed(LaptopSaveInfo.ubLeftCharactersList, id) && !IsListed(LaptopSaveInfo.ubOtherCharactersList, id),
 		ST::format("personnel doesn't list profile {} as departed", id));
+	CheckRefundMail();
 }
 
 
@@ -614,10 +679,93 @@ void CheckStaysEast()
 
 /** The quotes of the merc on the A.I.M. site */
 std::vector<UINT16> gQuotes;
+/** The quotes of Speck since the last check, and all of the test */
+std::vector<UINT16> gSpeckQuotes;
+std::vector<UINT16> gAllSpeckQuotes;
 
 void RecordQuote(UINT8 const character, UINT16 const quote)
 {
 	if (character == gHired) gQuotes.push_back(quote);
+	if (character == SPECK)
+	{
+		gSpeckQuotes.push_back(quote);
+		gAllSpeckQuotes.push_back(quote);
+	}
+}
+
+
+ST::string Describe(std::vector<UINT16> const& quotes)
+{
+	ST::string s;
+	for (UINT16 const q : quotes) s += ST::format(" {}", q);
+	return s;
+}
+
+
+bool HasSaid(UINT16 const quote)
+{
+	return std::find(gSpeckQuotes.begin(), gSpeckQuotes.end(), quote) != gSpeckQuotes.end();
+}
+
+
+/** Without sound Speck talks as long as it takes to read his text, the test
+ * reads faster */
+void HurrySpeck()
+{
+	FACETYPE* const f = gpCurrentTalkingFace;
+	if (f && f->ubCharacterNum == SPECK && !f->fValidSpeech) f->uiTalkingDuration = 0;
+}
+
+
+/** Has Speck said something and been quiet for some frames since? */
+bool SpeckHasSpoken()
+{
+	static int frames = 0;
+	// The face of the video stays the talking face after the last quote
+	FACETYPE const* const f = gpCurrentTalkingFace;
+	if (gSpeckQuotes.empty() || !DialogueQueueIsEmpty() || (f && f->fTalking))
+	{
+		frames = 0;
+		return false;
+	}
+	return ++frames >= 30;
+}
+
+
+void CheckSpeckSaid(std::vector<UINT16> const& expected, ST::string const& when)
+{
+	Check(gSpeckQuotes == expected, ST::format("Speck says{} {}, not{}", Describe(expected), when, Describe(gSpeckQuotes)));
+	gSpeckQuotes.clear();
+}
+
+
+/** After a hire Speck plugs a merc, says the tags of Unfinished Business
+ * once in a game and thanks the player */
+void CheckSpeckThanks(std::vector<UINT16> const& before, std::vector<UINT16> const& after)
+{
+	std::vector<UINT16> expected = before;
+	UINT16 const thanks = HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1)
+		? SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1
+		: SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2;
+	expected.push_back(thanks);
+	expected.insert(expected.end(), after.begin(), after.end());
+	CheckSpeckSaid(expected, "after the hire");
+}
+
+
+/** Speck of Unfinished Business never says the openings of Jagged Alliance 2:
+ * not about the account, his business or new mercs, the first death or Flo's
+ * wedding, nor the idle tags and the thanks for payments */
+void CheckNoJA2Openings()
+{
+	for (UINT16 const q : gAllSpeckQuotes)
+	{
+		bool const ja2 =
+			(q <= SPECK_QUOTE_ALTERNATE_OPENING_TAG_FIRST_MERC_DIES && q != SPECK_QUOTE_ALTERNATE_OPENING_12_PLAYERS_LOST_MERCS) ||
+			q == SPECK_QUOTE_ALTERNATE_OPENING_TAG_FLO_MARRIED_A_COUSIN_BIFF_IS_ALIVE ||
+			(q >= SPECK_QUOTE_ALTERNATE_OPENING_TAG_ON_AFTER_OTHER_TAGS_1 && q <= SPECK_QUOTE_PLAYER_MAKES_PARTIAL_PAYMENT);
+		Check(!ja2, ST::format("Speck never says quote {} of Jagged Alliance 2", q));
+	}
 }
 
 
@@ -779,11 +927,13 @@ UINT32 QuietDaysLater(UINT32 const days)
 
 bool SelfTest::HiringStep()
 {
-	static enum { START, MERC_SITE, MERC_FILES, MERC_BROKE, MERC_HIRE, AIM_SITE, SORTED, FACES, MEMBER, CONTACT, HIRE, TERMS, LEAVING, LANDING, WAITING, LOADED, WAITING_AFTER_LOAD,
-		BIGGENS, BIGGENS_DAYS, DISMISS_MAP, DISMISS_CONFIRM, DISMISS_GONE, EAST_CONFIRM, EAST_STAYS, EAST_GONE } phase = START;
+	static enum { START, MERC_SITE, SPECK_INTRO, SPECK_AWAY, SPECK_LAPTOP, SPECK_BACK, MERC_FILES, MERC_BROKE, MERC_CANT_AFFORD, MERC_HIRE, MERC_THANKS, AIM_SITE, SORTED, FACES, MEMBER, CONTACT, HIRE, TERMS, LEAVING, LANDING, WAITING, LOADED, WAITING_AFTER_LOAD,
+		BIGGENS, BIGGENS_DAYS, DISMISS_MAP, DISMISS_CONFIRM, DISMISS_GONE, EAST_CONFIRM, EAST_STAYS, EAST_GONE,
+		SPECK_LATER, SPECK_LATER_VISIT, SPECK_LATER_FILES, SPECK_LATER_THANKS } phase = START;
 	static UINT32 end;
 	static UINT32 asked_at = 0;
 	bool const ub = UB::IsActive();
+	HurrySpeck();
 	switch (phase)
 	{
 		case START:
@@ -802,6 +952,9 @@ bool SelfTest::HiringStep()
 			{
 				if (item != NOTHING) gGear.insert(item);
 			}
+			gSpeckQuotes.clear();
+			gAllSpeckQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
 			SetPendingNewScreen(LAPTOP_SCREEN);
 			phase = MERC_SITE;
 			return false;
@@ -813,6 +966,56 @@ bool SelfTest::HiringStep()
 			// Opened by now in Jagged Alliance 2, when the player has read the mail of Speck
 			if (!ub) LaptopSaveInfo.gubPlayersMercAccountStatus = MERC_ACCOUNT_VALID;
 			GoToWebPage(MERC_BOOKMARK);
+			phase = SPECK_INTRO;
+			return false;
+
+		case SPECK_INTRO:
+			// The first visit. Speck's introduction of Jagged Alliance 2 is long, its first quote is enough.
+			if (ub)
+			{
+				if (!SpeckHasSpoken()) return false;
+				CheckSpeckSaid({ SPECK_QUOTE_NEW_INTRO_1, SPECK_QUOTE_NEW_INTRO_2, SPECK_QUOTE_NEW_INTRO_3, SPECK_QUOTE_NEW_INTRO_4,
+					SPECK_QUOTE_NEW_INTRO_5, SPECK_QUOTE_NEW_INTRO_6, SPECK_QUOTE_NEW_INTRO_7 }, "on the first visit");
+			}
+			else
+			{
+				if (gSpeckQuotes.empty()) return false;
+				Check(gSpeckQuotes.front() == SPECK_QUOTE_FIRST_TIME_IN_0, ST::format("Speck begins the first visit with quote 0, not {}", gSpeckQuotes.front()));
+			}
+			phase = SPECK_AWAY;
+			return false;
+
+		case SPECK_AWAY:
+			// Speck greets the player on the first visit to his site each time the laptop opens
+			if (guiCurrentScreen == LAPTOP_SCREEN)
+			{
+				// The first key may only close the bookmarks
+				if (IsSettledIn(LAPTOP_SCREEN)) PressKey(SDLK_ESCAPE);
+				return false;
+			}
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			gSpeckQuotes.clear();
+			SetPendingNewScreen(LAPTOP_SCREEN);
+			phase = SPECK_LAPTOP;
+			return false;
+
+		case SPECK_LAPTOP:
+			if (!IsSettledIn(LAPTOP_SCREEN)) return false;
+			GoToWebPage(MERC_BOOKMARK);
+			phase = SPECK_BACK;
+			return false;
+
+		case SPECK_BACK:
+			if (!SpeckHasSpoken()) return false;
+			if (ub)
+			{
+				CheckSpeckSaid({ SPECK_QUOTE_DEFAULT_INTRO_HAVENT_HIRED_MERCS }, "on the next visit, before the first hire");
+			}
+			else
+			{
+				Check(gSpeckQuotes.front() == SPECK_QUOTE_ALTERNATE_OPENING_1_TOUGH_START, ST::format("Speck begins the second visit with quote 10, not {}", gSpeckQuotes.front()));
+				gSpeckQuotes.clear();
+			}
 			phase = MERC_FILES;
 			return false;
 
@@ -854,19 +1057,51 @@ bool SelfTest::HiringStep()
 			Check(FindSoldierByProfileIDOnPlayerTeam(gMercHired) == nullptr, "M.E.R.C. hires nobody who can't pay the fee");
 			Check(LaptopSaveInfo.iCurrentBalance == INT32(p.uiWeeklySalary) - 1, "M.E.R.C. charges nothing when the money is short");
 			LaptopSaveInfo.iCurrentBalance = gBalance;
+			phase = MERC_CANT_AFFORD;
 			return false;
 		}
 
+		case MERC_CANT_AFFORD:
+			// Speck says it, back on his page, as in the original
+			Check(guiCurrentScreen != MSG_BOX_SCREEN, "no message box tells that the money is short");
+			if (!SpeckHasSpoken()) return false;
+			Check(guiCurrentLaptopMode == LAPTOP_MODE_MERC, "the laptop shows Speck's page when the money is short");
+			CheckSpeckSaid({ SPECK_QUOTE_PLAYER_CANT_AFFORD_TO_HIRE_MERC }, "when the money is short");
+			guiCurrentLaptopMode = LAPTOP_MODE_MERC_FILES;
+			phase = MERC_HIRE;
+			return false;
+
 		case MERC_HIRE:
-		{
-			// IsOnPage() confirms the message about the missing money
 			if (!IsOnPage(LAPTOP_MODE_MERC_FILES)) return false;
+			// Speck plugs Flo after the hire of Gaston, Flo may be away at the start of a game
+			if (ub)
+			{
+				MERCPROFILESTRUCT& flo = GetProfile(FLO);
+				flo.bMercStatus           = MERC_OK;
+				flo.uiDayBecomesAvailable = 0;
+			}
+			gSpeckQuotes.clear();
 			gBalance = LaptopSaveInfo.iCurrentBalance;
 			Check(Click(MercInfo[MERC_FILES_HIRE]), "the merc of M.E.R.C. can be hired");
 			CheckMercHired();
+			phase = MERC_THANKS;
+			return false;
+
+		case MERC_THANKS:
+			// IsOnPage() confirms the message about the arrival
+			if (!IsOnPage(LAPTOP_MODE_MERC)) return false;
+			if (!HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1) && !HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2)) return false;
+			if (ub)
+			{
+				CheckSpeckThanks({ SPECK_QUOTE_PLAYER_HIRES_GASTON, SPECK_QUOTE_BETTER_STARTING_EQPMNT_TAG_ON }, { SPECK_QUOTE_ENCOURAGE_SHOP_TAG_ON });
+			}
+			else
+			{
+				for (UINT16 const q : gSpeckQuotes) Check(q < SPECK_QUOTE_NEW_INTRO_1, ST::format("Speck of Jagged Alliance 2 doesn't say quote {}", q));
+				gSpeckQuotes.clear();
+			}
 			phase = AIM_SITE;
 			return false;
-		}
 
 		case AIM_SITE:
 			if (!IsOnPage(LAPTOP_MODE_MERC)) return false;
@@ -916,11 +1151,9 @@ bool SelfTest::HiringStep()
 			if (asked_at == 0)
 			{
 				gQuotes.clear();
-				gOnCharacterDialogue = RecordQuote;
 				asked_at = GetJA2Clock();
 			}
 			if (GetJA2Clock() - asked_at < 1500) return false;
-			gOnCharacterDialogue = nullptr;
 			CheckContractQuestion();
 			CheckTerms();
 			gBalance = LaptopSaveInfo.iCurrentBalance;
@@ -1067,7 +1300,12 @@ bool SelfTest::HiringStep()
 			if (guiCurrentScreen == MSG_BOX_SCREEN) Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "nothing more is asked of the player");
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			CheckStaysEast();
-			if (++gLockCase == LOCKED_SECTORS.size()) return true;
+			if (++gLockCase == LOCKED_SECTORS.size())
+			{
+				SetPendingNewScreen(LAPTOP_SCREEN);
+				phase = SPECK_LATER;
+				return false;
+			}
 			TryToDismissEast();
 			phase = EAST_CONFIRM;
 			return false;
@@ -1084,6 +1322,45 @@ bool SelfTest::HiringStep()
 			gOnScreenMsg = nullptr;
 			Check(FindSoldierByProfileIDOnPlayerTeam(gHired) == nullptr, ST::format("the merc has left the team in {}", LOCKED_SECTORS[gLockCase]));
 			Check(std::find(gMessages.begin(), gMessages.end(), NewString(NS_MERC_WONT_LEAVE_THIS_FAR_EAST)) == gMessages.end(), "nobody refuses to leave");
+			gOnCharacterDialogue = nullptr;
+			return true;
+
+		// Unfinished Business, after saving and loading: Speck knows of the hire and doesn't repeat his tags
+		case SPECK_LATER:
+			if (!IsSettledIn(LAPTOP_SCREEN)) return false;
+			gSpeckQuotes.clear();
+			GoToWebPage(MERC_BOOKMARK);
+			phase = SPECK_LATER_VISIT;
+			return false;
+
+		case SPECK_LATER_VISIT:
+		{
+			if (!SpeckHasSpoken()) return false;
+			CheckSpeckSaid({ SPECK_QUOTE_DEFAULT_INTRO_HAVE_HIRED_MERCS }, "on a visit after a hire");
+			MERCPROFILESTRUCT& p = GetProfile(UB::STOGIE);
+			p.bMercStatus           = MERC_OK;
+			p.uiDayBecomesAvailable = 0;
+			std::vector<ProfileID> const ids = MercListing();
+			gubCurMercIndex = UINT8(std::find(ids.begin(), ids.end(), UB::STOGIE) - ids.begin());
+			guiCurrentLaptopMode = LAPTOP_MODE_MERC_FILES;
+			phase = SPECK_LATER_FILES;
+			return false;
+		}
+
+		case SPECK_LATER_FILES:
+			if (!IsOnPage(LAPTOP_MODE_MERC_FILES)) return false;
+			Check(Click(MercInfo[MERC_FILES_HIRE]), "Stogie can be hired");
+			Check(FindSoldierByProfileIDOnPlayerTeam(UB::STOGIE) != nullptr, "Stogie is hired");
+			phase = SPECK_LATER_THANKS;
+			return false;
+
+		case SPECK_LATER_THANKS:
+			if (!IsOnPage(LAPTOP_MODE_MERC)) return false;
+			if (!HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1) && !HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2)) return false;
+			// Biff, whom Speck plugs after the hire of Stogie, is on his way
+			CheckSpeckThanks({}, {});
+			CheckNoJA2Openings();
+			gOnCharacterDialogue = nullptr;
 			return true;
 	}
 	return false;

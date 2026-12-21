@@ -26,4 +26,10 @@ namespace UB
 	/** The reply of Barry, the first A.I.M. merc, to the message the player
 	 * left. The replies of the others follow in the order of their profiles. */
 	constexpr MailText MAIL_AIM_REPLY_BARRY{ 98, 2 };
+	/** A.I.M. credits the fee of a merc dismissed before the arrival. The
+	 * text names the merc, the profile is the second data of the mail. */
+	constexpr MailText MAIL_AIM_REFUND{ 178, 3 };
+	/** Speck refunds the fee of such a merc of M.E.R.C., less 10 dollars.
+	 * The text names the merc as well. */
+	constexpr MailText MAIL_MERC_REFUND{ 181, 3 };
 }

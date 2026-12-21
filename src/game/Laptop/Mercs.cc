@@ -31,6 +31,7 @@
 #include "GameInstance.h"
 #include "ContentManager.h"
 #include "MERCListingModel.h"
+#include "SaveLoadGameStates.h"
 #include "UnfinishedBusiness.h"
 #include <climits>
 #include <string_theory/format>
@@ -974,11 +975,16 @@ static BOOLEAN GetSpeckConditionalOpening(BOOLEAN fJustEnteredScreen)
 	static UINT16	usQuoteToSay=MERC_VIDEO_SPECK_SPEECH_NOT_TALKING;
 	BOOLEAN	fCanSayLackOfPaymentQuote = TRUE;
 
+	// Unfinished Business has an introduction of its own (mercs.c of the original)
+	bool const ub = UB::IsActive();
+	UINT16 const first_intro = ub ? SPECK_QUOTE_NEW_INTRO_1 : SPECK_QUOTE_FIRST_TIME_IN_0;
+	UINT16 const last_intro  = ub ? SPECK_QUOTE_NEW_INTRO_7 : SPECK_QUOTE_FIRST_TIME_IN_8;
+
 	//If we just entered the screen, reset some variables
 	if( fJustEnteredScreen )
 	{
 		gfDoneIntroSpeech = FALSE;
-		usQuoteToSay = 0;
+		usQuoteToSay = first_intro;
 		return( FALSE );
 	}
 
@@ -991,12 +997,28 @@ static BOOLEAN GetSpeckConditionalOpening(BOOLEAN fJustEnteredScreen)
 	gfDoneIntroSpeech = TRUE;
 
 	//set the opening quote based on if the player has been here before
-	if( LaptopSaveInfo.ubPlayerBeenToMercSiteStatus == MERC_SITE_FIRST_VISIT && usQuoteToSay <= 8 )
+	if( LaptopSaveInfo.ubPlayerBeenToMercSiteStatus == MERC_SITE_FIRST_VISIT && usQuoteToSay <= last_intro )
 	{
 		StartSpeckTalking( usQuoteToSay );
 		usQuoteToSay++;
-		if( usQuoteToSay <= 8 )
+		if( usQuoteToSay <= last_intro )
 			gfDoneIntroSpeech = FALSE;
+	}
+
+	// Unfinished Business has no account and no business to speak of: Speck
+	// greets the player and mourns lost mercs
+	else if (ub)
+	{
+		StartSpeckTalking(IsAnyMercMercsHired()
+			? SPECK_QUOTE_DEFAULT_INTRO_HAVE_HIRED_MERCS
+			: SPECK_QUOTE_DEFAULT_INTRO_HAVENT_HIRED_MERCS);
+
+		if (CountNumberOfMercMercsWhoAreDead() >= 2 && LaptopSaveInfo.ubSpeckCanSayPlayersLostQuote)
+		{
+			StartSpeckTalking(SPECK_QUOTE_ALTERNATE_OPENING_12_PLAYERS_LOST_MERCS);
+			LaptopSaveInfo.ubSpeckCanSayPlayersLostQuote = 0;
+		}
+		fCanSayLackOfPaymentQuote = FALSE;
 	}
 
 	//if its the players second visit
@@ -1117,7 +1139,7 @@ static BOOLEAN GetSpeckConditionalOpening(BOOLEAN fJustEnteredScreen)
 	}
 
 	//if new mercs are available
-	if( LaptopSaveInfo.fNewMercsAvailableAtMercSite )
+	if (LaptopSaveInfo.fNewMercsAvailableAtMercSite && !ub)
 	{
 		LaptopSaveInfo.fNewMercsAvailableAtMercSite = FALSE;
 
@@ -1128,7 +1150,7 @@ static BOOLEAN GetSpeckConditionalOpening(BOOLEAN fJustEnteredScreen)
 	if( IsAnyMercMercsDead() )
 	{
 		//if no merc has died before
-		if( !LaptopSaveInfo.fHasAMercDiedAtMercSite )
+		if (!LaptopSaveInfo.fHasAMercDiedAtMercSite && !ub)
 		{
 			LaptopSaveInfo.fHasAMercDiedAtMercSite = TRUE;
 			StartSpeckTalking( SPECK_QUOTE_ALTERNATE_OPENING_TAG_FIRST_MERC_DIES );
@@ -1169,7 +1191,7 @@ static BOOLEAN GetSpeckConditionalOpening(BOOLEAN fJustEnteredScreen)
 
 
 	//if flo has married the cousin
-	if( gubFact[ FACT_PC_MARRYING_DARYL_IS_FLO ] )
+	if (gubFact[FACT_PC_MARRYING_DARYL_IS_FLO] && !ub)
 	{
 		//if speck hasnt said the quote before, and Biff is NOT dead
 		if (!LaptopSaveInfo.fSpeckSaidFloMarriedCousinQuote && !IsMercDead(GetProfile(BIFF)))
@@ -1328,6 +1350,24 @@ static BOOLEAN IsMercMercAvailable(UINT8 ubMercID)
 }
 
 
+/* Speck of Unfinished Business says some quotes once in a game, whether the
+ * player listens to the end or not (ubImportantSpeckQuotesSaidBefore of the
+ * original) */
+static ST::string SpeckOnceKey(UINT16 const quote)
+{
+	return ST::format("ub.speck.said_{}", quote);
+}
+
+
+static void StartSpeckTalkingOnce(UINT16 const quote)
+{
+	ST::string const key = SpeckOnceKey(quote);
+	if (g_gameStates.HasKey(key) && g_gameStates.Get<bool>(key)) return;
+	g_gameStates.Set(key, true);
+	StartSpeckTalking(quote);
+}
+
+
 static BOOLEAN ShouldSpeckStartTalkingDueToActionOnSubPage(void)
 {
 	//if the merc came from the hire screen
@@ -1336,10 +1376,15 @@ static BOOLEAN ShouldSpeckStartTalkingDueToActionOnSubPage(void)
 		auto && listing{ GCM->getMERCListings() };
 		HandlePlayerHiringMerc(listing[gubCurMercIndex]);
 
+		bool const ub = UB::IsActive();
+		if (ub) StartSpeckTalkingOnce(SPECK_QUOTE_BETTER_STARTING_EQPMNT_TAG_ON);
+
 		//get speck to say the thank you
 		StartSpeckTalking(CoinToss()
 			? SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1
 			: SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2);
+
+		if (ub) StartSpeckTalkingOnce(SPECK_QUOTE_ENCOURAGE_SHOP_TAG_ON);
 
 		gfJustHiredAMercMerc = FALSE;
 		//gfDoneIntroSpeech = TRUE;
@@ -1549,6 +1594,13 @@ void DisableMercSiteButton()
 static std::vector<UINT8> GetAvailableRandomQuotes()
 {
 	std::vector<UINT8> quotes = {};
+	// Speck of Unfinished Business chats about this and that first (mercs.c of the original)
+	if (UB::IsActive())
+	{
+		quotes.push_back(SPECK_QUOTE_RANDOM_CHIT_CHAT_1);
+		quotes.push_back(SPECK_QUOTE_RANDOM_CHIT_CHAT_2);
+		quotes.push_back(SPECK_QUOTE_RANDOM_CHIT_CHAT_3);
+	}
 	for (const MERCListingModel* m : GCM->getMERCListings())
 	{
 		if (!IsMercMercAvailable(GetProfileIDFromMERCListing(m))) continue;

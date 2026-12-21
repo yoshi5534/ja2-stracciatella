@@ -5,6 +5,7 @@
 #include "Types.h"
 #include "Merc_Contract.h"
 #include "Soldier_Profile.h"
+#include "UB_EMail.h"
 #include "UnfinishedBusiness.h"
 #include "History.h"
 #include "Finances.h"
@@ -619,7 +620,8 @@ static void CalculateMedicalDepositRefund(SOLDIERTYPE const&);
 
 
 /* A.I.M. refunds the whole fee of a merc dismissed before the arrival,
- * M.E.R.C. keeps 10 dollars (Merc Contract.c of the original). */
+ * M.E.R.C. keeps 10 dollars, and each writes a mail that names the merc
+ * (Merc Contract.c of the original). */
 static void RefundMercDismissedBeforeArrival(SOLDIERTYPE const& s)
 {
 	DeleteStrategicEvent(EVENT_DELAYED_HIRING_OF_MERC, s.ubID);
@@ -628,11 +630,16 @@ static void RefundMercDismissedBeforeArrival(SOLDIERTYPE const& s)
 	INT32 refund = 0;
 	switch (s.ubWhatKindOfMercAmI)
 	{
-		case MERC_TYPE__AIM_MERC: refund = fee;      break;
-		case MERC_TYPE__MERC:     refund = fee - 10; break; // Speck's restocking fee
+		case MERC_TYPE__AIM_MERC:
+			refund = fee;
+			AddEmailWithSpecialData(UB::MAIL_AIM_REFUND.offset, UB::MAIL_AIM_REFUND.length, AIM_SITE, GetWorldTotalMin(), 0, s.ubProfile);
+			break;
+		case MERC_TYPE__MERC:
+			refund = fee - 10; // Speck's restocking fee
+			AddEmailWithSpecialData(UB::MAIL_MERC_REFUND.offset, UB::MAIL_MERC_REFUND.length, SPECK_FROM_MERC, GetWorldTotalMin(), 0, s.ubProfile);
+			break;
 		default: break;
 	}
-	// The original also sends the mail AIM_REFUND or MERC_REFUND here; they come with the mails of Unfinished Business.
 	if (refund != 0)
 	{
 		// The original books the refund as a hiring

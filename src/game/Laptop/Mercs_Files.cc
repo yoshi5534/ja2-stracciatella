@@ -429,12 +429,14 @@ static BOOLEAN MercFilesHireMerc(UINT8 ubMercID)
 		return(FALSE);
 	}
 
-	// Unfinished Business charges the fee up front (mercs Files.c of the
-	// original, where Speck says that the player can't afford the merc)
+	// Unfinished Business charges the fee up front. When the money is short,
+	// Speck says so on his page (mercs Files.c of the original).
 	INT32 const fee = UB::IsActive() ? INT32(p.uiWeeklySalary) : 0;
 	if (fee != 0 && (LaptopSaveInfo.iCurrentBalance <= 0 || fee > LaptopSaveInfo.iCurrentBalance))
 	{
-		DoLapTopMessageBox(MSG_BOX_LAPTOP_DEFAULT, AimPopUpText[AIM_MEMBER_NOT_ENOUGH_FUNDS], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
+		guiCurrentLaptopMode = LAPTOP_MODE_MERC;
+		gusMercVideoSpeckSpeech = SPECK_QUOTE_PLAYER_CANT_AFFORD_TO_HIRE_MERC;
+		gubArrivedFromMercSubSite = MERC_CAME_FROM_HIRE_PAGE;
 		return FALSE;
 	}
 

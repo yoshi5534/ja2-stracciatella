@@ -2,6 +2,7 @@
 #include "SelfTest_Game.h"
 #include "SelfTest_World.h"
 
+#include "Assignments.h"
 #include "Campaign.h"
 #include "ContentManager.h"
 #include "Directories.h"
@@ -16,10 +17,14 @@
 #include "JAScreens.h"
 #include "Laptop.h"
 #include "LaptopSave.h"
+#include "Merc_Contract.h"
+#include "Merc_Hiring.h"
 #include "Overhead.h"
 #include "SaveLoadGame.h"
 #include "ScreenIDs.h"
+#include "Soldier_Find.h"
 #include "Soldier_Profile.h"
+#include "Strategic.h"
 #include "Strategic_Status.h"
 #include "UB_EMail.h"
 #include "UnfinishedBusiness.h"
@@ -36,6 +41,9 @@ namespace {
 
 /** Meltdown, the last merc of A.I.M., whose reply ends the replies */
 constexpr ProfileID REPLYING_MERC = 39;
+/** The mercs dismissed before they arrive, one of A.I.M., one of M.E.R.C. */
+constexpr ProfileID REFUNDED_AIM_MERC = 1;
+constexpr ProfileID REFUNDED_MERC_MERC = BIFF;
 
 /** The mail file of the running campaign, named here and not taken from the
  * game, so that a game reading the wrong file fails the test */
@@ -139,10 +147,23 @@ std::vector<Expected> LaterMails()
 }
 
 
+/** In Unfinished Business A.I.M. and Speck write when they refund the fee
+ * of a merc dismissed before the arrival */
+std::vector<Expected> RefundMails()
+{
+	if (!UB::IsActive()) return {};
+	return {
+		{ UB::MAIL_AIM_REFUND.offset,  UB::MAIL_AIM_REFUND.length,  AIM_SITE,        false },
+		{ UB::MAIL_MERC_REFUND.offset, UB::MAIL_MERC_REFUND.length, SPECK_FROM_MERC, false },
+	};
+}
+
+
 std::vector<Expected> AllMails(bool const read)
 {
 	std::vector<Expected> all = StartMails();
 	for (Expected const& e : LaterMails()) all.push_back(e);
+	for (Expected const& e : RefundMails()) all.push_back(e);
 	if (read)
 	{
 		for (Expected& e : all) e.read = true;
@@ -172,6 +193,51 @@ void CheckActivationCode()
 
 	Check(imp.sendsProfileResultsEmail() == !UB::IsActive(),
 		ST::format("I.M.P. {} its results", UB::IsActive() ? "doesn't mail" : "mails"));
+}
+
+
+/** Hires the merc to arrive in a day and dismisses him before the arrival,
+ * which only Unfinished Business allows the player */
+void DismissBeforeArrival(ProfileID const id, INT8 const kind)
+{
+	MERCPROFILESTRUCT& p = GetProfile(id);
+	p.bMercStatus           = MERC_OK;
+	p.uiDayBecomesAvailable = 0;
+	MERC_HIRE_STRUCT h{};
+	h.ubProfileID               = id;
+	h.sSector                   = g_merc_arrive_sector;
+	h.iTotalContractLength      = 7;
+	h.fCopyProfileItemsOver     = TRUE;
+	h.uiTimeTillMercArrives     = GetWorldTotalMin() + 24 * 60;
+	h.ubInsertionCode           = INSERTION_CODE_ARRIVING_GAME;
+	h.fUseLandingZoneForArrival = TRUE;
+	h.bWhatKindOfMerc           = kind;
+	Check(HireMerc(h) == MERC_HIRE_OK, ST::format("profile {} can be hired", id));
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(id);
+	Check(s != nullptr && s->bAssignment == IN_TRANSIT, ST::format("profile {} is on the way", id));
+	StrategicRemoveMerc(*s);
+}
+
+
+/** The refunds name the merc, every other mail shows its records as they are
+ * in the file. Meltdown's reply starts at the offset of an insurance mail of
+ * Jagged Alliance 2, which names a merc as well. */
+void CheckShownText(Email const& m)
+{
+	std::vector<ST::string> const shown = GetShownEmailText();
+	Check(shown.size() == m.usLength, ST::format("the mail at {} shows {} records, not {}", m.usOffset, m.usLength, shown.size()));
+	bool const refund = UB::IsActive() &&
+		(m.usOffset == UB::MAIL_AIM_REFUND.offset || m.usOffset == UB::MAIL_MERC_REFUND.offset);
+	ST::string all;
+	for (size_t i = 0; i != shown.size(); ++i)
+	{
+		all += shown[i];
+		if (refund) continue;
+		Check(shown[i] == Record(m.usOffset + INT32(i)), ST::format("record {} of the mail at {} is shown as it is", i, m.usOffset));
+	}
+	if (!refund) return;
+	ST::string const& name = GetProfile(static_cast<ProfileID>(m.uiSecondData)).zName;
+	Check(!all.contains("$MERCNAME$") && all.contains(name), ST::format("the refund at {} names {}", m.usOffset, name));
 }
 
 
@@ -275,6 +341,11 @@ bool SelfTest::EMailsStep()
 			// Sent when the player leaves the laptop of a new game without an I.M.P. character
 			WarpGameTime(60 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
 			HaventMadeImpMercEmailCallBack();
+			if (UB::IsActive())
+			{
+				DismissBeforeArrival(REFUNDED_AIM_MERC, MERC_TYPE__AIM_MERC);
+				DismissBeforeArrival(REFUNDED_MERC_MERC, MERC_TYPE__MERC);
+			}
 			CheckInbox(AllMails(false));
 
 			ST::string const before = DescribeInbox();
@@ -322,6 +393,7 @@ bool SelfTest::EMailsStep()
 			bool const expected = imp_bookmark_before || opening->ubSender == CHAR_PROFILE_SITE;
 			Check(HasImpBookmark() == expected, ST::format("I.M.P. is {}in the bookmarks after opening the mail at {}",
 				expected ? "" : "not ", opening->usOffset));
+			CheckShownText(*opening);
 			fDisplayMessageFlag = FALSE;
 			frames = 0;
 			phase = CLOSED;

@@ -5,6 +5,8 @@
 
 #include <string_theory/string>
 
+#include <vector>
+
 
 #define IMP_EMAIL_INTRO				0
 #define IMP_EMAIL_INTRO_LENGTH			10
@@ -192,5 +194,9 @@ void CreateDestroyNewMailButton(void);
 void CreateDestroyDeleteNoticeMailButton(void);
 void ShutDownEmailList(void);
 void AddEmailWithSpecialData(INT32 iMessageOffset, INT32 iMessageLength, UINT8 ubSender, INT32 iDate, INT32 iFirstData, UINT32 uiSecondData );
+
+/** The text of the mail the mail program has opened last, a record each, the
+ * subject first, with the names and amounts filled in. */
+std::vector<ST::string> GetShownEmailText();
 
 #endif

@@ -1611,6 +1611,14 @@ static void AddEmailRecordToList(const ST::string& text)
 }
 
 
+std::vector<ST::string> GetShownEmailText()
+{
+	std::vector<ST::string> text;
+	for (Record const* i = pMessageRecordList; i; i = i->Next) text.push_back(i->pRecord);
+	return text;
+}
+
+
 static void UpDateMessageRecordList(void)
 {
 
@@ -1680,8 +1688,16 @@ static void ModifyInsuranceEmails(UINT16 usMessageId, Email* pMail, UINT8 ubNumb
 static void HandleMailSpecialMessages(UINT16 usMessageId, Email* pMail)
 {
 	// The offsets of Unfinished Business overlap with those of Jagged Alliance 2,
-	// whose insurance, M.E.R.C. and I.M.P. results mails it doesn't send
-	if (UB::IsActive()) return;
+	// whose insurance, M.E.R.C. and I.M.P. results mails it doesn't send. Its
+	// refunds name the merc (email.c of the original).
+	if (UB::IsActive())
+	{
+		for (UB::MailText const& refund : { UB::MAIL_AIM_REFUND, UB::MAIL_MERC_REFUND })
+		{
+			if (usMessageId == refund.offset) ModifyInsuranceEmails(usMessageId, pMail, UINT8(refund.length));
+		}
+		return;
+	}
 
 	// this procedure will handle special cases of email messages that are not stored in email.edt, or need special processing
 	switch( usMessageId )
