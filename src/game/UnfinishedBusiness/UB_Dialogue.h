@@ -32,4 +32,30 @@ namespace UB
 	 * says something about them, unless the player is on the way into the
 	 * trade screen. Only call it while Unfinished Business is active. */
 	void CheckQuotesWhenLeavingDealer(UINT8 npc, bool going_to_trade_screen);
+
+	/** Quote numbers from DQ_NORMAL_DELAYED_QUOTE on are no quotes but things
+	 * that happen after a while, numbers as the DQ__ codes of the original
+	 * (Tactical/Ja25_Tactical.h). They are in the saves, so they do not
+	 * change. */
+	enum DelayedQuote : UINT16
+	{
+		DQ_NORMAL_DELAYED_QUOTE = 0xff00,
+		DQ_START_EVERYONE_TALKING_AT_END_OF_GAME = 0xfff0,
+		DQ_FADE_OUT_TO_END_GAME_CINEMATIC = 0xfff9,
+		DQ_NEW_MERC_SAY_NOTE_QUOTES = 0xfffa,
+		DQ_SHOW_RADIO_LOCATOR = 0xfffb,
+		DQ_MORRIS_NOTE_DISPLAY_NOTE_2 = 0xfffc,
+		DQ_MORRIS_NOTE_DISPLAY_NOTE_1 = 0xfffd,
+		DQ_MORRIS_NOTE_NEW_MERC_DELAY = 0xfffe,
+		DQ_JERRY_BROKE_TRANSMITTER = 0xffff
+	};
+
+	/** The merc of the profile says the quote at the given time of the
+	 * game, in seconds (GetWorldTotalSeconds()), through a strategic event
+	 * that the save keeps. DelayedMercQuote of the original. */
+	void DelayedMercQuote(UINT16 profile, UINT16 quote, UINT32 when);
+
+	/** The event of DelayedMercQuote() has come. Only call it while
+	 * Unfinished Business is active. */
+	void SayDelayedMercQuote(UINT32 event_param);
 }

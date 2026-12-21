@@ -57,6 +57,10 @@ namespace UB
 	 * daily salary. */
 	constexpr UINT8 BIGGENS = 61;
 
+	/** Manuel, in the profile slot of Dimitri, and Tex, in the one of Slay */
+	constexpr UINT8 MANUEL = 60;
+	constexpr UINT8 TEX = 64;
+
 	/** The fourth voice for men on the I.M.P. site, which Unfinished Business
 	 * adds. Its speech and battle sounds are named after profile 57. */
 	constexpr UINT8 IMP_VOICE_4 = 57;

@@ -67,6 +67,11 @@ enum StrategicEventKind
 	EVENT_MERC_SITE_NEW_MERC_AVAILABLE                   = 78,
 	// Unfinished Business
 	EVENT_UB_ATTACK_START_SECTOR                         = 79,
+	EVENT_UB_DELAYED_MERC_QUOTE                          = 80,
+	// Numbers of the original, kept for the parts of stage 5 that fill them
+	EVENT_UB_DELAY_SOMEONE_IN_SECTOR_MSGBOX              = 81,
+	EVENT_UB_SECTOR_H8_DONT_WAIT_IN_SECTOR               = 82,
+	EVENT_UB_SEND_ENRICO_UNDERSTANDING_EMAIL             = 83,
 
 	NUMBER_OF_EVENT_TYPES
 };

@@ -835,7 +835,12 @@ static void ExitShopKeeperInterface(void)
 	gfSMDisableForItems = FALSE;
 	ShopKeeperInterface_SetSMpanelButtonsState(true);
 
-	// A merc may say something about the dealer
+	// A merc may say something about the dealer. The original passes
+	// gTalkPanel.ubCharNum, which is stale when the trade screen opened
+	// without the talk menu, so this is the dealer's own profile. And it
+	// passes whether the entry under the pointer of the talk menu was
+	// Buy/Sell, which can still be so from the way in: the player is on the
+	// way out of the trade screen here, never into it.
 	if (UB::IsActive() && gbSelectedArmsDealerID != ARMS_DEALER_INVALID)
 	{
 		UB::CheckQuotesWhenLeavingDealer(SelectedArmsDealer()->profileID, false);

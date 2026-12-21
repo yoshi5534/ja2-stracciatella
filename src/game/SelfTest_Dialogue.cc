@@ -7,6 +7,9 @@
 #include "Dialogue_Control.h"
 #include "Faces.h"
 #include "Facts.h"
+#include "Game_Clock.h"
+#include "Game_Event_Hook.h"
+#include "Game_Events.h"
 #include "GameInstance.h"
 #include "GameLoop.h"
 #include "Interface_Dialogue.h"
@@ -22,12 +25,14 @@
 #include "Soldier_Profile.h"
 #include "StrategicMap.h"
 #include "UB_Dialogue.h"
+#include "UB_Mercs.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 
 #include <algorithm>
 #include <iterator>
+#include <utility>
 #include <vector>
 
 using SelfTest::Check;
@@ -43,6 +48,14 @@ constexpr UINT8 BETTY_BUY_SELL = 14;
 constexpr unsigned TALK_MENU_BUY_SELL = 4;
 /** Frames to wait for the talk menu and the trade screen */
 constexpr int TALK_FRAMES = 1000;
+/** The player's own character of HireMercs(), who has the quotes of
+ * Unfinished Business */
+constexpr ProfileID PLAYER_CHARACTER = SelfTest::NUM_HIRED - 1;
+/** What the player's character says about Betty when the player leaves her */
+constexpr UINT16 QUOTE_ABOUT_BETTY = QUOTE_JOINING_CAUSE_BUDDY_1_ON_TEAM;
+/** Any quote but the one about Betty, which the merc wouldn't say twice in a row */
+constexpr UINT16 DELAYED_QUOTE = QUOTE_JOINING_CAUSE_BUDDY_2_ON_TEAM;
+constexpr UINT32 QUOTE_DELAY = 30;
 
 static_assert(QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL == 26 && QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL < MAX_QUESTS);
 
@@ -124,7 +137,37 @@ void CheckActions()
 		Check(std::equal(facts.begin(), facts.end(), gubFact) && std::equal(quests.begin(), quests.end(), gubQuest),
 			ST::format("action {} changes no fact and no quest yet", action));
 	}
-	Check(!UB::DoNPCAction(BETTY, NPC_ACTION_DONT_ACCEPT_ITEM, 0), "the actions of Jagged Alliance 2 stay with it");
+	// The actions of Jagged Alliance 2 that the scripts of Unfinished
+	// Business use
+	for (UINT16 const action : { 1, 4, 21, 22, 23, 24, 39, 51, 52, 212 })
+	{
+		Check(!UB::DoNPCAction(BETTY, action, 0), ST::format("action {} of Jagged Alliance 2 stays with it", action));
+	}
+}
+
+
+/** The quotes the mercs have said since the test began to listen */
+std::vector<std::pair<ProfileID, UINT16>> gQuotes;
+
+void RecordQuote(UINT8 const character, UINT16 const quote)
+{
+	gQuotes.emplace_back(character, quote);
+}
+
+bool HasSaid(ProfileID const merc, UINT16 const quote)
+{
+	return std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(merc, quote)) != gQuotes.end();
+}
+
+
+/** The event of a delayed quote of the merc */
+STRATEGICEVENT const* DelayedQuoteEvent(ProfileID const merc, UINT16 const quote)
+{
+	for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+	{
+		if (e->ubCallbackID == EVENT_UB_DELAYED_MERC_QUOTE && e->uiParam == merc + (static_cast<UINT32>(quote) << 16)) return e;
+	}
+	return nullptr;
 }
 
 
@@ -213,7 +256,9 @@ bool SelfTest::DialogueStep()
 		case LAND:
 		{
 			if (!Land()) return false;
-			SelectSoldier(&FirstMerc(), SELSOLDIER_FORCE_RESELECT);
+			SOLDIERTYPE* const player_character = FindSoldierByProfileIDOnPlayerTeam(PLAYER_CHARACTER);
+			Check(player_character && UB::IsQualifiedMerc(*player_character), "the player's own character has the quotes of Unfinished Business");
+			SelectSoldier(player_character, SELSOLDIER_FORCE_RESELECT);
 			SOLDIERTYPE& betty = AddCharacter(BETTY);
 			Check(!HasNpcSaidQuoteBefore(BETTY, BETTY_BUY_SELL), "Betty has not answered Buy/Sell yet");
 			Check(gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] == QUESTNOTSTARTED, "quest 25 has not started");
@@ -248,6 +293,11 @@ bool SelfTest::DialogueStep()
 			Check(HasNpcSaidQuoteBefore(BETTY, BETTY_BUY_SELL), "Betty has answered Buy/Sell with record 14");
 			Check(gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] == QUESTINPROGRESS, "Betty's answer starts quest 25");
 			Check(!gfInTalkPanel, "the talk menu has closed");
+			// As after Betty's record 22 (action 304). Leaving the trade
+			// screen is leaving Betty.
+			SetFactTrue(FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES);
+			gQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
 			PressKey(SDLK_ESCAPE);
 			phase = LEAVE;
 			return false;
@@ -259,9 +309,24 @@ bool SelfTest::DialogueStep()
 				return false;
 			}
 			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(HasSaid(PLAYER_CHARACTER, QUOTE_ABOUT_BETTY), ST::format("the player's character next to Betty says something about her ({} quotes)", gQuotes.size()));
+			Check(!CheckFact(FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES, 0), "the quote about Betty clears fact 413");
+
+			UB::DelayedMercQuote(PLAYER_CHARACTER, DELAYED_QUOTE, GetWorldTotalSeconds() + QUOTE_DELAY);
+			// One that comes in a later part, which must do no harm
+			UB::DelayedMercQuote(NO_PROFILE, UB::DQ_START_EVERYONE_TALKING_AT_END_OF_GAME, GetWorldTotalSeconds() + QUOTE_DELAY);
 			Check(SaveGame("dialogue", "dialogue"), "the game can be saved");
 			LoadSavedGame("dialogue");
 			CheckRudy("after loading");
+
+			gQuotes.clear();
+			Check(DelayedQuoteEvent(PLAYER_CHARACTER, DELAYED_QUOTE) != nullptr, "the delayed quote is still to come after loading");
+			WarpGameTime(QUOTE_DELAY - 1, WARPTIME_PROCESS_EVENTS_NORMALLY);
+			Check(!HasSaid(PLAYER_CHARACTER, DELAYED_QUOTE), "the delayed quote waits for its time");
+			WarpGameTime(1, WARPTIME_PROCESS_EVENTS_NORMALLY);
+			Check(HasSaid(PLAYER_CHARACTER, DELAYED_QUOTE), ST::format("the player's character says the delayed quote in time ({} quotes)", gQuotes.size()));
+			Check(DelayedQuoteEvent(PLAYER_CHARACTER, DELAYED_QUOTE) == nullptr, "the delayed quote is said once");
+			gOnCharacterDialogue = nullptr;
 			return true;
 	}
 	return false;

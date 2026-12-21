@@ -2,6 +2,7 @@
 
 #include "Dialogue_Control.h"
 #include "Facts.h"
+#include "Game_Event_Hook.h"
 #include "Interface_Dialogue.h"
 #include "Isometric_Utils.h"
 #include "Logger.h"
@@ -15,6 +16,8 @@
 #include "Soldier_Macros.h"
 #include "Soldier_Profile.h"
 #include "StrategicMap.h"
+#include "UB_GameStart.h"
+#include "UB_Mercs.h"
 
 #include <vector>
 
@@ -34,17 +37,6 @@ constexpr INT16 LEAVING_QUOTE_DISTANCE = 10;
 bool g_opening_trade_screen = false;
 
 
-/** Can the merc say the quotes that Unfinished Business has added? The
- * helpers for these mercs (Gaston, Stogie, Tex, Biggens, Manuel and the
- * I.M.P. mercs, Ja25_Tactical.c of the original) come with task 3 of stage
- * 5a. Until then no merc has the quotes, as in the original when none of
- * them is on the team. */
-bool HasQuotesOfUnfinishedBusiness(SOLDIERTYPE const&)
-{
-	return false;
-}
-
-
 /** A merc with the quotes of Unfinished Business near the character, who can
  * see them, says the quote. HaveQualifiedMercSayQuoteAboutNpcWhenLeavingTalkScreen
  * of the original.
@@ -58,37 +50,38 @@ void SayQuoteAboutCharacter(UINT8 const npc, UINT16 const quote)
 	SOLDIERTYPE const* const character = FindSoldierByProfileID(npc);
 	if (!character) return;
 
-	std::vector<SOLDIERTYPE*> candidates;
-	bool qualified_in_sector = false;
-	FOR_EACH_IN_TEAM(i, OUR_TEAM)
-	{
-		SOLDIERTYPE& s = *i;
-		if (!HasQuotesOfUnfinishedBusiness(s)) continue;
-		if (s.sSector != gWorldSector || s.bLife < OKLIFE || s.fBetweenSectors) continue;
-		qualified_in_sector = true;
-		if (!OkControllableMerc(&s)) continue;
-		if (PythSpacesAway(character->sGridNo, s.sGridNo) >= LEAVING_QUOTE_DISTANCE) continue;
-		if (AM_AN_EPC(&s) || AM_A_ROBOT(&s)) continue;
-		if (s.uiStatusFlags & SOLDIER_GASSED) continue;
-		if (s.fMercAsleep) continue;
-		if (!SoldierTo3DLocationLineOfSightTest(&s, character->sGridNo, 0, 0, MaxDistanceVisible(), TRUE)) continue;
-		candidates.push_back(&s);
-	}
+	std::vector<SOLDIERTYPE*> const qualified = UB::QualifiedMercsInSector();
 	// Without such a merc in the sector the fact waits for one
-	if (!qualified_in_sector) return;
+	if (qualified.empty()) return;
+
+	std::vector<SOLDIERTYPE*> candidates;
+	for (SOLDIERTYPE* const s : qualified)
+	{
+		if (!OkControllableMerc(s)) continue;
+		if (PythSpacesAway(character->sGridNo, s->sGridNo) >= LEAVING_QUOTE_DISTANCE) continue;
+		if (AM_AN_EPC(s) || AM_A_ROBOT(s)) continue;
+		if (s->uiStatusFlags & SOLDIER_GASSED) continue;
+		if (s->fMercAsleep) continue;
+		if (!SoldierTo3DLocationLineOfSightTest(s, character->sGridNo, 0, 0, MaxDistanceVisible(), TRUE)) continue;
+		candidates.push_back(s);
+	}
 
 	if (!candidates.empty()) TacticalCharacterDialogue(candidates[Random(static_cast<UINT32>(candidates.size()))], quote);
 	SetFactFalse(FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES);
 }
 
 
-/** Action 310: Betty or Raul has answered Buy/Sell and opens the trade screen */
-void OpenTradeScreen()
+/** Action 310: Betty or Raul has answered Buy/Sell and opens the trade
+ * screen. The original opens the one of gTalkPanel.ubCharNum, the character
+ * of the talk menu, which is stale when the record runs without the menu,
+ * as when the player gives the dealer something. The record is the dealer's
+ * own, so it is the dealer's screen in either case. */
+void OpenTradeScreen(UINT8 const dealer)
 {
 	g_opening_trade_screen = true;
 	DeleteTalkingMenu();
 	g_opening_trade_screen = false;
-	EnterShopKeeperInterfaceScreen(gTalkPanel.ubCharNum);
+	EnterShopKeeperInterfaceScreen(dealer);
 }
 
 
@@ -96,6 +89,13 @@ void OpenTradeScreen()
 void Later(UINT16 const action, char const* const part)
 {
 	SLOGI("NPC action {} of Unfinished Business comes in stage {}", action, part);
+}
+
+
+/** A delayed event that comes in a later part of stage 5 */
+void LaterEvent(UINT16 const quote, char const* const part)
+{
+	SLOGI("Delayed quote {#x} of Unfinished Business comes in stage {}", quote, part);
 }
 
 }
@@ -134,7 +134,7 @@ bool DoNPCAction(UINT8 const npc, UINT16 const action, UINT8 const quote)
 			return true;
 
 		case NPC_ACTION_HAVE_DEALER_OPEN_BUY_SELL_SCREEN:
-			OpenTradeScreen();
+			OpenTradeScreen(npc);
 			return true;
 
 		default:
@@ -170,6 +170,66 @@ void CheckQuotesWhenLeavingDealer(UINT8 const npc, bool const going_to_trade_scr
 			// The original stops here with an assertion. Fact 413 waits for
 			// a merc who can say something about Betty, Raul or Rudy, so
 			// leaving any other character gets here.
+			break;
+	}
+}
+
+
+void DelayedMercQuote(UINT16 const profile, UINT16 const quote, UINT32 const when)
+{
+	AddStrategicEventUsingSeconds(EVENT_UB_DELAYED_MERC_QUOTE, when, profile + (static_cast<UINT32>(quote) << 16));
+}
+
+
+void SayDelayedMercQuote(UINT32 const event_param)
+{
+	UINT16 const profile = event_param & 0xFFFF;
+	UINT16 const quote   = event_param >> 16;
+
+	if (quote < DQ_NORMAL_DELAYED_QUOTE)
+	{
+		SOLDIERTYPE const* const s = FindSoldierByProfileID(static_cast<ProfileID>(profile));
+		if (!s) return;
+
+		// "Brr, it's cold" belongs to the crash site. Fixed: the original
+		// tests "x != 7 || y != 8 && z != 0", so a merc who had gone north
+		// or south on the surface still said it.
+		if (quote == QUOTE_DEPARTING_COMMENT_CONTRACT_NOT_RENEWED_OR_48_OR_MORE &&
+			s->sSector != CRASH_SITE_SECTOR)
+		{
+			return;
+		}
+
+		TacticalCharacterDialogue(s, quote);
+		return;
+	}
+
+	switch (quote)
+	{
+		case DQ_JERRY_BROKE_TRANSMITTER:
+			LaterEvent(quote, "5b");
+			break;
+
+		case DQ_MORRIS_NOTE_NEW_MERC_DELAY:
+		case DQ_MORRIS_NOTE_DISPLAY_NOTE_1:
+		case DQ_MORRIS_NOTE_DISPLAY_NOTE_2:
+		case DQ_NEW_MERC_SAY_NOTE_QUOTES:
+			LaterEvent(quote, "5e");
+			break;
+
+		case DQ_START_EVERYONE_TALKING_AT_END_OF_GAME:
+			LaterEvent(quote, "5f");
+			break;
+
+		case DQ_SHOW_RADIO_LOCATOR:
+		case DQ_FADE_OUT_TO_END_GAME_CINEMATIC:
+			// Stage 3c shows the locator of the door and fades out to the
+			// ending without this event
+			SLOGD("Delayed quote {#x} of Unfinished Business is not used", quote);
+			break;
+
+		default:
+			SLOGW("Unknown delayed quote {#x} of Unfinished Business for profile {}", quote, profile);
 			break;
 	}
 }

@@ -36,6 +36,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "policy/IMPPolicy.h"
+#include "UB_Dialogue.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 
@@ -318,6 +319,10 @@ BOOLEAN ExecuteStrategicEvent( STRATEGICEVENT *pEvent )
 
 		case EVENT_UB_ATTACK_START_SECTOR:
 			if (UB::IsActive()) UB::AttackStartSectorIfStillThere();
+			break;
+
+		case EVENT_UB_DELAYED_MERC_QUOTE:
+			if (UB::IsActive()) UB::SayDelayedMercQuote(pEvent->uiParam);
 			break;
 	}
 	gfPreventDeletionOfAnyEvent = fOrigPreventFlag;
