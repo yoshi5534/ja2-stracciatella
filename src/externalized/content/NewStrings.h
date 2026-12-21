@@ -18,6 +18,8 @@ enum NewStrings
 	NS_AIM_GEAR_INCLUDED,
 	// Unfinished Business: nobody leaves the team from column 14 on, where the original has the merc refuse
 	NS_MERC_WONT_LEAVE_THIS_FAR_EAST,
+	// Unfinished Business: personnel shows the average fee of the team instead of the daily cost
+	NS_PERSONNEL_AVERAGE_COST,
 
 	NS__LAST
 };

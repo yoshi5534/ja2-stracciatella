@@ -39,5 +39,7 @@ struct PersonnelTeamCost
 	INT32 lowest;
 };
 PersonnelTeamCost GetCostOfCurrentTeam();
+// The label of the first line of the summary
+ST::string GetPersonnelTeamCostLabel();
 
 #endif

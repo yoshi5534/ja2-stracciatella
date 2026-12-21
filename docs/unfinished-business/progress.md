@@ -361,6 +361,8 @@ Bei der Umsetzung entschieden:
 - **Beschriftungen:** „Einmalig“ und „Mit Ausrüstung“ (Englisch „One-time fee“ und „Gear
   included“) sind kurze, gewöhnliche Wendungen, eigene Texte. Die Akten von M.E.R.C. benutzen
   „Einmalig:“ vor dem Preis.
+- **Durchschnitt im Personal:** Die erste Zeile der Teamkosten heißt mit UB „Durchschnittskosten:“
+  (Englisch „Average cost:“), eigener Text statt „Tägliche Kosten“.
 - **Kein Patch von `game.json`:** M.E.R.C. ist nicht über die Tage in `game.json` ab Tag 1 da, denn
   dann käme die Begrüßungsmail von JA2, die UB nicht hat. Stattdessen setzt das Spiel mit UB das
   Lesezeichen beim Öffnen des Laptops und schickt keine Mail von Speck, wie im Original.
@@ -395,8 +397,6 @@ Bekannte Grenzen:
 - **Landeplatz ab Spalte 14:** Liegt der Landeplatz dort, lässt sich ein Söldner auf dem Weg dorthin
   nicht gegen Erstattung entlassen. Er bekommt die Meldung, dass er so weit im Osten nicht geht,
   obwohl er noch nicht angekommen ist. Das Original prüft denselben Sektor.
-- **Kosten des Teams im Personal:** Die erste Zeile zeigt wie im Original den Durchschnitt der
-  Gebühren, heißt aber noch „Tägliche Kosten“. Das Original schreibt „Average Cost“ (Etappe 5).
 
 ## Etappe 3d: Abweichungen und Grenzen
 

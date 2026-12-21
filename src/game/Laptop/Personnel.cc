@@ -33,6 +33,7 @@
 #include "MagazineModel.h"
 #include "WeaponModels.h"
 #include "MercProfile.h"
+#include "NewStrings.h"
 #include "TownModel.h"
 #include "UnfinishedBusiness.h"
 
@@ -1393,6 +1394,15 @@ PersonnelTeamCost GetCostOfCurrentTeam()
 }
 
 
+ST::string GetPersonnelTeamCostLabel()
+{
+	// Unfinished Business shows the average fee (PATCH147)
+	if (UB::IsActive()) return *GCM->getNewString(NS_PERSONNEL_AVERAGE_COST);
+
+	return pPersonelTeamStrings[2];
+}
+
+
 static void DisplayCostOfCurrentTeam(void)
 {
 	PersonnelTeamCost const cost = GetCostOfCurrentTeam();
@@ -1401,7 +1411,7 @@ static void DisplayCostOfCurrentTeam(void)
 	INT16 sY;
 
 	// daily cost
-	MPrint(PERS_CURR_TEAM_COST_X, PERS_CURR_TEAM_COST_Y, pPersonelTeamStrings[2]);
+	MPrint(PERS_CURR_TEAM_COST_X, PERS_CURR_TEAM_COST_Y, GetPersonnelTeamCostLabel());
 	ST::string sString = SPrintMoney(cost.daily);
 	FindFontRightCoordinates(PERS_CURR_TEAM_COST_X, 0, PERS_CURR_TEAM_WIDTH, 0, sString, PERS_FONT, &sX, &sY);
 	MPrint(sX, PERS_CURR_TEAM_COST_Y, sString);

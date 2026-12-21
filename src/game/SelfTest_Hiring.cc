@@ -703,6 +703,10 @@ void CheckTeamCost()
 	INT32 const daily = UB::IsActive() ? sum / n : sum;
 	Check(team.daily == daily && team.highest == highest && team.lowest == lowest,
 		ST::format("personnel shows the cost of the team: expected {}/{}/{}, got {}/{}/{}", daily, highest, lowest, team.daily, team.highest, team.lowest));
+	ST::string const label    = GetPersonnelTeamCostLabel();
+	ST::string const expected = UB::IsActive() ? NewString(NS_PERSONNEL_AVERAGE_COST) : pPersonelTeamStrings[2];
+	Check(label == expected, ST::format("personnel labels the cost of the team: expected {}, got {}", expected, label));
+	Check(!UB::IsActive() || label == "Average cost:", ST::format("the label in English is \"Average cost:\", not {}", label));
 }
 
 
