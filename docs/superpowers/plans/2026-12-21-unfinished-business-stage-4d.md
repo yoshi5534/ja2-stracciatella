@@ -40,12 +40,12 @@
 - Create/Modify: `assets/mods/unfinished-business/data/imp.patch.json`, `game.json`-Patch falls nötig, `UB::DataFile` (`imptext.edt`), IMP-Bildschirme (`src/game/Laptop/IMP*.cc`) für Knöpfe und Ablauf, Kampfgeräusche (`Soldier_Control.cc`/`Dialogue_Control.cc` o. ä.)
 - Create: Selbsttest `imp`
 
-- [ ] **Step 1: Failing Selbsttest `imp`:** Mit UB einen IMP-Söldner auf dem Weg des Spiels erstellen (Funktionen, die der Laptop aufruft): Stufe 4, Calico 950 ohne Magazin in der Hand, Stimme 4 wählbar → Profil 57, Texte aus `imptxt25.edt` nicht leer; Speichern und Laden. Ohne UB unverändert (Review Focus 1).
-- [ ] **Step 2: Umsetzen** nach den Vergleichs-Commits (Entscheidungen 2, 3).
-- [ ] **Step 3: Commit** `Create IMP mercs as in Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest `imp`:** Mit UB einen IMP-Söldner auf dem Weg des Spiels erstellen (Funktionen, die der Laptop aufruft): Stufe 4, Calico 950 ohne Magazin in der Hand, Stimme 4 wählbar → Profil 57, Texte aus `imptxt25.edt` nicht leer; Speichern und Laden. Ohne UB unverändert (Review Focus 1).
+- [x] **Step 2: Umsetzen** nach den Vergleichs-Commits (Entscheidungen 2, 3).
+- [x] **Step 3: Commit** `Create IMP mercs as in Unfinished Business`.
 
 ### Task 2: Abnahme und Dokumentation
 
-- [ ] **Step 1: Dokumentation:** `progress.md` (Patches, Entscheidungen, Grenzen), `README.md` (Selbsttest `imp`, Sichtprüfung der IMP-Seiten), `naechste-schritte.md` (4d erledigt, weiter mit 4e).
-- [ ] **Step 2: Gesamtabnahme** wie in den vorigen Teilen.
-- [ ] **Step 3: Commit** `Document IMP in Unfinished Business`.
+- [x] **Step 1: Dokumentation:** `progress.md` (Patches, Entscheidungen, Grenzen), `README.md` (Selbsttest `imp`, Sichtprüfung der IMP-Seiten), `naechste-schritte.md` (4d erledigt, weiter mit 4e).
+- [x] **Step 2: Gesamtabnahme** wie in den vorigen Teilen.
+- [x] **Step 3: Commit** `Document IMP in Unfinished Business`.
