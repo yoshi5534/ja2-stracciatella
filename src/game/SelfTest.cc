@@ -3,6 +3,7 @@
 #include "SelfTest_Characters.h"
 #include "SelfTest_Complex.h"
 #include "SelfTest_Dealers.h"
+#include "SelfTest_Dialogue.h"
 #include "SelfTest_EMails.h"
 #include "SelfTest_Economy.h"
 #include "SelfTest_EndGame.h"
@@ -1335,6 +1336,7 @@ constexpr Test TESTS[] = {
 	{ "alldown", AllDownStep },
 	{ "economy", EconomyStep },
 	{ "dealers", DealersStep },
+	{ "dialogue", DialogueStep },
 	// 23 sectors take more frames than the other tests
 	{ "sectors", [] { return SectorsStep(DIF_LEVEL_EASY); }, 3 * MAX_FRAMES },
 	{ "sectors-hard", [] { return SectorsStep(DIF_LEVEL_HARD); }, 3 * MAX_FRAMES },

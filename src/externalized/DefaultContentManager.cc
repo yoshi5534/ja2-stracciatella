@@ -1405,6 +1405,8 @@ void DefaultContentManager::loadAllScriptRecords()
 	// hack for avoiding failures during unit-testing
 	if (!doesGameResExists(BINARYDATADIR "/prof.dat")) return;
 
+	bool const ub_facts = UB::IsEnabledIn(getEnabledMods());
+
 	auto ctrl = readJsonDataFileWithSchema("script-records-control.json").toObject();
 	auto meanwhiles = ctrl.GetValue("meanwhiles").toVec();
 
@@ -1417,13 +1419,13 @@ void DefaultContentManager::loadAllScriptRecords()
 			std::unique_ptr<SGPFile> file{ openGameResForReading(NPCDATADIR "/" + charToFileInfo.GetString("fileName")) };
 			m_scriptRecordsMeanwhiles.insert_or_assign(
 				{ jsonMeanwhileId, jsonProfileId },
-				ExtractNPCQuoteInfoArrayFromFile(file.get()));
+				ExtractNPCQuoteInfoArrayFromFile(file.get(), ub_facts));
 		}
 	}
 
 	auto scriptsControllingPCsFileName = ctrl.GetString("fileNameForScriptControlledPCs");
 	std::unique_ptr<SGPFile> file{ openGameResForReading(NPCDATADIR "/" + scriptsControllingPCsFileName) };
-	m_scriptRecordsRecruited = ExtractNPCQuoteInfoArrayFromFile(file.get());
+	m_scriptRecordsRecruited = ExtractNPCQuoteInfoArrayFromFile(file.get(), ub_facts);
 
 	bool jsonIsOnStraccLayer = (openGameResForReadingOnAllLayers("script-records-NPCs.json").size() == 1);
 	auto json = readJsonDataFileWithSchema("script-records-NPCs.json");
@@ -1445,7 +1447,7 @@ void DefaultContentManager::loadAllScriptRecords()
 				auto binVersions = openGameResForReadingOnAllLayers(path);
 				bool binIsOnModLayer = (binVersions.size() > 1);
 				if (m_scriptRecords[binProfileId] == nullptr || (binIsOnModLayer && jsonIsOnStraccLayer)) {
-					m_scriptRecords[binProfileId] = ExtractNPCQuoteInfoArrayFromFile(binVersions[0].get());
+					m_scriptRecords[binProfileId] = ExtractNPCQuoteInfoArrayFromFile(binVersions[0].get(), ub_facts);
 				}
 			}
 		}

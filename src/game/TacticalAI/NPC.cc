@@ -111,7 +111,15 @@ static BOOLEAN gfTriedToLoadQuoteInfoArray[NUM_PROFILES];
 
 INT8 const gbFirstApproachFlags[] = { 0x01, 0x02, 0x04, 0x08 };
 
-std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f)
+/* Jagged Alliance 2 has no facts above FACT_PLAYER_KILLED_BOXERS in its
+ * scripts. The scripts of Unfinished Business use its facts 400-431. */
+static UINT16 FactOfScript(UINT16 const fact, bool const ub_facts)
+{
+	UINT16 const last = ub_facts ? NUM_FACTS - 1 : FACT_PLAYER_KILLED_BOXERS;
+	return fact > last ? FACT_NONE : fact;
+}
+
+std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f, bool const ub_facts)
 {
 	auto buf = std::make_unique<NPCQuoteInfo[]>(NUM_NPC_QUOTE_RECORDS);
 	for (NPCQuoteInfo* i = &buf[0]; i != &buf[NUM_NPC_QUOTE_RECORDS]; ++i)
@@ -131,9 +139,9 @@ std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f
 		EXTR_U16( d, i->fFlags)
 		EXTR_I16( d, i->sRequiredItem)
 		EXTR_U16( d, i->usFactMustBeTrue)
-		if (i->usFactMustBeTrue > FACT_PLAYER_KILLED_BOXERS) i->usFactMustBeTrue = FACT_NONE;
+		i->usFactMustBeTrue = FactOfScript(i->usFactMustBeTrue, ub_facts);
 		EXTR_U16( d, i->usFactMustBeFalse)
-		if (i->usFactMustBeFalse > FACT_PLAYER_KILLED_BOXERS) i->usFactMustBeFalse = FACT_NONE;
+		i->usFactMustBeFalse = FactOfScript(i->usFactMustBeFalse, ub_facts);
 		EXTR_U8(  d, i->ubQuest)
 		EXTR_U8(  d, i->ubFirstDay)
 		EXTR_U8(  d, i->ubLastDay)
@@ -166,7 +174,7 @@ static void ConditionalExtractNPCQuoteInfoArrayFromFile(HWFILE const f, NPCQuote
 	f->read(&present, sizeof(present));
 	FreeNullArray(q);
 	if (!present) return;
-	q = ExtractNPCQuoteInfoArrayFromFile(f).release();
+	q = ExtractNPCQuoteInfoArrayFromFile(f, UB::IsActive()).release();
 }
 
 
@@ -381,7 +389,7 @@ static NPCQuoteInfo* LoadCivQuoteFile(UINT8 const idx)
 		filename = ST::format(NPCDATADIR "/{}.npc", gsCivQuoteSector[idx].AsShortString());
 	}
 	AutoSGPFile f(GCM->openGameResForReading(filename));
-	return ExtractNPCQuoteInfoArrayFromFile(f).release();
+	return ExtractNPCQuoteInfoArrayFromFile(f, UB::IsActive()).release();
 }
 
 

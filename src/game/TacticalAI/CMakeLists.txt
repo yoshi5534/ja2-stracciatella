@@ -16,6 +16,13 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Realtime.cc
 )
 
+if (WITH_UNITTESTS)
+    set(LOCAL_JA2_SOURCES
+        ${LOCAL_JA2_SOURCES}
+        ${CMAKE_CURRENT_SOURCE_DIR}/NPC_unittest.cc
+    )
+endif()
+
 set_property(
     SOURCE ${LOCAL_JA2_SOURCES}
     DIRECTORY ${CMAKE_SOURCE_DIR}

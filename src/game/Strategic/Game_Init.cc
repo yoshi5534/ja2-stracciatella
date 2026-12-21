@@ -230,6 +230,10 @@ void InitNewGame()
 		InitStrategicLayer();
 		SetLaptopNewGameFlag();
 
+		// Strategic/Game Init.c of the original: without the import of mercs
+		// from a game of Jagged Alliance 2, Tex waits in Betty's store
+		if (UB::IsActive()) SetFactTrue(FACT_TEX_IS_IN_GAME_AND_ALIVE_IN_STORE);
+
 		// This is for the "mercs climbing down from a rope" animation, NOT Skyrider
 		ResetHeliSeats();
 

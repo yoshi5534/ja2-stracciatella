@@ -73,6 +73,7 @@ enum Quests
 
 	// Unfinished Business, same number; after KILL_DEIDRANNA because magic_enum takes the first name
 	QUEST_GET_RID_BLOODCATS_AT_BETTYS = 25,
+	QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL, // 26, Unfinished Business
 
 	NO_QUEST = 255
 };

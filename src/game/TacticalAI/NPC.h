@@ -73,7 +73,10 @@ extern void TriggerNPCRecordImmediately( UINT8 ubTriggerNPC, UINT8 ubTriggerNPCR
 BOOLEAN TriggerNPCWithGivenApproach(UINT8 ubTriggerNPC, Approach);
 
 
-std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f);
+/* Reads the records of a script. With ub_facts, every fact of the table of
+ * facts stays (Unfinished Business uses 400-431). Without, facts above
+ * FACT_PLAYER_KILLED_BOXERS become FACT_NONE as in Jagged Alliance 2. */
+std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f, bool ub_facts);
 bool ReloadQuoteFile(UINT8 ubNPC);
 void ReloadAllQuoteFiles(void);
 
