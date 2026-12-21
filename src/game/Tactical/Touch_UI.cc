@@ -524,7 +524,8 @@ static void TouchActionClimbCallback(GUI_BUTTON*, UINT32 reason) {
 
 static void TouchActionLevelCallback(GUI_BUTTON*, UINT32 reason) {
 	// Like the TAB key: no level change with an item in hand
-	if (reason & MSYS_CALLBACK_REASON_POINTER_UP && !gpItemPointer) UIHandleChangeLevel(NULL);
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP && !gpItemPointer &&
+		!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV)) UIHandleChangeLevel(NULL);
 }
 
 static void TouchActionQuickSaveCallback(GUI_BUTTON*, UINT32 reason) {
@@ -577,11 +578,15 @@ class TacticalTouchActionBar {
 			SOLDIERTYPE const* const sel = GetSelectedMan();
 			bool const has_merc = sel != NULL;
 			bool const in_combat = (gTacticalStatus.uiFlags & INCOMBAT) != 0;
-			setEnabled(squad, has_merc && !in_combat);
-			setEnabled(stand, has_merc);
-			setEnabled(crouch, has_merc);
-			setEnabled(prone, has_merc);
-			setEnabled(climb, has_merc);
+			// Nothing to do while somebody talks, e.g. during a cutscene
+			bool const talking = (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) != 0;
+			bool const can_act = has_merc && !talking;
+			setEnabled(squad, can_act && !in_combat);
+			setEnabled(stand, can_act);
+			setEnabled(crouch, can_act);
+			setEnabled(prone, can_act);
+			setEnabled(climb, can_act);
+			setEnabled(level, !talking);
 			// Shown pressed while the upper level is viewed, like the panel button
 			setToggled(level, gsInterfaceLevel > 0);
 		}
