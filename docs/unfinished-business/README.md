@@ -24,8 +24,8 @@ Betty, Raul, Morris, Jerry, Rudy stehen in ihren Sektoren), und alle Gegenständ
 sind da. Seit 4c gelten die Regeln fürs Anheuern von UB: A.I.M. und M.E.R.C. kosten einmalig mit
 Ausrüstung, ohne Kaution und Vertragsende, M.E.R.C. hat ab Tag 1 alle Söldner mit Gaston und
 Stogie, und ab Spalte 14 lässt sich niemand mehr entlassen. Es fehlen noch I.M.P., die Händler und
-die E-Mails von UB (4d bis 4f) sowie Gespräche, Quests, Texte und Zitate (Etappe 5). Was fehlt und welche Grenzen bekannt sind,
-steht in [progress.md](progress.md). Wie es weitergeht, steht in
+die E-Mails von UB (4d bis 4f) sowie Gespräche, Quests, Texte und Zitate (Etappe 5). Was fehlt
+und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht, steht in
 [naechste-schritte.md](naechste-schritte.md).
 
 ## Benötigte Daten

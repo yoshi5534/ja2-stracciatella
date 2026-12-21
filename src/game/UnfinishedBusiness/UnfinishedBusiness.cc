@@ -1,11 +1,13 @@
 #include "UnfinishedBusiness.h"
 
 #include "Assignments.h"
+#include "CharProfile.h"
 #include "ContentManager.h"
 #include "Directories.h"
 #include "GameInstance.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
+#include "Soldier_Profile.h"
 #include "UB_GameStart.h"
 
 #include <array>
@@ -109,4 +111,18 @@ bool UB::CanMercLeaveTeam(SOLDIERTYPE const& s)
 bool UB::IsDismissedBeforeArrival(SOLDIERTYPE const& s)
 {
 	return IsActive() && s.bAssignment == IN_TRANSIT;
+}
+
+
+INT32 UB::FeeOf(SOLDIERTYPE const& s)
+{
+	// Laptop/personnel.c and Strategic/mapscreen.c of the original
+	MERCPROFILESTRUCT const& p = GetProfile(s.ubProfile);
+	switch (s.ubWhatKindOfMercAmI)
+	{
+		case MERC_TYPE__PLAYER_CHARACTER: return COST_OF_PROFILE;
+		case MERC_TYPE__AIM_MERC:
+		case MERC_TYPE__MERC:             return p.uiWeeklySalary;
+		default:                          return p.sSalary;
+	}
 }

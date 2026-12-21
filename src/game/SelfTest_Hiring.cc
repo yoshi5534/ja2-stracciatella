@@ -341,6 +341,15 @@ bool CarriesItem(SOLDIERTYPE const& s, UINT16 const item)
 }
 
 
+/** The total cost personnel shows for the merc: in Unfinished Business the
+ * fee, in Jagged Alliance 2 what was paid so far */
+void CheckPersonnelTotalCost(SOLDIERTYPE const& s, ST::string const& expected)
+{
+	ST::string const cost = GetPersonnelTotalCostString(s);
+	Check(cost == expected, ST::format("personnel shows the total cost for profile {}: expected {}, got {}", s.ubProfile, expected, cost));
+}
+
+
 /** The merc of M.E.R.C. has been hired: in Unfinished Business for the fee,
  * up front, with an umbrella. In Jagged Alliance 2 the bill comes later. */
 void CheckMercHired()
@@ -357,10 +366,12 @@ void CheckMercHired()
 		Check(r.code == PAY_SPECK_FOR_MERC && r.second_code == gMercHired && r.amount == -INT32(p.uiWeeklySalary),
 			ST::format("the finances show the fee for the merc, not code {}, profile {}, amount {}", r.code, r.second_code, r.amount));
 		Check(CarriesItem(*s, UB::MERC_UMBRELLA), "the merc of M.E.R.C. brings an umbrella");
+		CheckPersonnelTotalCost(*s, SPrintMoney(p.uiWeeklySalary));
 	}
 	else
 	{
 		Check(charged == 0, ST::format("M.E.R.C. charges nothing up front, not {}", charged));
+		CheckPersonnelTotalCost(*s, SPrintMoney(0));
 		Check(p.iMercMercContractLength == 1, "the bill of M.E.R.C. counts the first day");
 		Check(!CarriesItem(*s, __ITEM_70), "the merc brings nothing extra");
 	}
@@ -371,7 +382,7 @@ void CheckMercHired()
 void CheckPersonnelDailyRate(ProfileID const id, ST::string const& expected)
 {
 	ST::string const rate = GetPersonnelDailyRateString(*FindSoldierByProfileIDOnPlayerTeam(id));
-	Check(rate == expected, ST::format("personnel shows the daily rate {} for profile {}, not {}", expected, id, rate));
+	Check(rate == expected, ST::format("personnel shows the daily rate for profile {}: expected {}, got {}", id, expected, rate));
 }
 
 
@@ -669,6 +680,32 @@ void CheckHired()
 }
 
 
+/** The cost of the current team in personnel, from the cost of each merc on
+ * the map: in Unfinished Business the average fee, in Jagged Alliance 2 the
+ * sum of the daily costs */
+void CheckTeamCost()
+{
+	INT32 sum     = 0;
+	INT32 n       = 0;
+	INT32 highest = 0;
+	INT32 lowest  = 999999;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->uiStatusFlags & SOLDIER_VEHICLE || s->bLife <= 0) continue;
+		INT32 const cost = GetMapscreenDailyCost(*s);
+		sum    += cost;
+		n      += 1;
+		highest = std::max(highest, cost);
+		lowest  = std::min(lowest, cost);
+	}
+	Check(n > 0, "the team has mercs");
+	PersonnelTeamCost const team = GetCostOfCurrentTeam();
+	INT32 const daily = UB::IsActive() ? sum / n : sum;
+	Check(team.daily == daily && team.highest == highest && team.lowest == lowest,
+		ST::format("personnel shows the cost of the team: expected {}/{}/{}, got {}/{}/{}", daily, highest, lowest, team.daily, team.highest, team.lowest));
+}
+
+
 /** What the map screen shows of the contract of the merc */
 void CheckMapDisplay(SOLDIERTYPE const& s)
 {
@@ -689,6 +726,7 @@ void CheckMapDisplay(SOLDIERTYPE const& s)
 		ST::string const personnel_rate = GetPersonnelDailyRateString(s);
 		Check(personnel_contract == none, ST::format("personnel shows no contract, not {}", personnel_contract));
 		Check(personnel_rate == none, ST::format("personnel shows no daily rate, not {}", personnel_rate));
+		CheckPersonnelTotalCost(s, SPrintMoney(p.uiWeeklySalary));
 	}
 	else
 	{
@@ -700,7 +738,9 @@ void CheckMapDisplay(SOLDIERTYPE const& s)
 		ST::string const personnel_rate = GetPersonnelDailyRateString(s);
 		Check(personnel_contract.ends_with(ST::format("/ 7{}", days)), ST::format("personnel shows the time left of a week, not {}", personnel_contract));
 		Check(personnel_rate == SPrintMoney(p.uiWeeklySalary / 7), ST::format("personnel shows a seventh of the weekly salary, not {}", personnel_rate));
+		CheckPersonnelTotalCost(s, SPrintMoney(p.uiTotalCostToDate));
 	}
+	CheckTeamCost();
 }
 
 
@@ -912,6 +952,7 @@ bool SelfTest::HiringStep()
 			Check(s != nullptr, "the merc of A.I.M. has arrived");
 			CheckMapDisplay(*s);
 			Check(FindSoldierByProfileIDOnPlayerTeam(gMercHired) != nullptr, "the merc of M.E.R.C. has arrived");
+			// The contract of A.I.M. in Jagged Alliance 2 runs out while waiting
 			if (!ub)
 			{
 				phase = BIGGENS;
@@ -1005,6 +1046,8 @@ bool SelfTest::HiringStep()
 				phase = DISMISS_CONFIRM;
 				return false;
 			}
+			// The refund of M.E.R.C. doesn't spoil the cost when the merc comes back
+			CheckPersonnelTotalCost(HireInTransit(BIFF, MERC_TYPE__MERC), SPrintMoney(GetProfile(BIFF).uiWeeklySalary));
 			TryToDismissEast();
 			phase = EAST_CONFIRM;
 			return false;

@@ -48,7 +48,7 @@ Sie hat sechs Teile, je mit eigenem Plan (Überblick im
 |---|---|---|
 | 4a | Figurendaten (`JA25PROF.DAT`, Namen und Rollen, fest verdrahtete Figurennummern, Morris) | fertig, 99213a317, d2acab19e..75241568e und die Commits der Abnahme danach |
 | 4b | Gegenstände, Waffen, Kaliber ([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-4b.md)) | fertig, ecdcd10b6..2c539c2cd und der Dokumentationscommit danach |
-| 4c | Anheuern bei AIM und M.E.R.C. (einmalige Gebühr mit Ausrüstung, ohne Kaution und Vertragsende; M.E.R.C. ab Tag 1 mit Gaston und Stogie), Entlassungssperre ab Spalte 14, Biggens | fertig, 42feba4fb..e99044353 und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4c.md)) |
+| 4c | Anheuern bei AIM und M.E.R.C. (einmalige Gebühr mit Ausrüstung, ohne Kaution und Vertragsende; M.E.R.C. ab Tag 1 mit Gaston und Stogie), Entlassungssperre ab Spalte 14, Biggens | fertig, 42feba4fb..38d9f79e8 und die Korrektur danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4c.md)) |
 | 4d | I.M.P. (Stufe 4, Calico 950, Stimme 57) | als Nächstes |
 | 4e | Händler Raul (I11) und Betty (I10) | offen |
 | 4f | Specks Sprüche auf der M.E.R.C.-Seite, E-Mails aus `EMAIL25.EDT` | offen |

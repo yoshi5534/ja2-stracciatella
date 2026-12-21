@@ -1,7 +1,6 @@
 #include "MapScreen.h"
 #include "Animated_ProgressBar.h"
 #include "Campaign.h"
-#include "CharProfile.h"
 #include "Cheats.h"
 #include "ContentManager.h"
 #include "Creature_Spreading.h"
@@ -801,17 +800,9 @@ ST::string GetMapscreenContractString(SOLDIERTYPE const& s)
 
 INT32 GetMapscreenDailyCost(SOLDIERTYPE const& s)
 {
+	if (UB::IsActive()) return UB::FeeOf(s);
+
 	MERCPROFILESTRUCT const& p = GetProfile(s.ubProfile);
-	if (UB::IsActive())
-	{ // The one-time fee, which is the weekly salary for A.I.M. and M.E.R.C.
-		switch (s.ubWhatKindOfMercAmI)
-		{
-			case MERC_TYPE__PLAYER_CHARACTER: return COST_OF_PROFILE;
-			case MERC_TYPE__AIM_MERC:
-			case MERC_TYPE__MERC:             return p.uiWeeklySalary;
-			default:                          return p.sSalary;
-		}
-	}
 
 	INT32 daily_cost;
 	if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC)

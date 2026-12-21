@@ -1346,11 +1346,12 @@ static void DisplayPersonnelSummary(void)
 }
 
 
-static void DisplayCostOfCurrentTeam(void)
+PersonnelTeamCost GetCostOfCurrentTeam()
 {
 	INT32 min_cost = 999999;
 	INT32 max_cost = 0;
 	INT32 sum_cost = 0;
+	INT32 n_mercs  = 0;
 
 	CFOR_EACH_PERSONNEL(s)
 	{
@@ -1359,7 +1360,11 @@ static void DisplayCostOfCurrentTeam(void)
 		// valid soldier, get cost
 		INT32 cost;
 		MERCPROFILESTRUCT const& p = GetProfile(s->ubProfile);
-		switch (s->ubWhatKindOfMercAmI)
+		if (UB::IsActive())
+		{ // Unfinished Business shows the fees (PATCH147)
+			cost = UB::FeeOf(*s);
+		}
+		else switch (s->ubWhatKindOfMercAmI)
 		{
 			case MERC_TYPE__AIM_MERC:
 				switch (s->bTypeOfLastContract)
@@ -1376,28 +1381,40 @@ static void DisplayCostOfCurrentTeam(void)
 		if (cost > max_cost) max_cost = cost;
 		if (cost < min_cost) min_cost = cost;
 		sum_cost += cost;
+		++n_mercs;
 	}
 
 	if (min_cost == 999999) min_cost = 0;
+
+	// Unfinished Business shows the average instead of the sum
+	if (UB::IsActive() && n_mercs > 0) sum_cost /= n_mercs;
+
+	return PersonnelTeamCost{ sum_cost, max_cost, min_cost };
+}
+
+
+static void DisplayCostOfCurrentTeam(void)
+{
+	PersonnelTeamCost const cost = GetCostOfCurrentTeam();
 
 	INT16 sX;
 	INT16 sY;
 
 	// daily cost
 	MPrint(PERS_CURR_TEAM_COST_X, PERS_CURR_TEAM_COST_Y, pPersonelTeamStrings[2]);
-	ST::string sString = SPrintMoney(sum_cost);
+	ST::string sString = SPrintMoney(cost.daily);
 	FindFontRightCoordinates(PERS_CURR_TEAM_COST_X, 0, PERS_CURR_TEAM_WIDTH, 0, sString, PERS_FONT, &sX, &sY);
 	MPrint(sX, PERS_CURR_TEAM_COST_Y, sString);
 
 	// highest cost
 	MPrint(PERS_CURR_TEAM_COST_X, PERS_CURR_TEAM_HIGHEST_Y, pPersonelTeamStrings[3]);
-	sString = SPrintMoney(max_cost);
+	sString = SPrintMoney(cost.highest);
 	FindFontRightCoordinates(PERS_CURR_TEAM_COST_X, 0, PERS_CURR_TEAM_WIDTH, 0, sString, PERS_FONT, &sX, &sY);
 	MPrint(sX, PERS_CURR_TEAM_HIGHEST_Y, sString);
 
 	// the lowest cost
 	MPrint(PERS_CURR_TEAM_COST_X, PERS_CURR_TEAM_LOWEST_Y, pPersonelTeamStrings[4]);
-	sString = SPrintMoney(min_cost);
+	sString = SPrintMoney(cost.lowest);
 	FindFontRightCoordinates(PERS_CURR_TEAM_COST_X, 0, PERS_CURR_TEAM_WIDTH, 0, sString, PERS_FONT, &sX, &sY);
 	MPrint(sX, PERS_CURR_TEAM_LOWEST_Y, sString);
 }
@@ -2325,6 +2342,15 @@ ST::string GetPersonnelContractString(SOLDIERTYPE const& s)
 }
 
 
+ST::string GetPersonnelTotalCostString(SOLDIERTYPE const& s)
+{
+	// Unfinished Business shows the fee instead of the cost to date (PATCH147)
+	if (UB::IsActive()) return SPrintMoney(UB::FeeOf(s));
+
+	return SPrintMoney(GetProfile(s.ubProfile).uiTotalCostToDate);
+}
+
+
 ST::string GetPersonnelDailyRateString(SOLDIERTYPE const& s)
 {
 	// Unfinished Business shows no daily rate for anybody (PATCH147)
@@ -2381,7 +2407,7 @@ static void DisplayEmploymentinformation(SOLDIERTYPE const& s)
 
 			case 3: // cost (PRSNL_TXT_TOTAL_COST)
 			{
-				sString = SPrintMoney(p.uiTotalCostToDate);
+				sString = GetPersonnelTotalCostString(s);
 				FindFontRightCoordinates(pers_stat_data_x, 0, TEXT_BOX_WIDTH - 20, 0, sString, PERS_FONT, &sX, &sY);
 				MPrint(pers_stat_x, STD_SCREEN_Y + pers_stat_y[i], pPersonnelScreenStrings[PRSNL_TXT_TOTAL_COST]);
 

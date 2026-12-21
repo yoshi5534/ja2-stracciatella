@@ -305,7 +305,7 @@ Bekannte Grenzen:
 ## Etappe 4c: Anheuern
 
 Anheuern ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4c.md),
-42feba4fb..e99044353 und der Dokumentationscommit danach). Mit UB gelten die Regeln des Originals:
+42feba4fb..38d9f79e8 und die Korrektur danach). Mit UB gelten die Regeln des Originals:
 A.I.M. und M.E.R.C. kosten einmalig mit Ausrüstung, ohne Kaution und ohne Vertragsende. Alle
 Söldner von M.E.R.C., auch Gaston und Stogie, sind ab Tag 1 da. Wer vor der Ankunft entlassen
 wird, kostet nichts. Ab Spalte 14 lässt sich niemand mehr entlassen, und Biggens kostet keinen
@@ -342,8 +342,9 @@ Was aus den Patches dazukam:
   wird für jeden Söldner gesetzt. Beim Spielstart sind seltener Söldner anderswo beschäftigt (3 statt
   5 je Stufe), nur bis Gaston, und Gaston ist immer da. Söldner von M.E.R.C. bringen den Schirm
   mit. Unterwegs lässt sich ein Söldner auf der Karte entlassen. Ab Spalte 14 (in und hinter den
-  Tunneln, auf jeder Ebene) verlässt niemand das Team. Es fehlen die Gaben nach der Laptop-Quest
-  (Messer, Feldflasche, Uhr), 4f bzw. Etappe 5.
+  Tunneln, auf jeder Ebene) verlässt niemand das Team. Das Personal zeigt als Kosten eines Söldners
+  die einmalige Gebühr, für das Team den Durchschnitt, die höchste und die niedrigste Gebühr, wie im
+  Original. Es fehlen die Gaben nach der Laptop-Quest (Messer, Feldflasche, Uhr), 4f bzw. Etappe 5.
 
 Entscheidungen des Plans:
 
@@ -391,6 +392,11 @@ Bekannte Grenzen:
   obwohl schon alles bezahlt ist.
 - **Entlassen unterwegs:** Moral und Ruf bei A.I.M. leiden wie bei einem früh entlassenen
   Söldner, und der Verlauf nennt ihn entlassen, wie im Original.
+- **Landeplatz ab Spalte 14:** Liegt der Landeplatz dort, lässt sich ein Söldner auf dem Weg dorthin
+  nicht gegen Erstattung entlassen. Er bekommt die Meldung, dass er so weit im Osten nicht geht,
+  obwohl er noch nicht angekommen ist. Das Original prüft denselben Sektor.
+- **Kosten des Teams im Personal:** Die erste Zeile zeigt wie im Original den Durchschnitt der
+  Gebühren, heißt aber noch „Tägliche Kosten“. Das Original schreibt „Average Cost“ (Etappe 5).
 
 ## Etappe 3d: Abweichungen und Grenzen
 
@@ -768,7 +774,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
 | 1 | 16 | 5 | 10 | 0 |
-| 2 | 49 | 2 | 51 | 0 |
+| 2 | 50 | 2 | 50 | 0 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -842,7 +848,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH065 | bd9b2013 | Merc/AIM | Laptop/AIM - change the merc hiring screen for the new simplified hiring arrangements | erledigt | Ein Preis, ein Knopf für die Gebühr und einer für die Ausrüstung, kein Spruch zur Vertragslänge (42feba4fb, a4efc98f6). Eigene Beschriftungen statt des erklärenden Satzes des Originals |
 | PATCH071 | d8d42f65 | Laptop | using 2.5 email texts | offen | Etappe 5. `EMAIL25.EDT` wird nicht gelesen |
 | PATCH072 | c708a1d4 | Merc/Contracts/Refund | A.I.M. refunds fully if merc is dismissed before arrival | offen | Teilweise: ganze Gebühr zurück, Ankunft gestrichen (e99044353). Die E-Mail fehlt, 4f |
-| PATCH073 | 50caa976 | Merc | using UB soldier profiles | offen | Etappe 4. `JA25PROF.DAT` wird nicht gelesen |
+| PATCH073 | 50caa976 | Merc | using UB soldier profiles | erledigt | `JA25PROF.DAT` statt `PROF.DAT`, Namen und Rollen der Figuren (99213a317, d2acab19e..75241568e) |
 | PATCH075 | dd4fa4a9 | Merc/MERC | Laptop/MERC - adding 2 new mercs (Stogie and Gaston) to M.E.R.C. roster | offen | Teilweise: Gaston und Stogie mit Lebenslauf und Bild, alle Söldner ab Tag 1 (f2568a37f). Specks Sprüche zu ihrem Tod fehlen, 4f |
 | PATCH076 | 9cc31a91 | Merc/MERC | Laptop/MERC - now we pay Speck upfront | erledigt | f2568a37f. Bei zu wenig Geld die Meldung von A.I.M. statt Specks Spruch, die Buchung heißt wie in JA2 |
 | PATCH079 | c4c753ac | Laptop | no new merc email | erledigt | f2568a37f |
@@ -889,7 +895,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH143 | 3d8d4c82 | Campaign/RPC | RPC Tex | offen | Etappe 5 |
 | PATCH144 | b22a1440 | Campaign/NPC | civilians in UB towns | offen | Etappe 5 |
 | PATCH146 | 241163eb | Campaign | updated cinematic videos | erledigt | Umwandlung mit `tools/ub-convert-videos.sh` (92693ba77), Wiedergabe mit pl_mpeg (fcfcfacb4, e553d857b), Video des Endes (97d5423cd), des Absturzes (8d02bec95) |
-| PATCH147 | 67332318 | Merc/Contracts | more merc hiring stuff | offen | Teilweise: Verträge ohne Ende, Anzeige auf Karte und Personal, Vertragsbeginn, Söldner beim Start anderswo (42feba4fb, a4efc98f6), Schirm von M.E.R.C. (f2568a37f), Entlassen unterwegs, Sperre ab Spalte 14 (e99044353). Die Gaben nach der Laptop-Quest fehlen (4f bzw. Etappe 5), der Spruch bei der Sperre auch (Etappe 5) |
+| PATCH147 | 67332318 | Merc/Contracts | more merc hiring stuff | offen | Teilweise: Verträge ohne Ende, Anzeige auf Karte und Personal, Vertragsbeginn, Söldner beim Start anderswo (42feba4fb, a4efc98f6), Schirm von M.E.R.C. (f2568a37f), Entlassen unterwegs, Sperre ab Spalte 14 (e99044353), Kosten im Personal (Korrektur nach 38d9f79e8). Die Gaben nach der Laptop-Quest fehlen (4f bzw. Etappe 5), der Spruch bei der Sperre auch (Etappe 5) |
 | PATCH150 | 1e5d775f | Campaign/NPC | update civilian quotes for UB | offen | Etappe 5 |
 | PATCH154 | 95c5a35e | Merc/Contracts | merc departing equipment handling | offen | Etappe 4. Die Meldung für Söldner ohne Profil steht noch in `Map_Screen_Interface.cc` |
 | PATCH159 | 9c3d50e0 | TacticalAI | TAI AI handling of Flare | erledigt | 2dceb458c. Der zweite Teil (Sicherheitsabstand im Granatwerfer) greift im Original nie, der Fork halbiert ihn für alle Lichter |

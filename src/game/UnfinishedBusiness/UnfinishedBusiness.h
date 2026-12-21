@@ -64,4 +64,9 @@ namespace UB
 	/** Is the merc dismissed on the way? Only Unfinished Business lets the
 	 * player dismiss a merc who hasn't arrived. */
 	bool IsDismissedBeforeArrival(SOLDIERTYPE const&);
+
+	/** The one-time fee of the merc, which the map and personnel show:
+	 * the profile for the player's own character, the weekly salary for
+	 * A.I.M. and M.E.R.C., the salary for everybody else. */
+	INT32 FeeOf(SOLDIERTYPE const&);
 }
