@@ -1269,7 +1269,7 @@ void SoldierGetItemFromWorld(SOLDIERTYPE* const s, const INT32 iItemIndex, const
 	if (s->bTeam == OUR_TEAM)
 	{
 		if (fShouldSayCoolQuote &&
-			QuoteExp_GotGunOrUsedGun[s->ubProfile] == QUOTE_FOUND_SOMETHING_SPECIAL && // Do we have this quote..?
+			QuoteExpGotGunOrUsedGun(s->ubProfile) == QUOTE_FOUND_SOMETHING_SPECIAL && // Do we have this quote..?
 			!(s->usQuoteSaidFlags & SOLDIER_QUOTE_SAID_FOUND_SOMETHING_NICE)) // Have we not said it today?
 		{
 			s->usQuoteSaidFlags |= SOLDIER_QUOTE_SAID_FOUND_SOMETHING_NICE;

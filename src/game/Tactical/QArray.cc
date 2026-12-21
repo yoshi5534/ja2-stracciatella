@@ -1,4 +1,7 @@
 #include "QArray.h"
+#include "UnfinishedBusiness.h"
+
+#include <iterator>
 
 
 std::array<INT8, 75> const QuoteExp_HeadShotOnly
@@ -498,3 +501,69 @@ BOOLEAN QuoteExp_WitnessQueenBugDeath[73] =
 	/* 71	unused  */      0,
 	/* 72	Maddog  */      1,
 };
+
+
+namespace
+{
+
+/* The values of Unfinished Business for its characters in the profiles 57 to
+ * 64, from Tactical/QARRAY.c of the original: PGmale4 (the seventh I.M.P.),
+ * Gaston, Stogie, Manuel, Biggens, John Kulba, the robot and Tex. */
+struct UBQuoteExp
+{
+	INT8  head_shot_only;
+	UINT8 gender_code;
+	UINT8 got_gun_or_used_gun;
+	UINT8 passing_dislike;
+};
+
+constexpr UINT8 FIRST_UB_QUOTE_EXP = 57;
+
+constexpr UBQuoteExp UB_QUOTE_EXP[] =
+{
+	/* 57	PGmale4	*/	{ 1, 2, 62, 0 },
+	/* 58	Gaston	*/	{ 1, 1, 62, 0 },
+	/* 59	Stogie	*/	{ 1, 2, 62, 0 },
+	/* 60	Manuel	*/	{ 1, 2, 61, 0 },
+	/* 61	Biggens	*/	{ 1, 2, 61, 2 },
+	/* 62	John K	*/	{ 1, 1, 62, 4 },
+	/* 63	Robot	*/	{ 0, 0, 0,  0 },
+	/* 64	Tex	*/	{ 1, 1, 62, 2 },
+};
+
+UBQuoteExp const* UBQuoteExpOf(UINT8 const profile)
+{
+	if (profile < FIRST_UB_QUOTE_EXP || profile >= FIRST_UB_QUOTE_EXP + std::size(UB_QUOTE_EXP)) return nullptr;
+	if (!UB::IsActive()) return nullptr;
+	return &UB_QUOTE_EXP[profile - FIRST_UB_QUOTE_EXP];
+}
+
+}
+
+
+INT8 QuoteExpHeadShotOnly(UINT8 const profile)
+{
+	UBQuoteExp const* const ub = UBQuoteExpOf(profile);
+	return ub ? ub->head_shot_only : QuoteExp_HeadShotOnly[profile];
+}
+
+
+UINT8 QuoteExpGenderCode(UINT8 const profile)
+{
+	UBQuoteExp const* const ub = UBQuoteExpOf(profile);
+	return ub ? ub->gender_code : QuoteExp_GenderCode[profile];
+}
+
+
+UINT8 QuoteExpGotGunOrUsedGun(UINT8 const profile)
+{
+	UBQuoteExp const* const ub = UBQuoteExpOf(profile);
+	return ub ? ub->got_gun_or_used_gun : QuoteExp_GotGunOrUsedGun[profile];
+}
+
+
+UINT8 QuoteExpPassingDislike(UINT8 const profile)
+{
+	UBQuoteExp const* const ub = UBQuoteExpOf(profile);
+	return ub ? ub->passing_dislike : QuoteExp_PassingDislike[profile];
+}

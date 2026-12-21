@@ -1450,7 +1450,7 @@ void SayQuote58FromNearbyMercInSector(GridNo const gridno, INT8 const distance, 
 			continue;
 
 		// ATE: This is to check gedner for this quote
-		switch (QuoteExp_GenderCode[s.ubProfile])
+		switch (QuoteExpGenderCode(s.ubProfile))
 		{
 			case 0:
 				if (sex == FEMALE)

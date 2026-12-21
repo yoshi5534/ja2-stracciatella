@@ -4806,7 +4806,7 @@ BOOLEAN HandleTalkInit(  )
 
 					case 1:
 
-						if ( QuoteExp_PassingDislike[ pTSoldier->ubProfile ] )
+						if ( QuoteExpPassingDislike( pTSoldier->ubProfile ) )
 						{
 							ubQuoteNum = QUOTE_PASSING_DISLIKE;
 						}

@@ -11,8 +11,10 @@ namespace SelfTest
 	 * contract like Slay and doesn't leave the team one day. When John Kulba
 	 * (62) is on the team, nothing of the robot of Jagged Alliance 2 happens.
 	 * The things Morris (75) carries are not shown when he dies, unlike the
-	 * things of Deidranna. In Jagged Alliance 2 all of these rules still hold
-	 * for Devin, Slay, the robot and Deidranna. Called once per frame, returns
-	 * true at the end. */
+	 * things of Deidranna. The tables of quotes per profile hold the values of
+	 * the original for Gaston, Stogie, Biggens and Tex. In Jagged Alliance 2
+	 * all of these rules still hold for Devin, Slay, the robot and Deidranna,
+	 * and Carlos, Ira, Devin and Slay keep their values. Called once per frame,
+	 * returns true at the end. */
 	bool CharactersStep();
 }

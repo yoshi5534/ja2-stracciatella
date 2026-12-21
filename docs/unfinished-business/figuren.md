@@ -74,6 +74,7 @@ seine Aufzählung umnummeriert und die Regeln für Deidranna, Ira, Miguel und an
 | 75 (Deidranna → Morris) | Gegenstände nach dem Tod sofort sichtbar, KI zur Treppe in Meduna, Alarm in Meduna, Lügenprobe gegen ihre Werte, Fakt „Königin tot“. |
 | 59 (Ira → Stogie), 60 (Dimitri → Manuel), 57 (Miguel → I.M.P.) | Ausnahmen bei Sprüchen „Sektor sicher“ und „Feinde da“, Sprüche beim Ansprechen eines eigenen Söldners, Ira beim Anwerben, Fakten zu Ira, Dimitri und Miguel. |
 | 74 (Perko → Raul) | Fakt „Perko lebt“. |
+| 57 bis 64 | Werte pro Profil in `QArray.cc` (nur Kopfschuss-Spruch, Geschlechterfilter, Spruch zur Waffe, Spruch „mag nicht“): mit UB die Werte des Originals (`QARRAY.c`). |
 
 Andere Stellen sind mit UB harmlos (sie brauchen JA2-Figuren wie Carmen oder Madlab, einen Sektor
 wie Meduna oder einen alten Spielstand) oder schon abgeschaltet (Zwischenszenen, Ereignisse in

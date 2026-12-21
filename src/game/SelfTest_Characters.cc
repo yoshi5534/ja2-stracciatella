@@ -15,6 +15,7 @@
 #include "Items.h"
 #include "MapScreen.h"
 #include "Overhead.h"
+#include "QArray.h"
 #include "Quests.h"
 #include "Rotting_Corpses.h"
 #include "SGPFile.h"
@@ -31,6 +32,8 @@
 #include "WorldMan.h"
 
 #include <string_theory/format>
+
+#include <iterator>
 
 using SelfTest::Check;
 
@@ -187,6 +190,35 @@ void CheckMorris()
 	Check(visible == expected, ST::format("{} of the {} things of {} show, not {}", expected, items, Name(MORRIS), visible));
 }
 
+
+
+/** The tables of the quotes for each profile give the characters of Unfinished
+ * Business in the profiles 57 to 64 the values of the original, not those of
+ * Ira, Carlos, Devin, the robot or Slay. */
+void CheckQuoteTables()
+{
+	struct Expected { ProfileID id; INT8 head_shot_only; UINT8 gender, gun, dislike; };
+	// Gaston/Carlos, Stogie/Ira, Biggens/Devin, Tex/Slay
+	static Expected const ub[] = {
+		{ 58, 1, 1, 62, 0 }, { 59, 1, 2, 62, 0 }, { 61, 1, 2, 61, 2 }, { 64, 1, 1, 62, 2 } };
+	static Expected const ja2[] = {
+		{ 58, 0, 0, 61, 2 }, { 59, 0, 0, 62, 4 }, { 61, 0, 0, 0, 0 }, { 64, 0, 0, 0, 0 } };
+	Expected const* const first = UB::IsActive() ? std::begin(ub) : std::begin(ja2);
+	for (Expected const* e = first; e != first + std::size(ub); ++e)
+	{
+		bool const ok =
+			QuoteExpHeadShotOnly(e->id) == e->head_shot_only &&
+			QuoteExpGenderCode(e->id) == e->gender &&
+			QuoteExpGotGunOrUsedGun(e->id) == e->gun &&
+			QuoteExpPassingDislike(e->id) == e->dislike;
+		Check(ok, ST::format("profile {} has the quote values {} {} {} {}, not {} {} {} {}", e->id,
+			e->head_shot_only, e->gender, e->gun, e->dislike,
+			QuoteExpHeadShotOnly(e->id), QuoteExpGenderCode(e->id), QuoteExpGotGunOrUsedGun(e->id), QuoteExpPassingDislike(e->id)));
+	}
+	// The mercs of A.I.M. keep the shared values
+	Check(QuoteExpPassingDislike(0) == QuoteExp_PassingDislike[0] && QuoteExpGotGunOrUsedGun(0) == QuoteExp_GotGunOrUsedGun[0],
+		"profile 0 has the values of the shared tables");
+}
 }
 
 
@@ -206,5 +238,6 @@ bool SelfTest::CharactersStep()
 	CheckTex();
 	CheckJohnKulba();
 	CheckMorris();
+	CheckQuoteTables();
 	return true;
 }
