@@ -619,8 +619,9 @@ Was aus den Patches dazukam:
   kamen in 4f.
 - **PATCH076** (Speck wird vorher bezahlt): Die Gebühr wird beim Anheuern abgezogen und als
   Zahlung an M.E.R.C. gebucht. Es gibt kein Bezahlen später, keine Sperre des Kontos und keinen
-  Ausfall der Seite. Reicht das Geld nicht, kommt die vorhandene Meldung von A.I.M. über fehlendes
-  Geld statt Specks Spruch (Entscheidung 1). Die Buchung heißt wie in JA2, nicht wie im Original.
+  Ausfall der Seite. Reicht das Geld nicht, sagt Speck seit 4f Zitat 86 und der Laptop springt zu ihm
+  zurück, ohne Meldungsfenster (0d768a03a). In 4c zeigte das Spiel dafür die Meldung von A.I.M. über
+  fehlendes Geld (Entscheidung 1). Die Buchung heißt wie in JA2, nicht wie im Original.
 - **PATCH079:** M.E.R.C. schreibt keine E-Mail über neue Söldner.
 - **PATCH072 und PATCH080** (Erstattung, Vorlagen c708a1d4 und a436e0da): Ein Söldner, der vor der
   Ankunft entlassen wird, bringt bei A.I.M. die ganze Gebühr zurück, bei M.E.R.C. die Gebühr minus
@@ -635,15 +636,15 @@ Was aus den Patches dazukam:
   mit. Unterwegs lässt sich ein Söldner auf der Karte entlassen. Ab Spalte 14 (in und hinter den
   Tunneln, auf jeder Ebene) verlässt niemand das Team. Das Personal zeigt als Kosten eines Söldners
   die einmalige Gebühr, für das Team den Durchschnitt, die höchste und die niedrigste Gebühr, wie im
-  Original. Es fehlen die Gaben nach der Laptop-Quest (Messer, Feldflasche, Uhr), 4f bzw. Etappe 5.
+  Original. Es fehlen die Gaben nach der Laptop-Quest (Messer, Feldflasche, Uhr), Etappe 5.
 
 Entscheidungen des Plans:
 
 1. **Keine Söldner-Zitate** bis Etappe 5: Wo das Original ein Zitat abspielt, zeigt das Spiel einen
    kurzen eigenen Hinweis (Englisch und Deutsch) oder die Meldung, die JA2 schon hat.
 2. **E-Mails** zur Erstattung und von I.M.P. kommen in 4f. In 4c wird nur das Geld erstattet.
-3. **Specks Sprüche** (in UB anders nummeriert) und die Gaben nach der Laptop-Quest gehören zu 4f
-   bzw. Etappe 5.
+3. **Specks Sprüche** (in UB anders nummeriert) kamen in 4f, die Gaben nach der Laptop-Quest
+   gehören zu Etappe 5.
 4. **Vertragsanzeige auf der Karte:** die Tage seit dem Anheuern und die einmalige Gebühr statt des
    Vertragsendes, wie im Original.
 
@@ -657,7 +658,8 @@ Bei der Umsetzung entschieden:
 - **Kein Patch von `game.json`:** M.E.R.C. ist nicht über die Tage in `game.json` ab Tag 1 da, denn
   dann käme die Begrüßungsmail von JA2, die UB nicht hat. Stattdessen setzt das Spiel mit UB das
   Lesezeichen beim Öffnen des Laptops und schickt keine Mail von Speck, wie im Original.
-- **Zu wenig Geld bei M.E.R.C.:** die vorhandene Meldung von A.I.M., siehe PATCH076.
+- **Zu wenig Geld bei M.E.R.C.:** in 4c die vorhandene Meldung von A.I.M., seit 4f Specks Zitat 86
+  (0d768a03a), siehe PATCH076.
 - **Konto auf der Startseite von M.E.R.C.:** Knopf und Feld des Kontos sind ausgeblendet, das
   Konto gilt ab Spielstart. Das Original zeigt dort einen eigenen Text, der hier fehlt.
 - **Spielstände:** Zustand 9, Mod 0.9.0. Spielstände der Etappen 4a und 4b haben kein Konto bei
@@ -966,8 +968,8 @@ Umsetzung dazukam:
 
 1. **Keine Söldner-Zitate, keine Textfenster, kein Alarmton, keine Ventilatorgeräusche.** Zitate
    gehören zu Etappe 5, mit JA2-Söldnern liefen unpassende Sätze.
-2. **Fakt 423** (Biggens im Trupp, Ventilator angehalten) wird nicht gesetzt, Biggens kommt in
-   Etappe 4.
+2. **Fakt 423** (Biggens im Trupp, Ventilator angehalten) wird nicht gesetzt, Biggens kommt mit
+   seinem Anwerbegespräch in Etappe 5.
 3. **Zaun-Schock in J13 (PATCH202)** ist übernommen. Der Schock spielt wie im Original den Ton der
    elektrischen Tür (die Entscheidung 1 schließt nur Alarm und Ventilator aus).
 4. **Darstellung des Ventilators:** nur der Tausch der Grafik (Untertyp 1 und 7) und das
@@ -1076,8 +1078,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH025 | c8b1c1c8 | Engine/TileEngine | add hack necessary to render the fan in J13 | offen | Teilweise: Der Ventilator wechselt seine Grafik und wird neu gezeichnet (6065835ce). Zeichenreihenfolge fehlt, `Z_AWARE_DYNAMIC_TILE` (PATCH024) auch |
 | PATCH055 | 0dee07fd | Engine/DisableFeature | no strategic ai | erledigt | Schalter `queen_ai`: keine Garnisonen, Patrouillen und Pläne der Königin (39d57ad39) |
 | PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | offen | Teilweise: Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). H7 gehört nach der Landung dem Spieler (db7dc2518). Das Video des Absturzes spielt beim ersten Zeitraffer (8d02bec95). Es fehlen Jerry und die Absturzszene, Etappe 5 |
-| PATCH061 | 805fd3a2 | Data | renamed some resource files | offen | Teilweise: Die Karten kommen aus dem UB-Ordner (391142fca), die Gegenstandstexte aus `ITMDSC25.EDT` (ecdcd10b6). Weitere Dateien in Etappe 4 und 5 |
-| PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Teilweise: Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f), endet am Raketenschalter (ed4726654), Texte im Questverlauf aus `QUESTS25.EDT` (e4a305847). Die anderen Quests von UB Etappe 4 und 5 |
+| PATCH061 | 805fd3a2 | Data | renamed some resource files | offen | Teilweise: Die Karten kommen aus dem UB-Ordner (391142fca), die Gegenstandstexte aus `ITMDSC25.EDT` (ecdcd10b6). Weitere Dateien in Etappe 5 |
+| PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Teilweise: Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f), endet am Raketenschalter (ed4726654), Texte im Questverlauf aus `QUESTS25.EDT` (e4a305847). Die anderen Quests von UB Etappe 5 |
 | PATCH110 | 5d7b2b7f | Data | DATA - update strategic movement costs | erledigt | 92e840de2. Wo UB für Hin- und Rückweg verschiedene Kosten hat, gilt der höhere Wert |
 | PATCH111 | 9cd5b3a7 | Data | DATA - update SAM air control table | erledigt | Luftraumtabelle nur Nullen (92e840de2) |
 | PATCH112 | 42e4908e | Data | DATA - update town sectors | erledigt | Varrez (H11, I10, I11) und die verlassene Mine (I13), alle anderen Städte ohne Sektoren (92e840de2) |
@@ -1140,7 +1142,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH072 | c708a1d4 | Merc/Contracts/Refund | A.I.M. refunds fully if merc is dismissed before arrival | erledigt | Ganze Gebühr zurück, Ankunft gestrichen (e99044353), E-Mail von A.I.M. mit dem Namen des Söldners (0d768a03a) |
 | PATCH073 | 50caa976 | Merc | using UB soldier profiles | erledigt | `JA25PROF.DAT` statt `PROF.DAT`, Namen und Rollen der Figuren (99213a317, d2acab19e..75241568e) |
 | PATCH075 | dd4fa4a9 | Merc/MERC | Laptop/MERC - adding 2 new mercs (Stogie and Gaston) to M.E.R.C. roster | erledigt | Gaston und Stogie mit Lebenslauf und Bild, alle Söldner ab Tag 1 (f2568a37f), Specks Sprüche zu ihnen (0d768a03a) |
-| PATCH076 | 9cc31a91 | Merc/MERC | Laptop/MERC - now we pay Speck upfront | erledigt | f2568a37f. Bei zu wenig Geld die Meldung von A.I.M. statt Specks Spruch, die Buchung heißt wie in JA2 |
+| PATCH076 | 9cc31a91 | Merc/MERC | Laptop/MERC - now we pay Speck upfront | erledigt | f2568a37f. Bei zu wenig Geld sagt Speck Zitat 86, ohne Meldungsfenster (0d768a03a), die Buchung heißt wie in JA2 |
 | PATCH079 | c4c753ac | Laptop | no new merc email | erledigt | f2568a37f |
 | PATCH080 | a436e0da | Merc/Contracts/Refund | refund from M.E.R.C. | erledigt | Gebühr minus 10 Dollar zurück (e99044353), E-Mail von Speck mit dem Namen des Söldners (0d768a03a) |
 | PATCH081 | 27b6b89a | Merc/Contracts/Refund | handle differently if merc leaves the team before arrival | erledigt | Keine Frage nach der Ausrüstung, nicht im Personal als gegangen (e99044353) |
@@ -1185,9 +1187,9 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH143 | 3d8d4c82 | Campaign/RPC | RPC Tex | offen | Etappe 5 |
 | PATCH144 | b22a1440 | Campaign/NPC | civilians in UB towns | offen | Etappe 5 |
 | PATCH146 | 241163eb | Campaign | updated cinematic videos | erledigt | Umwandlung mit `tools/ub-convert-videos.sh` (92693ba77), Wiedergabe mit pl_mpeg (fcfcfacb4, e553d857b), Video des Endes (97d5423cd), des Absturzes (8d02bec95) |
-| PATCH147 | 67332318 | Merc/Contracts | more merc hiring stuff | offen | Teilweise: Verträge ohne Ende, Anzeige auf Karte und Personal, Vertragsbeginn, Söldner beim Start anderswo (42feba4fb, a4efc98f6), Schirm von M.E.R.C. (f2568a37f), Entlassen unterwegs, Sperre ab Spalte 14 (e99044353), Kosten im Personal (Korrektur nach 38d9f79e8). Die Gaben nach der Laptop-Quest fehlen (4f bzw. Etappe 5), der Spruch bei der Sperre auch (Etappe 5) |
+| PATCH147 | 67332318 | Merc/Contracts | more merc hiring stuff | offen | Teilweise: Verträge ohne Ende, Anzeige auf Karte und Personal, Vertragsbeginn, Söldner beim Start anderswo (42feba4fb, a4efc98f6), Schirm von M.E.R.C. (f2568a37f), Entlassen unterwegs, Sperre ab Spalte 14 (e99044353), Kosten im Personal (Korrektur nach 38d9f79e8). Die Gaben nach der Laptop-Quest fehlen (Etappe 5), der Spruch bei der Sperre auch (Etappe 5) |
 | PATCH150 | 1e5d775f | Campaign/NPC | update civilian quotes for UB | offen | Etappe 5 |
-| PATCH154 | 95c5a35e | Merc/Contracts | merc departing equipment handling | offen | Etappe 4. Die Meldung für Söldner ohne Profil steht noch in `Map_Screen_Interface.cc` |
+| PATCH154 | 95c5a35e | Merc/Contracts | merc departing equipment handling | offen | Teilweise: Ein vor der Ankunft entlassener Söldner bringt keine Ausrüstung zurück und es kommt keine Frage nach ihrem Ort (PATCH081, e99044353). Etappe 5: Die Meldung für Söldner ohne Profil steht noch in `Map_Screen_Interface.cc`, die Fragen nach Omerta und Drassen auch |
 | PATCH159 | 9c3d50e0 | TacticalAI | TAI AI handling of Flare | erledigt | 2dceb458c. Der zweite Teil (Sicherheitsabstand im Granatwerfer) greift im Original nie, der Fork halbiert ihn für alle Lichter |
 | PATCH160 | 278936cc | TacticalAI/Civ | TAI Civ  throwing rocks | offen | Etappe 5 |
 | PATCH161 | 3be358df | Items/Weapons | HAND_CANNON handling | erledigt | 2dceb458c |

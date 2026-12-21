@@ -131,8 +131,8 @@ dann geht es in der taktischen Ansicht weiter.
   ihre Spalte. Anheuern zieht die Gebühr sofort ab, reicht das Geld nicht, springt der Laptop
   zurück zu Speck, und er sagt, dass das Geld nicht reicht (Zitat 86).
 - [ ] Speck (Ton an): Beim ersten Besuch spielt seine neue Einführung von UB (sieben Zitate, Gaston
-  und Stogie werden genannt), danach bei jedem Öffnen des Laptops ein kurzer Gruß, nie etwas über
-  Konto, Schulden oder Pleite. Nach dem ersten Anheuern wirbt er für Flo (bei Gaston) oder Biff (bei
+  und Stogie werden genannt), danach bei jedem Öffnen des Laptops ein kurzer Gruß (83, 84 wenn
+  schon jemand von M.E.R.C. im Team ist), nie etwas über Konto, Schulden oder Pleite. Nach dem ersten Anheuern wirbt er für Flo (bei Gaston) oder Biff (bei
   Stogie) und sagt zweimal etwas Zusätzliches, das nach weiterem Anheuern, auch nach Speichern und
   Laden, nicht wiederkommt. Achten auf: Ton und Untertitel passen zusammen.
 - [ ] Karte: Ein Söldner von A.I.M. oder M.E.R.C. zeigt statt des Vertragsendes die Tage seit dem
@@ -150,11 +150,6 @@ dann geht es in der taktischen Ansicht weiter.
 - [ ] I.M.P.: Den Code aus der Mail (GP97SL) auf der Seite eingeben. Er wird angenommen, der alte
   Code von JA2 (XEP624) nicht. Nach dem Anheuern kommt keine Mail mit dem Ergebnis, und wer keinen
   I.M.P.-Söldner erstellt, bekommt wie in JA2 nach einigen Tagen eine Erinnerung (UB-Text).
-- [ ] Speck, noch einmal in Ruhe: Beim ersten Öffnen der Seite nach dem Öffnen des Laptops die sieben
-  Zitate, beim nächsten Öffnen des Laptops 83 (84, wenn schon jemand von M.E.R.C. im Team ist). Beim
-  Anheuern ohne genug Geld: Speck sagt, dass das Geld nicht reicht, ohne Meldungsfenster. Beim
-  Anheuern von Gaston wirbt er für Flo, bei Stogie für Biff. Achten auf: Ton und Untertitel
-  passen, es gibt keine Rede von Konto, Schulden oder Pleite.
 - [ ] Einen Söldner ab Spalte 14 (Tunnel, Komplex) entlassen: Nach der Ja/Nein-Frage kommt die
   Meldung „So weit im Osten verlässt dieser Söldner das Team nicht.“, und er bleibt. Achten auf:
   Die Meldung ist ganz zu lesen.

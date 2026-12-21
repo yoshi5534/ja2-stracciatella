@@ -211,6 +211,10 @@ gebaut. Alles, was in Etappe 4 dafür liegen blieb:
   Profil 75 (`QArray.cc` prüft die Größe nicht; nur ändern, falls je eine Figur ab 75 dorthin gelangt).
 - **Maria:** UB streicht ihr kleines Porträt, die Mod behält es (harmlos).
 - Morris' Zitate, die H8-Warnung und John Kulba.
+- **Abgang von Söldnern** (PATCH154): die Fragen nach Omerta und Drassen und die Meldung für Söldner
+  ohne Profil in `Map_Screen_Interface.cc` (der Teil vor der Ankunft ist seit 4c erledigt).
+- **Fakt 423** (Biggens im Trupp, der Ventilator bleibt stehen), gesetzt mit seinem Anwerbegespräch.
+- **Später angeheuerte Söldner**, die in H7 ankommen, kommen noch mit dem JA2-Hubschrauber.
 
 **Quests und Händler**
 
