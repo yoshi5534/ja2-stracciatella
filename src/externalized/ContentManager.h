@@ -195,6 +195,10 @@ public:
 	virtual const NpcPlacementModel* getNpcPlacement(uint8_t profileId) const = 0;
 
 	virtual const NPCQuoteInfo* getScriptRecords(uint8_t profileId) const = 0;
+	/* The script of the character as a civilian, also while recruited */
+	virtual const NPCQuoteInfo* getNPCScriptRecords(uint8_t profileId) const = 0;
+	/* The script that every character on the team follows */
+	virtual const NPCQuoteInfo* getRecruitedScriptRecords() const = 0;
 	virtual const NPCQuoteInfo* getScriptRecords(uint8_t profileId, uint8_t meanwhileId) const = 0;
 
 	/* Params for the given NPC_ACTION if found, or return an empty instance */

@@ -188,6 +188,8 @@ public:
 	virtual const VehicleModel* getVehicle(uint8_t vehicleID) const override;
 
 	const NPCQuoteInfo* getScriptRecords(uint8_t profileId) const override;
+	const NPCQuoteInfo* getNPCScriptRecords(uint8_t profileId) const override;
+	const NPCQuoteInfo* getRecruitedScriptRecords() const override;
 	const NPCQuoteInfo* getScriptRecords(uint8_t profileId, uint8_t meanwhileId) const override;
 
 	virtual const LoadingScreen* getLoadingScreenForSector(uint8_t sectorId, uint8_t sectorLevel, bool isNight) const override;

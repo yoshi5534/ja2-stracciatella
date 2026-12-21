@@ -58,6 +58,9 @@ void ShutdownNPCQuotes();
 extern void SetQuoteRecordAsUsed( UINT8 ubNPC, UINT8 ubRecord );
 // Has the character said this record of the script? Unfinished Business
 bool HasNpcSaidQuoteBefore(UINT8 ubNPC, UINT8 ubRecord);
+// The records of the script that the character follows now, as the game picks
+// them when the character talks
+NPCQuoteInfo const* CurrentNPCScript(UINT8 ubNPC);
 
 // uiApproachData is used for approach things like giving items, etc.
 UINT8 CalcDesireToTalk(UINT8 ubNPC, UINT8 ubMerc, Approach);

@@ -67,7 +67,17 @@ static std::optional<int32_t> ReadStateVersion(SavedGameStates const& states)
 	}
 }
 
-UB::SaveAge UB::AgeOfSave(SavedGameStates const& save_states, ModList const& save_mods)
+/** The version of Unfinished Business in a mod list, if it has the mod */
+static std::optional<std::array<int, 3>> ModVersionIn(UB::ModList const& mods)
+{
+	for (auto const& mod : mods)
+	{
+		if (mod.first == UB_MOD_ID) return ParseVersion(mod.second);
+	}
+	return std::nullopt;
+}
+
+UB::SaveAge UB::AgeOfSave(SavedGameStates const& save_states, ModList const& save_mods, ModList const& running_mods)
 {
 	if (auto const version = ReadStateVersion(save_states))
 	{
@@ -76,13 +86,12 @@ UB::SaveAge UB::AgeOfSave(SavedGameStates const& save_states, ModList const& sav
 	}
 
 	// No version that can be read, so use the version of the mod
-	for (auto const& mod : save_mods)
-	{
-		if (mod.first != UB_MOD_ID) continue;
-		return ParseVersion(mod.second) < MOD_VERSION_OF_OLDEST_READABLE_STATE ? SaveAge::OLDER : SaveAge::READABLE;
-	}
+	auto const saved = ModVersionIn(save_mods);
 	// Not a save of Unfinished Business, CanLoadSave() refuses it
-	return SaveAge::READABLE;
+	if (!saved) return SaveAge::READABLE;
+	if (*saved < MOD_VERSION_OF_OLDEST_READABLE_STATE) return SaveAge::OLDER;
+	auto const running = ModVersionIn(running_mods);
+	return running && *saved > *running ? SaveAge::NEWER : SaveAge::READABLE;
 }
 
 int32_t UB::StateVersionOf(SavedGameStates const& save_states)

@@ -67,7 +67,9 @@
 #include "SaveLoadScreen.h"
 #include "ScreenIDs.h"
 #include "SGPFile.h"
+#include "Soldier_Add.h"
 #include "Soldier_Control.h"
+#include "Soldier_Create.h"
 #include "Soldier_Find.h"
 #include "Soldier_Profile.h"
 #include "Strategic.h"
@@ -801,10 +803,68 @@ static void ForgetUBState(bool const keep_version)
 }
 
 
+/** The two scripts have the same records, whatever was said */
+static bool SameRecords(NPCQuoteInfo const* const a, NPCQuoteInfo const* const b)
+{
+	for (UINT8 i = 0; i != NUM_NPC_QUOTE_RECORDS; ++i)
+	{
+		NPCQuoteInfo const& x = a[i];
+		NPCQuoteInfo const& y = b[i];
+		if ((x.fFlags & ~QUOTE_FLAG_SAID) != (y.fFlags & ~QUOTE_FLAG_SAID) ||
+			x.sRequiredItem != y.sRequiredItem || x.usFactMustBeTrue != y.usFactMustBeTrue ||
+			x.usFactMustBeFalse != y.usFactMustBeFalse || x.ubQuest != y.ubQuest ||
+			x.ubApproachRequired != y.ubApproachRequired || x.ubQuoteNum != y.ubQuoteNum ||
+			x.ubNumQuotes != y.ubNumQuotes || x.ubStartQuest != y.ubStartQuest ||
+			x.ubEndQuest != y.ubEndQuest || x.ubTriggerNPC != y.ubTriggerNPC ||
+			x.ubTriggerNPCRec != y.ubTriggerNPCRec || x.usSetFactTrue != y.usSetFactTrue ||
+			x.usGoToGridno != y.usGoToGridno || x.sActionData != y.sActionData)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+/** Refreshing the scripts keeps the own script of a recruited character apart
+ * from the script he follows on the team. When he turns back into a
+ * civilian, he has his own script again, with what he said before. */
+static void CheckRecruitedScriptsRefreshed()
+{
+	static constexpr UINT8 SAID = 3;
+	SOLDIERCREATE_STRUCT c{};
+	c.bTeam            = CIV_TEAM;
+	c.ubProfile        = UB::BIGGENS;
+	c.sSector          = gWorldSector;
+	c.sInsertionGridNo = FirstMerc().sGridNo;
+	SOLDIERTYPE* const civ = TacticalCreateSoldier(c);
+	Check(civ != nullptr, "Biggens can be created");
+	AddSoldierToSector(civ);
+
+	NPCQuoteInfo const* const own = GCM->getScriptRecords(UB::BIGGENS);
+	Check(SameRecords(CurrentNPCScript(UB::BIGGENS), own), "Biggens has his own script");
+	SetQuoteRecordAsUsed(UB::BIGGENS, SAID);
+	Check(RecruitRPC(UB::BIGGENS), "Biggens can be recruited");
+	NPCQuoteInfo const* const recruited = GCM->getScriptRecords(UB::BIGGENS);
+	Check(!SameRecords(own, recruited), "Biggens has another script on the team");
+	Check(SameRecords(CurrentNPCScript(UB::BIGGENS), recruited), "Biggens follows the script of the team");
+
+	UB::MigrateLoadedState(UB::STATE_VERSION - 1);
+	Check(SameRecords(CurrentNPCScript(UB::BIGGENS), recruited), "the refreshed Biggens follows the script of the team");
+
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(UB::BIGGENS);
+	Check(s != nullptr, "Biggens is on the team");
+	ChangeSoldierTeam(s, CIV_TEAM);
+	Check(SameRecords(CurrentNPCScript(UB::BIGGENS), own), "Biggens has his own script again as a civilian");
+	Check(HasNpcSaidQuoteBefore(UB::BIGGENS, SAID), "Biggens' own script keeps what he said");
+}
+
+
 /** A save of the oldest readable version of Unfinished Business loads.
  * The state it doesn't have yet takes its defaults. Refreshing the NPC scripts,
- * as a later version does for this save, keeps what was said. A save whose
- * version cannot be read goes through the steps and gets the current one. */
+ * as a later version does for this save, keeps what was said and the own
+ * script of a recruited character. A save whose version cannot be read goes
+ * through the steps and gets the current one. */
 bool MigrationStep()
 {
 	static constexpr ProfileID BETTY = 73;
@@ -871,6 +931,7 @@ bool MigrationStep()
 			// Not CheckArrival(), the crash video and the progress have their defaults
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(gfWorldLoaded && gWorldSector == UB::CRASH_SITE_SECTOR, "the game goes on at the crash site");
+			CheckRecruitedScriptsRefreshed();
 			return true;
 	}
 	return false;

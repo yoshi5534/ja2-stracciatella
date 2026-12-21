@@ -34,8 +34,9 @@ namespace UB
 	 * The version in the game states of the save decides. Saves from
 	 * OLDEST_READABLE_STATE_VERSION to STATE_VERSION are readable, older and
 	 * newer ones are not. If the version cannot be read, the version of the mod
-	 * in the mod list of the save tells whether the save is older. */
-	SaveAge AgeOfSave(SavedGameStates const& save_states, ModList const& save_mods);
+	 * in the mod list of the save tells whether the save is older, or newer
+	 * than the mod in the running mod list. */
+	SaveAge AgeOfSave(SavedGameStates const& save_states, ModList const& save_mods, ModList const& running_mods);
 
 	/** The version of the Unfinished Business data in the game states of a
 	 * readable save. A save whose version cannot be read is taken as the oldest
@@ -47,7 +48,10 @@ namespace UB
 	 *
 	 * Runs after the game states and the NPC scripts of the save are loaded.
 	 * A key that a save doesn't have yet needs no step, every reader has a
-	 * default for it. */
+	 * default for it. A one-time setup that a later version does at a new game
+	 * or at a one-time trigger, and whose result the save holds outside ub.*
+	 * (profiles, facts, quests, dealer stock, events, placements of NPCs), does
+	 * need a step for saves that are past that point. */
 	void MigrateLoadedState(int32_t save_version);
 
 	/** Virtual path of a map file of the Unfinished Business campaign. */

@@ -234,6 +234,15 @@ Offene Punkte aus 5a:
 - **Kennzeichen 413** bleibt gesetzt, bis ein passender Söldner im Sektor ist (Korrektur eines Fehlers
   des Originals).
 - **Raul** wird vor dem Selbstmord noch nicht übergangen; dafür fehlt der Merker aus Aktion 306 (5c).
+- **Migrationsschritte für Einrichtungen außerhalb von `ub.*`** (Regel 2 in progress.md): Ein
+  Spielstand von 5a ist schon gelandet und hat einen funktionierenden Laptop. Jeder Teil, der so etwas
+  beim neuen Spiel oder an einem einmaligen Auslöser einrichtet, braucht einen Schritt, der aus dem
+  geladenen Spiel entscheidet:
+  - **5b:** Quest 24 (Laptop reparieren) und der Zustand von Laptop und Absturz für Spielstände nach
+    der Landung; sonst kommen die Mails und Bettys Sender (5c) nie.
+  - **5c:** Bettys Bestand, der an die Quests 24 und 25 gebunden ist (der Bestand steht im
+    Spielstand).
+  - **5d:** Tex' Sektor im Profil und Manuels Platz beim ersten Betreten von H10 oder I9.
 
 ### Gesammelte Punkte
 

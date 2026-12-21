@@ -664,7 +664,7 @@ ST::string GetLoadRefusal(SaveGameInfo const& save)
 	}
 	if (!ub_active) return {};
 
-	switch (UB::AgeOfSave(save.states(), save.mods()))
+	switch (UB::AgeOfSave(save.states(), save.mods(), GCM->getEnabledMods()))
 	{
 		case UB::SaveAge::OLDER:
 			return "This game was saved with an older version of Unfinished Business and cannot be loaded anymore.";

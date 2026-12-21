@@ -460,13 +460,17 @@ void RefreshAllNPCScripts()
 {
 	for (UINT8 npc = 0; npc != NUM_PROFILES; ++npc)
 	{
-		for (NPCQuoteInfo* const loaded : { gpNPCQuoteInfoArray[npc], gpBackupNPCQuoteInfoArray[npc] })
-		{
-			if (!loaded) continue;
-			std::unique_ptr<NPCQuoteInfo const []> const fresh(LoadQuoteFile(npc));
-			if (!fresh) continue;
-			RefreshScriptKeepingSaid(loaded, fresh.get());
-		}
+		if (!gpNPCQuoteInfoArray[npc] && !gpBackupNPCQuoteInfoArray[npc]) continue;
+		// The scripts as EnsureQuoteFileLoaded() picked them. The backup is
+		// the own script of a recruited RPC. While he has a backup, he follows
+		// the script of the team, also when he has just left it; the backup
+		// comes back when he talks again. Without a backup an RPC has his own
+		// script, also if he joined the team after it was loaded.
+		NPCQuoteInfo const* const own = GCM->getNPCScriptRecords(npc);
+		bool const on_team = MercProfile(npc).isPlayerMerc() || gpBackupNPCQuoteInfoArray[npc];
+		NPCQuoteInfo const* const active = on_team ? GCM->getRecruitedScriptRecords() : own;
+		if (gpNPCQuoteInfoArray[npc] && active) RefreshScriptKeepingSaid(gpNPCQuoteInfoArray[npc], active);
+		if (gpBackupNPCQuoteInfoArray[npc] && own) RefreshScriptKeepingSaid(gpBackupNPCQuoteInfoArray[npc], own);
 	}
 
 	for (UINT8 idx = 0; idx != NUM_CIVQUOTE_SECTORS; ++idx)
@@ -496,6 +500,12 @@ void SetQuoteRecordAsUsed( UINT8 ubNPC, UINT8 ubRecord )
 	NPCQuoteInfo* const quotes = EnsureQuoteFileLoaded(ubNPC);
 	if (!quotes) return;
 	quotes[ubRecord].fFlags |= QUOTE_FLAG_SAID;
+}
+
+
+NPCQuoteInfo const* CurrentNPCScript(UINT8 const ubNPC)
+{
+	return EnsureQuoteFileLoaded(ubNPC);
 }
 
 

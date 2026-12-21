@@ -352,8 +352,8 @@ Spielercharakter) stehen in `UB_Mercs.h`; spätere Teile benutzen sie, statt die
 **Spielstände.** `UB::STATE_VERSION` ist 11, die Mod 0.11.0. 11 ist die älteste lesbare Version
 (`UB::OLDEST_READABLE_STATE_VERSION`). Ältere Spielstände (bis 10) lehnt das Spiel weiter ab, ihre
 Skripte sind mit abgeschnittenen Kennzeichen gespeichert; neuere ebenso. Ist die Version im Spielstand
-nicht lesbar, entscheidet wie bisher die Version der Mod (ab 0.11.0 lesbar), und der Spielstand gilt
-als Version 11. Nach dem Laden bringt `UB::MigrateLoadedState` den Zustand auf die aktuelle Version
+nicht lesbar, entscheidet die Version der Mod (ab 0.11.0 lesbar, aber nicht neuer als die laufende
+Mod), und der Spielstand gilt als Version 11. Nach dem Laden bringt `UB::MigrateLoadedState` den Zustand auf die aktuelle Version
 und setzt `ub.version` neu.
 
 **Regeln für spätere Teile:**
@@ -364,19 +364,32 @@ und setzt `ub.version` neu.
 2. Jeder neue `ub.*`-Schlüssel hat einen Standardwert beim Lesen („noch nicht passiert“). Dafür
    braucht es keinen Schritt, nur wenn der Standardwert falsch wäre. Alle Leser von 5a tun das schon
    (Hauptquest, Strategie-KI, Besitz, „je befreit“, Specks Merker, Absturzvideo).
+   **Einmalige Einrichtungen außerhalb von `ub.*` brauchen dagegen immer einen Schritt.** Was ein
+   neuer Teil beim neuen Spiel (`InitNewGame`) oder an einem einmaligen Auslöser einrichtet und was der
+   Spielstand außerhalb von `ub.*` speichert (Profile, Kennzeichen, Quests, Bestand der Händler,
+   Ereignisse, Plätze von Figuren), fehlt in einem Spielstand, der schon hinter diesem Punkt ist. Der
+   Schritt entscheidet aus dem geladenen Spiel, was gilt (zum Beispiel: schon gelandet, also Quest 24
+   starten oder den Laptop als repariert behandeln), nicht über einen Standardwert. Die bekannten Fälle
+   für 5b bis 5d stehen in [naechste-schritte.md](naechste-schritte.md).
 3. Ein Spielstand speichert die NPC-Skripte. Lädt eine neuere Version einen älteren Spielstand,
    ersetzt der Schritt „Skripte neu laden“ (`RefreshAllNPCScripts`) jeden geladenen Eintrag durch den
-   aus den Spieldaten (auch die Sicherungskopien angeworbener Figuren und die Hinweise der Zivilisten)
-   und behält je Eintrag nur, ob er gesagt wurde. Reparierte Skripte wirken so auch in alten
-   Spielständen. Verloren gehen Ziele, die ein Skript im Spiel bekam (eine Figur erreicht ihren Platz
-   nicht, `ReplaceLocationInNPCDataFromProfileID`); die Figur versucht es dann neu.
+   aus den Spieldaten und behält je Eintrag nur, ob er gesagt wurde. Die Quelle ist dieselbe, die das
+   Spiel beim Laden gewählt hat: die Sicherungskopie einer angeworbenen Figur bekommt ihr eigenes
+   Skript, das aktive Skript einer Figur mit Sicherungskopie und das der Söldner das Skript des Teams,
+   jede andere Figur ihr eigenes; dazu die Hinweise der Zivilisten. Reparierte Skripte wirken so auch in
+   alten Spielständen. **Das Neuladen läuft nur, wenn der Spielstand älter als `STATE_VERSION` ist.**
+   Wer ändert, wie Skripte gelesen werden, oder einen Eintrag im Code repariert, erhöht deshalb die
+   Version, sonst behalten Spielstände der gleichen Version ihre alten Skripte. Verloren gehen Ziele,
+   die ein Skript im Spiel bekam (eine Figur erreicht ihren Platz nicht,
+   `ReplaceLocationInNPCDataFromProfileID`); die Figur versucht es dann neu.
 4. Zustand, der nur an einer Figur hängt (zum Beispiel zusammengebrochen beim Absturz in 5b), kommt
    nicht in neue Felder von `SOLDIERTYPE`: entweder unter `ub.*` je Profil, oder er endet, bevor
    gespeichert werden kann.
 5. Die Nummern oben bleiben. Neue Ereignisse, Kennzeichen oder Aktionen bekommen neue Nummern.
 
 Prüfung: Unit-Tests `NPC.*` (Kennzeichen mit und ohne UB, Neuladen behält „gesagt“) und
-`UnfinishedBusiness.*` (lesbare Versionen 11 bis aktuell, 10 abgelehnt, Version für die Migration);
+`UnfinishedBusiness.*` (lesbare Versionen 11 bis aktuell, 10 abgelehnt, ohne lesbare Version auch
+eine neuere Mod abgelehnt, Version für die Migration);
 die Selbsttests `dialogue` und `migration` (README).
 
 ## Etappe 4: Zusammenfassung

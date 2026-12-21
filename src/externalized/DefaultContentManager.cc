@@ -1693,13 +1693,19 @@ const NPCQuoteInfo* DefaultContentManager::getScriptRecords(uint8_t profileId) c
 	MercProfile profile(profileId);
 	if (profile.isPlayerMerc() || (profile.isRPC() && profile.isRecruited()))
 	{
-		return m_scriptRecordsRecruited.get();
+		return getRecruitedScriptRecords();
 	}
-	else
-	{
-		return m_scriptRecords[profileId].get();
-	}
-	return nullptr;
+	return getNPCScriptRecords(profileId);
+}
+
+const NPCQuoteInfo* DefaultContentManager::getNPCScriptRecords(uint8_t profileId) const
+{
+	return m_scriptRecords[profileId].get();
+}
+
+const NPCQuoteInfo* DefaultContentManager::getRecruitedScriptRecords() const
+{
+	return m_scriptRecordsRecruited.get();
 }
 
 const NPCQuoteInfo* DefaultContentManager::getScriptRecords(uint8_t profileId, uint8_t meanwhileId) const
