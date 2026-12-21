@@ -58,9 +58,9 @@ Fertig ist Etappe 5, wenn die Ziele des Entwurfs erfüllt sind und yoshi5534 die
 - Modify: `src/game/TacticalAI/NPC.cc` (~133-135 Abschneiden nur ohne UB), `src/game/Strategic/Facts.h`, `src/game/Strategic/Quests.h`, Laden der Skripte beim Spielstand, neue Texte über `GCM->getNewString(NS_…)`
 - Create: Selbsttest `dialogue`
 
-- [ ] **Step 1: Failing Selbsttest `dialogue`:** Mit UB tragen geladene Skripte Kennzeichen 400-431 (z. B. Rudy r7 verlangt nicht-422 und setzt 424); Kennzeichen 402 ist beim Spielstart gesetzt (wie `Game Init.c:490`); Quest 26 existiert; ohne UB werden Kennzeichen > 368 weiter abgeschnitten.
-- [ ] **Step 2: Umsetzen** (Entscheidung 1).
-- [ ] **Step 3: Commit** `Read the facts of Unfinished Business in the NPC scripts`.
+- [x] **Step 1: Failing Selbsttest `dialogue`:** Mit UB tragen geladene Skripte Kennzeichen 400-431 (z. B. Rudy r7 verlangt nicht-422 und setzt 424); Kennzeichen 402 ist beim Spielstart gesetzt (wie `Game Init.c:490`); Quest 26 existiert; ohne UB werden Kennzeichen > 368 weiter abgeschnitten.
+- [x] **Step 2: Umsetzen** (Entscheidung 1).
+- [x] **Step 3: Commit** `Read the facts of Unfinished Business in the NPC scripts`.
 
 ### Task 2: UB-Aktionen
 
@@ -68,26 +68,26 @@ Fertig ist Etappe 5, wenn die Ziele des Entwurfs erfüllt sind und yoshi5534 die
 - Create: `src/game/UnfinishedBusiness/UB_Dialogue.{h,cc}` (`bool UB::DoNPCAction(UINT8 npc, UINT16 action, UINT8 quote)`)
 - Modify: `src/game/Tactical/Interface_Dialogue.cc` (Aufruf vor dem JA2-`switch`), Händlermenü (Zitate beim Verlassen), `HasNpcSaidQuoteBefore`
 
-- [ ] **Step 1: Failing Selbsttest:** Mit UB: Gespräch mit Betty, „Kaufen/Verkaufen“ → Quest 25 beginnt und das Handelsfenster öffnet sich (Review Focus 2); Aktion 304 setzt Kennzeichen 413; Aktionen ohne Inhalt protokollieren und tun sonst nichts. Ohne UB unverändert.
-- [ ] **Step 2: Umsetzen** (Entscheidung 2).
-- [ ] **Step 3: Commit** `Run the NPC actions of Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest:** Mit UB: Gespräch mit Betty, „Kaufen/Verkaufen“ → Quest 25 beginnt und das Handelsfenster öffnet sich (Review Focus 2); Aktion 304 setzt Kennzeichen 413; Aktionen ohne Inhalt protokollieren und tun sonst nichts. Ohne UB unverändert.
+- [x] **Step 2: Umsetzen** (Entscheidung 2).
+- [x] **Step 3: Commit** `Run the NPC actions of Unfinished Business`.
 
 ### Task 3: Verzögerte Zitate und „neue Söldner“
 
 **Files:**
 - Modify: `src/game/Strategic/Game_Event_Hook.{h,cc}` (Ereignis 80, reservierte 81-83), `UB_Dialogue.cc` (`UB::DelayedMercQuote`), Helfer für „qualifizierte“ Söldner (Gaston, Stogie, Tex, Biggens, Manuel, I.M.P.) nach `Ja25_Tactical.c:75-340`
 
-- [ ] **Step 1: Failing Tests:** Unit-Tests für die Helfer (wer qualifiziert ist); Selbsttest: ein verzögertes Zitat wird nach der Zeit gesprochen und überlebt Speichern/Laden (Review Focus 3).
-- [ ] **Step 2: Umsetzen.**
-- [ ] **Step 3: Commit** `Delay merc quotes as in Unfinished Business`.
+- [x] **Step 1: Failing Tests:** Unit-Tests für die Helfer (wer qualifiziert ist); Selbsttest: ein verzögertes Zitat wird nach der Zeit gesprochen und überlebt Speichern/Laden (Review Focus 3).
+- [x] **Step 2: Umsetzen.**
+- [x] **Step 3: Commit** `Delay merc quotes as in Unfinished Business`.
 
 ### Task 4: Lesbare Spielstände, Dokumentation, Abnahme
 
 **Files:**
 - Modify: `src/game/UnfinishedBusiness/UnfinishedBusiness.cc` (`AgeOfSave`, Migrationskette), `src/game/SaveLoadGame.cc` (Aufruf nach dem Laden der Zustände), `UB_GameStart.h` (11), `manifest.json` (`0.11.0`), Selbsttests `ubsave-refused`, `saveload`, neuer Migrationstest; `docs/unfinished-business/progress.md`, `README.md`, `naechste-schritte.md`
 
-- [ ] **Step 1: Failing Tests:** Version 10 abgelehnt, 11 lädt; ein Spielstand ohne einen neuen `ub.*`-Schlüssel lädt mit Standardwert; der Schritt „Skripte neu laden“ ersetzt die Skripte, behält aber die „gesagt“-Kennzeichen (Review Focus 4, 5).
-- [ ] **Step 2: Umsetzen** (Entscheidungen 3, 4).
-- [ ] **Step 3: Dokumentation:** Überblick über Etappe 5 und Nutzerentscheidungen in `naechste-schritte.md`, feste Nummern und Migrationsregeln in `progress.md`, neue Selbsttests im `README.md`.
-- [ ] **Step 4: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein JA2-Spielstand lädt.
-- [ ] **Step 5: Commit** `Keep the saves of Unfinished Business readable`.
+- [x] **Step 1: Failing Tests:** Version 10 abgelehnt, 11 lädt; ein Spielstand ohne einen neuen `ub.*`-Schlüssel lädt mit Standardwert; der Schritt „Skripte neu laden“ ersetzt die Skripte, behält aber die „gesagt“-Kennzeichen (Review Focus 4, 5).
+- [x] **Step 2: Umsetzen** (Entscheidungen 3, 4).
+- [x] **Step 3: Dokumentation:** Überblick über Etappe 5 und Nutzerentscheidungen in `naechste-schritte.md`, feste Nummern und Migrationsregeln in `progress.md`, neue Selbsttests im `README.md`.
+- [x] **Step 4: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein JA2-Spielstand lädt.
+- [x] **Step 5: Commit** `Keep the saves of Unfinished Business readable`.
