@@ -42,21 +42,21 @@
 - Modify: `UB::DataFile` (`email.edt`), `src/game/Laptop/EMail.cc`, neues UB-Modul für Offsets, `imp.patch.json`, `game.json`-Patch (Mails über tote Söldner), `Campaign.cc` (Stufenaufstieg), Selbsttests `quietweek`, `hiring`, `imp`
 - Create: Selbsttest `emails`
 
-- [ ] **Step 1: Failing Selbsttest `emails`:** Mit UB nach Spielstart die Mails des Originals im Posteingang mit nicht leerem Text aus `EMAIL25.EDT` (Vergleich zur Laufzeit gegen die Datei, keine Texte im Repo); I.M.P.-Mail und Code GP97SL funktionieren; A.I.M.-Antwort-Offset; keine Stufenaufstieg- oder Totenmail; Speichern/Laden. Ohne UB unverändert.
-- [ ] **Step 2: Umsetzen** (Entscheidungen 2-5).
-- [ ] **Step 3: Commit** `Send the e-mails of Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest `emails`:** Mit UB nach Spielstart die Mails des Originals im Posteingang mit nicht leerem Text aus `EMAIL25.EDT` (Vergleich zur Laufzeit gegen die Datei, keine Texte im Repo); I.M.P.-Mail und Code GP97SL funktionieren; A.I.M.-Antwort-Offset; keine Stufenaufstieg- oder Totenmail; Speichern/Laden. Ohne UB unverändert.
+- [x] **Step 2: Umsetzen** (Entscheidungen 2-5).
+- [x] **Step 3: Commit** `Send the e-mails of Unfinished Business`.
 
 ### Task 2: Erstattungsmails und Speck
 
 **Files:**
 - Modify: `src/game/Strategic/Merc_Contract.cc` (markierte Stelle), `src/game/Laptop/Mercs.cc`, `mercs-MERC-listings.patch.json` (Gaston/Stogie-Zitate), Selbsttest `hiring`
 
-- [ ] **Step 1: Failing Selbsttests:** Erstattung AIM/MERC schickt die passende Mail einmal (Review Focus 3); Speck: erster Besuch spielt 76-82, später 83/84, nach dem Anheuern 85 und 87 je einmal (auch nach Laden), zu wenig Geld → Zitat 86, nie 15/16, Gaston/Stogie-Zitate (Review Focus 4). Ohne UB unverändert.
-- [ ] **Step 2: Umsetzen** (Entscheidung 1).
-- [ ] **Step 3: Commit** `Let Speck and the refund mails speak Unfinished Business`.
+- [x] **Step 1: Failing Selbsttests:** Erstattung AIM/MERC schickt die passende Mail einmal (Review Focus 3); Speck: erster Besuch spielt 76-82, später 83/84, nach dem Anheuern 85 und 87 je einmal (auch nach Laden), zu wenig Geld → Zitat 86, nie 15/16, Gaston/Stogie-Zitate (Review Focus 4). Ohne UB unverändert.
+- [x] **Step 2: Umsetzen** (Entscheidung 1).
+- [x] **Step 3: Commit** `Let Speck and the refund mails speak Unfinished Business`.
 
 ### Task 3: Abschluss von Etappe 4
 
-- [ ] **Step 1: Dokumentation:** `progress.md` (Patches, Entscheidungen, Grenzen; Zusammenfassung von Etappe 4), `README.md` (Selbsttest `emails`, Sichtprüfung Posteingang und Speck), `naechste-schritte.md` (Etappe 4 fertig, weiter mit Etappe 5 – Plan mit dem Nutzer abstimmen).
-- [ ] **Step 2: Gesamtabnahme** wie in den vorigen Teilen.
-- [ ] **Step 3: Commit** `Document e-mails and Speck in Unfinished Business`.
+- [x] **Step 1: Dokumentation:** `progress.md` (Patches, Entscheidungen, Grenzen; Zusammenfassung von Etappe 4), `README.md` (Selbsttest `emails`, Sichtprüfung Posteingang und Speck), `naechste-schritte.md` (Etappe 4 fertig, weiter mit Etappe 5 – Plan mit dem Nutzer abstimmen).
+- [x] **Step 2: Gesamtabnahme** wie in den vorigen Teilen.
+- [x] **Step 3: Commit** `Document e-mails and Speck in Unfinished Business`.
