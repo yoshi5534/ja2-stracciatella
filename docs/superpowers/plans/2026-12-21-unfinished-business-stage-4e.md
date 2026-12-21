@@ -41,22 +41,22 @@
 - Modify/Create: `assets/mods/unfinished-business/data/dealers.patch.json`, `dealer-inventory-betty.json`, `dealer-inventory-raul.json` (Mod)
 - Create: Selbsttest `dealers`
 
-- [ ] **Step 1: Failing Selbsttest `dealers`:** Mit UB: Platz 5 = Betty, 16 = Raul mit UB-Typ, Preisfaktoren, Kasse und Kennzeichen; Angebot nach Spielstart entspricht den Tabellen des Originals (Stichproben); Handel kauft und verkauft mit den UB-Faktoren. Ohne UB unverändert.
-- [ ] **Step 2: Umsetzen** (Werte aus `Arms Dealer Init.c` 42-50, Angebot aus `ArmsDealerInvInit.c` 56-335).
-- [ ] **Step 3: Commit** `Stock the dealers of Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest `dealers`:** Mit UB: Platz 5 = Betty, 16 = Raul mit UB-Typ, Preisfaktoren, Kasse und Kennzeichen; Angebot nach Spielstart entspricht den Tabellen des Originals (Stichproben); Handel kauft und verkauft mit den UB-Faktoren. Ohne UB unverändert.
+- [x] **Step 2: Umsetzen** (Werte aus `Arms Dealer Init.c` 42-50, Angebot aus `ArmsDealerInvInit.c` 56-335).
+- [x] **Step 3: Commit** `Stock the dealers of Unfinished Business`.
 
 ### Task 2: Händlerregeln und JA2-Sonderfälle
 
 **Files:**
 - Modify: `src/game/Tactical/Arms_Dealer_Init.cc`, `ArmsDealerInvInit.cc`, `ShopKeeper_Interface.cc`, `Strategic/Quests.cc`, `Tactical/NPC.cc` (Fundstellen fester Händler-IDs)
 
-- [ ] **Step 1: Inventar** aller Stellen mit festen Händler-IDs (Tony 0, Devin 5, Franz, Gabby, Jake, Keith, Sam, Perko 16 …), je „mit UB falsch / harmlos“.
-- [ ] **Step 2: Failing Selbsttests** für Review Focus 2-5 (mehrere Tage Händlerpflege simulieren).
-- [ ] **Step 3: Umsetzen** (PATCH132, PATCH133; Entscheidungen 2, 4).
-- [ ] **Step 4: Commit** `Apply the dealer rules of Unfinished Business`.
+- [x] **Step 1: Inventar** aller Stellen mit festen Händler-IDs (Tony 0, Devin 5, Franz, Gabby, Jake, Keith, Sam, Perko 16 …), je „mit UB falsch / harmlos“.
+- [x] **Step 2: Failing Selbsttests** für Review Focus 2-5 (mehrere Tage Händlerpflege simulieren).
+- [x] **Step 3: Umsetzen** (PATCH132, PATCH133; Entscheidungen 2, 4).
+- [x] **Step 4: Commit** `Apply the dealer rules of Unfinished Business`.
 
 ### Task 3: Abnahme und Dokumentation
 
-- [ ] **Step 1: Dokumentation:** `progress.md` (PATCH124, 132, 133, Entscheidungen, Grenzen), `README.md` (Selbsttest `dealers`, Sichtprüfung Handel bei Raul und Betty), `naechste-schritte.md` (4e erledigt, weiter mit 4f).
-- [ ] **Step 2: Gesamtabnahme** wie in den vorigen Teilen.
-- [ ] **Step 3: Commit** `Document the dealers of Unfinished Business`.
+- [x] **Step 1: Dokumentation:** `progress.md` (PATCH124, 132, 133, Entscheidungen, Grenzen), `README.md` (Selbsttest `dealers`, Sichtprüfung Handel bei Raul und Betty), `naechste-schritte.md` (4e erledigt, weiter mit 4f).
+- [x] **Step 2: Gesamtabnahme** wie in den vorigen Teilen.
+- [x] **Step 3: Commit** `Document the dealers of Unfinished Business`.
