@@ -20,6 +20,7 @@
 #include "Laptop.h"
 #include "LaptopSave.h"
 #include "Logger.h"
+#include "MessageBoxScreen.h"
 #include "NewStrings.h"
 #include "SaveLoadGame.h"
 #include "ScreenIDs.h"
@@ -52,6 +53,9 @@ namespace
 
 /** The buttons of the main page and of the finish page, by their index */
 enum { PERSONALITY = 2, ATTRIBUTES = 3, PORTRAIT = 4, VOICE = 5 };
+
+/** Not a page: the site asks the player something */
+constexpr INT32 ASKED = -1;
 
 /** One thing done on a page of the site once it is shown. Returns false
  * while it can't be done yet. */
@@ -109,6 +113,7 @@ bool Click(GUIButtonRef const& b)
 /** Has the site shown the given page for some frames? */
 bool IsOnImpPage(INT32 const page)
 {
+	if (page == ASKED) return IsSettledIn(MSG_BOX_SCREEN);
 	if (guiCurrentScreen == MSG_BOX_SCREEN)
 	{
 		throw std::runtime_error(ST::format("the site shows a message on page {}", iCurrentImpPage).c_str());
@@ -158,7 +163,7 @@ void CheckButtonRow(GUIButtonRef const (&buttons)[6], char const* const page)
 
 
 /** The step the profile is at and the buttons of the main page that can be clicked */
-bool MainPage(INT32 const mode, std::initializer_list<int> const enabled)
+bool MainPage(INT32 const mode, std::vector<int> const& enabled)
 {
 	Check(iCurrentProfileMode == mode, ST::format("the profile is at step {}, not {}", mode, iCurrentProfileMode));
 	CheckButtonRow(giIMPMainPageButton, "main page");
@@ -213,6 +218,38 @@ void AddSteps(INT32 const page, std::initializer_list<std::function<bool()>> con
 }
 
 
+/** "Begin" once the profile is too far along to change the sex: the site asks
+ * whether to start over, the player says no. */
+void BeginAgainAsksSteps(INT32 const mode, std::vector<int> const& enabled)
+{
+	AddSteps(IMP_MAIN_PAGE, { [] {
+		Check(ButtonText(*giIMPMainPageButton[1]) == pImpButtonText[1], "the button says the profile begins anew");
+		Check(Click(giIMPMainPageButton[1]), "the profile can be begun again");
+		Check(iCurrentImpPage == IMP_MAIN_PAGE, "the site asks before it starts the profile over");
+		return true;
+	} });
+	AddSteps(ASKED, { [] {
+		Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "the player is asked whether to start over");
+		gMsgBox.bHandled = MSG_BOX_RETURN_NO;
+		return true;
+	} });
+	AddSteps(IMP_MAIN_PAGE, { [mode, enabled] { return MainPage(mode, enabled); } });
+}
+
+
+/** "Begin" before the portrait in Jagged Alliance 2: the name and the sex
+ * can still be changed without starting over. */
+void BeginAgainSteps(INT32 const mode, std::vector<int> const& enabled)
+{
+	AddSteps(IMP_MAIN_PAGE, { [] {
+		Check(ButtonText(*giIMPMainPageButton[1]) == pImpButtonText[22], "the button offers to change the name");
+		return Click(giIMPMainPageButton[1]);
+	} });
+	AddSteps(IMP_BEGIN, { [] { return Click(pImpButtonText[6]); } });
+	AddSteps(IMP_MAIN_PAGE, { [mode, enabled] { return MainPage(mode, enabled); } });
+}
+
+
 /** Name and sex on the first page of the profile */
 void BeginSteps()
 {
@@ -248,10 +285,10 @@ void StepsOfUnfinishedBusiness()
 		[] { return Click(giIMPMainPageButton[VOICE]); }
 	});
 	AddSteps(IMP_VOICE, { PickVoice });
-	AddSteps(IMP_MAIN_PAGE, {
-		[] { return MainPage(1, { PERSONALITY, PORTRAIT, VOICE }); },
-		[] { return Click(giIMPMainPageButton[PERSONALITY]); }
-	});
+	AddSteps(IMP_MAIN_PAGE, { [] { return MainPage(1, { PERSONALITY, PORTRAIT, VOICE }); } });
+	// The sex can't change any more, it would not fit the portrait and the voice
+	BeginAgainAsksSteps(1, { PERSONALITY, PORTRAIT, VOICE });
+	AddSteps(IMP_MAIN_PAGE, { [] { return Click(giIMPMainPageButton[PERSONALITY]); } });
 	AddSteps(IMP_PERSONALITY, { [] {
 		Check(!EDTFile(EDTFile::IMP_TEXTS).at(IMP_PERS_1).empty(), "the specialties are explained");
 		return Click(pImpButtonText[1]);
@@ -296,10 +333,9 @@ void StepsOfUnfinishedBusiness()
 /** Jagged Alliance 2: personality, attributes, portrait, voice */
 void StepsOfJaggedAlliance2()
 {
-	AddSteps(IMP_MAIN_PAGE, {
-		[] { return MainPage(1, { PERSONALITY }); },
-		[] { return Click(giIMPMainPageButton[PERSONALITY]); }
-	});
+	AddSteps(IMP_MAIN_PAGE, { [] { return MainPage(1, { PERSONALITY }); } });
+	BeginAgainSteps(1, { PERSONALITY });
+	AddSteps(IMP_MAIN_PAGE, { [] { return Click(giIMPMainPageButton[PERSONALITY]); } });
 	AddSteps(IMP_PERSONALITY, { [] { return Click(pImpButtonText[1]); } });
 	for (int question = 0; question != 16; ++question)
 	{
@@ -319,10 +355,9 @@ void StepsOfJaggedAlliance2()
 	AddSteps(IMP_ATTRIBUTE_ENTRANCE, { [] { return Click(pImpButtonText[13]); } });
 	AddSteps(IMP_ATTRIBUTE_PAGE,     { [] { return Click(pImpButtonText[11]); } });
 	AddSteps(IMP_ATTRIBUTE_FINISH,   { [] { return Click(pImpButtonText[20]); } });
-	AddSteps(IMP_MAIN_PAGE, {
-		[] { return MainPage(3, { ATTRIBUTES, PORTRAIT }); },
-		[] { return Click(giIMPMainPageButton[PORTRAIT]); }
-	});
+	AddSteps(IMP_MAIN_PAGE, { [] { return MainPage(3, { ATTRIBUTES, PORTRAIT }); } });
+	BeginAgainAsksSteps(3, { ATTRIBUTES, PORTRAIT });
+	AddSteps(IMP_MAIN_PAGE, { [] { return Click(giIMPMainPageButton[PORTRAIT]); } });
 	AddSteps(IMP_PORTRAIT, { [] { return Click(pImpButtonText[11]); } });
 	AddSteps(IMP_MAIN_PAGE, {
 		[] { return MainPage(4, { ATTRIBUTES, PORTRAIT, VOICE }); },

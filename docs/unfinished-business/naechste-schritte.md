@@ -81,13 +81,13 @@ Offene Punkte aus 4d:
 - **Sichtprüfung** der I.M.P.-Seiten (siehe [README](README.md)): Reihenfolge Porträt, Stimme,
   Fähigkeiten, Eigenschaften, passen die Hinweistexte, spielt die Probe der Stimme 4.
 - **4f:** Die Mails von I.M.P. (Einführung, Ergebnis). Der Fork schickt die Ergebnis-Mail mit UB
-  noch (`send_profile_results_email`), das Original nicht.
-- **Porträt:** Die Hauptseite von I.M.P. gibt das Porträt nie frei (zwei Zeilen in
-  `ExitIMPMainPage`). Schon im Fork so, mit UB bei mehr Schritten.
+  noch (`send_profile_results_email`), das Original nicht. Dabei `EMail.cc` prüfen: Ist das Profil
+  nicht vergeben, nimmt die Ergebnis-Mail `PLAYER_GENERATED_CHARACTER_ID + iVoiceId`. Mit UB kann
+  `iVoiceId` 6 sein, das ergibt Profil 57, keinen Platz von I.M.P.
 - **Selbsttest `imp`:** Er prüft keine Zurückwege (Abbrechen auf der letzten Seite, Porträt und
   Stimme erneut öffnen) und setzt Code und Geschlecht direkt.
-- **API:** `UB::PlaysOldBattleSound` nimmt wie `SaysUnderHeavyFire` kein Kampagnenflag, der Aufrufer
-  prüft `UB::IsActive()`. Eine Linie wäre klarer.
+- **API:** `UB::PlaysOldBattleSound` nimmt anders als `SaysUnderHeavyFire` kein Kampagnenflag, der
+  Aufrufer prüft `UB::IsActive()`. Eine Linie wäre klarer.
 
 Offene Punkte aus 4c:
 

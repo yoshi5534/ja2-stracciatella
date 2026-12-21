@@ -349,13 +349,18 @@ Bei der Umsetzung entschieden:
   hat es nicht, deshalb ergänzt es der Datenpatch.
 - **Vier eigene Hinweistexte** auf der Hauptseite (Englisch und Deutsch) nennen den nächsten Schritt
   (Porträt, Stimme, Fähigkeiten, Eigenschaften). JA2 behält seine Texte.
+- **Neu beginnen:** Mit UB fragt „Beginnen“ auf der Hauptseite schon nach dem Namen, ob das Profil
+  von vorn beginnen soll, und der Knopf heißt dann immer so. Das Original fragt erst ab dem Porträt
+  wie JA2. Weil Porträt und Stimme dort aber vor Fähigkeiten und Eigenschaften kommen, ließe sich das
+  Geschlecht danach noch ändern, und eine Frau behielte Gesicht und Stimme eines Mannes. Ohne UB
+  bleibt die Regel von JA2. Abweichung vom Original, aus dem Review.
+- **Porträt auf der Hauptseite:** Die Seite gibt das geladene Porträt beim Verlassen wieder frei.
+  Das fehlte schon im Fork, mit UB hätte es bei mehr Schritten Speicher gekostet.
 
 Bekannte Grenzen:
 
 - **E-Mails von I.M.P.:** fehlen bis 4f.
-- **Symbol des Porträts:** Die Hauptseite lädt das Porträt bei jedem Betreten und gibt es nie frei.
-  Das war schon im Fork so, mit UB geschieht es bei mehr Schritten. Nicht behoben.
-- **Entlassen auf der letzten Seite:** Wer dort abbricht und die Fähigkeiten neu wählt, behält die
+- **Abbrechen auf der letzten Seite:** Wer dort abbricht und die Fähigkeiten neu wählt, behält die
   Bonuspunkte, wie im Original.
 - **Zurückwege:** Der Selbsttest geht die Seiten einmal vorwärts durch. Abbrechen von der letzten
   Seite und das erneute Öffnen von Porträt und Stimme prüft er nicht.
@@ -837,7 +842,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
 | 1 | 16 | 5 | 10 | 0 |
-| 2 | 58 | 2 | 42 | 0 |
+| 2 | 58 | 2 | 41 | 1 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -926,7 +931,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH093 | 286cd1cd | Merc/IMP | Laptop/IMP - IMP chars are level 4 at start | erledigt | `starting_level` 4 in `imp.patch.json` (bb4ff6212) |
 | PATCH094 | 05539371 | Merc/IMP | Laptop/IMP - IMP char always get 1 calico | erledigt | Calico 950 ohne Magazin in der Hand, dazu ein Tarnset für die Fähigkeit „getarnt“ (bb4ff6212) |
 | PATCH097 | 605de937 | Campaign/Quests | laptop fix quest | offen | Etappe 5 |
-| PATCH099 | 36009e29 | Engine | Slight update to starting money | offen | Etappe 4. Mittel und schwer stimmen schon, auf leicht gibt es 45000 statt 40000 (`game.json`) |
+| PATCH099 | 36009e29 | Engine | Slight update to starting money | weggelassen | Entscheidung: Zahlen aus UB, aber das Startgeld wie im Fork. Mittel und schwer stimmen ohnehin, auf leicht bleibt es bei 45000 statt 40000 (`game.json`) |
 | PATCH100 | 118be788 | DisableFeature | no creatures | erledigt | Schalter `creatures`, auch im Sci-Fi-Modus (442078037) |
 | PATCH100 | eb598824 | DisableFeature | no monsters | erledigt | Wie oben |
 | PATCH101 | 7d8f1dfd | DisableFeature | Ja25 no loyalty | erledigt | Schalter `town_loyalty` (7474e2d43) |

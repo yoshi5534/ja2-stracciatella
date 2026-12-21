@@ -115,6 +115,13 @@ void ExitIMPMainPage( void )
 	// delete Buttons
 	DeleteIMPMainPageButtons( );
 	DestoryMouseRegionsForIMPMainPageBasedOnCharGenStatus( );
+
+	// the portrait on the portrait button, once the buttons are gone
+	if (guiCHARACTERPORTRAITFORMAINPAGE)
+	{
+		DeleteVideoObject(guiCHARACTERPORTRAITFORMAINPAGE);
+		guiCHARACTERPORTRAITFORMAINPAGE = nullptr;
+	}
 }
 
 
@@ -169,6 +176,18 @@ static void BtnIMPMainPageBeginCallback(GUI_BUTTON* btn, UINT32 reason);
 static void BtnIMPMainPagePersonalityCallback(GUI_BUTTON* btn, UINT32 reason);
 
 
+/* Whether the name page may no longer change the sex, so "Begin" starts the
+ * profile over. In Jagged Alliance 2 that is once the portrait comes next.
+ * Unfinished Business asks for the portrait and the voice first, so there it
+ * is as soon as the name is given. The original keeps the rule of Jagged
+ * Alliance 2 (Laptop/IMP MainPage.c), which lets a woman keep a man's face
+ * and voice. */
+static bool IsIMPProfileTooFarToChangeSex()
+{
+	return UB::IsActive() ? iCurrentProfileMode != 0 : iCurrentProfileMode > 2;
+}
+
+
 static void CreateIMPMainPageButtons(void)
 {
 	// this function will create the buttons needed for th IMP about us page
@@ -180,7 +199,7 @@ static void CreateIMPMainPageButtons(void)
 	giIMPMainPageButton[0]->SpecifyTextSubOffsets(0, -1, FALSE);
 
 	// the begin profiling button
-	ST::string profiling_text = (iCurrentProfileMode == 0 || iCurrentProfileMode > 2 ? pImpButtonText[1] : pImpButtonText[22]);
+	ST::string profiling_text = (iCurrentProfileMode == 0 || IsIMPProfileTooFarToChangeSex() ? pImpButtonText[1] : pImpButtonText[22]);
 	MakeButton(1, LAPTOPDIR "/button_2.sti", profiling_text, dx + 136, dy + 174, BtnIMPMainPageBeginCallback);
 
 	// the personality/specialties button
@@ -268,7 +287,7 @@ static void BtnIMPMainPageBeginCallback(GUI_BUTTON *btn, UINT32 reason)
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP)
 	{
 		// are we going to change name, or do we have to start over from scratch
-		if (iCurrentProfileMode > 2)
+		if (IsIMPProfileTooFarToChangeSex())
 		{
 			// too far along, restart
 			DoLapTopMessageBox(MSG_BOX_IMP_STYLE, pImpPopUpStrings[1], LAPTOP_SCREEN, MSG_BOX_FLAG_YESNO, BeginMessageBoxCallBack);
