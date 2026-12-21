@@ -4,7 +4,7 @@ Mit der Mod `unfinished-business` startet Stracciatella die Kampagne „Jagged A
 Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 
 **Stand: Etappe 3 von 6 abgeschlossen, von Etappe 4 die Teile 4a (Figuren), 4b (Gegenstände), 4c
-(Anheuern) und 4d (I.M.P.).**
+(Anheuern), 4d (I.M.P.) und 4e (Händler).**
 Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man kann speichern und laden. Die
 Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche und acht im Untergrund. In jedem
 stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco tritt mehr auf. Einkommen, Miliz,
@@ -24,8 +24,9 @@ Betty, Raul, Morris, Jerry, Rudy stehen in ihren Sektoren), und alle Gegenständ
 sind da. Seit 4c gelten die Regeln fürs Anheuern von UB: A.I.M. und M.E.R.C. kosten einmalig mit
 Ausrüstung, ohne Kaution und Vertragsende, M.E.R.C. hat ab Tag 1 alle Söldner mit Gaston und
 Stogie, und ab Spalte 14 lässt sich niemand mehr entlassen. Seit 4d erstellt I.M.P. Söldner der
-Stufe 4 mit Calico 950, Fähigkeiten statt Fragebogen und einer vierten Männerstimme. Es fehlen noch
-die Händler und die E-Mails von UB (4e und 4f) sowie Gespräche, Quests, Texte und Zitate (Etappe 5). Was fehlt
+Stufe 4 mit Calico 950, Fähigkeiten statt Fragebogen und einer vierten Männerstimme. Seit 4e handeln
+Raul und Betty mit dem Angebot und den Regeln von UB. Es fehlen noch
+die E-Mails von UB (4f) sowie Gespräche, Quests, Texte und Zitate (Etappe 5). Was fehlt
 und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht, steht in
 [naechste-schritte.md](naechste-schritte.md).
 
@@ -150,6 +151,14 @@ dann geht es in der taktischen Ansicht weiter.
   (Englisch und Deutsch). Die Stimmenseite hat vier Stimmen für Männer (Frauen drei), bei Stimme 4
   spielt die Probe. Es gibt keinen Fragebogen. Der fertige Söldner hat Stufe 4 und eine Calico 950
   in der Hand, ohne Magazin.
+- [ ] Händler (Raul in I11, Betty in I10: Sektor betreten, den Händler ansprechen): Der Handelsbildschirm öffnet sich, und beide kaufen und verkaufen.
+  Achten auf: Raul bietet Munition, Waffen und Zubehör an, darunter genau eine Barrett (nach dem
+  Kauf kommt auch nach Tagen und nach Speichern und Laden keine zweite), Betty Verpflegung, Kleinkram
+  und Medizin. Bettys Verbandszeug und Medikits fehlen noch (Quest in Etappe 5), Tex-Videos und
+  Laptop-Sender erscheinen bei ihr nicht in der Ware, ein Heft (PORNOS) dagegen schon. Die Preise
+  sind sinnvoll (Raul verlangt das 1,8-fache, Betty zahlt das 0,75-fache des Werts), das Wechselgeld
+  stimmt, die Kasse nimmt beim Kaufen zu und beim Verkaufen ab. Gebrauchte Ware hat 40 bis 89 %
+  Zustand, die Barrett ist neu.
 - [ ] Die Karte zeigt nur die UB-Sektoren mit ihren Namen, Varrez als einzige Stadt und keine Minen.
 - [ ] Der Trupp kann nach H8 gehen und trifft dort auf Gegner.
 - [ ] Ohne Gegner geht der Trupp von H7 über H8, H9, I9, I10, I11, I12 und J12 nach J13.
@@ -216,8 +225,8 @@ dann geht es in der taktischen Ansicht weiter.
   Neue Waffen haben im Inventar und in der Beschreibung Bild und UB-Namen und zeigen auf dem
   Boden ein Waffenbild. Achten auf: Filme, Uhr, Feldflasche und Kanonenkugel zeigen auf dem Boden
   ein fremdes Bild, das tat auch das Original.
-- [ ] Sobald es Hand Cannon und Leuchtgranate im Spiel gibt (Händler ab Etappe 4e): Die Hand Cannon
-  schießt mit eigenem Ton und ohne Flammen, Nachladen dauert doppelt so lange. Die Leuchtgranate
+- [ ] Sobald es Hand Cannon und Leuchtgranate im Spiel gibt (die Leuchtgranate gibt es seit 4e bei
+  Raul): Die Hand Cannon schießt mit eigenem Ton und ohne Flammen, Nachladen dauert doppelt so lange. Die Leuchtgranate
   passt in den Granatwerfer, zischt beim Aufschlag und leuchtet wie ein Knicklicht.
 
 Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war. Das ist ein Fehler, den JA2 auch
@@ -351,6 +360,7 @@ tools/selftest.sh $BUILD $JA2 - imp
 | `quietweek` | Mit UB vergehen acht Tage ohne ein Ereignis aus Arulco, ohne UB beginnt Arulco innerhalb von zwei Tagen. Mit UB stehen nur die sieben UB-Figuren in der Welt (60, 61, 73, 74, 75, 76, 77), in ihren Sektoren aus `JA25PROF.DAT`. |
 | `alldown` | Zwei Söldner gehen zu Boden. Mit UB gibt es keine Aufgabe und keine Gefangennahme. |
 | `economy` | Mit UB keine Kaution, kein Einkommen, keine Miliz, keine Loyalität, kein Bobby Ray's, keine Versicherung, kein Skyrider. Die Landezone geht nur in eigene Sektoren. |
+| `dealers` | Mit UB: Werte, Merker und Kasse von Betty (Platz 5) und Raul (Platz 16), Stichproben ihrer Tabellen (Barrett, PSG1, Magazine, Tex-Videos, Laptop-Sender, PORNOS, CIGARS) und Gegenstände, die nicht darin stehen. Der Bestand nach dem Start liegt in der Tabelle, Barrett, Tex-Videos und Laptop-Sender sind da, Bettys Quest-Ware fehlt. Zehn Tage tägliche Pflege: keine Kassenauffüllung, die Barrett genau einmal und neu, Tex-Videos und Sender bleiben, PORNOS mindestens einmal, gebrauchte Ware zu 30 % mit Zustand 40 bis 89, Nachbestellung in 1 bis 2 Tagen. Der Handelsbildschirm: Raul verkauft die Barrett zum 1,8-fachen Preis, Betty kauft eine Feldflasche zum 0,75-fachen, Kasse und Geld stimmen. Nach dem Verkauf kommt keine Barrett mehr, auch nicht nach Speichern und Laden. Die Quest „Blutkatzen bei Betty“ gesetzt: sofortiges Auffüllen und die Quest-Ware kommt, zurückgesetzt verschwindet sie. Mit `-` (JA2): Devin und Perko wie in JA2, über 20 Tage tägliche Kassenauffüllung und Wartezeit von 2 bis 3 Tagen bei Devin, Sams Glas und Franz' Kamera bleiben, Tony zu etwa 50 % gebraucht. |
 | `sectors` | Der Trupp betritt auf leicht alle 23 Sektoren in der taktischen Ansicht. Dort stehen so viele Gegner wie auf der Strategiekarte. In H9 und I10 liegt das Geld des Originals. Nur mit UB. |
 | `sectors-hard` | Dasselbe auf schwer. Nur mit UB. |
 | `march` | Der Trupp geht mit Reisebefehlen auf der Karte von H7 bis J13. Die Karte meldet jemanden in I9 (Manuel) und J13 (Rudy), der Test bestätigt beide Meldungen. Nur mit UB. |

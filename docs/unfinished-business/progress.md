@@ -1,7 +1,7 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 4d (I.M.P.), Dezember 2026. Etappe 3 ist abgeschlossen. Von Etappe 4
-fehlen noch 4e und 4f. Anleitung: [README.md](README.md).
+Stand: Ende von Etappe 4e (Händler), Dezember 2026. Etappe 3 ist abgeschlossen. Von Etappe 4
+fehlt noch 4f. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -42,8 +42,8 @@ fehlen noch 4e und 4f. Anleitung: [README.md](README.md).
 **Laptop**
 - Bobby Ray's und die Versicherung zeigen die vorhandene Seite „nicht gefunden“. Die Werbung der
   Versicherung auf der AIM-Seite führt ebenfalls dorthin.
-- Enricos UB-E-Mail, die E-Mails zur Erstattung und von I.M.P., Specks Sprüche und die UB-Händler
-  folgen in 4e und 4f, die Gaben nach der Laptop-Quest in Etappe 5. Anheuern bei A.I.M. und M.E.R.C. folgt seit
+- Enricos UB-E-Mail, die E-Mails zur Erstattung und von I.M.P. und Specks Sprüche
+  folgen in 4f, die Gaben nach der Laptop-Quest in Etappe 5. Anheuern bei A.I.M. und M.E.R.C. folgt seit
   4c den Regeln von UB, siehe „Etappe 4c“.
 
 **Spielstart**
@@ -56,8 +56,8 @@ fehlen noch 4e und 4f. Anleitung: [README.md](README.md).
 - Seit Etappe 4b hat UB alle Gegenstände des Originals mit Werten, Namen aus `ITMDSC25.EDT` und
   Bildern, siehe „Etappe 4b“. Seit Etappe 4a kommen die Figurendaten aus `JA25PROF.DAT`, und die
   Figuren tragen ihre UB-Namen und -Rollen, siehe „Etappe 4a“. Seit 4c gelten die Regeln fürs
-  Anheuern von UB, siehe „Etappe 4c“. I.M.P. erstellt Söldner nach UB-Regeln, siehe „Etappe 4d“. Die Händler und die
-  E-Mails folgen in 4e und 4f, die Gespräche in Etappe 5.
+  Anheuern von UB, siehe „Etappe 4c“. I.M.P. erstellt Söldner nach UB-Regeln, siehe „Etappe 4d“. Die Händler von UB handeln seit 4e, siehe „Etappe 4e“. Die
+  E-Mails folgen in 4f, die Gespräche in Etappe 5.
 - Einen nicht definierten Gegenstand auf einer UB-Karte lässt das Spiel nicht mehr mit einer
   Warnung weg, die Karte lädt dann wie bei JA2 nicht. Der Selbsttest `maps` prüft, dass es keinen
   gibt.
@@ -155,7 +155,7 @@ Entscheidungen:
 Bei der Umsetzung entschieden:
 
 - **Händler-Platzhalter:** `dealers.json` braucht 19 Einträge. Händler 5 (bisher Devin) ist Betty,
-  Händler 16 (bisher Perko) ist Raul, beide vorerst ohne Ware. Ihre Ware kommt in 4e.
+  Händler 16 (bisher Perko) ist Raul, beide vorerst ohne Ware. Ihre Ware kam in 4e.
 - **Morris' Gegenstände** sind nach seinem Tod wie im Original erst sichtbar, wenn ein Söldner das
   Feld sieht. Bisher machte das die Regel für Deidranna sofort. Die Selbsttests `morris` und
   `controlpanel` stellen den Schützen deshalb neben ihn.
@@ -175,7 +175,7 @@ Bekannte Grenzen:
   getarnt, Vertragsbeginn, Spruch beim Anheuern, Aktion 309). Den Vertragsbeginn setzt seit 4c
   jedes Anwerben, der Rest kommt in Etappe 5.
 - **Händlercode von Devin:** Für Händler 5 gelten im Code noch Regeln, die für Devin geschrieben
-  sind. Solange Betty keine Ware hat, wirken sie nicht. 4e muss sie anpassen.
+  sind. Solange Betty keine Ware hatte, wirkten sie nicht. 4e hat sie angepasst.
 - **Kleines Porträt von Maria:** UB streicht es, die Mod behält den Eintrag von JA2. Maria kommt in
   UB nicht vor.
 - **John Kulba** hat keinen Sektor. Er käme nur über den Import von Söldnern aus JA2-Spielständen,
@@ -298,9 +298,93 @@ Bekannte Grenzen:
   0 hat 43 Bilder, Tileset 50 nur 37). Auch andere Bildgruppen können sich auf diesen zwei Karten
   unterscheiden. Das ist eine ältere Eigenheit des Forks (`GetDefaultTileset`), nicht geprüft.
 - **Händler und Bobby Ray:** Die neuen Gegenstände tragen die Kaufbarkeit des Originals. Die
-  Händler von UB kommen in 4e.
+  Händler von UB kamen in 4e.
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
+
+## Etappe 4e: Händler
+
+Händler ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4e.md), e07a47568 und
+c514f9531). Mit UB handeln Raul (I11) und Betty (I10) mit Werten, Angebot und Regeln von UB. Keine
+Sonderregel von JA2 für einen Händlerplatz greift bei ihnen. Ohne UB bleibt JA2 unverändert (alle 19
+Händler, Angebot, Reparatur, Zufallsfolge, Spielstände).
+
+Übernommene Vorlagen aus ja2-ub-comparison:
+
+- **9ad057c0** (PATCH124): Das Angebot. `dealer-inventory-raul.json` (133 Einträge) und
+  `dealer-inventory-betty.json` (47 Einträge) entstanden aus den Listen des Originals, in dessen
+  Reihenfolge und Gruppen, jeder Name ist ein Gegenstand der Mod. Einträge mit 0 bleiben. Der Datenpatch
+  `dealers.patch.json` setzt für Betty (Platz 5) und Raul (Platz 16) die Merker des Originals
+  (gebrauchte Ware, Wechselgeld) und nimmt „ohne Inventar“ weg. Art, Faktoren und Kasse standen schon
+  seit 4a darin. Die Dateinamen folgen dem Profilnamen (`betty`, `raul`), die JA2-Dateien für Devin
+  und Perko bleiben unberührt.
+- **70809a14** (PATCH132): Die Regeln der täglichen Händlerpflege, nur für Betty und Raul
+  (`IsUBDealer`):
+  - Die Eignung der Ware ist immer hoch, kein Zeitfenster nach Coolness wie bei Tony und Devin.
+  - Nachbestellen mit 80 %, Verkaufen an Kunden mit 75 %. Die 80 % gelten für jeden Gegenstand (siehe
+    unten).
+  - Gebrauchte Ware zu 30 %, Zustand 40 bis 89. Die Barrett ist immer neu.
+  - Raul führt genau eine Barrett, bis er sie verkauft hat, danach keine mehr. Bettys Tex-Videos und
+    der Laptop-Sender gehen nie an simulierte Kunden. Der Sender bleibt mindestens einmal da, bis
+    `QUEST_FIX_LAPTOP` erledigt ist. Betty führt mindestens ein PORNOS.
+  - `RestockUBDealersInstantly()` ist `DailyCheckOnItemQuantities(TRUE)` des Originals: ohne Tage
+    Wartezeit, Verbandszeug und Medikits bei Betty mit anderthalbfachem Höchstwert.
+  - `AddTexsVideosToBettysInventory` beim neuen Spiel (mit UB, es gibt keinen Import, Tex ist immer
+    da).
+  - Devins Regeln (Wartezeit von 2 bis 3 Tagen, keine Bewertung beim Handel) gelten mit UB nicht für
+    Betty.
+- **8e69b485** (PATCH133): Keine tägliche Auffüllung der Kasse für Betty und Raul. Der zweite Teil, die
+  Wache im Handelsbildschirm (Wechselgeld nicht abziehen, wenn die Kasse es nicht hergibt), ist im
+  Fork wie in JA2 toter Code: Davor steht schon die Prüfung „kann nicht bezahlen“ und eine
+  Assertion. Er wurde nicht übernommen.
+
+Entscheidungen des Plans:
+
+1. **Plätze 5 und 16** bleiben (Spielstandformat, Länge der Liste). Die übrigen 17 JA2-Händler sind mit
+   UB nicht im Spiel, keine UB-Regel berührt sie.
+2. **Bettys Ware nach der Blutkatzen-Quest** (Verbandszeug, Medikits, Compound 18, Keramikplatten, Lame
+   Boy) hängt wie im Original am Queststatus. Die Quest kommt in Etappe 5, bis dahin führt Betty
+   diese Ware nicht.
+3. **Zitate und Sonderfälle der Handelsoberfläche** (Sprüche von Raul und Betty), Rauls Sprengfallen
+   und Selbstmord: Etappe 5.
+4. **Rauls Barrett:** genau eine, bis sie verkauft ist.
+
+Bei der Umsetzung entschieden:
+
+- **Kennzeichen der Barrett:** Bit 0x01 in `ubSpecificDealerFlags` von Platz 16. Der Spielstand
+  speichert dieses Feld schon mit dem Händlerzustand, deshalb keine Formatänderung und kein Hochzählen
+  von `UB::STATE_VERSION`. Perko nutzt dort keine Merker (Fredos Bit liegt auf Platz 15). Der Handel
+  setzt das Bit, wenn Raul die Barrett verkauft.
+- **Bobby Rays Regeln aus PATCH132** (Eignung immer hoch, 50 % Nachbestellen, 80 % Verkaufen) fehlen,
+  weil Bobby Ray mit UB seit Etappe 1 abgeschaltet ist.
+- **Doppelte Zeile CIGARS:** Die Liste des Originals führt CIGARS für Betty zweimal (3, dann 1). Das
+  Schema des Forks ist ein JSON-Objekt, und `GetMaxItemAmount` des Originals nimmt die erste Zeile,
+  also steht CIGARS: 3 einmal in der Datei, mit einem Kommentar.
+- **Nachbestellen mit 80 % für jeden Gegenstand:** Die Bedingung für große Waffen im Original hat keine
+  Klammern und ist für jeden Gegenstand wahr. Die Mod folgt dem Verhalten, nicht dem Kommentar.
+- **Fest verdrahtete Händlerplätze:** Mit UB waren nur Platz 5 (Wartezeit, Bewertung, Eignung) und die
+  platzunabhängigen Regeln (Kasse, Zustand, gebrauchte Ware) falsch. Die Sonderregeln für Tony, Gabby,
+  Jake, Franz, Sam, Howard, Micky und Arnie betreffen nur JA2-Händler und sind mit UB harmlos.
+
+Bekannte Grenzen und Aufgaben für Etappe 5:
+
+- **Quests und Sprüche:** `RestockUBDealersInstantly` hat noch keinen Aufrufer, der Aufruf gehört in
+  `HandleBloodCatDeaths` (Tod der Blutkatzen bei Betty). Das Abhaken der Quests 25 und 26 fehlt
+  ebenfalls. Rauls Fakt „Bestand seit dem letzten Besuch verändert“ und die Sprüche beider fehlen.
+- **Preis- und Angebotssonderfälle im Handelsbildschirm:** Der Preis der Tex-Videos (der des
+  Gegenstands selbst) und die halbe Barrett nach der Muskete fehlen. Die Barrett kostet bei Raul den
+  Preis mit seinem Faktor.
+- **Quest-Nummer 25** ist die von `QUEST_GET_RID_BLOODCATS_AT_BETTYS` und zugleich die von JA2s
+  `QUEST_KILL_DEIDRANNA`, die UB nicht hat. In den Lua-Namen heißen beide so, bis Etappe 5 die Quests
+  trennt.
+- **Spielstände von vor 4e** (UB, noch nicht veröffentlicht): Betty hat keine Tex-Videos, denn sie
+  kommen nur beim neuen Spiel. Raul kann mehr als eine Barrett halten, bis die tägliche Pflege sie
+  begrenzt. Es gibt keine Umwandlung, 4f hebt den Zustand ohnehin an.
+
+Prüfung: Der Selbsttest `dealers` (README). Er prüft die Daten, die Pflege über zehn Tage, die
+Barrett über Speichern und Laden, Käufe und Verkäufe im Handelsbildschirm und mit JA2 die
+unveränderten Regeln von Devin, Perko, Tony, Sam und Franz. Jede Regel wurde einzeln entfernt, und
+der Test schlug jedes Mal fehl.
 
 ## Etappe 4d: I.M.P.
 
@@ -842,7 +926,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
 | 1 | 16 | 5 | 10 | 0 |
-| 2 | 58 | 2 | 41 | 1 |
+| 2 | 61 | 2 | 38 | 1 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -945,14 +1029,14 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH109 | 4ca0e17a | Campaign/Sectors | Disallow retreat from certain sectors at AutoResolve prompt | erledigt | 06e60d977, 1a792d51f. Kein Rückzug im Untergrund, in K15 und H7, keine automatische Berechnung im Untergrund und in K15. Der Rückzugsknopf der automatischen Berechnung ist nur dort aus, nicht überall wie im Original |
 | PATCH113 | df4fd02e | LoadScreens | add loading screens | erledigt | Zuordnung für alle 23 Sektoren, H7 bis zum ersten Besuch von H8 mit dem Absturzbild (92e840de2) |
 | PATCH123 | 63d4a343 | Campaign/NPC | HasNpcSaidQuoteBefore function | offen | Etappe 5 |
-| PATCH124 | 9ad057c0 | Dealer | DATA - new arms dealer inventory | offen | Etappe 4. Dateien vorhanden, enthalten das Inventar von JA2 |
+| PATCH124 | 9ad057c0 | Dealer | DATA - new arms dealer inventory | erledigt | Angebot von Raul und Betty, Merker im Datenpatch (e07a47568) |
 | PATCH125 | 22bf608d | Campaign/Sectors | no airport | erledigt | Schalter `helicopter` und `bobby_ray` (7474e2d43) |
 | PATCH126 | 072a59ec | Campaign/Sectors | DATA - changed underground sectors; removed facilities | erledigt | Die acht UB-Ebenen (92e840de2), keine Minen (7474e2d43) |
 | PATCH128 | a9715356 | Laptop | update email handling | offen | Etappe 5 |
 | PATCH130 | cb699f1a | Campaign/Sectors | updated for UB map sectors | erledigt | Nur UB-Sektoren sind passierbar und wählbar (92e840de2, 7e115da31). Selbsttest `sectors` betritt alle 23 |
 | PATCH131 | ba88eab1 | Campaign/Sectors | removed handling related to vanilla towns | erledigt | Städte ohne Sektoren (92e840de2), ohne Loyalität, Miliz und Minen (7474e2d43) |
-| PATCH132 | 70809a14 | ArmsDealer | changed shops/armsdealer | offen | Etappe 4 |
-| PATCH133 | 8e69b485 | ArmsDealer | changed shopkeeper cash handling | offen | Etappe 4 |
+| PATCH132 | 70809a14 | ArmsDealer | changed shops/armsdealer | erledigt | Regeln für Betty und Raul (c514f9531). Bobby Rays Teil entfällt, Bobby Ray ist mit UB aus. Zitate und Preissonderfälle: Etappe 5 |
+| PATCH133 | 8e69b485 | ArmsDealer | changed shopkeeper cash handling | erledigt | Keine tägliche Kassenauffüllung (c514f9531). Die Wache im Handelsbildschirm ist im Fork toter Code und fehlt |
 | PATCH134 | ca2beb4f | Campaign/Endgame | endgame sequence | offen | Teilweise: Ende über K16 bis zum Abspann von UB, Speichern und Karte gesperrt (646a5bd0c). Video des Endes (97d5423cd). Laptop und Abschiedszitate Etappe 5 |
 | PATCH134 | e413c286 | Campaign/Endgame | endgame sequence | offen | Wie oben |
 | PATCH135 | c6b4f522 | Campaign/Quests | disable some irrelevant vanilla quests and events | erledigt | Schalter `arulco_events` (442078037) |

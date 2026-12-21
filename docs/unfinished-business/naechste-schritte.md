@@ -1,7 +1,7 @@
 # Nächste Schritte
 
 Stand: 21. Dezember 2026. Etappe 3 ist abgeschlossen (3a bis 3d). In Etappe 4 sind 4a (Figuren),
-4b (Gegenstände), 4c (Anheuern) und 4d (I.M.P.) fertig, als Nächstes kommt 4e (Händler).
+4b (Gegenstände), 4c (Anheuern), 4d (I.M.P.) und 4e (Händler) fertig, als Nächstes kommt 4f (E-Mails und Speck).
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -12,7 +12,7 @@ eine der beiden Richtungen.
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
-| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | 4a bis 4d fertig, als Nächstes 4e |
+| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | 4a bis 4e fertig, als Nächstes 4f |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -50,8 +50,8 @@ Sie hat sechs Teile, je mit eigenem Plan (Überblick im
 | 4b | Gegenstände, Waffen, Kaliber ([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-4b.md)) | fertig, ecdcd10b6..2c539c2cd und der Dokumentationscommit danach |
 | 4c | Anheuern bei AIM und M.E.R.C. (einmalige Gebühr mit Ausrüstung, ohne Kaution und Vertragsende; M.E.R.C. ab Tag 1 mit Gaston und Stogie), Entlassungssperre ab Spalte 14, Biggens | fertig, 42feba4fb..38d9f79e8 und die Korrektur danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4c.md)) |
 | 4d | I.M.P. (Stufe 4, Calico 950, Stimme 57, Fähigkeiten statt Fragebogen, neue Reihenfolge der Seiten) | fertig, bb4ff6212, 1dc1a520b und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4d.md)) |
-| 4e | Händler Raul (I11) und Betty (I10) | als Nächstes |
-| 4f | Specks Sprüche auf der M.E.R.C.-Seite, E-Mails aus `EMAIL25.EDT` | offen |
+| 4e | Händler Raul (I11) und Betty (I10) | fertig, e07a47568, c514f9531 und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4e.md)) |
+| 4f | Specks Sprüche auf der M.E.R.C.-Seite, E-Mails aus `EMAIL25.EDT` | als Nächstes |
 
 **Entscheidungen des Nutzers (20. Dezember 2026):**
 
@@ -73,8 +73,8 @@ Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b sei
 
 Als Nächstes:
 
-- **Push** von 4d.
-- **4e** (Händler Raul und Betty), danach 4f.
+- **Push** von 4e.
+- **4f** (E-Mails und Speck).
 
 Offene Punkte aus 4d:
 
@@ -102,6 +102,16 @@ Offene Punkte aus 4c:
 - **Finanzen:** Die Erstattung erscheint wie im Original als Anheuerung mit positivem Betrag. Mit
   den Mails in 4f prüfen, ob ein eigener Text besser ist.
 
+Offene Punkte aus 4e (Händler), für Etappe 5:
+
+- **`RestockUBDealersInstantly`** braucht einen Aufrufer in `HandleBloodCatDeaths`. Das Abhaken der
+  Quests 25 und 26 fehlt ebenfalls. Bettys Ware nach der Blutkatzen-Quest erscheint erst dann.
+- **Handelsbildschirm:** Preis der Tex-Videos, halber Preis der Barrett nach der Muskete, Sprüche und
+  Fakten von Raul und Betty (auch „Bestand verändert“), Rauls Sprengfallen und Selbstmord.
+- **Quest 25** teilt die Nummer mit JA2s `QUEST_KILL_DEIDRANNA` (Lua-Namen), beim Trennen der Quests
+  klären.
+- **Spielstände von vor 4e:** Betty hat dort keine Tex-Videos. 4f hebt den Zustand an.
+
 Offene Punkte aus 4a und 4b:
 
 - **Tileset 1:** Die Karten I13-1 und J13-1 benutzen das JA2-Tileset 1. Für fehlende Bilder nimmt
@@ -116,8 +126,6 @@ Offene Punkte aus 4a und 4b:
   gesehen. Rate siehe [progress.md](progress.md). Scheitert er wieder, nennt die Meldung den Zustand
   der Pause, und das Spielprotokoll bleibt im Ordner `selftest-tmp` des Builds. Damit den Grund
   suchen, ohne den Test zu wiederholen.
-- **Händlercode von Devin** gilt noch für Händler 5 (jetzt Betty). In 4e anpassen, mit der Ware des
-  Originals für Betty.
 - **Anwerben:** Die UB-Regeln in `RecruitRPC` (Tex getarnt, Spruch, Aktion 309) in Etappe 5
   übernehmen. Den Vertragsbeginn setzt seit 4c jedes Anwerben.
 - **Gesprächsaktionen** von JA2 mit JA2-Figuren und die UB-Aktionen 301 bis 310: Etappe 5.
