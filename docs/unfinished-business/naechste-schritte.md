@@ -1,7 +1,9 @@
 # Nächste Schritte
 
-Stand: 21. Dezember 2026. Etappe 3 ist abgeschlossen (3a bis 3d). In Etappe 4 sind 4a (Figuren),
-4b (Gegenstände), 4c (Anheuern), 4d (I.M.P.) und 4e (Händler) fertig, als Nächstes kommt 4f (E-Mails und Speck).
+Stand: 21. Dezember 2026. Etappe 3 (3a bis 3d) und Etappe 4 (4a bis 4f: Figuren, Gegenstände,
+Anheuern, I.M.P., Händler, E-Mails und Speck) sind abgeschlossen. Als Nächstes kommt Etappe 5
+(Gespräche, Begleiter, Nebenquests und die Reste der Priorität 2). Den Plan dafür stimmen wir erst
+mit dem Nutzer ab, siehe „Etappe 5“ unten.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -12,7 +14,8 @@ eine der beiden Richtungen.
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
-| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | 4a bis 4e fertig, als Nächstes 4f |
+| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler, E-Mails | Claude | fertig (4a bis 4f) |
+| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | Plan mit dem Nutzer abstimmen |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -40,8 +43,8 @@ Die Sichtprüfung steht im [README](README.md). Sie ist jederzeit möglich.
 
 ## 3. Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler
 
-Fertig ist Etappe 4, wenn alles UB-Inventar verfügbar ist und die UB-Regeln fürs Anheuern gelten.
-Sie hat sechs Teile, je mit eigenem Plan (Überblick im
+Fertig ist Etappe 4, wenn alles UB-Inventar verfügbar ist, die UB-Regeln fürs Anheuern gelten und
+die E-Mails und Specks Sprüche von UB laufen. Das ist erreicht. Sie hatte sechs Teile, je mit eigenem Plan (Überblick im
 [Plan von 4a](../superpowers/plans/2026-12-20-unfinished-business-stage-4a.md)):
 
 | Teil | Inhalt | Stand |
@@ -51,7 +54,7 @@ Sie hat sechs Teile, je mit eigenem Plan (Überblick im
 | 4c | Anheuern bei AIM und M.E.R.C. (einmalige Gebühr mit Ausrüstung, ohne Kaution und Vertragsende; M.E.R.C. ab Tag 1 mit Gaston und Stogie), Entlassungssperre ab Spalte 14, Biggens | fertig, 42feba4fb..38d9f79e8 und die Korrektur danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4c.md)) |
 | 4d | I.M.P. (Stufe 4, Calico 950, Stimme 57, Fähigkeiten statt Fragebogen, neue Reihenfolge der Seiten) | fertig, bb4ff6212, 1dc1a520b und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4d.md)) |
 | 4e | Händler Raul (I11) und Betty (I10) | fertig, e07a47568, c514f9531 und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4e.md)) |
-| 4f | Specks Sprüche auf der M.E.R.C.-Seite, E-Mails aus `EMAIL25.EDT` | als Nächstes |
+| 4f | E-Mails aus `EMAIL25.EDT` (Spielstart, I.M.P., Antworten, Erstattungen), Specks Sprüche von UB, Code GP97SL | fertig, 2f22a8595..5aab501f2 und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4f.md)) |
 
 **Entscheidungen des Nutzers (20. Dezember 2026):**
 
@@ -62,28 +65,37 @@ Sie hat sechs Teile, je mit eigenem Plan (Überblick im
 - Die E-Mails von UB kommen schon in Etappe 4 (Teil 4f), nicht erst mit den Gesprächen in Etappe 5.
 - Die Entlassungssperre ab Spalte 14 kommt mit den Regeln fürs Anheuern in 4c.
 
-Für Etappe 5 bleiben: Biggens' Bomben (Aktionen 25 und 26), Gespräche zum Anwerben, Jerrys
-Absturzszene, Rauls Selbstmord und Bettys Ware nach Quests.
+Was für Etappe 5 bleibt, steht gesammelt unter „Etappe 5“ unten.
 
 4b kam vor den Aufgaben 2 bis 4 von 4a, weil ein neues UB-Spiel mit den UB-Figurendaten an
 unbekannten Gegenständen scheiterte. Was in 4a und 4b entschieden wurde und welche Grenzen
 bleiben, steht in [progress.md](progress.md) unter „Etappe 4a“, „Etappe 4b“ und „Etappe 4c“.
-Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b seit 4c nicht mehr
-(Zustand 9, Mod 0.9.0).
+Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b seit 4c nicht mehr, die
+von 4c bis 4e seit 4f nicht mehr (Zustand 10, Mod 0.10.0).
 
 Als Nächstes:
 
-- **Push** von 4e.
-- **4f** (E-Mails und Speck).
+- **Push** von 4f und damit von Etappe 4.
+- **Etappe 5** planen (siehe unten), mit dem Nutzer abstimmen.
+
+Offene Punkte aus 4f:
+
+- **Sichtprüfung** (siehe [README](README.md)): Posteingang beim Spielstart, der Code GP97SL aus der
+  Mail, Specks Sprüche mit Ton (Begrüßung, Anheuern, zu wenig Geld), die Erstattungen mit Namen.
+  Die Selbsttests laufen ohne Ton, ob Ton und Text zusammenpassen, prüft nur der Mensch.
+- **Specks Begrüßung** nur beim ersten Besuch nach dem Öffnen des Laptops, wie in JA2.
+- **Finanzen:** Die Erstattung steht weiter als Anheuerung mit positivem Betrag im Konto, wie im Original.
+- **Test `hiring`** hat etwa 53 Sekunden. Specks Teil ließe sich in einen eigenen Test verlegen.
+- **Kleinigkeiten aus den Reviews:** Die Einführung von I.M.P. hängt noch an
+  `CanCreateAnotherIMPCharacter`; im Test von 4f ist die Antwort für Meltdown (Anfang 176) nur über die
+  gezeigten Einträge geprüft, nicht über die Darstellung im Bildschirm.
 
 Offene Punkte aus 4d:
 
 - **Sichtprüfung** der I.M.P.-Seiten (siehe [README](README.md)): Reihenfolge Porträt, Stimme,
   Fähigkeiten, Eigenschaften, passen die Hinweistexte, spielt die Probe der Stimme 4.
-- **4f:** Die Mails von I.M.P. (Einführung, Ergebnis). Der Fork schickt die Ergebnis-Mail mit UB
-  noch (`send_profile_results_email`), das Original nicht. Dabei `EMail.cc` prüfen: Ist das Profil
-  nicht vergeben, nimmt die Ergebnis-Mail `PLAYER_GENERATED_CHARACTER_ID + iVoiceId`. Mit UB kann
-  `iVoiceId` 6 sein, das ergibt Profil 57, keinen Platz von I.M.P.
+- **Mails von I.M.P.** (erledigt in 4f): Die Ergebnis-Mail ist mit UB aus, die Einführung kommt mit
+  dem Code GP97SL.
 - **Selbsttest `imp`:** Er prüft keine Zurückwege (Abbrechen auf der letzten Seite, Porträt und
   Stimme erneut öffnen) und setzt Code und Geschlecht direkt.
 - **API:** `UB::PlaysOldBattleSound` nimmt anders als `SaysUnderHeavyFire` kein Kampagnenflag, der
@@ -95,12 +107,9 @@ Offene Punkte aus 4c:
   [README](README.md)): Passen „Einmalig“ und „Mit Ausrüstung“ in ihre Knöpfe und „Einmalig:“ in
   die Akten von M.E.R.C., wie sieht die leere Stelle des Kontos auf der Startseite aus, ist die
   Meldung der Entlassungssperre ganz zu lesen.
-- **4f:** Specks Sprüche in der Nummerierung von UB (auch zu Gaston und Stogie), die E-Mails zur
-  Erstattung von A.I.M. und M.E.R.C. (die Stelle in `Merc_Contract.cc` ist markiert).
+- **Specks Sprüche und die Mails zur Erstattung** (erledigt in 4f).
 - **Etappe 5:** die Gaben nach der Laptop-Quest (Messer, Feldflasche, Uhr), der Spruch eines
   Söldners, der ab Spalte 14 nicht geht, Biggens' einmalige Zahlung über sein Gespräch.
-- **Finanzen:** Die Erstattung erscheint wie im Original als Anheuerung mit positivem Betrag. Mit
-  den Mails in 4f prüfen, ob ein eigener Text besser ist.
 
 Offene Punkte aus 4e (Händler), für Etappe 5:
 
@@ -114,7 +123,7 @@ Offene Punkte aus 4e (Händler), für Etappe 5:
   Fakten von Raul und Betty (auch „Bestand verändert“), Rauls Sprengfallen und Selbstmord.
 - **Quest 25** teilt die Nummer mit JA2s `QUEST_KILL_DEIDRANNA` (Lua-Namen), beim Trennen der Quests
   klären.
-- **Spielstände von vor 4e:** Betty hat dort keine Tex-Videos. 4f hebt den Zustand an.
+- **Spielstände von vor 4e:** Betty hat dort keine Tex-Videos. Sie laden seit 4f ohnehin nicht mehr.
 
 Offene Punkte aus 4a und 4b:
 
@@ -181,6 +190,71 @@ Offene Punkte aus Etappe 3:
 - Kleinigkeiten aus den Reviews von 3c: `missileswitch` lässt 500 ms Spielraum für die Zeit
   zwischen Schalter und Prüfung, das kann auf einem langsamen Rechner knapp werden. Ein Söldner mit
   Profil lädt beim Entstehen jedes Mal den Zustand der Hauptquest.
+
+## Etappe 5: gesammelte Punkte
+
+Etappe 5 umfasst Gespräche, Begleiter, Nebenquests und die Reste der Priorität 2 (Patch-Tabelle in
+[progress.md](progress.md)). **Der Plan wird zuerst mit dem Nutzer abgestimmt**, vorher wird nichts
+gebaut. Alles, was in Etappe 4 dafür liegen blieb:
+
+**Figuren und Gespräche**
+
+- **Anwerben:** Gespräche zum Anwerben von Biggens, Tex und John Kulba (der fehlt ohne Import), die
+  UB-Regeln in `RecruitRPC` (Tex getarnt, Spruch, Aktion 309). Biggens' einmalige Zahlung über sein
+  Gespräch (Aktionen 25 und 26) und seine Bomben.
+- **Jerry:** Absturzszene und Absturzanimation, Jerrys Satz vor dem Absturzvideo, sein Gesicht in der
+  Liste der vorgeladenen Gesichter (steht im C++-Code von `Dialogue_Control.cc`, das Original lädt ihn
+  dort vor).
+- **Raul:** Sprengfallen und Selbstmord, seine Sprüche und der Fakt „Bestand seit dem letzten Besuch
+  verändert“. **Betty:** Sprüche.
+- **Gesprächsaktionen** von JA2 mit JA2-Figuren und die UB-Aktionen 301 bis 310; Spruchtabellen ab
+  Profil 75 (`QArray.cc` prüft die Größe nicht; nur ändern, falls je eine Figur ab 75 dorthin gelangt).
+- **Maria:** UB streicht ihr kleines Porträt, die Mod behält es (harmlos).
+- Morris' Zitate, die H8-Warnung und John Kulba.
+
+**Quests und Händler**
+
+- **Quest 24** `QUEST_FIX_LAPTOP` (endet im Original beim Kauf von Bettys Laptop-Sender), **25**
+  `QUEST_GET_RID_BLOODCATS_AT_BETTYS` (in `HandleBloodCatDeaths`, dazu `RestockUBDealersInstantly`) und
+  **26** (Rauls Muskete, Start und Ende im Handelsbildschirm). Die Quest-Nummer 25 teilt sich der
+  Fork mit JA2s `QUEST_KILL_DEIDRANNA`: beim Trennen der Quests klären.
+- **Bettys Ware nach Quests** (Bestand gebunden an Quest 24 und 25), der **Laptop-Sender** (bis dahin
+  jeden Tag neu bei Betty, kein Exploit).
+- **Handelsbildschirm:** Preis der Tex-Videos (der des Gegenstands selbst), halber Preis der Barrett
+  nach der Muskete.
+- **Gaben nach der Laptop-Quest** (Messer, Feldflasche, Uhr) und die Mails dazu (drei Beförderungsmails),
+  Specks zweite Einführung (88 bis 93).
+
+**Mails zu Quests** (Anfänge in `EMAIL25.EDT`, Konstanten in `UB_EMail.h` fehlen noch): Pilot vermisst,
+„Noch kein Wort“ (lässt „Verstanden“ folgen), Manuel, Miguel (mit dem Absender „Miguel Cordona“),
+Miguel entschuldigt sich, „Verstanden“, Pilot gefunden, die Glückwünsche des Endes (sechs Fassungen) und
+die Prüfung `QUEST_FIX_LAPTOP` bei den Antworten von A.I.M. und der Erinnerung von I.M.P.
+
+**Söldner-Zitate**
+
+- Zitate für neue Waffen (PATCH168), `DelayedMercQuote` (PATCH169), Sektorzitate (PATCH185), das Zitat
+  beim Anwerben (PATCH194) und die Hinweise der Söldner an Ventilator, Tor und Tür (bis dahin kurze
+  eigene Meldungen).
+- Der Spruch eines Söldners, der ab Spalte 14 nicht geht.
+- Laptop und Abschiedszitate am Ende, Morris' Zitate und der Wortlaut der Notiz.
+
+**Reste der Priorität 2 und Technik**
+
+- Tabelle in [progress.md](progress.md) (alle Zeilen „offen“ mit Verweis auf Etappe 5), darunter
+  PATCH163 (Tarnung nimmt 2 statt 3 pro Stunde ab), PATCH139 (Moral der KI) und PATCH160 (Zivilisten
+  werfen Steine).
+- **Mit Etappe 5 anpassen:** `quietweek` hält die Angriffe von UB zurück und prüft Gegnergruppen nur
+  am Ende.
+
+**Offene technische Punkte aus Etappe 4** (kein Teil von Etappe 5, aber zu klären):
+
+- `firstbattle` mit UB scheitert selten an „time passes at normal speed“ (zweimal gesehen).
+- **Tileset-Rückfall** für I13-1 und J13-1: Das Original nimmt Tileset 0, der Fork 50. Prüfen, ob der
+  Fork mit UB auf Tileset 0 zurückfallen soll.
+- **Kreaturen im Editor** bekommen mit UB UB-Waffen.
+- **VAL:** Der Vorteil „leise“ fehlt im Beschreibungstext (der Text steht im Original im Programm).
+- **Faustschläge:** Die Sicherheitsprüfung lässt im Fork auch leere Hände zu, ältere Abweichung.
+- **Test-Aufräumen:** Hilfsfunktionen der Selbsttests stehen mehrfach, `hiring` ist lang.
 
 ## Zurückgestellt, nicht dringend
 

@@ -1,7 +1,7 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 4e (Händler), Dezember 2026. Etappe 3 ist abgeschlossen. Von Etappe 4
-fehlt noch 4f. Anleitung: [README.md](README.md).
+Stand: Ende von Etappe 4 (4f: E-Mails und Speck), Dezember 2026. Die Etappen 3 und 4 sind
+abgeschlossen. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -42,9 +42,10 @@ fehlt noch 4f. Anleitung: [README.md](README.md).
 **Laptop**
 - Bobby Ray's und die Versicherung zeigen die vorhandene Seite „nicht gefunden“. Die Werbung der
   Versicherung auf der AIM-Seite führt ebenfalls dorthin.
-- Enricos UB-E-Mail, die E-Mails zur Erstattung und von I.M.P. und Specks Sprüche
-  folgen in 4f, die Gaben nach der Laptop-Quest in Etappe 5. Anheuern bei A.I.M. und M.E.R.C. folgt seit
-  4c den Regeln von UB, siehe „Etappe 4c“.
+- Seit 4f liest der Laptop die E-Mails aus `EMAIL25.EDT`: Enricos Hilferuf, das Angebot von A.I.M.,
+  die Einführung von I.M.P., die Antworten von A.I.M. und die Erstattungen. Speck spricht seine Sprüche
+  von UB, siehe „Etappe 4f“. Die Mails zu Quests und die Gaben nach der Laptop-Quest folgen in
+  Etappe 5. Anheuern bei A.I.M. und M.E.R.C. folgt seit 4c den Regeln von UB, siehe „Etappe 4c“.
 
 **Spielstart**
 - Jerry, Absturzszene und Absturzanimation fehlen (Etappe 5). Das Video des Absturzes spielt seit
@@ -57,7 +58,7 @@ fehlt noch 4f. Anleitung: [README.md](README.md).
   Bildern, siehe „Etappe 4b“. Seit Etappe 4a kommen die Figurendaten aus `JA25PROF.DAT`, und die
   Figuren tragen ihre UB-Namen und -Rollen, siehe „Etappe 4a“. Seit 4c gelten die Regeln fürs
   Anheuern von UB, siehe „Etappe 4c“. I.M.P. erstellt Söldner nach UB-Regeln, siehe „Etappe 4d“. Die Händler von UB handeln seit 4e, siehe „Etappe 4e“. Die
-  E-Mails folgen in 4f, die Gespräche in Etappe 5.
+  E-Mails und Specks Sprüche kamen in 4f, die Gespräche folgen in Etappe 5.
 - Einen nicht definierten Gegenstand auf einer UB-Karte lässt das Spiel nicht mehr mit einer
   Warnung weg, die Karte lädt dann wie bei JA2 nicht. Der Selbsttest `maps` prüft, dass es keinen
   gibt.
@@ -302,6 +303,139 @@ Bekannte Grenzen:
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
 
+## Etappe 4: Zusammenfassung
+
+Etappe 4 bringt die Söldner, Gegenstände und Regeln von UB in drei Teilen der Mod: Daten (4a, 4b),
+Anheuern und Händler (4c bis 4e) und Post und Specks Sprüche (4f).
+
+| Teil | Inhalt |
+|---|---|
+| 4a | Figuren aus `JA25PROF.DAT`, Namen und Rollen, fest verdrahtete Figurennummern, Morris |
+| 4b | Alle Gegenstände, Waffen und Kaliber von UB, Namen aus `ITMDSC25.EDT` |
+| 4c | Anheuern bei A.I.M. und M.E.R.C. (einmalige Gebühr mit Ausrüstung, ohne Kaution und Vertragsende), M.E.R.C. ab Tag 1 mit Gaston und Stogie, Entlassungssperre ab Spalte 14 |
+| 4d | I.M.P.: Stufe 4, Calico 950, Fähigkeiten statt Fragebogen, vierte Männerstimme |
+| 4e | Die Händler Raul und Betty mit Angebot und Regeln von UB |
+| 4f | E-Mails aus `EMAIL25.EDT` und Specks Sprüche von UB |
+
+Entscheidungen des Nutzers für die ganze Etappe:
+
+- **Kein Import** von Söldnern aus JA2-Spielständen (das Original braucht dafür ein Windows-Programm).
+  Tex ist im Spiel, John Kulba fehlt.
+- **Zahlen und Preise 1:1 aus UB**, nur das Startgeld bleibt wie im Fork.
+- **E-Mails und Entlassungssperre** schon in Etappe 4 (4f und 4c), nicht erst mit den Gesprächen.
+
+Spielstände: Seit 4c laden die von 4a und 4b nicht mehr, seit 4f die von 4c bis 4e nicht mehr (Zustand
+10, Mod 0.10.0). Ohne UB ändert sich nichts.
+
+## Etappe 4f: E-Mails und Speck
+
+E-Mails und Speck ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4f.md), 2f22a8595,
+0d768a03a und die Korrektur 5aab501f2). Mit UB liest der Laptop `EMAIL25.EDT`, die Mails von UB
+kommen zur rechten Zeit, und Speck spricht auf der M.E.R.C.-Seite, was UB für ihn vorsieht. Ohne UB
+bleibt JA2 unverändert: alle Mails, Specks Sprüche, der I.M.P.-Code, die Zufallsfolge und die
+Spielstände.
+
+**Der Wechsel der Mail-Datei.** `UB::DataFile` ordnet `email.edt` die Datei `email25.edt` zu, und
+`EMail.cc` (`LoadEMailText`) fragt sie direkt, denn die Mails haben kein JSON-Format. Auch die Betreffe
+beim Laden eines Spielstands kommen so aus der richtigen Datei. Die Anfänge der UB-Mails stehen als
+Konstanten in `UB_EMail.h` (`UB::MailText` mit Anfang und Länge), eigene Namen neben den Makros von
+JA2. Mails speichern nur Anfang und Länge, daher gilt jeder Spielstand von vorher als
+inkompatibel: `UB::STATE_VERSION` ist 10, die Mod 0.10.0.
+
+**Überschneidende Anfänge.** Drei Anfänge von JA2 sind in UB der Anfang einer anderen Mail: 0
+(Einführung von I.M.P. in JA2, Enricos Hilferuf in UB), 13 (Erinnerung von I.M.P. in JA2, die Mail
+des Piloten in UB) und 176 (Ende der Versicherungsermittlung in JA2, Antwort von A.I.M. für
+Meltdown in UB). Die beiden Verteiler (`HandleAnySpecialEmailMessageEvents` für das Lesezeichen von
+I.M.P., `HandleMailSpecialMessages` für Namen und Beträge) prüfen UB zuerst und kennen dann nur die
+UB-Anfänge, so bekommt Enricos Mail kein Lesezeichen und die Antwort für Meltdown keinen Namen aus
+der Versicherung. Auch die Prüfung in `PreProcessEmail`, die den Betreff der I.M.P.-Ergebnis-Mail
+überspringt, gilt mit UB nicht.
+
+**Mails in 4f.** Beim Spielstart kommen in dieser Reihenfolge Enricos Hilferuf, das Angebot von
+A.I.M. und die Einführung von I.M.P. (wie im Original, Reihenfolge und Absender). Dazu die Erinnerung
+von I.M.P. mit demselben Zeitpunkt wie in JA2, die Antworten von A.I.M. auf die Meldungen der
+Söldner (ab Anfang 98, je zwei Einträge) und die Erstattungen von A.I.M. (178) und M.E.R.C. (181). Die
+Erstattung schickt `RefundMercDismissedBeforeArrival`, einmal je Erstattung, der Name des Söldners
+steht im Text (`ModifyInsuranceEmails` über drei Einträge, wie im Original), die Daten sind (0, Profil)
+wie dort. Die Erstattung bucht der Fork weiter als Anheuerung mit positivem Betrag (wie das Original);
+ein eigener Buchungstext kam nicht dazu.
+
+**Für Etappe 5 bleiben** alle Mails, die an Quests hängen: Pilot und Manuel, die Mails von Miguel (mit
+dem Absender „Miguel Cordona“), „Verstanden“, Pilot gefunden, die Glückwünsche des Endes (sechs
+Fassungen), die drei Beförderungsmails der Laptop-Quest und die Prüfung `QUEST_FIX_LAPTOP` bei den
+Antworten von A.I.M. und der Erinnerung von I.M.P. Zwei Mails schickt auch UB nie (Besorgnis und
+Dringend, Zusatzgeld).
+
+**Abgeschaltet wie im Original:**
+
+- Die Mail von M.E.R.C. beim Stufenaufstieg: das Ereignis wird mit UB nicht eingeplant (auch kein
+  `Random(60)`, nur mit UB).
+- Die Mail über tote, nicht angeheuerte Söldner: Das Original hat die ganze Routine auskommentiert, die
+  Mod setzt die drei Werte `unhired_merc_deaths_*` in `game.patch.json` auf 0, also stirbt auch niemand.
+- Die Ergebnis-Mail von I.M.P.: `send_profile_results_email` ist mit UB aus (`imp.patch.json`). Damit
+  gibt die Rückfallnummer `PLAYER_GENERATED_CHARACTER_ID + iVoiceId` in `EMail.cc` mit der Stimme 6
+  (Profil 57, kein Platz von I.M.P.) nie mehr eine Mail.
+- Die Mail von Speck über neue Söldner und die Warnungen des Kontos (schon seit 4c).
+
+**Der I.M.P.-Code** heißt mit UB GP97SL (und `gp97sl`), der Code aus der Einführungs-Mail, damit Mail
+und Eingabe zusammenpassen. XEP624 gilt mit UB nicht, ohne UB bleibt er (`imp.patch.json`).
+
+**Speck.** Seine Sprüche sind nicht umnummeriert: `159.EDT` und die Töne von UB halten JA2s Sprüche 0
+bis 75 unter denselben Nummern und fügen 76 bis 103 hinzu (Namen in `Speck_Quotes.h`). Was sich
+ändert, ist, welche er spielt (`Mercs.cc`, Zweig für UB; Specks Zitate sind Aufnahmen des Spiels, keine
+Söldner-Zitate von JA2):
+
+- Erster Besuch: 76 bis 82 (neue Einführung). Spätere Besuche: 83, wenn kein M.E.R.C.-Söldner im
+  Team ist, sonst 84. Dazu bleiben 23 (zwei oder mehr Tote), die Sprüche zum Tod einzelner Söldner und
+  Larrys Rückfall.
+- Nach dem Anheuern: der Spruch, der für den nächsten Söldner wirbt, dann 85 (einmal je Spiel), 69 oder
+  70, dann 87 (einmal je Spiel). Die Merker stehen als `ub.speck.said_85` und `ub.speck.said_87` im
+  Zustand (`g_gameStates`), keine neuen Felder im Spielstand.
+- Reicht das Geld nicht, kommt Zitat 86 und der Laptop geht zurück auf Specks Seite, keine Meldung von
+  A.I.M. mehr (wie `mercs Files.c` im Original).
+- Leerlauf: 100 bis 102 zuerst, dann die Werbung (mit 94 und 95), dann die Lästerei über andere.
+- Gaston: 94 wirbt, 96 bei Tod, 98 nach dem Anheuern (wirbt für Flo, wenn er noch verfügbar ist).
+  Stogie: 95, 97, 99 (wirbt für Biff). Das steht in `mercs-MERC-listings.patch.json`. Larrys
+  Empfehlung ist mit UB 68 statt 63 (der Fork hat hier den Fehler von Stracciatella, den die Mod mit
+  einem eigenen Patch umgeht, nur mit UB).
+- Aus sind alle Eröffnungen zum Konto, zur Pleite, zu Schulden, neuen Söldnern, zum ersten Tod (27), zu
+  Flos Hochzeit (34) und die allgemeinen und Leerlauf-Eröffnungen von JA2.
+- Nicht übernommen: 88 bis 93 (die zweite Einführung nach der Laptop-Quest, Etappe 5) und 103 (Import).
+
+**Entscheidungen des Plans:** (1) Specks Sprüche bleiben unnummeriert, geändert wird die Auswahl. (2)
+Mails in 4f: Spielstart, I.M.P., Antworten von A.I.M., Erstattungen; Quest-Mails in Etappe 5. (3) Der
+I.M.P.-Code der Mail. (4) Mails abschalten wie das Original. (5) Offsets als Konstanten im Code, ein
+JSON-Format für Mails wäre mehr Code ohne zweiten Nutzer.
+
+**Bekannte Grenzen und Entscheidungen bei der Umsetzung:**
+
+- **Begrüßung nur beim ersten Besuch:** Speck spielt die Eröffnung nur beim ersten Besuch der Seite
+  nach dem Öffnen des Laptops (wie in JA2, `gfFirstTimeIntoMERCSiteSinceEnteringLaptop`). Wer die Seite
+  im selben Laptop-Besuch noch einmal öffnet, hört ihn erst nach einem Leerlaufspruch.
+- **Die Selbsttests laufen ohne Ton.** Specks Zitate werden über den Dialog-Hook geprüft, und der Test
+  kürzt die Dauer seines Textes (`HurrySpeck`), sonst bräuchte die Einführung zu lange. Ob Ton und Text
+  zusammenpassen, prüft nur die Sichtprüfung.
+- **Mailtexte im Test:** Der Test vergleicht Betreff und Text mit der Datei, die er selbst öffnet.
+  Der Wortlaut steht nirgends im Repository.
+- **Einführung von I.M.P.** hängt weiter an der Prüfung `CanCreateAnotherIMPCharacter` des Forks (das
+  Original verschickt sie immer, außer beim Import). Beim Spielstart ist sie immer wahr.
+- **Kein Zufallsaufruf:** Im Zweig mit weniger als zwei Toten zieht das Original eine Zufallszahl, die
+  es nie benutzt. Mit UB zieht der Fork sie nicht, nur die Zufallsfolge von UB ist anders.
+- **`fNewMercsAvailableAtMercSite`** wird mit UB nie zurückgesetzt, und nichts liest es mit UB.
+- **Merker nach Speichern und Laden:** Der Test prüft, dass 85 und 87 nach `g_gameStates.Clear()` und
+  Laden wieder gesetzt sind und bei späteren Besuchen und im Anheuern von Stogie nicht wiederkommen.
+- **Test zu lang:** `hiring` hat nun etwa 53 Sekunden und das dreifache Bildbudget. Specks Teil ließe
+  sich später in einen eigenen Test auslagern.
+- **Finanzen:** Die Erstattung steht wie im Original als Anheuerung mit positivem Betrag im Konto.
+
+Prüfung: Der Selbsttest `emails` (neu) und ein größerer `hiring` und `quietweek` (README). `emails`
+prüft den Posteingang beim Spielstart mit Betreff aus der Datei, den Code, die abgeschalteten Mails
+(10000 Aufrufe der Routine für tote Söldner töten niemanden), die Antwort von A.I.M. für Meltdown
+(Anfang 176), Speichern, Laden, das Lesezeichen von I.M.P. beim Öffnen am Laptop und beide
+Erstattungen mit dem Namen des Söldners; mit JA2 alle Mails unverändert. `hiring` prüft Specks Sprüche
+an vier Besuchen, das Anheuern mit und ohne Geld und die Erstattungen. Jede Regel wurde einzeln
+entfernt, und der Test schlug fehl.
+
 ## Etappe 4e: Händler
 
 Händler ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4e.md), e07a47568 und
@@ -448,7 +582,7 @@ Bei der Umsetzung entschieden:
 
 Bekannte Grenzen:
 
-- **E-Mails von I.M.P.:** fehlen bis 4f.
+- **E-Mails von I.M.P.:** kamen in 4f (Einführung und Erinnerung; die Ergebnis-Mail schickt UB nie).
 - **Abbrechen auf der letzten Seite:** Wer dort abbricht und die Fähigkeiten neu wählt, behält die
   Bonuspunkte, wie im Original.
 - **Zurückwege:** Der Selbsttest geht die Seiten einmal vorwärts durch. Abbrechen von der letzten
@@ -482,7 +616,7 @@ Was aus den Patches dazukam:
   `MERCBIOS.EDT` von UB und Bild aus ihrem Profil. Bubba, Larry, Numb und Cougar sind ab Tag 1
   gelistet. Die Daten stehen in `mercs-MERC-listings.patch.json`. Der Fork hat einen Eintrag für
   beide Larrys, also 12 Einträge statt der 13 des Originals. Specks Sprüche zu Gaston und Stogie
-  fehlen (4f).
+  kamen in 4f.
 - **PATCH076** (Speck wird vorher bezahlt): Die Gebühr wird beim Anheuern abgezogen und als
   Zahlung an M.E.R.C. gebucht. Es gibt kein Bezahlen später, keine Sperre des Kontos und keinen
   Ausfall der Seite. Reicht das Geld nicht, kommt die vorhandene Meldung von A.I.M. über fehlendes
@@ -491,7 +625,7 @@ Was aus den Patches dazukam:
 - **PATCH072 und PATCH080** (Erstattung, Vorlagen c708a1d4 und a436e0da): Ein Söldner, der vor der
   Ankunft entlassen wird, bringt bei A.I.M. die ganze Gebühr zurück, bei M.E.R.C. die Gebühr minus
   10 Dollar. Die Buchung ist wie im Original eine Anheuerung mit positivem Betrag. Die E-Mails dazu
-  kommen in 4f, die Stelle im Code ist markiert.
+  kamen in 4f.
 - **PATCH081** (Vorlage 27b6b89a): Ein vor der Ankunft entlassener Söldner bringt keine Ausrüstung
   zurück, es kommt keine Frage nach ihrem Ort, und das Personal führt ihn nicht als gegangen.
 - **PATCH147** (Vorlage 67332318): Kein Vertrag von A.I.M. läuft ab, es gibt keine Verlängerung und
@@ -542,10 +676,9 @@ Bei der Umsetzung entschieden:
 
 Bekannte Grenzen:
 
-- **Specks Sprüche:** Das Konto gilt ab Tag 1, also spielt Speck seine Sprüche beim ersten Besuch
-  und nach dem Anheuern. Sie haben noch die Nummern von JA2, in den UB-Tönen sind das andere Sätze
-  (4f). Auch der Spruch zum fast leeren Konto kann zur Begrüßung kommen, wie im Original.
-- **Erstattung und I.M.P.:** Die E-Mails fehlen bis 4f.
+- **Specks Sprüche** (bis 4f): Sie hatten noch die Nummern von JA2, in den UB-Tönen sind das andere
+  Sätze. Seit 4f spielt Speck die Sprüche von UB, siehe „Etappe 4f“.
+- **Erstattung und I.M.P.:** Die E-Mails kamen in 4f.
 - **Startseite von M.E.R.C.:** Wo das Konto stand, ist eine leere Stelle.
 - **Personal:** Für Söldner von M.E.R.C. zeigt die Seite einen offenen Betrag wie im Original,
   obwohl schon alles bezahlt ist.
@@ -931,7 +1064,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
 | 1 | 16 | 5 | 10 | 0 |
-| 2 | 61 | 2 | 38 | 1 |
+| 2 | 65 | 2 | 34 | 1 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -1003,13 +1136,13 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH060 | 2fcceea5 | Items/Weapons | adding GL_FLARE | erledigt | Gegenstand 154, passt in beide Granatwerfer (ecdcd10b6, 2dceb458c) |
 | PATCH060 | 32e1f0a8 | Items/Weapons | add new UB weapons and items | erledigt | Alle Gegenstände mit Werten, Namen aus `ITMDSC25.EDT` und Bildern (ecdcd10b6), keine undefinierten Gegenstände auf den Karten (3e5012cd2), Bodenbilder wie im Original (cced6a68a) |
 | PATCH065 | bd9b2013 | Merc/AIM | Laptop/AIM - change the merc hiring screen for the new simplified hiring arrangements | erledigt | Ein Preis, ein Knopf für die Gebühr und einer für die Ausrüstung, kein Spruch zur Vertragslänge (42feba4fb, a4efc98f6). Eigene Beschriftungen statt des erklärenden Satzes des Originals |
-| PATCH071 | d8d42f65 | Laptop | using 2.5 email texts | offen | Etappe 5. `EMAIL25.EDT` wird nicht gelesen |
-| PATCH072 | c708a1d4 | Merc/Contracts/Refund | A.I.M. refunds fully if merc is dismissed before arrival | offen | Teilweise: ganze Gebühr zurück, Ankunft gestrichen (e99044353). Die E-Mail fehlt, 4f |
+| PATCH071 | d8d42f65 | Laptop | using 2.5 email texts | erledigt | `EMAIL25.EDT` statt `email.edt`, die Anfänge der UB-Mails als Konstanten (2f22a8595). Die Mails zu Quests schickt erst Etappe 5 |
+| PATCH072 | c708a1d4 | Merc/Contracts/Refund | A.I.M. refunds fully if merc is dismissed before arrival | erledigt | Ganze Gebühr zurück, Ankunft gestrichen (e99044353), E-Mail von A.I.M. mit dem Namen des Söldners (0d768a03a) |
 | PATCH073 | 50caa976 | Merc | using UB soldier profiles | erledigt | `JA25PROF.DAT` statt `PROF.DAT`, Namen und Rollen der Figuren (99213a317, d2acab19e..75241568e) |
-| PATCH075 | dd4fa4a9 | Merc/MERC | Laptop/MERC - adding 2 new mercs (Stogie and Gaston) to M.E.R.C. roster | offen | Teilweise: Gaston und Stogie mit Lebenslauf und Bild, alle Söldner ab Tag 1 (f2568a37f). Specks Sprüche zu ihrem Tod fehlen, 4f |
+| PATCH075 | dd4fa4a9 | Merc/MERC | Laptop/MERC - adding 2 new mercs (Stogie and Gaston) to M.E.R.C. roster | erledigt | Gaston und Stogie mit Lebenslauf und Bild, alle Söldner ab Tag 1 (f2568a37f), Specks Sprüche zu ihnen (0d768a03a) |
 | PATCH076 | 9cc31a91 | Merc/MERC | Laptop/MERC - now we pay Speck upfront | erledigt | f2568a37f. Bei zu wenig Geld die Meldung von A.I.M. statt Specks Spruch, die Buchung heißt wie in JA2 |
 | PATCH079 | c4c753ac | Laptop | no new merc email | erledigt | f2568a37f |
-| PATCH080 | a436e0da | Merc/Contracts/Refund | refund from M.E.R.C. | offen | Teilweise: Gebühr minus 10 Dollar zurück (e99044353). Die E-Mail fehlt, 4f |
+| PATCH080 | a436e0da | Merc/Contracts/Refund | refund from M.E.R.C. | erledigt | Gebühr minus 10 Dollar zurück (e99044353), E-Mail von Speck mit dem Namen des Söldners (0d768a03a) |
 | PATCH081 | 27b6b89a | Merc/Contracts/Refund | handle differently if merc leaves the team before arrival | erledigt | Keine Frage nach der Ausrüstung, nicht im Personal als gegangen (e99044353) |
 | PATCH082 | 7612a0a7 | Merc/Contracts | Laptop/IMP, adding new male voice #4 | erledigt | Stimme 57 als vierte Männerstimme in `imp.patch.json` (bb4ff6212) |
 | PATCH082 | a3efafcc | Merc/IMP/NewVoice | skip under heavy fire quote if voice is the new one | erledigt | `UB::SaysUnderHeavyFire`, nach der Stimme statt nach der Profilnummer (bb4ff6212) |
@@ -1037,7 +1170,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH124 | 9ad057c0 | Dealer | DATA - new arms dealer inventory | erledigt | Angebot von Raul und Betty, Merker im Datenpatch (e07a47568) |
 | PATCH125 | 22bf608d | Campaign/Sectors | no airport | erledigt | Schalter `helicopter` und `bobby_ray` (7474e2d43) |
 | PATCH126 | 072a59ec | Campaign/Sectors | DATA - changed underground sectors; removed facilities | erledigt | Die acht UB-Ebenen (92e840de2), keine Minen (7474e2d43) |
-| PATCH128 | a9715356 | Laptop | update email handling | offen | Etappe 5 |
+| PATCH128 | a9715356 | Laptop | update email handling | offen | Teilweise: Spielstart-Mails, I.M.P.-Mails, Antworten und Erstattungen, abgeschaltete Mails und Verteiler mit UB zuerst (2f22a8595, 0d768a03a). Mails zu Quests, Miguel und die Beförderungen: Etappe 5 |
 | PATCH130 | cb699f1a | Campaign/Sectors | updated for UB map sectors | erledigt | Nur UB-Sektoren sind passierbar und wählbar (92e840de2, 7e115da31). Selbsttest `sectors` betritt alle 23 |
 | PATCH131 | ba88eab1 | Campaign/Sectors | removed handling related to vanilla towns | erledigt | Städte ohne Sektoren (92e840de2), ohne Loyalität, Miliz und Minen (7474e2d43) |
 | PATCH132 | 70809a14 | ArmsDealer | changed shops/armsdealer | erledigt | Regeln für Betty und Raul (c514f9531). Bobby Rays Teil entfällt, Bobby Ray ist mit UB aus. Zitate und Preissonderfälle: Etappe 5 |

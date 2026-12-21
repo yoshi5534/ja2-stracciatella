@@ -3,8 +3,8 @@
 Mit der Mod `unfinished-business` startet Stracciatella die Kampagne „Jagged Alliance 2:
 Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 
-**Stand: Etappe 3 von 6 abgeschlossen, von Etappe 4 die Teile 4a (Figuren), 4b (Gegenstände), 4c
-(Anheuern), 4d (I.M.P.) und 4e (Händler).**
+**Stand: Etappe 4 fertig (Etappe 3 und die Teile 4a bis 4f: Figuren, Gegenstände, Anheuern, I.M.P.,
+Händler, E-Mails und Speck). Weiter geht es mit Etappe 5.**
 Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man kann speichern und laden. Die
 Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche und acht im Untergrund. In jedem
 stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco tritt mehr auf. Einkommen, Miliz,
@@ -25,8 +25,9 @@ sind da. Seit 4c gelten die Regeln fürs Anheuern von UB: A.I.M. und M.E.R.C. ko
 Ausrüstung, ohne Kaution und Vertragsende, M.E.R.C. hat ab Tag 1 alle Söldner mit Gaston und
 Stogie, und ab Spalte 14 lässt sich niemand mehr entlassen. Seit 4d erstellt I.M.P. Söldner der
 Stufe 4 mit Calico 950, Fähigkeiten statt Fragebogen und einer vierten Männerstimme. Seit 4e handeln
-Raul und Betty mit dem Angebot und den Regeln von UB. Es fehlen noch
-die E-Mails von UB (4f) sowie Gespräche, Quests, Texte und Zitate (Etappe 5). Was fehlt
+Raul und Betty mit dem Angebot und den Regeln von UB. Seit 4f liest der Laptop die E-Mails von UB
+(Enricos Hilferuf, I.M.P., Erstattungen), und Speck spricht seine Sprüche von UB. Es fehlen noch
+Gespräche, Quests, Texte und Zitate sowie die Mails zu Quests (Etappe 5). Was fehlt
 und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht, steht in
 [naechste-schritte.md](naechste-schritte.md).
 
@@ -139,7 +140,21 @@ dann geht es in der taktischen Ansicht weiter.
   Tagessatz „N/A“.
 - [ ] Einen Söldner anheuern und vor seiner Ankunft auf der Karte entlassen: Die Gebühr kommt
   zurück (bei M.E.R.C. 10 Dollar weniger), keine Frage nach der Ausrüstung. Eine E-Mail von A.I.M.
-  bzw. von Speck nennt den Söldner mit Namen.
+  bzw. von Speck (Erstattung) nennt den Söldner mit Namen. Achten auf: Im Betreff und im Text steht
+  der Name, nirgends „$MERCNAME$“, und es kommt genau eine Mail je Entlassung.
+- [ ] Posteingang beim Spielstart (Laptop, E-Mail): drei Mails, Enricos Hilferuf, ein Angebot von
+  A.I.M. und die Einführung von I.M.P. mit dem Code. Nichts von Speck, nichts über Bobby Ray's, die
+  Versicherung oder Arulco. Achten auf: Die Texte sind die von UB, ganz zu lesen und ohne Reste von
+  JA2. Enricos Mail öffnen setzt kein Lesezeichen für I.M.P., die Einführung von I.M.P. setzt es. Speichern
+  und Laden lässt den Posteingang gleich.
+- [ ] I.M.P.: Den Code aus der Mail (GP97SL) auf der Seite eingeben. Er wird angenommen, der alte
+  Code von JA2 (XEP624) nicht. Nach dem Anheuern kommt keine Mail mit dem Ergebnis, und wer keinen
+  I.M.P.-Söldner erstellt, bekommt wie in JA2 nach einigen Tagen eine Erinnerung (UB-Text).
+- [ ] Speck, noch einmal in Ruhe: Beim ersten Öffnen der Seite nach dem Öffnen des Laptops die sieben
+  Zitate, beim nächsten Öffnen des Laptops 83 (84, wenn schon jemand von M.E.R.C. im Team ist). Beim
+  Anheuern ohne genug Geld: Speck sagt, dass das Geld nicht reicht, ohne Meldungsfenster. Beim
+  Anheuern von Gaston wirbt er für Flo, bei Stogie für Biff. Achten auf: Ton und Untertitel
+  passen, es gibt keine Rede von Konto, Schulden oder Pleite.
 - [ ] Einen Söldner ab Spalte 14 (Tunnel, Komplex) entlassen: Nach der Ja/Nein-Frage kommt die
   Meldung „So weit im Osten verlässt dieser Söldner das Team nicht.“, und er bleibt. Achten auf:
   Die Meldung ist ganz zu lesen.
@@ -172,7 +187,7 @@ dann geht es in der taktischen Ansicht weiter.
 - [ ] Der Milizknopf auf der Karte ist abgeschaltet. Bobby Ray's und die Versicherung zeigen im
   Laptop die Seite „nicht gefunden“.
 - [ ] Die Landezone lässt sich nur in einen Sektor legen, der dem Spieler gehört.
-- [ ] Eine Woche warten: keine Zwischensequenz, keine E-Mail von Enrico. Gegnertrupps sind nur
+- [ ] Eine Woche warten: keine Zwischensequenz, keine weitere E-Mail von Enrico. Gegnertrupps sind nur
   unterwegs, wenn sie einen Sektor des Spielers angreifen.
 - [ ] Nach der Landung in H7 bleiben und die Zeit laufen lassen: Um 7:10 Uhr greifen Gegner aus H8
   an. Das geschieht nur, solange H7 geladen ist und Söldner dort stehen, und wieder jeden Morgen,
@@ -404,6 +419,7 @@ tools/selftest.sh $BUILD $JA2 - imp
 | `helicrash` | Mit dem Testclip als `intro/intro.mpg` im Datenordner des temporären `HOME`: Die Leertaste startet den ersten Zeitraffer auf der Karte und wird erst auf dem Intro-Bildschirm losgelassen; der Clip spielt trotzdem weiter, als gespielt gilt er erst dort. Nach 700 ms beendet ein erneutes Drücken der Leertaste ihn, dann steht der Trupp in H7 wie ohne Video. Der nächste Zeitraffer und ein Zeitraffer nach dem Laden eines Spielstands von danach bringen keinen Intro-Bildschirm. Nur mit UB. |
 | `hiring` | Anheuern über die Seiten im Laptop, mit den Knöpfen wie der Spieler. A.I.M.: mit UB ein Knopf für die einmalige Gebühr und einer für die Ausrüstung, abgezogen wird genau die Gebühr, ohne Kaution, mit der Ausrüstung des Profils, ohne den Spruch zur Vertragslänge; die Regeln haben 49 Absätze, keine Werbung für Bobby Ray's, Gaston ist ab dem Start da. M.E.R.C.: Konto und alle Söldner in der Reihenfolge von UB ab Tag 1, Gaston und Stogie mit eigenem Lebenslauf und Bild, Lesezeichen ohne E-Mail von Speck; ohne genug Geld kein Anheuern, sonst ist die Gebühr sofort bezahlt und der Söldner bringt den Schirm mit. Karte und Personal zeigen keinen Vertrag; nach 30 Tagen, Speichern, Laden und 8 weiteren Tagen sind beide Söldner noch da, niemand spricht vom Vertrag. Biggens kostet keinen Tagessatz. Speck (Zitate über den Dialog-Hook, ohne Ton schneller gelesen): erster Besuch 76-82, Besuch nach erneutem Öffnen des Laptops 83, zu wenig Geld 86 ohne Meldungsfenster, nach dem Anheuern von Gaston 98, 85, 69 oder 70, 87; nach Speichern und Laden ein Besuch mit 84 und das Anheuern von Stogie ohne 85 und 87; nie die Eröffnungen von JA2 (Konto, Pleite, Leerlauf); die Liste gibt Gaston 94/96/98 und Stogie 95/97/99. Ein Söldner von A.I.M. und einer von M.E.R.C. werden vor der Ankunft entlassen: Die Gebühr kommt zurück (M.E.R.C. 10 Dollar weniger), je genau eine E-Mail von A.I.M. bzw. Speck über den Söldner, keine Ausrüstung bleibt liegen, das Personal führt sie nicht als gegangen, die Pause ist danach nicht gesperrt. In J14-1 und D16 (Spalte 14 und weiter) bleibt ein Söldner mit einer Meldung, in Spalte 13 nicht. Mit `-` (JA2): Speck beginnt mit Zitat 0 und beim zweiten Besuch mit 10, keine Zitate ab 76, drei Vertragslängen, zwei Knöpfe für die Ausrüstung, Kaution, Vertrag über eine Woche, M.E.R.C. mit zehn Söldnern ohne Konto und mit Bezahlung später, Devin kostet jeden Tag, kein Entlassen vor der Ankunft, in J14-1 geht der Söldner wie bisher. |
 | `imp` | Der Laptop erstellt einen I.M.P.-Söldner mit den Knöpfen wie der Spieler (den Code und das Geschlecht setzt der Test direkt). Mit UB: Name, Porträt, Stimme (Weiter dreimal ergibt Stimme 4), Fähigkeiten, Eigenschaften. Nach der Stimme fragt „Beginnen“, ob das Profil von vorn beginnen soll (der Test sagt Nein). Auf jeder Hauptseite stimmen Schritt, Platz der vier Knöpfe, Freigaben und Hinweis. Die Stimmenseite hat vier Stimmen für Männer und drei für Frauen. Mit zwei Fähigkeiten nach abgebrochenen Eigenschaften gibt es die Bonuspunkte neu. Nach dem Anheuern: Stufe 4, Stimme 57, Calico 950 in der Hand und nirgends Munition, Gebühr wie in UB, die Kampfgeräusche der Stimme laufen ohne Absturz, und alles stimmt nach Speichern und Laden. Mit `-` (JA2): vor dem Fragebogen führt „Registrieren“ ohne Frage zum Namen zurück, ab dem Porträt fragt „Beginnen“ wie bisher; Fragebogen mit 16 Fragen, Stufe 1, MP5K oder Beretta mit Magazinen, drei Stimmen (Weiter dreimal ergibt Stimme 1), Stimme 51. |
+| `emails` | Neues Spiel: Posteingang mit UB aus drei Mails (Enricos Hilferuf, Angebot von A.I.M., Einführung von I.M.P.), jeder Betreff gleich dem Eintrag aus `EMAIL25.EDT` (der Test liest die Datei selbst); ohne UB die vier alten Mails von JA2 und die Einführung. Der Code der Einführung wird angenommen, ein anderer nicht (mit UB GP97SL). Die Ergebnis-Mail von I.M.P. ist mit UB aus, mit UB sterben 10000 Aufrufe der Routine für nicht angeheuerte Söldner keinen. Die Antwort von A.I.M. für Meltdown (Anfang 176 wie die Versicherung von JA2) zeigt ihre Einträge unverändert; Speichern und Laden lassen den Posteingang gleich. Im Laptop öffnet der Test jede Mail wie der Spieler: nur I.M.P. setzt das Lesezeichen. Ein Söldner von A.I.M. und einer von M.E.R.C., vor der Ankunft entlassen, bringen je eine Erstattung mit Absender, Länge und dem Namen im Text (kein `$MERCNAME$`). Die Stufenaufstieg-Mail von M.E.R.C. gibt es mit UB nicht, mit JA2 schon. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 
