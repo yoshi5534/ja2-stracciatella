@@ -1,7 +1,7 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 4a (Figuren) und 4b (Gegenstände), Dezember 2026. Etappe 3 ist
-abgeschlossen. Von Etappe 4 fehlen noch 4c bis 4f. Anleitung: [README.md](README.md).
+Stand: Ende von Etappe 4c (Anheuern), Dezember 2026. Etappe 3 ist abgeschlossen. Von Etappe 4
+fehlen noch 4d bis 4f. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -42,8 +42,9 @@ abgeschlossen. Von Etappe 4 fehlen noch 4c bis 4f. Anleitung: [README.md](README
 **Laptop**
 - Bobby Ray's und die Versicherung zeigen die vorhandene Seite „nicht gefunden“. Die Werbung der
   Versicherung auf der AIM-Seite führt ebenfalls dorthin.
-- Enricos UB-E-Mail, der AIM-Rabatt, M.E.R.C. ab dem ersten Tag und die UB-Händler folgen in
-  Etappe 4 und 5.
+- Enricos UB-E-Mail, die E-Mails zur Erstattung, Specks Sprüche und die UB-Händler folgen in 4e
+  und 4f, die Gaben nach der Laptop-Quest in Etappe 5. Anheuern bei A.I.M. und M.E.R.C. folgt seit
+  4c den Regeln von UB, siehe „Etappe 4c“.
 
 **Spielstart**
 - Jerry, Absturzszene und Absturzanimation fehlen (Etappe 5). Das Video des Absturzes spielt seit
@@ -54,8 +55,9 @@ abgeschlossen. Von Etappe 4 fehlen noch 4c bis 4f. Anleitung: [README.md](README
 **Söldner und Gegenstände**
 - Seit Etappe 4b hat UB alle Gegenstände des Originals mit Werten, Namen aus `ITMDSC25.EDT` und
   Bildern, siehe „Etappe 4b“. Seit Etappe 4a kommen die Figurendaten aus `JA25PROF.DAT`, und die
-  Figuren tragen ihre UB-Namen und -Rollen, siehe „Etappe 4a“. Die Regeln fürs Anheuern, I.M.P.,
-  die Händler und die E-Mails folgen in 4c bis 4f, die Gespräche in Etappe 5.
+  Figuren tragen ihre UB-Namen und -Rollen, siehe „Etappe 4a“. Seit 4c gelten die Regeln fürs
+  Anheuern von UB, siehe „Etappe 4c“. I.M.P., die Händler und die E-Mails folgen in 4d bis 4f, die
+  Gespräche in Etappe 5.
 - Einen nicht definierten Gegenstand auf einer UB-Karte lässt das Spiel nicht mehr mit einer
   Warnung weg, die Karte lädt dann wie bei JA2 nicht. Der Selbsttest `maps` prüft, dass es keinen
   gibt.
@@ -68,9 +70,10 @@ abgeschlossen. Von Etappe 4 fehlen noch 4c bis 4f. Anleitung: [README.md](README
 - UB-Schnellspeicherstände von vor Commit 1a8ff28d2 heißen `QuickSave`. Schnellladen findet sie
   nicht mehr, der Ladebildschirm zeigt sie noch an.
 - UB-Spielstände aus Etappe 1 und aus anderen Versionen der Mod lehnt das Spiel mit einer Meldung
-  ab (7474e2d43). Seit Etappe 4a hat die Mod die Version 0.8.0 und den Zustand 8, Spielstände der
-  Etappen 1 bis 3 (bis Mod 0.7.0, Zustand 7) laden nicht mehr. Sie hätten die Profile und
-  Gegenstände von JA2.
+  ab (7474e2d43). Seit Etappe 4c hat die Mod die Version 0.9.0 und den Zustand 9. Spielstände der
+  Etappen 1 bis 3 (bis Mod 0.7.0, Zustand 7) laden nicht mehr, sie hätten die Profile und
+  Gegenstände von JA2. Auch die der Etappen 4a und 4b (Mod 0.8.0, Zustand 8) laden nicht mehr,
+  ihnen fehlt das Konto bei M.E.R.C.
 - Dead is Dead mit UB ist nur im Code geprüft, nie gespielt.
 
 **Offene Frage**
@@ -169,7 +172,8 @@ Bekannte Grenzen:
   Die UB-Skripte der Figuren rufen keine davon auf. Ihre eigenen Aktionen 301 bis 310 kennt der
   Fork noch nicht, sie tun nichts.
 - **Anwerben von Tex und anderen:** Das Original hat in `RecruitRPC` eigene Regeln (Tex wird
-  getarnt, Vertragsbeginn, Spruch beim Anheuern, Aktion 309). Sie kommen mit 4c bzw. Etappe 5.
+  getarnt, Vertragsbeginn, Spruch beim Anheuern, Aktion 309). Den Vertragsbeginn setzt seit 4c
+  jedes Anwerben, der Rest kommt in Etappe 5.
 - **Händlercode von Devin:** Für Händler 5 gelten im Code noch Regeln, die für Devin geschrieben
   sind. Solange Betty keine Ware hat, wirken sie nicht. 4e muss sie anpassen.
 - **Kleines Porträt von Maria:** UB streicht es, die Mod behält den Eintrag von JA2. Maria kommt in
@@ -297,6 +301,96 @@ Bekannte Grenzen:
   Händler von UB kommen in 4e.
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
+
+## Etappe 4c: Anheuern
+
+Anheuern ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4c.md),
+42feba4fb..e99044353 und der Dokumentationscommit danach). Mit UB gelten die Regeln des Originals:
+A.I.M. und M.E.R.C. kosten einmalig mit Ausrüstung, ohne Kaution und ohne Vertragsende. Alle
+Söldner von M.E.R.C., auch Gaston und Stogie, sind ab Tag 1 da. Wer vor der Ankunft entlassen
+wird, kostet nichts. Ab Spalte 14 lässt sich niemand mehr entlassen, und Biggens kostet keinen
+Tagessatz. Ohne UB bleibt JA2 unverändert, auch die Zufallsfolge.
+
+Was aus den Patches dazukam:
+
+- **PATCH063** (Regeln von A.I.M.): Die Seite liest `AIMPOL25.EDT` statt `aimpol.edt` und zeigt die
+  drei zusätzlichen Absätze von UB.
+- **PATCH065** (Anheuern bei A.I.M.): Die Seite eines Söldners zeigt einen Preis und „Mit
+  Ausrüstung“, die Videokonferenz je einen Knopf für die einmalige Gebühr und die Ausrüstung.
+  Abgezogen wird genau die Gebühr (`uiWeeklySalary`), die Ausrüstung des Profils kommt mit. Der
+  Söldner fragt nicht nach der Vertragslänge. Das Original zeigt in der Videokonferenz noch einen
+  erklärenden Satz zur Gebühr. Den gibt es hier nicht, die zwei Knöpfe tragen eigene Beschriftungen
+  (Entscheidung 1).
+- **PATCH075** (Gaston und Stogie): Beide stehen am Ende der Liste von M.E.R.C., mit Lebenslauf aus
+  `MERCBIOS.EDT` von UB und Bild aus ihrem Profil. Bubba, Larry, Numb und Cougar sind ab Tag 1
+  gelistet. Die Daten stehen in `mercs-MERC-listings.patch.json`. Der Fork hat einen Eintrag für
+  beide Larrys, also 12 Einträge statt der 13 des Originals. Specks Sprüche zu Gaston und Stogie
+  fehlen (4f).
+- **PATCH076** (Speck wird vorher bezahlt): Die Gebühr wird beim Anheuern abgezogen und als
+  Zahlung an M.E.R.C. gebucht. Es gibt kein Bezahlen später, keine Sperre des Kontos und keinen
+  Ausfall der Seite. Reicht das Geld nicht, kommt die vorhandene Meldung von A.I.M. über fehlendes
+  Geld statt Specks Spruch (Entscheidung 1). Die Buchung heißt wie in JA2, nicht wie im Original.
+- **PATCH079:** M.E.R.C. schreibt keine E-Mail über neue Söldner.
+- **PATCH072 und PATCH080** (Erstattung, Vorlagen c708a1d4 und a436e0da): Ein Söldner, der vor der
+  Ankunft entlassen wird, bringt bei A.I.M. die ganze Gebühr zurück, bei M.E.R.C. die Gebühr minus
+  10 Dollar. Die Buchung ist wie im Original eine Anheuerung mit positivem Betrag. Die E-Mails dazu
+  kommen in 4f, die Stelle im Code ist markiert.
+- **PATCH081** (Vorlage 27b6b89a): Ein vor der Ankunft entlassener Söldner bringt keine Ausrüstung
+  zurück, es kommt keine Frage nach ihrem Ort, und das Personal führt ihn nicht als gegangen.
+- **PATCH147** (Vorlage 67332318): Kein Vertrag von A.I.M. läuft ab, es gibt keine Verlängerung und
+  keine Warnung. Karte und Personal zeigen keinen Vertrag (siehe Entscheidung 4). Der Vertragsbeginn
+  wird für jeden Söldner gesetzt. Beim Spielstart sind seltener Söldner anderswo beschäftigt (3 statt
+  5 je Stufe), nur bis Gaston, und Gaston ist immer da. Söldner von M.E.R.C. bringen den Schirm
+  mit. Unterwegs lässt sich ein Söldner auf der Karte entlassen. Ab Spalte 14 (in und hinter den
+  Tunneln, auf jeder Ebene) verlässt niemand das Team. Es fehlen die Gaben nach der Laptop-Quest
+  (Messer, Feldflasche, Uhr), 4f bzw. Etappe 5.
+
+Entscheidungen des Plans:
+
+1. **Keine Söldner-Zitate** bis Etappe 5: Wo das Original ein Zitat abspielt, zeigt das Spiel einen
+   kurzen eigenen Hinweis (Englisch und Deutsch) oder die Meldung, die JA2 schon hat.
+2. **E-Mails** zur Erstattung und von I.M.P. kommen in 4f. In 4c wird nur das Geld erstattet.
+3. **Specks Sprüche** (in UB anders nummeriert) und die Gaben nach der Laptop-Quest gehören zu 4f
+   bzw. Etappe 5.
+4. **Vertragsanzeige auf der Karte:** die Tage seit dem Anheuern und die einmalige Gebühr statt des
+   Vertragsendes, wie im Original.
+
+Bei der Umsetzung entschieden:
+
+- **Beschriftungen:** „Einmalig“ und „Mit Ausrüstung“ (Englisch „One-time fee“ und „Gear
+  included“) sind kurze, gewöhnliche Wendungen, eigene Texte. Die Akten von M.E.R.C. benutzen
+  „Einmalig:“ vor dem Preis.
+- **Kein Patch von `game.json`:** M.E.R.C. ist nicht über die Tage in `game.json` ab Tag 1 da, denn
+  dann käme die Begrüßungsmail von JA2, die UB nicht hat. Stattdessen setzt das Spiel mit UB das
+  Lesezeichen beim Öffnen des Laptops und schickt keine Mail von Speck, wie im Original.
+- **Zu wenig Geld bei M.E.R.C.:** die vorhandene Meldung von A.I.M., siehe PATCH076.
+- **Konto auf der Startseite von M.E.R.C.:** Knopf und Feld des Kontos sind ausgeblendet, das
+  Konto gilt ab Spielstart. Das Original zeigt dort einen eigenen Text, der hier fehlt.
+- **Spielstände:** Zustand 9, Mod 0.9.0. Spielstände der Etappen 4a und 4b haben kein Konto bei
+  M.E.R.C. und laden nicht mehr.
+- **Biggens** kostet keinen Tagessatz. Die einmalige Zahlung beim Anwerben läuft über den
+  vorhandenen Weg (Gesprächsaktion), den erst das Gespräch in Etappe 5 erreicht.
+- **Nur ein Weg zum Entlassen:** Fork und Original entlassen nur über das Vertragsmenü auf der
+  Karte (auch „Abbrechen“ bei einer Verlängerung). Die Sperre ab Spalte 14 sitzt dort, an derselben
+  Stelle wie im Original. Das Personal hat keine Funktion zum Entlassen. Andere Gründe zu gehen
+  (Moral, unbezahlte Figur, Vertragsende) sperrt auch das Original nicht. Die Meldung kommt wie im
+  Original nach der Ja/Nein-Frage.
+- **Sortierung nach Vertragsende** auf der Karte: Söldner von A.I.M. ohne Vertragsende stehen
+  hinten. Das Original sortiert nach einem veralteten Wert.
+- **Werbung auf der Seite von A.I.M.:** Blumen ab Tag 2, Versicherung ab Tag 7, keine Werbung für
+  Bobby Ray's und die Bestattung, wie im Original.
+
+Bekannte Grenzen:
+
+- **Specks Sprüche:** Das Konto gilt ab Tag 1, also spielt Speck seine Sprüche beim ersten Besuch
+  und nach dem Anheuern. Sie haben noch die Nummern von JA2, in den UB-Tönen sind das andere Sätze
+  (4f). Auch der Spruch zum fast leeren Konto kann zur Begrüßung kommen, wie im Original.
+- **Erstattung und I.M.P.:** Die E-Mails fehlen bis 4f.
+- **Startseite von M.E.R.C.:** Wo das Konto stand, ist eine leere Stelle.
+- **Personal:** Für Söldner von M.E.R.C. zeigt die Seite einen offenen Betrag wie im Original,
+  obwohl schon alles bezahlt ist.
+- **Entlassen unterwegs:** Moral und Ruf bei A.I.M. leiden wie bei einem früh entlassenen
+  Söldner, und der Verlauf nennt ihn entlassen, wie im Original.
 
 ## Etappe 3d: Abweichungen und Grenzen
 
@@ -674,7 +768,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
 | 1 | 16 | 5 | 10 | 0 |
-| 2 | 45 | 2 | 55 | 0 |
+| 2 | 49 | 2 | 51 | 0 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -745,15 +839,15 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH060 | 1b971a8a | Items/Weapons | CHE_GUEVARA_CANTEEN can be used as a Canteen | erledigt | 2dceb458c |
 | PATCH060 | 2fcceea5 | Items/Weapons | adding GL_FLARE | erledigt | Gegenstand 154, passt in beide Granatwerfer (ecdcd10b6, 2dceb458c) |
 | PATCH060 | 32e1f0a8 | Items/Weapons | add new UB weapons and items | erledigt | Alle Gegenstände mit Werten, Namen aus `ITMDSC25.EDT` und Bildern (ecdcd10b6), keine undefinierten Gegenstände auf den Karten (3e5012cd2), Bodenbilder wie im Original (cced6a68a) |
-| PATCH065 | bd9b2013 | Merc/AIM | Laptop/AIM - change the merc hiring screen for the new simplified hiring arrangements | offen | Etappe 4 |
+| PATCH065 | bd9b2013 | Merc/AIM | Laptop/AIM - change the merc hiring screen for the new simplified hiring arrangements | erledigt | Ein Preis, ein Knopf für die Gebühr und einer für die Ausrüstung, kein Spruch zur Vertragslänge (42feba4fb, a4efc98f6). Eigene Beschriftungen statt des erklärenden Satzes des Originals |
 | PATCH071 | d8d42f65 | Laptop | using 2.5 email texts | offen | Etappe 5. `EMAIL25.EDT` wird nicht gelesen |
-| PATCH072 | c708a1d4 | Merc/Contracts/Refund | A.I.M. refunds fully if merc is dismissed before arrival | offen | Etappe 4 |
+| PATCH072 | c708a1d4 | Merc/Contracts/Refund | A.I.M. refunds fully if merc is dismissed before arrival | offen | Teilweise: ganze Gebühr zurück, Ankunft gestrichen (e99044353). Die E-Mail fehlt, 4f |
 | PATCH073 | 50caa976 | Merc | using UB soldier profiles | offen | Etappe 4. `JA25PROF.DAT` wird nicht gelesen |
-| PATCH075 | dd4fa4a9 | Merc/MERC | Laptop/MERC - adding 2 new mercs (Stogie and Gaston) to M.E.R.C. roster | offen | Etappe 4 |
-| PATCH076 | 9cc31a91 | Merc/MERC | Laptop/MERC - now we pay Speck upfront | offen | Etappe 4 |
-| PATCH079 | c4c753ac | Laptop | no new merc email | offen | Etappe 4 |
-| PATCH080 | a436e0da | Merc/Contracts/Refund | refund from M.E.R.C. | offen | Etappe 4 |
-| PATCH081 | 27b6b89a | Merc/Contracts/Refund | handle differently if merc leaves the team before arrival | offen | Etappe 4 |
+| PATCH075 | dd4fa4a9 | Merc/MERC | Laptop/MERC - adding 2 new mercs (Stogie and Gaston) to M.E.R.C. roster | offen | Teilweise: Gaston und Stogie mit Lebenslauf und Bild, alle Söldner ab Tag 1 (f2568a37f). Specks Sprüche zu ihrem Tod fehlen, 4f |
+| PATCH076 | 9cc31a91 | Merc/MERC | Laptop/MERC - now we pay Speck upfront | erledigt | f2568a37f. Bei zu wenig Geld die Meldung von A.I.M. statt Specks Spruch, die Buchung heißt wie in JA2 |
+| PATCH079 | c4c753ac | Laptop | no new merc email | erledigt | f2568a37f |
+| PATCH080 | a436e0da | Merc/Contracts/Refund | refund from M.E.R.C. | offen | Teilweise: Gebühr minus 10 Dollar zurück (e99044353). Die E-Mail fehlt, 4f |
+| PATCH081 | 27b6b89a | Merc/Contracts/Refund | handle differently if merc leaves the team before arrival | erledigt | Keine Frage nach der Ausrüstung, nicht im Personal als gegangen (e99044353) |
 | PATCH082 | 7612a0a7 | Merc/Contracts | Laptop/IMP, adding new male voice #4 | offen | Etappe 4. Stimmen stehen in `imp.json`, Stimme 57 ist dort nicht eingetragen |
 | PATCH082 | a3efafcc | Merc/IMP/NewVoice | skip under heavy fire quote if voice is the new one | offen | Etappe 4 |
 | PATCH082 | c1ae1447 | Merc/IMP/NewVoice | Laptop/IMP, adding new male voice | offen | Etappe 4. Wie oben, fehlt in `imp.json` |
@@ -795,7 +889,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH143 | 3d8d4c82 | Campaign/RPC | RPC Tex | offen | Etappe 5 |
 | PATCH144 | b22a1440 | Campaign/NPC | civilians in UB towns | offen | Etappe 5 |
 | PATCH146 | 241163eb | Campaign | updated cinematic videos | erledigt | Umwandlung mit `tools/ub-convert-videos.sh` (92693ba77), Wiedergabe mit pl_mpeg (fcfcfacb4, e553d857b), Video des Endes (97d5423cd), des Absturzes (8d02bec95) |
-| PATCH147 | 67332318 | Merc/Contracts | more merc hiring stuff | offen | Etappe 4 |
+| PATCH147 | 67332318 | Merc/Contracts | more merc hiring stuff | offen | Teilweise: Verträge ohne Ende, Anzeige auf Karte und Personal, Vertragsbeginn, Söldner beim Start anderswo (42feba4fb, a4efc98f6), Schirm von M.E.R.C. (f2568a37f), Entlassen unterwegs, Sperre ab Spalte 14 (e99044353). Die Gaben nach der Laptop-Quest fehlen (4f bzw. Etappe 5), der Spruch bei der Sperre auch (Etappe 5) |
 | PATCH150 | 1e5d775f | Campaign/NPC | update civilian quotes for UB | offen | Etappe 5 |
 | PATCH154 | 95c5a35e | Merc/Contracts | merc departing equipment handling | offen | Etappe 4. Die Meldung für Söldner ohne Profil steht noch in `Map_Screen_Interface.cc` |
 | PATCH159 | 9c3d50e0 | TacticalAI | TAI AI handling of Flare | erledigt | 2dceb458c. Der zweite Teil (Sicherheitsabstand im Granatwerfer) greift im Original nie, der Fork halbiert ihn für alle Lichter |

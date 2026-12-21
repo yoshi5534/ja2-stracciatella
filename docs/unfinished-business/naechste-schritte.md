@@ -1,7 +1,7 @@
 # Nächste Schritte
 
-Stand: 21. Dezember 2026. Etappe 3 ist abgeschlossen (3a bis 3d). In Etappe 4 sind 4a (Figuren)
-und 4b (Gegenstände) fertig, als Nächstes kommt 4c (Anheuern).
+Stand: 21. Dezember 2026. Etappe 3 ist abgeschlossen (3a bis 3d). In Etappe 4 sind 4a (Figuren),
+4b (Gegenstände) und 4c (Anheuern) fertig, als Nächstes kommt 4d (I.M.P.).
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -12,7 +12,7 @@ eine der beiden Richtungen.
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
-| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | 4a und 4b fertig, als Nächstes 4c |
+| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | 4a bis 4c fertig, als Nächstes 4d |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -48,8 +48,8 @@ Sie hat sechs Teile, je mit eigenem Plan (Überblick im
 |---|---|---|
 | 4a | Figurendaten (`JA25PROF.DAT`, Namen und Rollen, fest verdrahtete Figurennummern, Morris) | fertig, 99213a317, d2acab19e..75241568e und die Commits der Abnahme danach |
 | 4b | Gegenstände, Waffen, Kaliber ([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-4b.md)) | fertig, ecdcd10b6..2c539c2cd und der Dokumentationscommit danach |
-| 4c | Anheuern bei AIM und M.E.R.C. (einmalige Gebühr mit Ausrüstung, ohne Kaution und Vertragsende; M.E.R.C. ab Tag 1 mit Gaston und Stogie), Entlassungssperre ab Spalte 14, Biggens | als Nächstes |
-| 4d | I.M.P. (Stufe 4, Calico 950, Stimme 57) | offen |
+| 4c | Anheuern bei AIM und M.E.R.C. (einmalige Gebühr mit Ausrüstung, ohne Kaution und Vertragsende; M.E.R.C. ab Tag 1 mit Gaston und Stogie), Entlassungssperre ab Spalte 14, Biggens | fertig, 42feba4fb..e99044353 und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4c.md)) |
+| 4d | I.M.P. (Stufe 4, Calico 950, Stimme 57) | als Nächstes |
 | 4e | Händler Raul (I11) und Betty (I10) | offen |
 | 4f | Specks Sprüche auf der M.E.R.C.-Seite, E-Mails aus `EMAIL25.EDT` | offen |
 
@@ -67,13 +67,27 @@ Absturzszene, Rauls Selbstmord und Bettys Ware nach Quests.
 
 4b kam vor den Aufgaben 2 bis 4 von 4a, weil ein neues UB-Spiel mit den UB-Figurendaten an
 unbekannten Gegenständen scheiterte. Was in 4a und 4b entschieden wurde und welche Grenzen
-bleiben, steht in [progress.md](progress.md) unter „Etappe 4a“ und „Etappe 4b“. Spielstände der
-Etappen 1 bis 3 laden seit 4a nicht mehr (Zustand 8, Mod 0.8.0).
+bleiben, steht in [progress.md](progress.md) unter „Etappe 4a“, „Etappe 4b“ und „Etappe 4c“.
+Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b seit 4c nicht mehr
+(Zustand 9, Mod 0.9.0).
 
 Als Nächstes:
 
-- **Push** von 4a und 4b.
-- **4c** (Anheuern), danach 4d bis 4f.
+- **Push** von 4c.
+- **4d** (I.M.P.), danach 4e und 4f.
+
+Offene Punkte aus 4c:
+
+- **Sichtprüfung** der Seiten von A.I.M. und M.E.R.C. und des Entlassens (siehe
+  [README](README.md)): Passen „Einmalig“ und „Mit Ausrüstung“ in ihre Knöpfe und „Einmalig:“ in
+  die Akten von M.E.R.C., wie sieht die leere Stelle des Kontos auf der Startseite aus, ist die
+  Meldung der Entlassungssperre ganz zu lesen.
+- **4f:** Specks Sprüche in der Nummerierung von UB (auch zu Gaston und Stogie), die E-Mails zur
+  Erstattung von A.I.M. und M.E.R.C. (die Stelle in `Merc_Contract.cc` ist markiert).
+- **Etappe 5:** die Gaben nach der Laptop-Quest (Messer, Feldflasche, Uhr), der Spruch eines
+  Söldners, der ab Spalte 14 nicht geht, Biggens' einmalige Zahlung über sein Gespräch.
+- **Finanzen:** Die Erstattung erscheint wie im Original als Anheuerung mit positivem Betrag. Mit
+  den Mails in 4f prüfen, ob ein eigener Text besser ist.
 
 Offene Punkte aus 4a und 4b:
 
@@ -91,8 +105,8 @@ Offene Punkte aus 4a und 4b:
   suchen, ohne den Test zu wiederholen.
 - **Händlercode von Devin** gilt noch für Händler 5 (jetzt Betty). In 4e anpassen, mit der Ware des
   Originals für Betty.
-- **Anwerben:** Die UB-Regeln in `RecruitRPC` (Tex getarnt, Vertragsbeginn, Spruch, Aktion 309) in
-  4c oder Etappe 5 übernehmen.
+- **Anwerben:** Die UB-Regeln in `RecruitRPC` (Tex getarnt, Spruch, Aktion 309) in Etappe 5
+  übernehmen. Den Vertragsbeginn setzt seit 4c jedes Anwerben.
 - **Gesprächsaktionen** von JA2 mit JA2-Figuren und die UB-Aktionen 301 bis 310: Etappe 5.
 - **Gesicht von Jerry:** Das Original lädt Jerry (76) mit den Gesichtern für Gespräche ohne Figur
   vor. Im Fork steht diese Liste im C++-Code (`Dialogue_Control.cc`). Mit seinen Gesprächen in

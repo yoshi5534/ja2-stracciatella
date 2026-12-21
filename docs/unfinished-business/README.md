@@ -3,7 +3,8 @@
 Mit der Mod `unfinished-business` startet Stracciatella die Kampagne „Jagged Alliance 2:
 Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 
-**Stand: Etappe 3 von 6 abgeschlossen, von Etappe 4 die Teile 4a (Figuren) und 4b (Gegenstände).**
+**Stand: Etappe 3 von 6 abgeschlossen, von Etappe 4 die Teile 4a (Figuren), 4b (Gegenstände) und 4c
+(Anheuern).**
 Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man kann speichern und laden. Die
 Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche und acht im Untergrund. In jedem
 stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco tritt mehr auf. Einkommen, Miliz,
@@ -20,8 +21,10 @@ die Videos umgewandelt (Einrichten, Schritt 3), spielt vor der Ankunft in H7 der
 Hubschraubers und am Ende das Video der Raketen. Die Hauptquest lässt sich also von H7 bis zum
 Abspann spielen. Seit Etappe 4a und 4b kommen die Figuren aus den UB-Profilen (Manuel, Biggens,
 Betty, Raul, Morris, Jerry, Rudy stehen in ihren Sektoren), und alle Gegenstände und Waffen von UB
-sind da. Es fehlen noch die Regeln fürs Anheuern, I.M.P., die Händler und die E-Mails von UB (4c bis
-4f) sowie Gespräche, Quests, Texte und Zitate (Etappe 5). Was fehlt und welche Grenzen bekannt sind,
+sind da. Seit 4c gelten die Regeln fürs Anheuern von UB: A.I.M. und M.E.R.C. kosten einmalig mit
+Ausrüstung, ohne Kaution und Vertragsende, M.E.R.C. hat ab Tag 1 alle Söldner mit Gaston und
+Stogie, und ab Spalte 14 lässt sich niemand mehr entlassen. Es fehlen noch I.M.P., die Händler und
+die E-Mails von UB (4d bis 4f) sowie Gespräche, Quests, Texte und Zitate (Etappe 5). Was fehlt und welche Grenzen bekannt sind,
 steht in [progress.md](progress.md). Wie es weitergeht, steht in
 [naechste-schritte.md](naechste-schritte.md).
 
@@ -112,6 +115,26 @@ dann geht es in der taktischen Ansicht weiter.
 
 - [ ] Ein neues Spiel beginnt ohne das Arulco-Intro.
 - [ ] Söldner lassen sich anheuern, eine medizinische Kaution verlangt niemand.
+- [ ] A.I.M., Seite eines Söldners: Statt der Preise für einen Tag, eine und zwei Wochen steht ein
+  Preis da, statt des Preises für die Ausrüstung „Mit Ausrüstung“. In der Videokonferenz gibt es je
+  einen Knopf „Einmalig“ und „Mit Ausrüstung“ (Englisch „One-time fee“ und „Gear included“).
+  Achten auf: Beide Beschriftungen passen in ihre Knöpfe, nichts ist abgeschnitten. Die Seite der
+  Regeln von A.I.M. hat die drei zusätzlichen Absätze von UB.
+- [ ] M.E.R.C. ist ab Tag 1 als Lesezeichen da, ohne E-Mail von Speck. Auf der Startseite fehlen der
+  Knopf und das Feld des Kontos. Achten auf: Die leere Stelle sieht nicht kaputt aus (das
+  Original hat dort einen Text, der hier fehlt).
+- [ ] M.E.R.C., Akten: Alle Söldner sind da, am Ende Gaston und Stogie mit Bild und Lebenslauf. Neben
+  dem Preis steht „Einmalig:“ (Englisch „One-time fee:“). Achten auf: Die Beschriftung passt in
+  ihre Spalte. Anheuern zieht die Gebühr sofort ab, reicht das Geld nicht, kommt die Meldung
+  von A.I.M. über fehlendes Geld.
+- [ ] Karte: Ein Söldner von A.I.M. oder M.E.R.C. zeigt statt des Vertragsendes die Tage seit dem
+  Anheuern und als Kosten die einmalige Gebühr. Im Laptop unter Personal steht bei Vertrag und
+  Tagessatz „N/A“.
+- [ ] Einen Söldner anheuern und vor seiner Ankunft auf der Karte entlassen: Die Gebühr kommt
+  zurück (bei M.E.R.C. 10 Dollar weniger), keine Frage nach der Ausrüstung.
+- [ ] Einen Söldner ab Spalte 14 (Tunnel, Komplex) entlassen: Nach der Ja/Nein-Frage kommt die
+  Meldung „So weit im Osten verlässt dieser Söldner das Team nicht.“, und er bleibt. Achten auf:
+  Die Meldung ist ganz zu lesen.
 - [ ] Zeit laufen lassen: Das Video des Absturzes spielt mit Ton, mittig im Bild, oben und unten
   schwarz. Danach steht der Trupp neben dem Wrack in H7. Beim nächsten Zeitraffer und nach dem
   Laden eines Spielstands kommt das Video nicht wieder.
@@ -257,6 +280,7 @@ tools/selftest.sh $BUILD $JA2 $UB ending
 tools/selftest.sh $BUILD $JA2 $UB ending-video
 tools/selftest.sh $BUILD $JA2 $UB ending-missing
 tools/selftest.sh $BUILD $JA2 $UB helicrash
+tools/selftest.sh $BUILD $JA2 $UB hiring
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -291,6 +315,7 @@ tools/selftest.sh $BUILD $JA2 - morris
 tools/selftest.sh $BUILD $JA2 - controlpanel
 tools/selftest.sh $BUILD $JA2 - missileswitch
 tools/selftest.sh $BUILD $JA2 - ending
+tools/selftest.sh $BUILD $JA2 - hiring
 ```
 
 | Test | Prüft |
@@ -306,7 +331,7 @@ tools/selftest.sh $BUILD $JA2 - ending
 | `shooting` | Mit UB feuern Söldner nach der Landung Barrett (43), TAR21 (47), VAL (48), Micro Uzi (57) und Hand Cannon (63) je einmal: gewöhnliche Kugeln (keine Flammen, kein Kreaturenspeichel), eine Patrone weniger im Magazin, kein Gas am Ziel. Keine Waffe hinterlässt das große Kreaturengas (159), und wie im Original gibt es keinen sicheren Treffer gegen einen sterbenden Söldner: ein Messer trifft ihn nicht sicher, 47 (kein Messer) kann nicht stechen. Ein Söldner trinkt aus der Feldflasche von Che Guevara wie aus einer Feldflasche (PATCH060). Vom Spiel ausgerüstete Gegner bekommen weder Messer noch Kleinteile (PATCH179). Mit `-` (JA2): Der Flammenwerfer (63) feuert Flammen, Königin (48) und Kleinkreatur (57) spucken, die Spucke der Königin hinterlässt das große Kreaturengas; ein Messer trifft einen sterbenden Söldner sicher, die Tentakel (47) nicht; manche Gegner bekommen Messer und Kleinteile. |
 | `saveload` | Nach der Landung speichern und laden, der Zustand der Hauptquest bleibt erhalten. Ein JA2-Spielstand wird abgelehnt, und das laufende Spiel bleibt erhalten. |
 | `saveload-prelanding` | Vor der Landung speichern, laden und weiter anheuern. Mit UB kommt der Intro-Bildschirm des Absturzes erst beim ersten Zeitraffer nach dem Laden, einmal. |
-| `ubsave` | Spielstände älterer und neuerer UB-Versionen werden abgelehnt, also auch die der Etappen 1 bis 3 (Zustand 7). |
+| `ubsave` | Spielstände älterer und neuerer UB-Versionen werden abgelehnt, also auch die der Etappen 1 bis 4b (bis Zustand 8). |
 | `mercleaves` | Ein Söldner verlässt außerhalb des Startsektors das Team. Mit UB bleibt seine Ausrüstung dort liegen, ohne Frage nach dem Ort. |
 | `firstbattle` | Nach dem ersten Kampf plant JA2 eine Zwischensequenz. Mit UB kommt keine. |
 | `world` | Die Strategiekarte zeigt die Welt der Kampagne: Bewegung, Auswahl, Städte, Ladebildschirme, Radar und die Gegner auf allen drei Schwierigkeitsstufen. |
@@ -346,6 +371,7 @@ tools/selftest.sh $BUILD $JA2 - ending
 | `ending-video` | Wie `ending`, mit dem Testclip (`assets/unittests/video/testclip.mpg`) als `intro/missileending.mpg` im Datenordner des temporären `HOME`: Das Video spielt mittig im 640x480-Bereich, schwarz drumherum, das erste Mal etwa 1 s lang, das zweite Mal bricht LEERTASTE es im ersten Bild ab; danach K16 und Abspann. Nur mit UB. |
 | `ending-missing` | Wie `ending`, ohne jede `intro/missileending.mpg`. Liegt das umgewandelte Video in den UB-Daten, wird der Test übersprungen (Exit 77). |
 | `helicrash` | Mit dem Testclip als `intro/intro.mpg` im Datenordner des temporären `HOME`: Die Leertaste startet den ersten Zeitraffer auf der Karte und wird erst auf dem Intro-Bildschirm losgelassen; der Clip spielt trotzdem weiter, als gespielt gilt er erst dort. Nach 700 ms beendet ein erneutes Drücken der Leertaste ihn, dann steht der Trupp in H7 wie ohne Video. Der nächste Zeitraffer und ein Zeitraffer nach dem Laden eines Spielstands von danach bringen keinen Intro-Bildschirm. Nur mit UB. |
+| `hiring` | Anheuern über die Seiten im Laptop, mit den Knöpfen wie der Spieler. A.I.M.: mit UB ein Knopf für die einmalige Gebühr und einer für die Ausrüstung, abgezogen wird genau die Gebühr, ohne Kaution, mit der Ausrüstung des Profils, ohne den Spruch zur Vertragslänge; die Regeln haben 49 Absätze, keine Werbung für Bobby Ray's, Gaston ist ab dem Start da. M.E.R.C.: Konto und alle Söldner in der Reihenfolge von UB ab Tag 1, Gaston und Stogie mit eigenem Lebenslauf und Bild, Lesezeichen ohne E-Mail von Speck; ohne genug Geld kein Anheuern, sonst ist die Gebühr sofort bezahlt und der Söldner bringt den Schirm mit. Karte und Personal zeigen keinen Vertrag; nach 30 Tagen, Speichern, Laden und 8 weiteren Tagen sind beide Söldner noch da, niemand spricht vom Vertrag. Biggens kostet keinen Tagessatz. Ein Söldner von A.I.M. und einer von M.E.R.C. werden vor der Ankunft entlassen: Die Gebühr kommt zurück (M.E.R.C. 10 Dollar weniger), keine Ausrüstung bleibt liegen, das Personal führt sie nicht als gegangen, die Pause ist danach nicht gesperrt. In J14-1 und D16 (Spalte 14 und weiter) bleibt ein Söldner mit einer Meldung, in Spalte 13 nicht. Mit `-` (JA2): drei Vertragslängen, zwei Knöpfe für die Ausrüstung, Kaution, Vertrag über eine Woche, M.E.R.C. mit zehn Söldnern ohne Konto und mit Bezahlung später, Devin kostet jeden Tag, kein Entlassen vor der Ankunft, in J14-1 geht der Söldner wie bisher. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 
