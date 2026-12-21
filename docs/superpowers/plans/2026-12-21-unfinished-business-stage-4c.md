@@ -43,9 +43,9 @@
 - Modify: `src/game/Laptop/AIMMembers.cc`, `src/game/Strategic/Merc_Contract.cc`, `src/game/Strategic/Strategic_Merc_Handler.cc`, `src/game/Strategic/MapScreen.cc` (Vertragsanzeige), `src/game/Laptop/AIM.cc` (Werbung), `src/game/Tactical/Soldier_Profile.cc` (`StartSomeMercsOnAssignment`), `UB::DataFile` (`aimpol.edt`)
 - Create: Selbsttest `hiring` (`src/game/SelfTest_Hiring.{h,cc}`)
 
-- [ ] **Step 1: Failing Selbsttest `hiring` (AIM):** Mit UB: einmalige Gebühr = Profilgebühr, Ausrüstung dabei, keine Kaution, nur ein Vertragsknopf; nach 30 Tagen kein Vertragsende (Review Focus 2), auch nach Speichern/Laden; Kartenanzeige zeigt Tage seit Anheuern. Ohne UB: JA2-Verträge unverändert (Review Focus 1).
-- [ ] **Step 2: Umsetzen** nach den Vorlagen (Entscheidung 4); `StartSomeMercsOnAssignment` 3·Stufe nur AIM/MERC; Policen-Text über `aimpol25.edt`; keine Bobby-Ray-Werbung.
-- [ ] **Step 3: Commit** `Hire AIM mercs as in Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest `hiring` (AIM):** Mit UB: einmalige Gebühr = Profilgebühr, Ausrüstung dabei, keine Kaution, nur ein Vertragsknopf; nach 30 Tagen kein Vertragsende (Review Focus 2), auch nach Speichern/Laden; Kartenanzeige zeigt Tage seit Anheuern. Ohne UB: JA2-Verträge unverändert (Review Focus 1).
+- [x] **Step 2: Umsetzen** nach den Vorlagen (Entscheidung 4); `StartSomeMercsOnAssignment` 3·Stufe nur AIM/MERC; Policen-Text über `aimpol25.edt`; keine Bobby-Ray-Werbung.
+- [x] **Step 3: Commit** `Hire AIM mercs as in Unfinished Business`.
 
 ### Task 2: MERC
 
@@ -53,9 +53,9 @@
 - Modify: `src/game/Laptop/Mercs.cc`, `assets/mods/unfinished-business/data/mercs-MERC-listings.patch.json` (Gaston/Stogie, Biografien 11/12, Freischaltung ab Tag 1), `game.json`-Patch (MERC online ab Tag 1), `src/game/Tactical/Merc_Hiring.cc` (Schirm beim Anheuern)
 - Modify: Selbsttest `hiring`
 
-- [ ] **Step 1: Failing Selbsttest (MERC):** Mit UB: Konto ab Spielstart, alle 13 Söldner in der Reihenfolge des Originals ab Tag 1, Gebühr im Voraus mit Finanzeintrag, kein Zahlen nach Tagen, Seite geht nie offline, Gaston und Stogie mit Biografie und Bild, MERC-Söldner bekommen beim Anheuern einen Schirm. Ohne UB unverändert.
-- [ ] **Step 2: Umsetzen** (Entscheidungen 1, 3).
-- [ ] **Step 3: Commit** `Hire MERC mercs as in Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest (MERC):** Mit UB: Konto ab Spielstart, alle 13 Söldner in der Reihenfolge des Originals ab Tag 1, Gebühr im Voraus mit Finanzeintrag, kein Zahlen nach Tagen, Seite geht nie offline, Gaston und Stogie mit Biografie und Bild, MERC-Söldner bekommen beim Anheuern einen Schirm. Ohne UB unverändert.
+- [x] **Step 2: Umsetzen** (Entscheidungen 1, 3).
+- [x] **Step 3: Commit** `Hire MERC mercs as in Unfinished Business`.
 
 ### Task 3: Erstattung, Biggens, Entlassungssperre
 
@@ -63,15 +63,15 @@
 - Modify: Entlassen-Pfade (`MapScreen.cc` ~Kontextmenü, `Personnel.cc`, `Assignments.cc`), `Strategic_Merc_Handler.cc` (Biggens), Textdateien für den eigenen Hinweis
 - Modify: Selbsttest `hiring`
 
-- [ ] **Step 1: Failing Selbsttests:** Entlassen vor der Ankunft (auch während des Transports) erstattet AIM voll, MERC Gebühr −10, ohne liegengelassene Ausrüstung (Review Focus 3); Biggens kostet einmalig statt täglich; ab Spalte 14 (auch Ebene 1-3) lässt sich kein Söldner entlassen, auf jedem Weg, mit eigenem Hinweis (Review Focus 4). Ohne UB unverändert.
-- [ ] **Step 2: Umsetzen** (Entscheidungen 1, 2).
-- [ ] **Step 3: Commit** `Refund and keep mercs as in Unfinished Business`.
+- [x] **Step 1: Failing Selbsttests:** Entlassen vor der Ankunft (auch während des Transports) erstattet AIM voll, MERC Gebühr −10, ohne liegengelassene Ausrüstung (Review Focus 3); Biggens kostet einmalig statt täglich; ab Spalte 14 (auch Ebene 1-3) lässt sich kein Söldner entlassen, auf jedem Weg, mit eigenem Hinweis (Review Focus 4). Ohne UB unverändert.
+- [x] **Step 2: Umsetzen** (Entscheidungen 1, 2).
+- [x] **Step 3: Commit** `Refund and keep mercs as in Unfinished Business`.
 
 ### Task 4: Abnahme und Dokumentation
 
 **Files:**
 - Modify: `docs/unfinished-business/progress.md`, `README.md`, `naechste-schritte.md`, ggf. `UB_GameStart.h`/`manifest.json`
 
-- [ ] **Step 1: Dokumentation** (Patches PATCH065, 075, 076, 079, Entscheidungen, bekannte Grenzen) und Sichtprüfung im README (AIM- und MERC-Seite, Entlassen).
-- [ ] **Step 2: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein JA2-Spielstand lädt.
-- [ ] **Step 3: Commit** `Document hiring in Unfinished Business`.
+- [x] **Step 1: Dokumentation** (Patches PATCH065, 075, 076, 079, Entscheidungen, bekannte Grenzen) und Sichtprüfung im README (AIM- und MERC-Seite, Entlassen).
+- [x] **Step 2: Gesamtabnahme:** voller Build ohne neue Warnungen, `cargo test --workspace`, Unit-Tests, alle Selbsttests mit und ohne UB, ein JA2-Spielstand lädt.
+- [x] **Step 3: Commit** `Document hiring in Unfinished Business`.
