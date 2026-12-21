@@ -3,8 +3,8 @@
 Mit der Mod `unfinished-business` startet Stracciatella die Kampagne „Jagged Alliance 2:
 Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 
-**Stand: Etappe 3 von 6 abgeschlossen, von Etappe 4 die Teile 4a (Figuren), 4b (Gegenstände) und 4c
-(Anheuern).**
+**Stand: Etappe 3 von 6 abgeschlossen, von Etappe 4 die Teile 4a (Figuren), 4b (Gegenstände), 4c
+(Anheuern) und 4d (I.M.P.).**
 Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man kann speichern und laden. Die
 Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche und acht im Untergrund. In jedem
 stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco tritt mehr auf. Einkommen, Miliz,
@@ -23,8 +23,9 @@ Abspann spielen. Seit Etappe 4a und 4b kommen die Figuren aus den UB-Profilen (M
 Betty, Raul, Morris, Jerry, Rudy stehen in ihren Sektoren), und alle Gegenstände und Waffen von UB
 sind da. Seit 4c gelten die Regeln fürs Anheuern von UB: A.I.M. und M.E.R.C. kosten einmalig mit
 Ausrüstung, ohne Kaution und Vertragsende, M.E.R.C. hat ab Tag 1 alle Söldner mit Gaston und
-Stogie, und ab Spalte 14 lässt sich niemand mehr entlassen. Es fehlen noch I.M.P., die Händler und
-die E-Mails von UB (4d bis 4f) sowie Gespräche, Quests, Texte und Zitate (Etappe 5). Was fehlt
+Stogie, und ab Spalte 14 lässt sich niemand mehr entlassen. Seit 4d erstellt I.M.P. Söldner der
+Stufe 4 mit Calico 950, Fähigkeiten statt Fragebogen und einer vierten Männerstimme. Es fehlen noch
+die Händler und die E-Mails von UB (4e und 4f) sowie Gespräche, Quests, Texte und Zitate (Etappe 5). Was fehlt
 und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht, steht in
 [naechste-schritte.md](naechste-schritte.md).
 
@@ -142,6 +143,12 @@ dann geht es in der taktischen Ansicht weiter.
   ab, der Ton verstummt sofort, der Trupp steht in H7.
 - [ ] Beide Videos: Bild und Ton laufen gleich schnell und bis zum Ende, ohne Ruckeln, Streifen
   oder Farbfehler. Ohne umgewandelte Videos kommt keins, und das Spiel läuft weiter.
+- [ ] I.M.P. (Laptop, Seite „I.M.P.“): Nach dem Namen folgen Porträt, Stimme, Fähigkeiten und
+  Eigenschaften, in dieser Reihenfolge. Auf der Hauptseite sind die vier Knöpfe in dieser Reihenfolge
+  angeordnet, fertige Teile zeigen ihr Symbol, noch nicht freigegebene sind abgedeckt. Der Hinweis
+  nennt den nächsten Schritt. Achten auf: Jeder Hinweis passt in sein Feld, nichts ist abgeschnitten
+  (Englisch und Deutsch). Die Stimmenseite hat vier Stimmen, bei Stimme 4 spielt die Probe. Es gibt
+  keinen Fragebogen. Der fertige Söldner hat Stufe 4 und eine Calico 950 in der Hand, ohne Magazin.
 - [ ] Die Karte zeigt nur die UB-Sektoren mit ihren Namen, Varrez als einzige Stadt und keine Minen.
 - [ ] Der Trupp kann nach H8 gehen und trifft dort auf Gegner.
 - [ ] Ohne Gegner geht der Trupp von H7 über H8, H9, I9, I10, I11, I12 und J12 nach J13.
@@ -281,6 +288,7 @@ tools/selftest.sh $BUILD $JA2 $UB ending-video
 tools/selftest.sh $BUILD $JA2 $UB ending-missing
 tools/selftest.sh $BUILD $JA2 $UB helicrash
 tools/selftest.sh $BUILD $JA2 $UB hiring
+tools/selftest.sh $BUILD $JA2 $UB imp
 
 # Erst UB, dann JA2 mit dem Spielstand von UB
 tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
@@ -316,6 +324,7 @@ tools/selftest.sh $BUILD $JA2 - controlpanel
 tools/selftest.sh $BUILD $JA2 - missileswitch
 tools/selftest.sh $BUILD $JA2 - ending
 tools/selftest.sh $BUILD $JA2 - hiring
+tools/selftest.sh $BUILD $JA2 - imp
 ```
 
 | Test | Prüft |
@@ -372,6 +381,7 @@ tools/selftest.sh $BUILD $JA2 - hiring
 | `ending-missing` | Wie `ending`, ohne jede `intro/missileending.mpg`. Liegt das umgewandelte Video in den UB-Daten, wird der Test übersprungen (Exit 77). |
 | `helicrash` | Mit dem Testclip als `intro/intro.mpg` im Datenordner des temporären `HOME`: Die Leertaste startet den ersten Zeitraffer auf der Karte und wird erst auf dem Intro-Bildschirm losgelassen; der Clip spielt trotzdem weiter, als gespielt gilt er erst dort. Nach 700 ms beendet ein erneutes Drücken der Leertaste ihn, dann steht der Trupp in H7 wie ohne Video. Der nächste Zeitraffer und ein Zeitraffer nach dem Laden eines Spielstands von danach bringen keinen Intro-Bildschirm. Nur mit UB. |
 | `hiring` | Anheuern über die Seiten im Laptop, mit den Knöpfen wie der Spieler. A.I.M.: mit UB ein Knopf für die einmalige Gebühr und einer für die Ausrüstung, abgezogen wird genau die Gebühr, ohne Kaution, mit der Ausrüstung des Profils, ohne den Spruch zur Vertragslänge; die Regeln haben 49 Absätze, keine Werbung für Bobby Ray's, Gaston ist ab dem Start da. M.E.R.C.: Konto und alle Söldner in der Reihenfolge von UB ab Tag 1, Gaston und Stogie mit eigenem Lebenslauf und Bild, Lesezeichen ohne E-Mail von Speck; ohne genug Geld kein Anheuern, sonst ist die Gebühr sofort bezahlt und der Söldner bringt den Schirm mit. Karte und Personal zeigen keinen Vertrag; nach 30 Tagen, Speichern, Laden und 8 weiteren Tagen sind beide Söldner noch da, niemand spricht vom Vertrag. Biggens kostet keinen Tagessatz. Ein Söldner von A.I.M. und einer von M.E.R.C. werden vor der Ankunft entlassen: Die Gebühr kommt zurück (M.E.R.C. 10 Dollar weniger), keine Ausrüstung bleibt liegen, das Personal führt sie nicht als gegangen, die Pause ist danach nicht gesperrt. In J14-1 und D16 (Spalte 14 und weiter) bleibt ein Söldner mit einer Meldung, in Spalte 13 nicht. Mit `-` (JA2): drei Vertragslängen, zwei Knöpfe für die Ausrüstung, Kaution, Vertrag über eine Woche, M.E.R.C. mit zehn Söldnern ohne Konto und mit Bezahlung später, Devin kostet jeden Tag, kein Entlassen vor der Ankunft, in J14-1 geht der Söldner wie bisher. |
+| `imp` | Der Laptop erstellt einen I.M.P.-Söldner mit den Knöpfen wie der Spieler (den Code und das Geschlecht setzt der Test direkt). Mit UB: Name, Porträt, Stimme (Weiter dreimal ergibt Stimme 4), Fähigkeiten, Eigenschaften. Auf jeder Hauptseite stimmen Schritt, Platz der vier Knöpfe, Freigaben und Hinweis. Die Stimmenseite hat vier Stimmen für Männer und drei für Frauen. Mit zwei Fähigkeiten nach abgebrochenen Eigenschaften gibt es die Bonuspunkte neu. Nach dem Anheuern: Stufe 4, Stimme 57, Calico 950 in der Hand und nirgends Munition, Gebühr wie in UB, die Kampfgeräusche der Stimme laufen ohne Absturz, und alles stimmt nach Speichern und Laden. Mit `-` (JA2): Fragebogen mit 16 Fragen, Stufe 1, MP5K oder Beretta mit Magazinen, drei Stimmen (Weiter dreimal ergibt Stimme 1), Stimme 51. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 

@@ -1,7 +1,7 @@
 # Nächste Schritte
 
 Stand: 21. Dezember 2026. Etappe 3 ist abgeschlossen (3a bis 3d). In Etappe 4 sind 4a (Figuren),
-4b (Gegenstände) und 4c (Anheuern) fertig, als Nächstes kommt 4d (I.M.P.).
+4b (Gegenstände), 4c (Anheuern) und 4d (I.M.P.) fertig, als Nächstes kommt 4e (Händler).
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -12,7 +12,7 @@ eine der beiden Richtungen.
 |---|---|---|---|
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
-| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | 4a bis 4c fertig, als Nächstes 4d |
+| 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler | Claude | 4a bis 4d fertig, als Nächstes 4e |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -49,8 +49,8 @@ Sie hat sechs Teile, je mit eigenem Plan (Überblick im
 | 4a | Figurendaten (`JA25PROF.DAT`, Namen und Rollen, fest verdrahtete Figurennummern, Morris) | fertig, 99213a317, d2acab19e..75241568e und die Commits der Abnahme danach |
 | 4b | Gegenstände, Waffen, Kaliber ([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-4b.md)) | fertig, ecdcd10b6..2c539c2cd und der Dokumentationscommit danach |
 | 4c | Anheuern bei AIM und M.E.R.C. (einmalige Gebühr mit Ausrüstung, ohne Kaution und Vertragsende; M.E.R.C. ab Tag 1 mit Gaston und Stogie), Entlassungssperre ab Spalte 14, Biggens | fertig, 42feba4fb..38d9f79e8 und die Korrektur danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4c.md)) |
-| 4d | I.M.P. (Stufe 4, Calico 950, Stimme 57) | als Nächstes |
-| 4e | Händler Raul (I11) und Betty (I10) | offen |
+| 4d | I.M.P. (Stufe 4, Calico 950, Stimme 57, Fähigkeiten statt Fragebogen, neue Reihenfolge der Seiten) | fertig, bb4ff6212, 1dc1a520b und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4d.md)) |
+| 4e | Händler Raul (I11) und Betty (I10) | als Nächstes |
 | 4f | Specks Sprüche auf der M.E.R.C.-Seite, E-Mails aus `EMAIL25.EDT` | offen |
 
 **Entscheidungen des Nutzers (20. Dezember 2026):**
@@ -73,8 +73,21 @@ Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b sei
 
 Als Nächstes:
 
-- **Push** von 4c.
-- **4d** (I.M.P.), danach 4e und 4f.
+- **Push** von 4d.
+- **4e** (Händler Raul und Betty), danach 4f.
+
+Offene Punkte aus 4d:
+
+- **Sichtprüfung** der I.M.P.-Seiten (siehe [README](README.md)): Reihenfolge Porträt, Stimme,
+  Fähigkeiten, Eigenschaften, passen die Hinweistexte, spielt die Probe der Stimme 4.
+- **4f:** Die Mails von I.M.P. (Einführung, Ergebnis). Der Fork schickt die Ergebnis-Mail mit UB
+  noch (`send_profile_results_email`), das Original nicht.
+- **Porträt:** Die Hauptseite von I.M.P. gibt das Porträt nie frei (zwei Zeilen in
+  `ExitIMPMainPage`). Schon im Fork so, mit UB bei mehr Schritten.
+- **Selbsttest `imp`:** Er prüft keine Zurückwege (Abbrechen auf der letzten Seite, Porträt und
+  Stimme erneut öffnen) und setzt Code und Geschlecht direkt.
+- **API:** `UB::PlaysOldBattleSound` nimmt wie `SaysUnderHeavyFire` kein Kampagnenflag, der Aufrufer
+  prüft `UB::IsActive()`. Eine Linie wäre klarer.
 
 Offene Punkte aus 4c:
 

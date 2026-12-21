@@ -1,7 +1,7 @@
 # Unfinished Business: Fortschritt
 
-Stand: Ende von Etappe 4c (Anheuern), Dezember 2026. Etappe 3 ist abgeschlossen. Von Etappe 4
-fehlen noch 4d bis 4f. Anleitung: [README.md](README.md).
+Stand: Ende von Etappe 4d (I.M.P.), Dezember 2026. Etappe 3 ist abgeschlossen. Von Etappe 4
+fehlen noch 4e und 4f. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -42,8 +42,8 @@ fehlen noch 4d bis 4f. Anleitung: [README.md](README.md).
 **Laptop**
 - Bobby Ray's und die Versicherung zeigen die vorhandene Seite „nicht gefunden“. Die Werbung der
   Versicherung auf der AIM-Seite führt ebenfalls dorthin.
-- Enricos UB-E-Mail, die E-Mails zur Erstattung, Specks Sprüche und die UB-Händler folgen in 4e
-  und 4f, die Gaben nach der Laptop-Quest in Etappe 5. Anheuern bei A.I.M. und M.E.R.C. folgt seit
+- Enricos UB-E-Mail, die E-Mails zur Erstattung und von I.M.P., Specks Sprüche und die UB-Händler
+  folgen in 4e und 4f, die Gaben nach der Laptop-Quest in Etappe 5. Anheuern bei A.I.M. und M.E.R.C. folgt seit
   4c den Regeln von UB, siehe „Etappe 4c“.
 
 **Spielstart**
@@ -56,8 +56,8 @@ fehlen noch 4d bis 4f. Anleitung: [README.md](README.md).
 - Seit Etappe 4b hat UB alle Gegenstände des Originals mit Werten, Namen aus `ITMDSC25.EDT` und
   Bildern, siehe „Etappe 4b“. Seit Etappe 4a kommen die Figurendaten aus `JA25PROF.DAT`, und die
   Figuren tragen ihre UB-Namen und -Rollen, siehe „Etappe 4a“. Seit 4c gelten die Regeln fürs
-  Anheuern von UB, siehe „Etappe 4c“. I.M.P., die Händler und die E-Mails folgen in 4d bis 4f, die
-  Gespräche in Etappe 5.
+  Anheuern von UB, siehe „Etappe 4c“. I.M.P. erstellt Söldner nach UB-Regeln, siehe „Etappe 4d“. Die Händler und die
+  E-Mails folgen in 4e und 4f, die Gespräche in Etappe 5.
 - Einen nicht definierten Gegenstand auf einer UB-Karte lässt das Spiel nicht mehr mit einer
   Warnung weg, die Karte lädt dann wie bei JA2 nicht. Der Selbsttest `maps` prüft, dass es keinen
   gibt.
@@ -301,6 +301,69 @@ Bekannte Grenzen:
   Händler von UB kommen in 4e.
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
+
+## Etappe 4d: I.M.P.
+
+I.M.P. ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-4d.md), bb4ff6212 und die
+Korrektur 1dc1a520b). Mit UB erstellt das Programm Söldner wie im Original: Stufe 4, eine Calico 950
+ohne Magazin in der Hand, kein Fragebogen, sondern die Auswahl der Fähigkeiten, und als vierte
+Männerstimme die Stimme 57. Die Seiten folgen einer neuen Reihenfolge: Name, Porträt, Stimme,
+Fähigkeiten, Eigenschaften. Fertige Teile zeigen auf der Hauptseite ihr Symbol. Ohne UB bleibt JA2
+unverändert (Fragebogen, Stufe 1, Ausrüstung, drei bzw. sechs Stimmen, Zufallsfolge, Spielstände).
+
+Übernommene Vorlagen aus ja2-ub-comparison:
+
+- **286cd1cd** (PATCH093): Startstufe 4, Datenpatch `imp.patch.json`.
+- **05539371** (PATCH094): Die Calico 950 ersetzt MP5K und Beretta, ohne Magazin, in der Hand.
+- **dc522ad9** (PATCH086): Fähigkeiten statt Fragebogen, über `imp.pick_skills_directly` in
+  `game.patch.json`.
+- **a42e25d6** (PATCH090): Hauptknöpfe mit neuen Plätzen und Freigaben, dazu **65059b1** (PATCH089,
+  neue Reihenfolge der Seiten) und **4714169** (PATCH092, Symbole fertiger Teile). a42e25d6 allein
+  ließe die Seite halb in der alten und halb in der neuen Reihenfolge, die Freigaben gehören zu der
+  neuen. Die Schrittnummern bleiben, wie sie sind. Die Reihenfolge steht in `IMP_MainPage.h`.
+- **f23a85d** (PATCH095): Nach dem Abbrechen der Eigenschaften werden die Bonuspunkte neu gezählt
+  (mit UB). Ohne das behielte ein Söldner nach geänderten Fähigkeiten die alten Punkte, denn die
+  neue Reihenfolge erlaubt es, die Fähigkeiten nach den Eigenschaften zu ändern. Das Review fand
+  das (1dc1a520b).
+- **a3efafcc** (PATCH082): Die Stimme 57 überspringt den Spruch bei starkem Beschuss
+  (`UB::SaysUnderHeavyFire`). Der Fork unterscheidet nach Stimme, nicht nach Profilnummer.
+- **5dbe3c16** (PATCH199): Die Stimmen 51 bis 56 mischen bei Kampfgeräuschen alte und neue
+  Aufnahmen, je zur Hälfte (`UB::PlaysOldBattleSound`, ein `Random(100)` je Söldner mit Profil, nur
+  mit UB).
+- **7612a0a7 und c1ae1447** (PATCH082): Stimme 57 als vierte Männerstimme, Frauen behalten drei.
+- Die Texte kommen aus `IMPTXT25.EDT` (Alias von `imptext.edt`).
+
+Bewusst weggelassen: **3b1b769** (der Regler der Eigenschaften ist im Original ein paar Pixel
+breiter, der Wertebereich ist gleich, nur Zierde).
+
+Entscheidungen des Plans:
+
+1. **IMP-E-Mails** (Einführung, Ergebnis) kommen mit den E-Mails in 4f. Der Fork schickt die
+   Ergebnis-Mail mit UB noch, das Original nicht.
+2. **Fähigkeiten statt Fragebogen** über den vorhandenen Schalter, mit UB immer an.
+3. **Kampfgeräusche** der neuen Stimme wie im Original, nur mit UB.
+
+Bei der Umsetzung entschieden:
+
+- **Tarnset:** Die Fähigkeit „getarnt“ bringt wie im Original ein Tarnset. Die `imp.json` des Forks
+  hat es nicht, deshalb ergänzt es der Datenpatch.
+- **Vier eigene Hinweistexte** auf der Hauptseite (Englisch und Deutsch) nennen den nächsten Schritt
+  (Porträt, Stimme, Fähigkeiten, Eigenschaften). JA2 behält seine Texte.
+
+Bekannte Grenzen:
+
+- **E-Mails von I.M.P.:** fehlen bis 4f.
+- **Symbol des Porträts:** Die Hauptseite lädt das Porträt bei jedem Betreten und gibt es nie frei.
+  Das war schon im Fork so, mit UB geschieht es bei mehr Schritten. Nicht behoben.
+- **Entlassen auf der letzten Seite:** Wer dort abbricht und die Fähigkeiten neu wählt, behält die
+  Bonuspunkte, wie im Original.
+- **Zurückwege:** Der Selbsttest geht die Seiten einmal vorwärts durch. Abbrechen von der letzten
+  Seite und das erneute Öffnen von Porträt und Stimme prüft er nicht.
+- **Hauptseite:** Das Wort „Voice 1“ steht schon vor der Wahl da, wie im Original.
+- **Kampfgeräusche:** Die Reihenfolge der Zufallswürfe und die Wahl der Aufnahme prüft nur das
+  Lesen des Codes. Die Tests prüfen die Bedingung und dass der Aufruf nicht abstürzt, Ton gibt es
+  dort nicht.
+- **Eingabe des Codes und Geschlecht** setzt der Selbsttest direkt, nicht über den Laptop.
 
 ## Etappe 4c: Anheuern
 
@@ -774,7 +837,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
 | 1 | 16 | 5 | 10 | 0 |
-| 2 | 50 | 2 | 50 | 0 |
+| 2 | 58 | 2 | 42 | 0 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -854,14 +917,14 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH079 | c4c753ac | Laptop | no new merc email | erledigt | f2568a37f |
 | PATCH080 | a436e0da | Merc/Contracts/Refund | refund from M.E.R.C. | offen | Teilweise: Gebühr minus 10 Dollar zurück (e99044353). Die E-Mail fehlt, 4f |
 | PATCH081 | 27b6b89a | Merc/Contracts/Refund | handle differently if merc leaves the team before arrival | erledigt | Keine Frage nach der Ausrüstung, nicht im Personal als gegangen (e99044353) |
-| PATCH082 | 7612a0a7 | Merc/Contracts | Laptop/IMP, adding new male voice #4 | offen | Etappe 4. Stimmen stehen in `imp.json`, Stimme 57 ist dort nicht eingetragen |
-| PATCH082 | a3efafcc | Merc/IMP/NewVoice | skip under heavy fire quote if voice is the new one | offen | Etappe 4 |
-| PATCH082 | c1ae1447 | Merc/IMP/NewVoice | Laptop/IMP, adding new male voice | offen | Etappe 4. Wie oben, fehlt in `imp.json` |
-| PATCH086 | dc522ad9 | Merc/IMP | Laptop/IMP - replace personality quiz with skill/trait form | offen | Etappe 4. Das Formular ist vorhanden, die Mod setzt `imp.pick_skills_directly` noch nicht |
+| PATCH082 | 7612a0a7 | Merc/Contracts | Laptop/IMP, adding new male voice #4 | erledigt | Stimme 57 als vierte Männerstimme in `imp.patch.json` (bb4ff6212) |
+| PATCH082 | a3efafcc | Merc/IMP/NewVoice | skip under heavy fire quote if voice is the new one | erledigt | `UB::SaysUnderHeavyFire`, nach der Stimme statt nach der Profilnummer (bb4ff6212) |
+| PATCH082 | c1ae1447 | Merc/IMP/NewVoice | Laptop/IMP, adding new male voice | erledigt | Wie oben |
+| PATCH086 | dc522ad9 | Merc/IMP | Laptop/IMP - replace personality quiz with skill/trait form | erledigt | Die Mod setzt `imp.pick_skills_directly` (bb4ff6212) |
 | PATCH088 | 62906730 | Merc/IMP | Laptop/IMP - grant extra attribute points if not all skills are selectedd | schon vorhanden | `IMP_Attribute_Selection.cc`, wirkt erst mit dem Schalter aus PATCH086 |
-| PATCH090 | a42e25d6 | Merc/IMP | Laptop/IMP - update the main buttons | offen | Etappe 4 |
-| PATCH093 | 286cd1cd | Merc/IMP | Laptop/IMP - IMP chars are level 4 at start | offen | Etappe 4. `starting_level` in `imp.json` ist noch 1 |
-| PATCH094 | 05539371 | Merc/IMP | Laptop/IMP - IMP char always get 1 calico | offen | Etappe 4. `imp.json` unverändert. Die Calico 950 gibt es seit 4b (ecdcd10b6) |
+| PATCH090 | a42e25d6 | Merc/IMP | Laptop/IMP - update the main buttons | erledigt | Mit PATCH089 (65059b1, Reihenfolge der Seiten), PATCH092 (4714169, Symbole) und PATCH095 (f23a85d, Bonuspunkte nach Abbrechen), ohne 3b1b769 (bb4ff6212, 1dc1a520b) |
+| PATCH093 | 286cd1cd | Merc/IMP | Laptop/IMP - IMP chars are level 4 at start | erledigt | `starting_level` 4 in `imp.patch.json` (bb4ff6212) |
+| PATCH094 | 05539371 | Merc/IMP | Laptop/IMP - IMP char always get 1 calico | erledigt | Calico 950 ohne Magazin in der Hand, dazu ein Tarnset für die Fähigkeit „getarnt“ (bb4ff6212) |
 | PATCH097 | 605de937 | Campaign/Quests | laptop fix quest | offen | Etappe 5 |
 | PATCH099 | 36009e29 | Engine | Slight update to starting money | offen | Etappe 4. Mittel und schwer stimmen schon, auf leicht gibt es 45000 statt 40000 (`game.json`) |
 | PATCH100 | 118be788 | DisableFeature | no creatures | erledigt | Schalter `creatures`, auch im Sci-Fi-Modus (442078037) |
@@ -917,7 +980,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH187 | 3b52b454 | Campaign/RPC | RPC Manuel | offen | Etappe 5 |
 | PATCH194 | 59c7c187 | Merc/Quotes | play quote on NPC hired | offen | Etappe 5 |
 | PATCH194 | c5401c2b | Merc/Quotes | handling merc new quotes | offen | Etappe 5 |
-| PATCH199 | 5dbe3c16 | Merc/IMP/NewVoice | randomly use new and old IMP merc battle sounds | offen | Etappe 4 |
+| PATCH199 | 5dbe3c16 | Merc/IMP/NewVoice | randomly use new and old IMP merc battle sounds | erledigt | `UB::PlaysOldBattleSound` (bb4ff6212) |
 | PATCH202 | 64b84903 | Campaign/Sectors | CAMPAIGN - the fences at the power plant are electrified | erledigt | 6065835ce. Mit dem Ton der elektrischen Tür, wie im Original |
 
 ### Aus Priorität 0
