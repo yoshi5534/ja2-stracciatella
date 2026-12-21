@@ -43,6 +43,7 @@
 #include "Message.h"
 #include "MessageBoxScreen.h"
 #include "MouseSystem.h"
+#include "NewStrings.h"
 #include "NPC.h"
 #include "Overhead.h"
 #include "Overhead_Types.h"
@@ -73,6 +74,7 @@
 #include "Town_Militia.h"
 #include "TownModel.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 #include "Vehicles.h"
 #include "VObject.h"
 #include "VSurface.h"
@@ -4399,6 +4401,13 @@ static void BeginRemoveMercFromContract(SOLDIERTYPE* const s)
 {
 	if (s->bLife <= 0 || s->bAssignment == ASSIGNMENT_POW) return;
 
+	if (!UB::CanMercLeaveTeam(*s))
+	{
+		// The original has the merc refuse with a quote
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, *GCM->getNewString(NS_MERC_WONT_LEAVE_THIS_FAR_EAST));
+		return;
+	}
+
 	switch (s->ubWhatKindOfMercAmI)
 	{
 		case MERC_TYPE__MERC:
@@ -4442,6 +4451,22 @@ static void MercDismissConfirmCallBack(MessageBoxReturnValue const bExitValue)
 		// Setup history code
 		gpDismissSoldier->ubLeaveHistoryCode = HISTORY_MERC_FIRED;
 		BeginRemoveMercFromContract(gpDismissSoldier);
+	}
+}
+
+void DismissMercInContractMenu(SOLDIERTYPE& s)
+{
+	gpDismissSoldier = &s;
+
+	// If in the renewal sequence.. do right away...
+	// else put up requester.
+	if (gfInContractMenuFromRenewSequence)
+	{
+		MercDismissConfirmCallBack(MSG_BOX_RETURN_YES);
+	}
+	else
+	{
+		DoMapMessageBox(MSG_BOX_BASIC_STYLE, gzLateLocalizedString[STR_LATE_48], MAP_SCREEN, MSG_BOX_FLAG_YESNO, MercDismissConfirmCallBack);
 	}
 }
 
@@ -4510,19 +4535,7 @@ static void ContractMenuBtnCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason
 		break;
 
 		case( CONTRACT_MENU_TERMINATE ):
-			gpDismissSoldier = pSoldier;
-
-			// If in the renewal sequence.. do right away...
-			// else put up requester.
-			if (gfInContractMenuFromRenewSequence)
-			{
-				MercDismissConfirmCallBack(MSG_BOX_RETURN_YES);
-			}
-			else
-			{
-				DoMapMessageBox(MSG_BOX_BASIC_STYLE, gzLateLocalizedString[STR_LATE_48], MAP_SCREEN, MSG_BOX_FLAG_YESNO, MercDismissConfirmCallBack);
-			}
-
+			DismissMercInContractMenu(*pSoldier);
 			CloseContractMenu();
 			break;
 	}

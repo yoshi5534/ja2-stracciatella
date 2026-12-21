@@ -7,6 +7,9 @@ namespace SelfTest
 	 * Unfinished Business the merc costs a one-time fee with the gear and
 	 * without a deposit, and stays for good, also after a savegame; the map
 	 * shows the days since the hiring. Jagged Alliance 2 keeps its contracts
-	 * of a day, a week or two weeks. Returns true at the end. */
+	 * of a day, a week or two weeks. Biggens takes no daily salary in
+	 * Unfinished Business. A merc dismissed on the way is refunded there,
+	 * and nobody can be dismissed from map column 14 on. Returns true at the
+	 * end. */
 	bool HiringStep();
 }

@@ -167,6 +167,9 @@ extern BOOLEAN gfReEvaluateEveryonesNothingToDo;
 
 
 void CreateDestroyMouseRegionsForContractMenu( void );
+/* The player dismisses the merc in the contract menu: asks to confirm, or in
+ * the renewal sequence lets the merc go at once. */
+void DismissMercInContractMenu(SOLDIERTYPE&);
 void HandleShadingOfLinesForAssignmentMenus( void );
 void CreateDestroyScreenMaskForAssignmentAndContractMenus( void );
 

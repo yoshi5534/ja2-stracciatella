@@ -9,6 +9,7 @@
 #include "History.h"
 #include "Finances.h"
 #include "Game_Clock.h"
+#include "Game_Event_Hook.h"
 #include "Soldier_Add.h"
 #include "Dialogue_Control.h"
 #include "Soldier_Create.h"
@@ -617,6 +618,37 @@ void MakeCharacterDialogueEventContractEndingNoAskEquip(SOLDIERTYPE& s)
 static void CalculateMedicalDepositRefund(SOLDIERTYPE const&);
 
 
+/* Is the merc dismissed on the way? Only Unfinished Business lets the player
+ * dismiss a merc who hasn't arrived. */
+static bool IsDismissedBeforeArrival(SOLDIERTYPE const& s)
+{
+	return UB::IsActive() && s.bAssignment == IN_TRANSIT;
+}
+
+
+/* A.I.M. refunds the whole fee of a merc dismissed before the arrival,
+ * M.E.R.C. keeps 10 dollars (Merc Contract.c of the original). */
+static void RefundMercDismissedBeforeArrival(SOLDIERTYPE const& s)
+{
+	DeleteStrategicEvent(EVENT_DELAYED_HIRING_OF_MERC, s.ubID);
+
+	INT32 const fee = INT32(GetProfile(s.ubProfile).uiWeeklySalary);
+	INT32 refund = 0;
+	switch (s.ubWhatKindOfMercAmI)
+	{
+		case MERC_TYPE__AIM_MERC: refund = fee;      break;
+		case MERC_TYPE__MERC:     refund = fee - 10; break; // Speck's restocking fee
+		default: break;
+	}
+	// The original also sends the mail AIM_REFUND or MERC_REFUND here; they come with the mails of Unfinished Business.
+	if (refund != 0)
+	{
+		// The original books the refund as a hiring
+		AddTransactionToPlayersBook(HIRED_MERC, s.ubProfile, GetWorldTotalMin(), refund);
+	}
+}
+
+
 void StrategicRemoveMerc(SOLDIERTYPE& s)
 {
 	if (gfInContractMenuFromRenewSequence)
@@ -650,6 +682,8 @@ void StrategicRemoveMerc(SOLDIERTYPE& s)
 	{
 		SetupProfileInsertionDataForSoldier(&s);
 	}
+
+	if (IsDismissedBeforeArrival(s)) RefundMercDismissedBeforeArrival(s);
 
 	if (s.bAssignment >= ON_DUTY && s.ubGroupID)
 	{ // He/she is in a mvt group, remove and destroy the group
@@ -756,6 +790,16 @@ static void MercDepartEquipmentBoxCallBack(MessageBoxReturnValue);
  * left */
 static void NotifyPlayerOfMercDepartureAndPromptEquipmentPlacement(SOLDIERTYPE& s, bool add_rehire_button)
 {
+	if (IsDismissedBeforeArrival(s))
+	{
+		// The gear goes with the merc, there is nothing to ask (Merc Contract.c of the original)
+		StrategicRemoveMerc(s);
+		// As the message box would at its end
+		UnLockPauseState();
+		UnPauseGame();
+		return;
+	}
+
 	pLeaveSoldier = &s;
 
 	if (s.fSignedAnotherContract || s.ubWhatKindOfMercAmI != MERC_TYPE__AIM_MERC)

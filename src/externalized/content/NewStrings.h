@@ -16,6 +16,8 @@ enum NewStrings
 	// Unfinished Business: A.I.M. hires for a one-time fee, with the gear
 	NS_AIM_ONE_TIME_FEE,
 	NS_AIM_GEAR_INCLUDED,
+	// Unfinished Business: nobody leaves the team from column 14 on, where the original has the merc refuse
+	NS_MERC_WONT_LEAVE_THIS_FAR_EAST,
 
 	NS__LAST
 };

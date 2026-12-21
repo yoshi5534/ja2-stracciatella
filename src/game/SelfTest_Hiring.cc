@@ -1,11 +1,13 @@
 #include "SelfTest_Hiring.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
 #include "AIM.h"
 #include "AIMListingModel.h"
 #include "AIMMembers.h"
 #include "AIMPolicies.h"
+#include "Assignments.h"
 #include "Button_System.h"
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
@@ -15,12 +17,14 @@
 #include "Finances.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
+#include "Game_Events.h"
 #include "GameLoop.h"
 #include "GameInstance.h"
 #include "GameScreen.h"
 #include "JAScreens.h"
 #include "Laptop.h"
 #include "LaptopSave.h"
+#include "Map_Information.h"
 #include "MapScreen.h"
 #include "MERCListingModel.h"
 #include "MercPortrait.h"
@@ -28,6 +32,8 @@
 #include "Mercs.h"
 #include "Mercs_Files.h"
 #include "Merc_Contract.h"
+#include "Merc_Hiring.h"
+#include "Message.h"
 #include "MessageBoxScreen.h"
 #include "MouseSystem.h"
 #include "NewStrings.h"
@@ -35,15 +41,21 @@
 #include "Personnel.h"
 #include "SaveLoadGame.h"
 #include "ScreenIDs.h"
+#include "Soldier_Add.h"
 #include "Soldier_Control.h"
+#include "Soldier_Create.h"
 #include "Soldier_Find.h"
 #include "Soldier_Profile.h"
+#include "Strategic.h"
+#include "StrategicMap.h"
+#include "Tactical_Save.h"
 #include "Text.h"
 #include "Timer_Control.h"
 #include "UB_Items.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
+#include "World_Items.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -274,20 +286,43 @@ void CheckMercSiteAtStart()
 }
 
 
-/** The last entry of the finances */
+/** An entry of the finances */
 struct FinanceRecord { UINT8 code; UINT8 second_code; INT32 amount; };
+constexpr UINT32 FINANCE_RECORD_SIZE = 1 + 1 + 4 + 4 + 4;
 
-FinanceRecord LastFinanceRecord()
+
+/** The size of the finances, to find the records that come later */
+UINT32 FinanceFileSize()
 {
 	AutoSGPFile f(GCM->tempFiles()->openForReading(FINANCES_DATA_FILE));
-	BYTE data[1 + 1 + 4 + 4 + 4];
-	f->seek(f->size() - sizeof(data), FILE_SEEK_FROM_START);
-	f->read(data, sizeof(data));
-	FinanceRecord r;
-	r.code        = data[0];
-	r.second_code = data[1];
-	r.amount      = INT32(UINT32(data[6]) | UINT32(data[7]) << 8 | UINT32(data[8]) << 16 | UINT32(data[9]) << 24);
-	return r;
+	return f->size();
+}
+
+
+/** The entries of the finances from the given size of the file on */
+std::vector<FinanceRecord> FinanceRecordsSince(UINT32 const size)
+{
+	AutoSGPFile f(GCM->tempFiles()->openForReading(FINANCES_DATA_FILE));
+	std::vector<FinanceRecord> records;
+	BYTE data[FINANCE_RECORD_SIZE];
+	for (UINT32 pos = size; pos + sizeof(data) <= f->size(); pos += sizeof(data))
+	{
+		f->seek(pos, FILE_SEEK_FROM_START);
+		f->read(data, sizeof(data));
+		FinanceRecord r;
+		r.code        = data[0];
+		r.second_code = data[1];
+		r.amount      = INT32(UINT32(data[6]) | UINT32(data[7]) << 8 | UINT32(data[8]) << 16 | UINT32(data[9]) << 24);
+		records.push_back(r);
+	}
+	return records;
+}
+
+
+/** The last entry of the finances */
+FinanceRecord LastFinanceRecord()
+{
+	return FinanceRecordsSince(FinanceFileSize() - FINANCE_RECORD_SIZE).back();
 }
 
 
@@ -334,6 +369,218 @@ void CheckMercStays()
 	Check(LaptopSaveInfo.gubPlayersMercAccountStatus == MERC_ACCOUNT_VALID, ST::format("the account at M.E.R.C. is in order, not {}", LaptopSaveInfo.gubPlayersMercAccountStatus));
 	Check(!LaptopSaveInfo.fMercSiteHasGoneDownYet, "the site of M.E.R.C. never goes down");
 	Check(!HasMailFromSpeck(), "Speck doesn't write, neither for money nor about new mercs");
+}
+
+
+/** The character of the profile on the team, recruited as the player does */
+void Recruit(ProfileID const id)
+{
+	SOLDIERCREATE_STRUCT c{};
+	c.bTeam            = CIV_TEAM;
+	c.ubProfile        = id;
+	c.sSector          = gWorldSector;
+	c.sInsertionGridNo = FirstMerc().sGridNo;
+	SOLDIERTYPE* const s = TacticalCreateSoldier(c);
+	Check(s != nullptr, ST::format("profile {} can be created", id));
+	AddSoldierToSector(s);
+	Check(RecruitRPC(id), ST::format("profile {} can be recruited", id));
+	Check(FindSoldierByProfileIDOnPlayerTeam(id) != nullptr, ST::format("profile {} is on the team", id));
+}
+
+
+/** The size of the finances before the days with Biggens */
+UINT32 gFinancesBeforeBiggens = 0;
+
+/** In Unfinished Business, Biggens takes his fee once, when the player hires
+ * him. Devin of Jagged Alliance 2 wants his salary every day. */
+void CheckBiggensPaid(int const days)
+{
+	MERCPROFILESTRUCT const& p = GetProfile(UB::BIGGENS);
+	Check(p.sSalary > 0, ST::format("profile {} has a salary", UB::BIGGENS));
+	int payments = 0;
+	for (FinanceRecord const& r : FinanceRecordsSince(gFinancesBeforeBiggens))
+	{
+		if (r.code != PAYMENT_TO_NPC || r.second_code != UB::BIGGENS) continue;
+		++payments;
+		Check(r.amount == -p.sSalary, ST::format("the daily salary is {}, not {}", p.sSalary, -r.amount));
+	}
+	int const expected = UB::IsActive() ? 0 : days;
+	Check(payments == expected, ST::format("profile {} is paid {} times in {} days, not {}", UB::BIGGENS, expected, days, payments));
+	Check(p.iBalance == 0, ST::format("the player owes profile {} nothing, not {}", UB::BIGGENS, -p.iBalance));
+	Check(FindSoldierByProfileIDOnPlayerTeam(UB::BIGGENS) != nullptr, ST::format("profile {} is still on the team", UB::BIGGENS));
+}
+
+
+/** The merc of the given kind, hired to arrive in a day */
+SOLDIERTYPE& HireInTransit(ProfileID const id, INT8 const kind)
+{
+	MERCPROFILESTRUCT& p = GetProfile(id);
+	p.bMercStatus           = MERC_OK;
+	p.uiDayBecomesAvailable = 0;
+
+	MERC_HIRE_STRUCT h{};
+	h.ubProfileID               = id;
+	h.sSector                   = g_merc_arrive_sector;
+	h.iTotalContractLength      = 7;
+	h.fCopyProfileItemsOver     = TRUE;
+	h.uiTimeTillMercArrives     = GetWorldTotalMin() + 24 * 60;
+	h.ubInsertionCode           = INSERTION_CODE_ARRIVING_GAME;
+	h.fUseLandingZoneForArrival = TRUE;
+	h.bWhatKindOfMerc           = kind;
+	Check(HireMerc(h) == MERC_HIRE_OK, ST::format("profile {} can be hired", id));
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(id);
+	Check(s != nullptr && s->bAssignment == IN_TRANSIT, ST::format("profile {} is on the way", id));
+	return *s;
+}
+
+
+/** Another merc of A.I.M., who is not on the team */
+ProfileID OtherAimMerc()
+{
+	for (auto const* const listing : *GCM->aimListings())
+	{
+		ProfileID const id = listing->profileID;
+		if (id >= NUM_HIRED && id != gHired && !FindSoldierByProfileIDOnPlayerTeam(id)) return id;
+	}
+	Check(false, "A.I.M. has another merc to hire");
+	return NO_PROFILE;
+}
+
+
+/** How many items lie in the sector */
+size_t ItemsIn(SGPSector const& sector)
+{
+	size_t n = 0;
+	if (gfWorldLoaded && sector == gWorldSector)
+	{
+		for (WORLDITEM const& wi : gWorldItems) n += wi.fExists ? 1 : 0;
+	}
+	else
+	{
+		for (WORLDITEM const& wi : LoadWorldItemsFromTempItemFile(sector)) n += wi.fExists ? 1 : 0;
+	}
+	return n;
+}
+
+
+size_t CountEvents(StrategicEventKind const kind)
+{
+	size_t n = 0;
+	for (STRATEGICEVENT const* i = gpEventList; i; i = i->next)
+	{
+		if (i->ubCallbackID == kind) ++n;
+	}
+	return n;
+}
+
+
+bool IsListed(INT16 const (&list)[256], ProfileID const id)
+{
+	return std::find(std::begin(list), std::end(list), id) != std::end(list);
+}
+
+
+/** The merc dismissed before the arrival */
+struct Leaver
+{
+	ProfileID id;
+	INT8      kind;
+	SGPSector sector;
+	size_t    items;
+	INT32     refund;
+	INT32     balance;
+	size_t    arrivals;
+};
+Leaver gLeaver;
+
+
+/** Dismisses the merc of the given kind on the way, in the contract menu.
+ * Only Unfinished Business has the menu for a merc who hasn't arrived. */
+bool DismissInTransit(ProfileID const id, INT8 const kind)
+{
+	size_t const arrivals = CountEvents(EVENT_DELAYED_HIRING_OF_MERC);
+	SOLDIERTYPE& s = HireInTransit(id, kind);
+	Check(CountEvents(EVENT_DELAYED_HIRING_OF_MERC) == arrivals + 1, "the arrival of the merc is planned");
+	bool const can = CanExtendContractForSoldier(&s);
+	Check(can == UB::IsActive(), ST::format("the contract menu {} for a merc on the way", UB::IsActive() ? "opens" : "doesn't open"));
+	if (!can) return false;
+
+	INT32 const fee = INT32(GetProfile(id).uiWeeklySalary);
+	gLeaver = Leaver{ id, kind, s.sSector, ItemsIn(s.sSector), kind == MERC_TYPE__MERC ? fee - 10 : fee, LaptopSaveInfo.iCurrentBalance, arrivals };
+	Check(std::any_of(std::begin(s.inv), std::end(s.inv), [](OBJECTTYPE const& o) { return o.usItem != NOTHING; }), "the merc on the way carries the gear");
+	// The player picks the merc for the contract menu
+	SetInfoChar(&s);
+	DismissMercInContractMenu(s);
+	return true;
+}
+
+
+/** The merc who never arrived has left: A.I.M. gives the whole fee back,
+ * M.E.R.C. keeps 10 dollars. The gear goes with the merc, and personnel
+ * doesn't list the merc as departed. */
+void CheckRefund()
+{
+	ProfileID const id = gLeaver.id;
+	Check(!FindSoldierByProfileIDOnPlayerTeam(id), ST::format("profile {} has left the team", id));
+	INT32 const refund = LaptopSaveInfo.iCurrentBalance - gLeaver.balance;
+	Check(refund == gLeaver.refund, ST::format("profile {} is refunded {}, not {}", id, gLeaver.refund, refund));
+	FinanceRecord const r = LastFinanceRecord();
+	Check(r.code == HIRED_MERC && r.second_code == id && r.amount == gLeaver.refund,
+		ST::format("the finances show the refund, not code {}, profile {}, amount {}", r.code, r.second_code, r.amount));
+	size_t const items = ItemsIn(gLeaver.sector);
+	Check(items == gLeaver.items, ST::format("the gear is not left in {}: {} items, not {}", gLeaver.sector, gLeaver.items, items));
+	Check(CountEvents(EVENT_MERC_LEAVE_EQUIP_IN_OMERTA) == 0 && CountEvents(EVENT_MERC_LEAVE_EQUIP_IN_DRASSEN) == 0, "no gear is shipped");
+	Check(CountEvents(EVENT_DELAYED_HIRING_OF_MERC) == gLeaver.arrivals, "the merc doesn't arrive any more");
+	Check(!IsListed(LaptopSaveInfo.ubLeftCharactersList, id) && !IsListed(LaptopSaveInfo.ubOtherCharactersList, id),
+		ST::format("personnel doesn't list profile {} as departed", id));
+}
+
+
+/** What ScreenMsg() shows */
+std::vector<ST::string> gMessages;
+
+void RecordMessage(ST::string const& str)
+{
+	gMessages.push_back(str);
+}
+
+
+/** Where the merc of A.I.M. is moved to be dismissed: in Unfinished Business
+ * a tunnel and a sector past it, nobody leaves there. */
+std::vector<SGPSector> const LOCKED_SECTORS = { SGPSector(14, 10, 1), SGPSector(16, 4, 0) };
+size_t gLockCase = 0;
+SGPSector gLockHome;
+
+
+void TryToDismissEast()
+{
+	SOLDIERTYPE& s = *FindSoldierByProfileIDOnPlayerTeam(gHired);
+	gLockHome = s.sSector;
+	s.sSector = LOCKED_SECTORS[gLockCase];
+	Check(UB::CanMercLeaveTeam(s) != UB::IsActive(), ST::format("the merc {} leave the team in {}", UB::IsActive() ? "can't" : "can", s.sSector));
+	gMessages.clear();
+	gOnScreenMsg = RecordMessage;
+	// The player picks the merc for the contract menu
+	SetInfoChar(&s);
+	DismissMercInContractMenu(s);
+}
+
+
+/** In Unfinished Business the merc stays, says why, and nothing more happens */
+void CheckStaysEast()
+{
+	gOnScreenMsg = nullptr;
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(gHired);
+	Check(s != nullptr, ST::format("the merc stays on the team in {}", LOCKED_SECTORS[gLockCase]));
+	ST::string const& why = NewString(NS_MERC_WONT_LEAVE_THIS_FAR_EAST);
+	Check(std::find(gMessages.begin(), gMessages.end(), why) != gMessages.end(), "the player is told why the merc stays");
+	Check(DialogueQueueIsEmptyAndNobodyIsTalking(), "the merc doesn't get ready to leave");
+	s->sSector = gLockHome;
+	SGPSector west = gLockHome;
+	west.x = 13;
+	SOLDIERTYPE probe = *s;
+	probe.sSector = west;
+	Check(UB::CanMercLeaveTeam(probe), "a merc can leave the team west of column 14");
 }
 
 
@@ -471,7 +718,8 @@ UINT32 QuietDaysLater(UINT32 const days)
 
 bool SelfTest::HiringStep()
 {
-	static enum { START, MERC_SITE, MERC_FILES, MERC_BROKE, MERC_HIRE, AIM_SITE, SORTED, FACES, MEMBER, CONTACT, HIRE, TERMS, LEAVING, LANDING, WAITING, LOADED, WAITING_AFTER_LOAD } phase = START;
+	static enum { START, MERC_SITE, MERC_FILES, MERC_BROKE, MERC_HIRE, AIM_SITE, SORTED, FACES, MEMBER, CONTACT, HIRE, TERMS, LEAVING, LANDING, WAITING, LOADED, WAITING_AFTER_LOAD,
+		BIGGENS, BIGGENS_DAYS, DISMISS_MAP, DISMISS_CONFIRM, DISMISS_GONE, EAST_CONFIRM, EAST_STAYS, EAST_GONE } phase = START;
 	static UINT32 end;
 	static UINT32 asked_at = 0;
 	bool const ub = UB::IsActive();
@@ -647,7 +895,11 @@ bool SelfTest::HiringStep()
 			Check(s != nullptr, "the merc of A.I.M. has arrived");
 			CheckMapDisplay(*s);
 			Check(FindSoldierByProfileIDOnPlayerTeam(gMercHired) != nullptr, "the merc of M.E.R.C. has arrived");
-			if (!ub) return true;
+			if (!ub)
+			{
+				phase = BIGGENS;
+				return false;
+			}
 			// Long past the end of every contract of Jagged Alliance 2
 			end = QuietDaysLater(30);
 			phase = WAITING;
@@ -683,6 +935,91 @@ bool SelfTest::HiringStep()
 				return false;
 			}
 			CheckStays();
+			phase = BIGGENS;
+			return false;
+
+		case BIGGENS:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Recruit(UB::BIGGENS);
+			gFinancesBeforeBiggens = FinanceFileSize();
+			end = QuietDaysLater(3);
+			phase = BIGGENS_DAYS;
+			return false;
+
+		case BIGGENS_DAYS:
+			if (GetWorldTotalMin() < end)
+			{
+				WarpGameTime(60 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
+				return false;
+			}
+			CheckBiggensPaid(3);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = DISMISS_MAP;
+			return false;
+
+		case DISMISS_MAP:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			if (DismissInTransit(OtherAimMerc(), MERC_TYPE__AIM_MERC))
+			{
+				phase = DISMISS_CONFIRM;
+				return false;
+			}
+			// Jagged Alliance 2 lets nobody go before the arrival
+			TryToDismissEast();
+			phase = EAST_CONFIRM;
+			return false;
+
+		case DISMISS_CONFIRM:
+			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
+			Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "the player is asked to confirm the dismissal");
+			PressKey(SDLK_RETURN);
+			phase = DISMISS_GONE;
+			return false;
+
+		case DISMISS_GONE:
+			// Only the question just answered, nothing about the gear of a merc who never arrived
+			if (guiCurrentScreen == MSG_BOX_SCREEN) Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "the player isn't asked about the gear");
+			if (!DialogueQueueIsEmptyAndNobodyIsTalking() || !IsSettledIn(MAP_SCREEN)) return false;
+			CheckRefund();
+			if (gLeaver.kind == MERC_TYPE__AIM_MERC)
+			{
+				// Biff, Gaston is on the team
+				Check(DismissInTransit(BIFF, MERC_TYPE__MERC), "the merc of M.E.R.C. can be dismissed on the way");
+				phase = DISMISS_CONFIRM;
+				return false;
+			}
+			TryToDismissEast();
+			phase = EAST_CONFIRM;
+			return false;
+
+		case EAST_CONFIRM:
+			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
+			Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "the player is asked to confirm the dismissal");
+			PressKey(SDLK_RETURN);
+			phase = ub ? EAST_STAYS : EAST_GONE;
+			return false;
+
+		case EAST_STAYS:
+			if (guiCurrentScreen == MSG_BOX_SCREEN) Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "nothing more is asked of the player");
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			CheckStaysEast();
+			if (++gLockCase == LOCKED_SECTORS.size()) return true;
+			TryToDismissEast();
+			phase = EAST_CONFIRM;
+			return false;
+
+		case EAST_GONE:
+			// Jagged Alliance 2 asks where the gear goes, with the buttons of the sectors
+			if (guiCurrentScreen == MSG_BOX_SCREEN)
+			{
+				if (IsSettledIn(MSG_BOX_SCREEN) && gMsgBox.usFlags != MSG_BOX_FLAG_YESNO) gMsgBox.bHandled = MSG_BOX_RETURN_YES;
+				return false;
+			}
+			// Until the merc has said goodbye
+			if (!DialogueQueueIsEmptyAndNobodyIsTalking() || !IsSettledIn(MAP_SCREEN)) return false;
+			gOnScreenMsg = nullptr;
+			Check(FindSoldierByProfileIDOnPlayerTeam(gHired) == nullptr, ST::format("the merc has left the team in {}", LOCKED_SECTORS[gLockCase]));
+			Check(std::find(gMessages.begin(), gMessages.end(), NewString(NS_MERC_WONT_LEAVE_THIS_FAR_EAST)) == gMessages.end(), "nobody refuses to leave");
 			return true;
 	}
 	return false;

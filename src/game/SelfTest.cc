@@ -1319,7 +1319,8 @@ constexpr Test TESTS[] = {
 	{ "ubsave", UBSaveStep },
 	{ "ubsave-refused", UBSaveRefusedStep },
 	{ "mercleaves", MercLeavesStep },
-	{ "hiring", HiringStep },
+	// Hires on two sites, waits weeks and lets mercs talk on their way out
+	{ "hiring", HiringStep, 2 * MAX_FRAMES },
 	{ "firstbattle", FirstBattleStep },
 	{ "world", WorldStep },
 	{ "takesector", TakeSectorStep },

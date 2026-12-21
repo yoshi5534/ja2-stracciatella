@@ -1916,8 +1916,18 @@ void AddCharacterToDeadList(SOLDIERTYPE *pSoldier)
 }
 
 
+/* In Unfinished Business, a merc dismissed on the way has never been part of
+ * the team (personnel.c of the original). */
+static bool HasNeverArrived(SOLDIERTYPE const& s)
+{
+	return UB::IsActive() && s.bAssignment == IN_TRANSIT;
+}
+
+
 void AddCharacterToFiredList(SOLDIERTYPE *pSoldier)
 {
+	if (HasNeverArrived(*pSoldier)) return;
+
 	for (INT32 i = 0; i < 256; i++)
 	{
 		if (LaptopSaveInfo.ubLeftCharactersList[i] == -1)
@@ -1938,6 +1948,8 @@ void AddCharacterToFiredList(SOLDIERTYPE *pSoldier)
 
 void AddCharacterToOtherList(SOLDIERTYPE *pSoldier)
 {
+	if (HasNeverArrived(*pSoldier)) return;
+
 	for (INT32 i = 0; i < 256; i++)
 	{
 		if (LaptopSaveInfo.ubOtherCharactersList[i] == -1)

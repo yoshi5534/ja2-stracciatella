@@ -6789,10 +6789,11 @@ BOOLEAN CanExtendContractForSoldier(const SOLDIERTYPE* const s)
 	Assert(s);
 	Assert(s->bActive);
 
-	// if a vehicle, an EPC, in transit, or a POW
+	// if a vehicle, an EPC, in transit, or a POW. Unfinished Business lets the
+	// player dismiss a merc on the way, for a refund (mapscreen.c of the original).
 	if (s->uiStatusFlags & SOLDIER_VEHICLE ||
 			s->ubWhatKindOfMercAmI == MERC_TYPE__EPC ||
-			s->bAssignment == IN_TRANSIT ||
+			(s->bAssignment == IN_TRANSIT && !UB::IsActive()) ||
 			s->bAssignment == ASSIGNMENT_POW)
 	{
 		// can't extend contracts at this time

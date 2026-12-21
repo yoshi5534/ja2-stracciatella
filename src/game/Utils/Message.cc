@@ -280,9 +280,14 @@ void UnHideMessagesDuringNPCDialogue(void)
 static void TacticalScreenMsg(UINT16 usColor, UINT8 ubPriority, const ST::string& str);
 
 
+void (*gOnScreenMsg)(ST::string const& str) = nullptr;
+
+
 // new screen message
 void ScreenMsg(UINT16 usColor, UINT8 ubPriority, const ST::string& str)
 {
+	if (gOnScreenMsg) gOnScreenMsg(str);
+
 	// pass onto tactical message and mapscreen message
 	TacticalScreenMsg(usColor, ubPriority, str);
 	MapScreenMessage(usColor, ubPriority, str);

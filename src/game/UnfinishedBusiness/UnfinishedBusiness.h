@@ -8,6 +8,7 @@
 #include <vector>
 
 class SavedGameStates;
+struct SOLDIERTYPE;
 
 /** Everything specific to the Unfinished Business campaign. */
 namespace UB
@@ -51,4 +52,12 @@ namespace UB
 	 * that Jagged Alliance 2 gives to Carlos and Ira. */
 	constexpr UINT8 GASTON = 58;
 	constexpr UINT8 STOGIE = 59;
+
+	/** Biggens, in the profile slot of Devin. He takes a one-time fee, no
+	 * daily salary. */
+	constexpr UINT8 BIGGENS = 61;
+
+	/** Can the merc be dismissed? In Unfinished Business nobody leaves the
+	 * team from map column 14 on, in or past the tunnels, on every level. */
+	bool CanMercLeaveTeam(SOLDIERTYPE const&);
 }

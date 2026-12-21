@@ -220,6 +220,9 @@ void MercDailyUpdate()
 				//if the player owes the npc money, the balance field will be negative
 				if (p.iBalance < 0) iMoneyOwedToMerc += -p.iBalance;
 
+				// Biggens takes a one-time fee in Unfinished Business, no daily salary (Strategic Merc Handler.c of the original)
+				if (UB::IsActive() && s->ubProfile == UB::BIGGENS) iMoneyOwedToMerc = 0;
+
 				//if the player owes money
 				if (iMoneyOwedToMerc != 0)
 				{

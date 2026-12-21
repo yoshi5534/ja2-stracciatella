@@ -29,6 +29,9 @@ extern BOOLEAN fOkToBeepNewMessage;
 
 void ScreenMsg(UINT16 usColor, UINT8 ubPriority, const ST::string& str);
 
+/** If set, ScreenMsg() calls it with every message. For the self test. */
+extern void (*gOnScreenMsg)(ST::string const& str);
+
 // same as screen message, but only display to mapscreen message system, not tactical
 void MapScreenMessage(UINT16 usColor, UINT8 ubPriority, const ST::string& str);
 

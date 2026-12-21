@@ -4,6 +4,7 @@
 #include "Directories.h"
 #include "GameInstance.h"
 #include "SaveLoadGameStates.h"
+#include "Soldier_Control.h"
 #include "UB_GameStart.h"
 
 #include <array>
@@ -94,4 +95,11 @@ ST::string UB::DataFile(ST::string const& name, bool const ub_active)
 		if (name.compare_i(ja2_file) == 0) return ub_file;
 	}
 	return name;
+}
+
+
+bool UB::CanMercLeaveTeam(SOLDIERTYPE const& s)
+{
+	// Strategic/Assignments.c of the original: in or past the tunnels
+	return !IsActive() || s.sSector.x < 14;
 }
