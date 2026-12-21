@@ -2,6 +2,7 @@
 #include "SelfTest_Attacks.h"
 #include "SelfTest_Characters.h"
 #include "SelfTest_Complex.h"
+#include "SelfTest_Dealers.h"
 #include "SelfTest_Economy.h"
 #include "SelfTest_EndGame.h"
 #include "SelfTest_Ending.h"
@@ -1330,6 +1331,7 @@ constexpr Test TESTS[] = {
 	{ "quietweek", QuietWeekStep },
 	{ "alldown", AllDownStep },
 	{ "economy", EconomyStep },
+	{ "dealers", DealersStep },
 	// 23 sectors take more frames than the other tests
 	{ "sectors", [] { return SectorsStep(DIF_LEVEL_EASY); }, 3 * MAX_FRAMES },
 	{ "sectors-hard", [] { return SectorsStep(DIF_LEVEL_HARD); }, 3 * MAX_FRAMES },

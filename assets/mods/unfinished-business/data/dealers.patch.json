@@ -15,8 +15,7 @@
       "initialCash": 10000,
       "flags": [
         "SOME_USED_ITEMS",
-        "GIVES_CHANGE",
-        "HAS_NO_INVENTORY"
+        "GIVES_CHANGE"
       ]
     }
   },
@@ -36,8 +35,7 @@
       "initialCash": 20000,
       "flags": [
         "SOME_USED_ITEMS",
-        "GIVES_CHANGE",
-        "HAS_NO_INVENTORY"
+        "GIVES_CHANGE"
       ]
     }
   }

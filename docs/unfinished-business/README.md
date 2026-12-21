@@ -256,6 +256,7 @@ tools/selftest.sh $BUILD $JA2 $UB takesector
 tools/selftest.sh $BUILD $JA2 $UB quietweek
 tools/selftest.sh $BUILD $JA2 $UB alldown
 tools/selftest.sh $BUILD $JA2 $UB economy
+tools/selftest.sh $BUILD $JA2 $UB dealers
 tools/selftest.sh $BUILD $JA2 $UB sectors
 tools/selftest.sh $BUILD $JA2 $UB sectors-hard
 tools/selftest.sh $BUILD $JA2 $UB march
@@ -310,6 +311,7 @@ tools/selftest.sh $BUILD $JA2 - world
 tools/selftest.sh $BUILD $JA2 - quietweek
 tools/selftest.sh $BUILD $JA2 - alldown
 tools/selftest.sh $BUILD $JA2 - economy
+tools/selftest.sh $BUILD $JA2 - dealers
 tools/selftest.sh $BUILD $JA2 - counterattack
 tools/selftest.sh $BUILD $JA2 - h7attack
 tools/selftest.sh $BUILD $JA2 - strength
