@@ -458,6 +458,13 @@ void SetQuoteRecordAsUsed( UINT8 ubNPC, UINT8 ubRecord )
 }
 
 
+bool HasNpcSaidQuoteBefore(UINT8 const ubNPC, UINT8 const ubRecord)
+{
+	NPCQuoteInfo const* const quotes = EnsureQuoteFileLoaded(ubNPC);
+	return quotes && quotes[ubRecord].fFlags & QUOTE_FLAG_SAID;
+}
+
+
 static INT32 CalcThreateningEffectiveness(UINT8 const ubMerc)
 {
 	// effective threat is 1/3 strength, 1/3 weapon deadliness, 1/3 leadership

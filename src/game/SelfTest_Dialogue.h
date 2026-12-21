@@ -8,8 +8,11 @@ namespace SelfTest
 	 * saving and loading: Rudy's record 7 can only come while the fan has not
 	 * been stopped (fact 422). Fact 402 (Tex is in Betty's store) is set at the
 	 * start of a game, the facts of the import of a game of Jagged Alliance 2
-	 * are not, and quest 26 exists. Without Unfinished Business the scripts
-	 * have no facts above 368 and fact 402 is not set. Called once per frame,
-	 * returns true at the end. */
+	 * are not, and quest 26 exists. Action 304 sets fact 413, the other
+	 * actions 301-309 change nothing yet. In a conversation with Betty, Buy/Sell
+	 * brings her record 14, which starts quest 25 and opens her trade screen
+	 * (action 310). Without Unfinished Business the scripts have no facts
+	 * above 368, fact 402 is not set and action 304 does nothing. Called once
+	 * per frame, returns true at the end. */
 	bool DialogueStep();
 }

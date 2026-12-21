@@ -1,20 +1,34 @@
 #include "SelfTest_Dialogue.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
 #include "ContentManager.h"
+#include "Dialogue_Control.h"
+#include "Faces.h"
 #include "Facts.h"
 #include "GameInstance.h"
 #include "GameLoop.h"
+#include "Interface_Dialogue.h"
+#include "JAScreens.h"
 #include "NPC.h"
 #include "NPCQuoteInfo.h"
+#include "Overhead.h"
 #include "Quests.h"
 #include "SaveLoadGame.h"
 #include "ScreenIDs.h"
+#include "Soldier_Add.h"
+#include "Soldier_Create.h"
 #include "Soldier_Profile.h"
+#include "StrategicMap.h"
+#include "UB_Dialogue.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
+
+#include <algorithm>
+#include <iterator>
+#include <vector>
 
 using SelfTest::Check;
 
@@ -24,6 +38,11 @@ namespace
 constexpr ProfileID MANUEL = 60;
 constexpr ProfileID BETTY  = 73;
 constexpr ProfileID RUDY   = 77;
+/** Betty's answer to Buy/Sell, and the entry of the talk menu for it */
+constexpr UINT8 BETTY_BUY_SELL = 14;
+constexpr unsigned TALK_MENU_BUY_SELL = 4;
+/** Frames to wait for the talk menu and the trade screen */
+constexpr int TALK_FRAMES = 1000;
 
 static_assert(QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL == 26 && QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL < MAX_QUESTS);
 
@@ -46,6 +65,11 @@ void CheckScripts()
 		Check(rudy.usSetFactTrue == FACT_PLAYER_KNOWS_ABOUT_FAN_STOPPING, "Rudy's record 7 sets fact 424");
 		Check(Record(BETTY, 11).usFactMustBeTrue == FACT_TEX_IS_IN_GAME_AND_ALIVE_IN_STORE, "Betty's record 11 requires fact 402");
 		Check(Record(MANUEL, 8).usFactMustBeTrue == FACT_PLAYER_IMPORTED_SAVE_FATIMA_OR_PACOS_DEAD, "Manuel's record 8 requires fact 415");
+		NPCQuoteInfo const& buy_sell = Record(BETTY, BETTY_BUY_SELL);
+		Check(buy_sell.ubApproachRequired == APPROACH_BUYSELL && buy_sell.ubStartQuest == QUEST_GET_RID_BLOODCATS_AT_BETTYS &&
+			buy_sell.sActionData == UB::NPC_ACTION_HAVE_DEALER_OPEN_BUY_SELL_SCREEN,
+			ST::format("Betty's record 14 answers Buy/Sell, starts quest 25 and opens the trade screen, not approach {}, quest {}, action {}",
+				buy_sell.ubApproachRequired, buy_sell.ubStartQuest, buy_sell.sActionData));
 		return;
 	}
 	for (int npc = 0; npc < NUM_PROFILES; ++npc)
@@ -79,6 +103,77 @@ void CheckNewGame()
 }
 
 
+/** Action 304 sets fact 413 in Unfinished Business, the others of 301-310
+ * that come in later parts of stage 5 change nothing yet. Jagged Alliance 2
+ * has no action 304. */
+void CheckActions()
+{
+	bool const ub = UB::IsActive();
+	SetFactFalse(FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES);
+	HandleNPCDoAction(BETTY, UB::NPC_ACTION_LEAVING_NPC_TALK_MENU, 22);
+	Check(CheckFact(FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES, 0) == ub, ub ?
+		"action 304 sets fact 413" : "Jagged Alliance 2 has no action 304");
+	SetFactFalse(FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES);
+	if (!ub) return;
+
+	std::vector<UINT8> const facts(std::begin(gubFact), std::end(gubFact));
+	std::vector<UINT8> const quests(std::begin(gubQuest), std::end(gubQuest));
+	for (UINT16 const action : { 301, 302, 303, 305, 306, 307, 308, 309 })
+	{
+		Check(UB::DoNPCAction(BETTY, action, 0), ST::format("Unfinished Business handles action {}", action));
+		Check(std::equal(facts.begin(), facts.end(), gubFact) && std::equal(quests.begin(), quests.end(), gubQuest),
+			ST::format("action {} changes no fact and no quest yet", action));
+	}
+	Check(!UB::DoNPCAction(BETTY, NPC_ACTION_DONT_ACCEPT_ITEM, 0), "the actions of Jagged Alliance 2 stay with it");
+}
+
+
+/** The character of the profile, as a civilian next to the selected merc */
+SOLDIERTYPE& AddCharacter(ProfileID const id)
+{
+	SOLDIERTYPE const* const merc = GetSelectedMan();
+	Check(merc != nullptr, "a merc is selected");
+	SOLDIERCREATE_STRUCT c{};
+	c.bTeam            = CIV_TEAM;
+	c.ubProfile        = id;
+	c.sSector          = gWorldSector;
+	c.sInsertionGridNo = merc->sGridNo;
+	SOLDIERTYPE* const s = TacticalCreateSoldier(c);
+	Check(s != nullptr, ST::format("character {} can be created", id));
+	AddSoldierToSector(s);
+	Check(s->bInSector, ST::format("character {} is in the sector", id));
+	return *s;
+}
+
+
+/** The talk menu is open and waits for the player */
+bool TalkMenuWaits()
+{
+	return gfInTalkPanel && !gTalkPanel.face->fTalking && DialogueQueueIsEmptyAndNobodyIsTalking();
+}
+
+
+/** Clicks the subtitle of the line Betty is saying, as a player does to skip
+ * it. Without sound a line lasts as long as its subtitle is long. */
+void SkipLine()
+{
+	if (!gfInTalkPanel || !gTalkPanel.fTextRegionOn || !gTalkPanel.face->fTalking) return;
+	MOUSE_REGION& r = gTalkPanel.TextRegion;
+	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_DWN);
+	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
+}
+
+
+/** Moves the pointer onto the entry of the talk menu and clicks it, as the
+ * mouse system does */
+void ClickTalkMenu(unsigned const entry)
+{
+	MOUSE_REGION& r = gTalkPanel.Regions[entry];
+	r.MovementCallback(&r, MSYS_CALLBACK_REASON_MOVE);
+	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
+}
+
+
 /** Rudy has nothing left to say but record 7. It can come while fact 422 is
  * false, and not once it is true. */
 void CheckRudy(ST::string const& when)
@@ -95,25 +190,75 @@ void CheckRudy(ST::string const& when)
 
 bool SelfTest::DialogueStep()
 {
-	static enum { START, SAVE } phase = START;
+	static enum { START, LAND, MENU, SHOP, LEAVE } phase = START;
+	static int frames;
 	switch (phase)
 	{
 		case START:
 			CheckScripts();
 			StartNewGame();
 			CheckNewGame();
+			CheckActions();
 			if (!UB::IsActive()) return true;
 			for (UINT8 r = 0; r < NUM_NPC_QUOTE_RECORDS; ++r)
 			{
 				if (r != 7) SetQuoteRecordAsUsed(RUDY, r);
 			}
 			CheckRudy("in a new game");
+			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = SAVE;
+			phase = LAND;
 			return false;
 
-		case SAVE:
-			if (!IsSettledIn(MAP_SCREEN)) return false;
+		case LAND:
+		{
+			if (!Land()) return false;
+			SelectSoldier(&FirstMerc(), SELSOLDIER_FORCE_RESELECT);
+			SOLDIERTYPE& betty = AddCharacter(BETTY);
+			Check(!HasNpcSaidQuoteBefore(BETTY, BETTY_BUY_SELL), "Betty has not answered Buy/Sell yet");
+			Check(gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] == QUESTNOTSTARTED, "quest 25 has not started");
+			InitiateConversation(&betty, GetSelectedMan(), NPC_INITIAL_QUOTE);
+			frames = 0;
+			phase = MENU;
+			return false;
+		}
+
+		case MENU:
+			if (!TalkMenuWaits())
+			{
+				SkipLine();
+				Check(++frames < TALK_FRAMES, ST::format("the talk menu of Betty waits for the player (menu {}, talking {}, queue empty {}, conversation {}, screen {})",
+					gfInTalkPanel, gfInTalkPanel && gTalkPanel.face->fTalking, DialogueQueueIsEmptyAndNobodyIsTalking(),
+					(gTacticalStatus.uiFlags & ENGAGED_IN_CONV) != 0, static_cast<int>(guiCurrentScreen)));
+				return false;
+			}
+			ClickTalkMenu(TALK_MENU_BUY_SELL);
+			frames = 0;
+			phase = SHOP;
+			return false;
+
+		case SHOP:
+			if (!IsSettledIn(SHOPKEEPER_SCREEN))
+			{
+				SkipLine();
+				Check(++frames < TALK_FRAMES, ST::format("Betty's answer to Buy/Sell opens her trade screen (quest 25: {}, record 14 said: {})",
+					gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS], HasNpcSaidQuoteBefore(BETTY, BETTY_BUY_SELL)));
+				return false;
+			}
+			Check(HasNpcSaidQuoteBefore(BETTY, BETTY_BUY_SELL), "Betty has answered Buy/Sell with record 14");
+			Check(gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] == QUESTINPROGRESS, "Betty's answer starts quest 25");
+			Check(!gfInTalkPanel, "the talk menu has closed");
+			PressKey(SDLK_ESCAPE);
+			phase = LEAVE;
+			return false;
+
+		case LEAVE:
+			if (guiCurrentScreen == SHOPKEEPER_SCREEN)
+			{
+				if (IsSettledIn(SHOPKEEPER_SCREEN)) PressKey(SDLK_ESCAPE);
+				return false;
+			}
+			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(SaveGame("dialogue", "dialogue"), "the game can be saved");
 			LoadSavedGame("dialogue");
 			CheckRudy("after loading");

@@ -82,6 +82,8 @@
 #include "Text.h"
 #include "TileDat.h"
 #include "Timer_Control.h"
+#include "UB_Dialogue.h"
+#include "UnfinishedBusiness.h"
 #include "UILayout.h"
 #include "VObject.h"
 #include "VSurface.h"
@@ -609,6 +611,12 @@ void DeleteTalkingMenu( )
 				}
 			}
 		}
+	}
+
+	if (UB::IsActive())
+	{
+		INT8 const sel = gTalkPanel.bCurSelect;
+		UB::CheckQuotesWhenLeavingDealer(gTalkPanel.ubCharNum, sel != -1 && ubTalkMenuApproachIDs[sel] == APPROACH_BUYSELL);
 	}
 
 	if (g_interface_dialogue_box)
@@ -1571,6 +1579,9 @@ void WalterGivenMoney(NPCAction actionCode, NpcActionParamsModel const& params)
 void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum )
 {
 	//ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, ST::format("Handling {}, action {} at {}", gMercProfiles[ubTargetNPC].zNickname, usActionCode, GetJA2Clock());
+
+	// The actions that Unfinished Business adds
+	if (UB::IsActive() && UB::DoNPCAction(ubTargetNPC, usActionCode, ubQuoteNum)) return;
 
 	// Switch on action code!
 	if (usActionCode > NPC_ACTION_TURN_TO_FACE_NEAREST_MERC && usActionCode < NPC_ACTION_LAST_TURN_TO_FACE_PROFILE)

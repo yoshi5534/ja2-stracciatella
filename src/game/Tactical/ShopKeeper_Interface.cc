@@ -34,6 +34,7 @@
 #include "Cursor_Control.h"
 #include "Input.h"
 #include "Arms_Dealer_Init.h"
+#include "UB_Dialogue.h"
 #include "UB_Items.h"
 #include "UnfinishedBusiness.h"
 #include "English.h"
@@ -833,6 +834,12 @@ static void ExitShopKeeperInterface(void)
 
 	gfSMDisableForItems = FALSE;
 	ShopKeeperInterface_SetSMpanelButtonsState(true);
+
+	// A merc may say something about the dealer
+	if (UB::IsActive() && gbSelectedArmsDealerID != ARMS_DEALER_INVALID)
+	{
+		UB::CheckQuotesWhenLeavingDealer(SelectedArmsDealer()->profileID, false);
+	}
 }
 
 static void DisplayArmsDealerCurrentInventoryPage(void);
