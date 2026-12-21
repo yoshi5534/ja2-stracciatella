@@ -10,6 +10,7 @@
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "EDT.h"
+#include "Finances.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "GameLoop.h"
@@ -25,12 +26,14 @@
 #include "MouseSystem.h"
 #include "NewStrings.h"
 #include "Overhead.h"
+#include "Personnel.h"
 #include "SaveLoadGame.h"
 #include "ScreenIDs.h"
 #include "Soldier_Control.h"
 #include "Soldier_Find.h"
 #include "Soldier_Profile.h"
 #include "Text.h"
+#include "Timer_Control.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 
@@ -41,6 +44,7 @@
 #include <exception>
 #include <initializer_list>
 #include <set>
+#include <vector>
 
 extern UINT8 gbCurrentIndex;
 
@@ -168,18 +172,42 @@ void CheckAds()
 
 
 /** Only mercs of A.I.M. and M.E.R.C. start the game on another assignment,
- * and Gaston is always there in Unfinished Business. */
+ * and Gaston is always there in Unfinished Business. At a level of 40 every
+ * other merc would surely be away. Changes the profiles, a new game follows. */
 void CheckOnAssignment()
 {
+	ProfileID const aim_merc = (*GCM->aimListings()->begin())->profileID;
+	GetProfile(aim_merc).bExpLevel = 40;
+	GetProfile(UB::GASTON).bExpLevel = 40;
+	StartSomeMercsOnAssignment();
+
 	for (auto const* const profile : GCM->listMercProfiles())
 	{
 		if (profile->isAIMMerc() || profile->isMERCMerc()) continue;
 		Check(profile->getStruct().bMercStatus != MERC_WORKING_ELSEWHERE,
 			ST::format("profile {} is not away", profile->getID()));
 	}
+	Check(GetProfile(aim_merc).bMercStatus == MERC_WORKING_ELSEWHERE, "a merc of A.I.M. at level 40 is away");
 	if (!UB::IsActive()) return;
 	MERCPROFILESTRUCT const& gaston = GetProfile(UB::GASTON);
 	Check(gaston.bMercStatus == MERC_OK && gaston.uiDayBecomesAvailable == 0, "Gaston is there from the start");
+}
+
+
+/** The quotes of the merc on the A.I.M. site */
+std::vector<UINT16> gQuotes;
+
+void RecordQuote(UINT8 const character, UINT16 const quote)
+{
+	if (character == gHired) gQuotes.push_back(quote);
+}
+
+
+/** Only in Jagged Alliance 2 the merc asks how long the contract should be */
+void CheckContractQuestion()
+{
+	bool const asked = std::find(gQuotes.begin(), gQuotes.end(), QUOTE_LENGTH_OF_CONTRACT) != gQuotes.end();
+	Check(asked != UB::IsActive(), ST::format("the merc {} about the length of the contract", UB::IsActive() ? "doesn't ask" : "asks"));
 }
 
 
@@ -250,6 +278,10 @@ void CheckMapDisplay(SOLDIERTYPE const& s)
 		Check(contract == expected, ST::format("the map shows the days since the hiring, {}, not {}", expected, contract));
 		Check(daily_cost == INT32(p.uiWeeklySalary), ST::format("the map shows the fee {}, not {}", p.uiWeeklySalary, daily_cost));
 		Check(departure == none, ST::format("the merc never departs, not {}", departure));
+		ST::string const personnel_contract = GetPersonnelContractString(s);
+		ST::string const personnel_rate = GetPersonnelDailyRateString(s);
+		Check(personnel_contract == none, ST::format("personnel shows no contract, not {}", personnel_contract));
+		Check(personnel_rate == none, ST::format("personnel shows no daily rate, not {}", personnel_rate));
 	}
 	else
 	{
@@ -257,6 +289,10 @@ void CheckMapDisplay(SOLDIERTYPE const& s)
 		Check(contract.ends_with(length), ST::format("the map shows the time left of a week, not {}", contract));
 		Check(daily_cost == INT32(p.uiWeeklySalary / 7), ST::format("the map shows a seventh of the weekly salary, not {}", daily_cost));
 		Check(departure != none, "the map shows when the merc departs");
+		ST::string const personnel_contract = GetPersonnelContractString(s);
+		ST::string const personnel_rate = GetPersonnelDailyRateString(s);
+		Check(personnel_contract.ends_with(ST::format("/ 7{}", days)), ST::format("personnel shows the time left of a week, not {}", personnel_contract));
+		Check(personnel_rate == SPrintMoney(p.uiWeeklySalary / 7), ST::format("personnel shows a seventh of the weekly salary, not {}", personnel_rate));
 	}
 }
 
@@ -293,6 +329,7 @@ bool SelfTest::HiringStep()
 {
 	static enum { START, AIM_SITE, SORTED, FACES, MEMBER, CONTACT, HIRE, TERMS, LEAVING, LANDING, WAITING, LOADED, WAITING_AFTER_LOAD } phase = START;
 	static UINT32 end;
+	static UINT32 asked_at = 0;
 	bool const ub = UB::IsActive();
 	switch (phase)
 	{
@@ -302,6 +339,7 @@ bool SelfTest::HiringStep()
 			CheckPolicies();
 			CheckAds();
 			CheckOnAssignment();
+			StartNewGame();
 			gHired = ChooseAimMerc();
 			// Some mercs are randomly away at the start of a game
 			MERCPROFILESTRUCT& p = GetProfile(gHired);
@@ -360,6 +398,16 @@ bool SelfTest::HiringStep()
 
 		case TERMS:
 			if (gubVideoConferencingMode != AIM_VIDEO_HIRE_MERC_MODE || !FindButton(VideoConfercingText[AIM_MEMBER_TRANSFER_FUNDS])) return false;
+			// Long enough for what the merc says on this screen, which comes after 750 ms
+			if (asked_at == 0)
+			{
+				gQuotes.clear();
+				gOnCharacterDialogue = RecordQuote;
+				asked_at = GetJA2Clock();
+			}
+			if (GetJA2Clock() - asked_at < 1500) return false;
+			gOnCharacterDialogue = nullptr;
+			CheckContractQuestion();
 			CheckTerms();
 			gBalance = LaptopSaveInfo.iCurrentBalance;
 			gGearCost = GetProfile(gHired).usOptionalGearCost;

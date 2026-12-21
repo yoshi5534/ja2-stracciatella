@@ -6107,6 +6107,8 @@ static bool AnyMercsLeavingRealSoon()
 	CFOR_EACH_IN_CHAR_LIST(c)
 	{
 		if (c->merc->iEndofContractTime - now > MINS_TO_FLASH_CONTRACT_TIME) continue;
+		// An A.I.M. merc of Unfinished Business stays for good
+		if (c->merc->ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC && !HasAimContractThatEnds(*c->merc)) continue;
 		return true;
 	}
 	return false;

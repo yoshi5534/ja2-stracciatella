@@ -115,6 +115,8 @@ static LaptopMode const gCurrentAimPage[NUM_AIM_SCREENS] =
 
 #define AIM_AD_BOBBYR_AD_STARTS			2
 #define AIM_AD_DAY_FUNERAL_AD_STARTS		4
+// Unfinished Business goes from the ad for ads straight to the florist
+#define UB_AIM_AD_DAY_FUNERAL_AD_STARTS		2
 #define AIM_AD_DAY_FLOWER_AD_STARTS		7
 #define AIM_AD_DAY_INSURANCE_AD_STARTS		12
 
@@ -997,7 +999,7 @@ static UINT8 GetNextAimAd(UINT8 ubCurrentAd)
 			}
 		}
 
-		else if( uiDay < AIM_AD_DAY_FUNERAL_AD_STARTS )
+		else if (uiDay < (UB::IsActive() ? UB_AIM_AD_DAY_FUNERAL_AD_STARTS : AIM_AD_DAY_FUNERAL_AD_STARTS))
 			ubNextAd = AIM_AD_FUNERAL_ADS;
 
 		else if( uiDay < AIM_AD_DAY_FLOWER_AD_STARTS )

@@ -59,8 +59,9 @@ bool NeedsAnyDeposit()
 		MERCPROFILESTRUCT const& p = profile->getStruct();
 		Check((p.bMedicalDeposit != 0) == (p.sMedicalDepositAmount != 0),
 			ST::format("the deposit of {} is consistent, not {} and {}", p.zNickname, p.bMedicalDeposit, p.sMedicalDepositAmount));
-		// The price of a merc consists of these
-		Check(p.sSalary > 0 && p.uiWeeklySalary > 0 && p.usOptionalGearCost > 0,
+		// The price of a merc consists of these. In Unfinished Business the gear
+		// is part of the one-time fee.
+		Check(p.sSalary > 0 && p.uiWeeklySalary > 0 && (p.usOptionalGearCost > 0) != UB::IsActive(),
 			ST::format("{} and the equipment have a price", p.zNickname));
 		if (p.bMedicalDeposit) any = true;
 	}

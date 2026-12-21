@@ -1420,9 +1420,8 @@ static void DisplayMercChargeAmount(void)
 		// If there is a medical deposit, add it in
 		if (p.bMedicalDeposit) amount += p.sMedicalDepositAmount;
 
-		// If hired with the equipment, add it in aswell. In Unfinished Business
-		// the one-time fee, the weekly salary, includes it (PATCH065).
-		if (gfBuyEquipment && !UB::IsActive()) amount += p.usOptionalGearCost;
+		// If hired with the equipment, add it in aswell
+		if (gfBuyEquipment) amount += p.usOptionalGearCost;
 
 		giContractAmount = amount;
 	}
@@ -2515,7 +2514,8 @@ static void InitDeleteVideoConferencePopUp(void)
 				usPosX += AIM_MEMBER_AUTHORIZE_PAY_GAP;
 			}
 
-			DelayMercSpeech(gbCurrentSoldier, QUOTE_LENGTH_OF_CONTRACT, 750, TRUE, FALSE);
+			// There is no length to choose in Unfinished Business
+			if (!UB::IsActive()) DelayMercSpeech(gbCurrentSoldier, QUOTE_LENGTH_OF_CONTRACT, 750, TRUE, FALSE);
 			break;
 		}
 

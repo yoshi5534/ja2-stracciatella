@@ -610,8 +610,13 @@ BOOLEAN TacticalCharacterDialogue(const SOLDIERTYPE* pSoldier, UINT16 usQuoteNum
 // NB; The queued system is not yet implemented, but will be transpatent to the caller....
 
 
+void (*gOnCharacterDialogue)(UINT8 character, UINT16 quote) = nullptr;
+
+
 void CharacterDialogue(UINT8 const character, UINT16 const quote, FACETYPE* const face, DialogueHandler const dialogue_handler, BOOLEAN const fFromSoldier, bool const delayed)
 {
+	if (gOnCharacterDialogue) gOnCharacterDialogue(character, quote);
+
 	class DialogueEventQuote : public DialogueEvent
 	{
 		public:

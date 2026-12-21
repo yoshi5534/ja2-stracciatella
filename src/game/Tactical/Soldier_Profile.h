@@ -199,6 +199,10 @@ void LoadMercProfiles();
  * data the struct already holds. */
 void InitProfileFromContent(ProfileID);
 
+/* Some randomly picked mercs of A.I.M. and M.E.R.C. start a new game on
+ * another assignment. */
+void StartSomeMercsOnAssignment();
+
 // Overload the default for the face index (which is the profile ID)
 void SetProfileFaceData(ProfileID, UINT8 face_idx, UINT16 eyes_x, UINT16 eyes_y, UINT16 mouth_x, UINT16 mouth_y);
 

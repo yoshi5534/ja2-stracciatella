@@ -3,6 +3,8 @@
 
 #include "JA2Types.h"
 
+#include <string_theory/string>
+
 
 void GameInitPersonnel(void);
 void EnterPersonnel(void);
@@ -23,5 +25,9 @@ void AddCharacterToDeadList( SOLDIERTYPE *pSoldier );
 void AddCharacterToFiredList( SOLDIERTYPE *pSoldier );
 
 BOOLEAN RemoveNewlyHiredMercFromPersonnelDepartedList( UINT8 ubProfile );
+
+// What the employment information shows of the contract and the daily rate
+ST::string GetPersonnelContractString(SOLDIERTYPE const&);
+ST::string GetPersonnelDailyRateString(SOLDIERTYPE const&);
 
 #endif

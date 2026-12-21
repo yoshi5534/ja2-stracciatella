@@ -2273,6 +2273,79 @@ static void HandlePersonnelKeyboard(void)
 }
 
 
+ST::string GetPersonnelContractString(SOLDIERTYPE const& s)
+{
+	// Unfinished Business hires for good (PATCH147)
+	if (UB::IsActive()) return gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];
+
+	ST::string sString;
+	if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC || IsSlay(s))
+	{
+		const UINT32 uiMinutesInDay = 24 * 60;
+		INT32 iTimeLeftOnContract = s.iEndofContractTime - GetWorldTotalMin();
+		if (iTimeLeftOnContract < 0) iTimeLeftOnContract = 0;
+
+		//if the merc is in transit
+		if (s.bAssignment == IN_TRANSIT)
+		{
+			//and if the ttime left on the cotract is greater then the contract time
+			if (iTimeLeftOnContract > (INT32)(s.iTotalContractLength * uiMinutesInDay))
+			{
+				iTimeLeftOnContract = (s.iTotalContractLength * uiMinutesInDay);
+			}
+		}
+		// if there is going to be a both days and hours left on the contract
+		const INT days  = iTimeLeftOnContract / uiMinutesInDay;
+		const INT hours = iTimeLeftOnContract % uiMinutesInDay / 60;
+		if (days > 0)
+		{
+			sString = ST::format("{}{} {}{} / {}{}", days, gpStrategicString[STR_PB_DAYS_ABBREVIATION], hours, gpStrategicString[STR_PB_HOURS_ABBREVIATION], s.iTotalContractLength, gpStrategicString[STR_PB_DAYS_ABBREVIATION]);
+		}
+		else //else there is under a day left
+		{
+			//DEF: removed 2/7/99
+			sString = ST::format("{}{} / {}{}", hours, gpStrategicString[STR_PB_HOURS_ABBREVIATION], s.iTotalContractLength, gpStrategicString[STR_PB_DAYS_ABBREVIATION]);
+		}
+	}
+	else if (s.ubWhatKindOfMercAmI == MERC_TYPE__MERC)
+	{
+		sString = gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];
+	}
+	else
+	{
+		sString = gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];
+	}
+	return sString;
+}
+
+
+ST::string GetPersonnelDailyRateString(SOLDIERTYPE const& s)
+{
+	// An A.I.M. merc of Unfinished Business costs a one-time fee (PATCH147)
+	if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC && !HasAimContractThatEnds(s))
+	{
+		return gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];
+	}
+
+	MERCPROFILESTRUCT const& p = GetProfile(s.ubProfile);
+	INT32 salary;
+	switch (s.ubWhatKindOfMercAmI)
+	{
+		case MERC_TYPE__AIM_MERC:
+			switch (s.bTypeOfLastContract)
+			{
+				case CONTRACT_EXTEND_2_WEEK: salary = p.uiBiWeeklySalary / 14; break;
+				case CONTRACT_EXTEND_1_WEEK: salary = p.uiWeeklySalary   /  7; break;
+				default:                     salary = p.sSalary;               break;
+			}
+			break;
+
+		default: salary = p.sSalary; break;
+	}
+	return SPrintMoney(salary);
+}
+
+
 static void DisplayEmploymentinformation(SOLDIERTYPE const& s)
 {
 	ST::string sString;
@@ -2287,42 +2360,7 @@ static void DisplayEmploymentinformation(SOLDIERTYPE const& s)
 		{
 			case 0: //Remaining Contract:
 			{
-				if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC || IsSlay(s))
-				{
-					const UINT32 uiMinutesInDay = 24 * 60;
-					INT32 iTimeLeftOnContract = s.iEndofContractTime - GetWorldTotalMin();
-					if (iTimeLeftOnContract < 0) iTimeLeftOnContract = 0;
-
-					//if the merc is in transit
-					if (s.bAssignment == IN_TRANSIT)
-					{
-						//and if the ttime left on the cotract is greater then the contract time
-						if (iTimeLeftOnContract > (INT32)(s.iTotalContractLength * uiMinutesInDay))
-						{
-							iTimeLeftOnContract = (s.iTotalContractLength * uiMinutesInDay);
-						}
-					}
-					// if there is going to be a both days and hours left on the contract
-					const INT days  = iTimeLeftOnContract / uiMinutesInDay;
-					const INT hours = iTimeLeftOnContract % uiMinutesInDay / 60;
-					if (days > 0)
-					{
-						sString = ST::format("{}{} {}{} / {}{}", days, gpStrategicString[STR_PB_DAYS_ABBREVIATION], hours, gpStrategicString[STR_PB_HOURS_ABBREVIATION], s.iTotalContractLength, gpStrategicString[STR_PB_DAYS_ABBREVIATION]);
-					}
-					else //else there is under a day left
-					{
-						//DEF: removed 2/7/99
-						sString = ST::format("{}{} / {}{}", hours, gpStrategicString[STR_PB_HOURS_ABBREVIATION], s.iTotalContractLength, gpStrategicString[STR_PB_DAYS_ABBREVIATION]);
-					}
-				}
-				else if (s.ubWhatKindOfMercAmI == MERC_TYPE__MERC)
-				{
-					sString = gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];
-				}
-				else
-				{
-					sString = gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];
-				}
+				sString = GetPersonnelContractString(s);
 
 				MPrint(pers_stat_x, STD_SCREEN_Y + pers_stat_y[i], pPersonnelScreenStrings[PRSNL_TXT_CURRENT_CONTRACT]);
 				FindFontRightCoordinates(pers_stat_data_x, 0, TEXT_BOX_WIDTH - 20, 0, sString, PERS_FONT, &sX, &sY);
@@ -2347,22 +2385,7 @@ static void DisplayEmploymentinformation(SOLDIERTYPE const& s)
 				// print contract cost
 				MPrint(sX, STD_SCREEN_Y + pers_stat_y[i], sString);
 
-				INT32 salary;
-				switch (s.ubWhatKindOfMercAmI)
-				{
-					case MERC_TYPE__AIM_MERC:
-						switch (s.bTypeOfLastContract)
-						{
-							case CONTRACT_EXTEND_2_WEEK: salary = p.uiBiWeeklySalary / 14; break;
-							case CONTRACT_EXTEND_1_WEEK: salary = p.uiWeeklySalary   /  7; break;
-							default:                     salary = p.sSalary;               break;
-						}
-						break;
-
-					default: salary = p.sSalary; break;
-				}
-
-				ST::string sStringA = SPrintMoney(salary);
+				ST::string sStringA = GetPersonnelDailyRateString(s);
 				FindFontRightCoordinates(pers_stat_data_x, 0, TEXT_BOX_WIDTH - 20, 0, sStringA, PERS_FONT,  &sX, &sY);
 
 				i++;

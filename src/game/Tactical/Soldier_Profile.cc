@@ -111,7 +111,6 @@ static AssassinInfo const g_assassin_info[] =
 
 static INT16 CalcMedicalDeposit(MERCPROFILESTRUCT const&);
 static void DecideActiveTerrorists();
-static void StartSomeMercsOnAssignment(void);
 
 
 /* Gives one profile everything a campaign starts it with that is not in the
@@ -200,6 +199,8 @@ void InitProfileFromContent(ProfileID const i)
 
 		p.usOptionalGearCost += item->getPrice();
 	}
+	// Unfinished Business: the gear is part of the one-time fee (PATCH147)
+	if (UB::IsActive()) p.usOptionalGearCost = 0;
 
 	// These variables to get loaded in
 	p.fUseProfileInsertionInfo = FALSE;
@@ -483,7 +484,7 @@ void MakeRemainingAssassinsTougher()
 }
 
 
-static void StartSomeMercsOnAssignment(void)
+void StartSomeMercsOnAssignment()
 {
 	UINT32 uiChance;
 	bool const ub = UB::IsActive();
