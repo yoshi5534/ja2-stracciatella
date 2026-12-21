@@ -28,6 +28,7 @@
 #include "StrategicMap.h"
 #include "Timer_Control.h"
 #include "UB_GameStart.h"
+#include "UB_JerryMap.h"
 #include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 #include "WorldDef.h"
@@ -93,7 +94,7 @@ void SelfTest::CheckProgress(int const expected)
 }
 
 
-void SelfTest::CheckArrival()
+void SelfTest::CheckArrival(int const expected_mercs)
 {
 	bool const ub = UB::IsActive();
 	SGPSector const start = ub ? UB::CRASH_SITE_SECTOR : SGPSector(9, 1, 0);
@@ -118,7 +119,7 @@ void SelfTest::CheckArrival()
 		Check(0 <= s->sGridNo && s->sGridNo < WORLD_MAX, ST::format("{} is on a valid tile", s->name));
 		Check(tiles.insert(s->sGridNo).second, ST::format("{} has a tile of their own", s->name));
 	}
-	Check(mercs == NUM_HIRED, ST::format("{} mercs on the team, not {}", NUM_HIRED, mercs));
+	Check(mercs == expected_mercs, ST::format("{} mercs on the team, not {}", expected_mercs, mercs));
 
 	if (!ub)
 	{
@@ -144,7 +145,31 @@ void SelfTest::CheckArrival()
 }
 
 
-bool SelfTest::Land(HeliCrashVideo const video)
+void SelfTest::SkipJerrysMapTalk()
+{
+	if (!UB::IsActive()) return;
+	for (UB::MiloQuote const q : { UB::MILO_QUOTE__OPENING_GREETING_PART_1, UB::MILO_QUOTE__OPENING_GREETING_PART_2,
+		UB::MILO_QUOTE__HEADED_TO_TRACONA_QUOTE })
+	{
+		UB::JerrySaidMapQuote(q);
+	}
+}
+
+
+/** Would Jerry head off at the next try to go? */
+static bool IsJerryReadyToGo()
+{
+	UINT32 said = 0;
+	for (UINT16 q = 0; q <= UB::MILO_QUOTE__PLAYER_HAS_NO_MERCS; ++q)
+	{
+		if (UB::HasJerrySaidMapQuote(static_cast<UB::MiloQuote>(q))) said |= 1u << q;
+	}
+	return UB::HasJerrySaidMapQuote(UB::MILO_QUOTE__OPENING_GREETING_PART_1) &&
+		UB::JerrysAnswerToLeaving(NumberOfMercsOnPlayerTeam(), said) == UB::MILO_QUOTE__HEADED_TO_TRACONA_QUOTE;
+}
+
+
+bool SelfTest::Land(HeliCrashVideo const video, int const mercs)
 {
 	static bool travelling = false;
 	static int frames = 0;
@@ -164,6 +189,7 @@ bool SelfTest::Land(HeliCrashVideo const video)
 	static int requested_frames = 0;
 	if (!travelling)
 	{
+		if (UB::IsActive() && UB::IsJerryMapTalkDue() && !IsJerryReadyToGo()) SkipJerrysMapTalk();
 		// The screen needs a few frames to set itself up. The game clock of
 		// the tactical view also needs the clock of the program to have passed
 		// one second, else it advances by a second per frame (an unsigned
@@ -289,7 +315,7 @@ bool SelfTest::Land(HeliCrashVideo const video)
 	// talks with them, and one of them finds it cold.
 	if (UB::IsCrashSceneRunning() || UB::IsJerryTalkPending() || brr || !DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
 	if (++frames < 100) return false;
-	CheckArrival();
+	CheckArrival(mercs);
 	return true;
 }
 

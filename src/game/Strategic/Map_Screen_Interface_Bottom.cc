@@ -45,6 +45,8 @@
 #include "JAScreens.h"
 #include "ScreenIDs.h"
 #include "UILayout.h"
+#include "UB_JerryMap.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
 
@@ -831,6 +833,9 @@ BOOLEAN AllowedToTimeCompress( void )
 	{
 		return FALSE;
 	}
+
+	// Jerry has something to say before the flight in Unfinished Business
+	if (UB::IsActive() && !UB::WillJerryLetTheSquadGo()) return FALSE;
 
 	return( TRUE );
 }

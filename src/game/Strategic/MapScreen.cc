@@ -78,6 +78,7 @@
 #include "Town_Militia.h"
 #include "TownModel.h"
 #include "UB_Campaign.h"
+#include "UB_JerryMap.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "Video.h"
@@ -1536,6 +1537,9 @@ ScreenID MapScreenHandle(void)
 		// reset all selected character flags
 		ResetAllSelectedCharacterModes( );
 
+		// Jerry greets the player before the flight in Unfinished Business
+		if (UB::IsActive()) UB::JerryOnEnteringMap();
+
 		fShowMapInventoryPool = FALSE;
 
 		// init character list - set all values in the list to 0
@@ -1786,10 +1790,16 @@ ScreenID MapScreenHandle(void)
 
 	InterruptTimeForMenus( );
 
+	if (UB::IsActive()) UB::HandleJerryMapQuotes();
+
 	// place down background
 	BlitBackgroundToSaveBuffer( );
 
-	if (fLeavingMapScreen) return MAP_SCREEN;
+	if (fLeavingMapScreen)
+	{
+		if (UB::IsActive()) UB::ForgetJerrysWaitingQuote();
+		return MAP_SCREEN;
+	}
 
 	if (!fDisableDueToBattleRoster)
 	{
@@ -6255,6 +6265,10 @@ void TellPlayerWhyHeCantCompressTime( void )
 			If permanent, take screenshot now, send with *previous* save & describe what happened since.",
 			guiLockPauseStateLastReasonId);
 	}
+	else if (UB::IsActive() && UB::JerryAsksForMercs())
+	{
+		// Before the flight Jerry asks for mercs
+	}
 	else if (!gfAtLeastOneMercWasHired)
 	{
 		// no mercs hired, ever
@@ -6289,6 +6303,10 @@ void TellPlayerWhyHeCantCompressTime( void )
 	else if( fShowMapInventoryPool )
 	{
 		DoMapMessageBox(MSG_BOX_BASIC_STYLE, gzLateLocalizedString[STR_LATE_55], MAP_SCREEN, MSG_BOX_FLAG_OK, MapScreenDefaultOkBoxCallback);
+	}
+	else if (UB::IsActive() && !UB::WillJerryLetTheSquadGo())
+	{
+		UB::JerrySaysWhyTheSquadCannotGo();
 	}
 	// ARM: THIS TEST SHOULD BE THE LAST ONE, BECAUSE IT ACTUALLY RESULTS IN SOMETHING HAPPENING NOW.
 	// KM:  Except if we are in a creature lair and haven't loaded the sector yet (no battle yet)

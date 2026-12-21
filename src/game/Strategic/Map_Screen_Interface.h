@@ -413,6 +413,11 @@ void CreateDestroyInsuranceMouseRegionForMercs( BOOLEAN fCreate );
 // stuff to deal with player just starting the game
 BOOLEAN HandleTimeCompressWithTeamJackedInAndGearedToGo( void );
 
+/** Unfinished Business: leave the map for the video of the helicopter crash,
+ * on the way to the start sector, if it has not played yet and the map can be
+ * left now. The intro screen enters the start sector. */
+bool RequestHeliCrashVideo();
+
 /** The squad of a new game enters the start sector, after the first time
  * compression. In Unfinished Business the intro screen calls this after the
  * video of the helicopter crash. Returns FALSE if the sector cannot be loaded. */

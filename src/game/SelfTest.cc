@@ -14,6 +14,7 @@
 #include "SelfTest_Hiring.h"
 #include "SelfTest_IMP.h"
 #include "SelfTest_Items.h"
+#include "SelfTest_JerryMap.h"
 #include "SelfTest_MapSurvey.h"
 #include "SelfTest_PowerPlant.h"
 #include "SelfTest_Sectors.h"
@@ -687,6 +688,8 @@ bool SaveLoadPrelandingStep()
 		case START:
 			StartNewGame();
 			HireMercs(0, NUM_HIRED / 2);
+			// Jerry would greet the squad while the test saves
+			SkipJerrysMapTalk();
 			SetPendingNewScreen(MAP_SCREEN);
 			phase = SAVE;
 			return false;
@@ -1531,6 +1534,8 @@ constexpr Test TESTS[] = {
 	{ "ending-video", [] { return EndingStep(EndingVideoData::TestClip); }, 2 * MAX_FRAMES },
 	{ "helicrash", HeliCrashStep },
 	{ "crashscene", CrashSceneStep, 2 * MAX_FRAMES },
+	// Waits for Jerry's lines, then for the squad to get up after the crash
+	{ "jerrymap", JerryMapStep, 2 * MAX_FRAMES },
 };
 
 
