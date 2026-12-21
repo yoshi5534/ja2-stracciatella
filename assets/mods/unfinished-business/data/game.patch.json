@@ -29,5 +29,10 @@
       "equipment_shipment": false,
       "helicopter": false
     }
+  },
+  {
+    "op": "replace",
+    "path": "/imp/pick_skills_directly",
+    "value": true
   }
 ]

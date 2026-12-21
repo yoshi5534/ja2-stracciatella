@@ -21,6 +21,7 @@
 #include "GamePolicy.h"
 #include "GameInstance.h"
 #include "ContentManager.h"
+#include "UnfinishedBusiness.h"
 
 
 #define MAIN_PAGE_BUTTON_TEXT_WIDTH 95
@@ -56,6 +57,27 @@ static void CreateIMPMainPageButtons(void);
 static void CreateMouseRegionsForIMPMainPageBasedOnCharGenStatus(void);
 static void LoadCharacterPortraitForMainPage(void);
 static void UpDateIMPMainPageButtons(void);
+static bool IMP_CanWeDisplayPortrait(void);
+static bool IMP_CanWeDisplayAttributeGraph(void);
+static bool IMP_CanWeDisplaySpecialtiesGraph(void);
+static bool IMP_CanWeDisplayVoiceGraph(void);
+
+
+INT16 GetIMPPartButtonX(UINT const idx)
+{
+	if (!UB::IsActive()) return static_cast<INT16>(LAPTOP_SCREEN_UL_X + 13 + 120 * (idx - 2));
+
+	// Laptop/IMP MainPage.c of the original: portrait, voice, specialties, attributes
+	UINT column = 0;
+	switch (idx)
+	{
+		case 4: column = 0; break;
+		case 5: column = 1; break;
+		case 2: column = 2; break;
+		case 3: column = 3; break;
+	}
+	return static_cast<INT16>(LAPTOP_SCREEN_UL_X + 15 + 120 * column);
+}
 
 
 void EnterIMPMainPage( void )
@@ -163,17 +185,20 @@ static void CreateIMPMainPageButtons(void)
 
 	// the personality/specialties button
 	ST::string btnText = gamepolicy(imp_pick_skills_directly) ? pImpButtonText[26] : pImpButtonText[2];
-	MakeButton(2, LAPTOPDIR "/button_8.sti", btnText, dx + 13, dy + 245, BtnIMPMainPagePersonalityCallback);
+	MakeButton(2, LAPTOPDIR "/button_8.sti", btnText, GetIMPPartButtonX(2), dy + 245, BtnIMPMainPagePersonalityCallback);
+	if (IMP_CanWeDisplaySpecialtiesGraph()) giIMPMainPageButton[2]->SpecifyIcon(guiANALYSE, 0, 33, 23, FALSE);
 
 	// the attribs button
-	MakeButton(3, LAPTOPDIR "/button_8.sti", pImpButtonText[3], dx + 133, dy + 245, BtnIMPMainPageAttributesCallback);
+	MakeButton(3, LAPTOPDIR "/button_8.sti", pImpButtonText[3], GetIMPPartButtonX(3), dy + 245, BtnIMPMainPageAttributesCallback);
+	if (IMP_CanWeDisplayAttributeGraph()) giIMPMainPageButton[3]->SpecifyIcon(guiATTRIBUTEGRAPH, 0, 25, 25, FALSE);
 
 	// the portrait button
-	MakeButton(4, LAPTOPDIR "/button_8.sti", pImpButtonText[4], dx + 253, dy + 245, BtnIMPMainPagePortraitCallback);
+	MakeButton(4, LAPTOPDIR "/button_8.sti", pImpButtonText[4], GetIMPPartButtonX(4), dy + 245, BtnIMPMainPagePortraitCallback);
 
 	// the voice button
 	ST::string sString;
-	if (iCurrentProfileMode == 5)
+	// once the voice is chosen, which comes earlier in Unfinished Business
+	if (UB::IsActive() ? iCurrentProfileMode != 3 && iCurrentProfileMode != 4 : iCurrentProfileMode == 5)
 	{
 		sString = st_format_printf(pImpButtonText[5], iCurrentVoices + 1);
 	}
@@ -181,7 +206,8 @@ static void CreateIMPMainPageButtons(void)
 	{
 		sString = pImpButtonText[25];
 	}
-	MakeButton(5, LAPTOPDIR "/button_8.sti", sString, dx + 373, dy + 245, BtnIMPMainPageVoiceCallback);
+	MakeButton(5, LAPTOPDIR "/button_8.sti", sString, GetIMPPartButtonX(5), dy + 245, BtnIMPMainPageVoiceCallback);
+	if (IMP_CanWeDisplayVoiceGraph()) giIMPMainPageButton[5]->SpecifyIcon(guiSMALLSILHOUETTE, 0, 33, 23, FALSE);
 }
 
 
@@ -272,8 +298,9 @@ static void BtnIMPMainPagePersonalityCallback(GUI_BUTTON *btn, UINT32 reason)
 {
 	// btn callback for Main Page Begin Profiling
 
-	// if not this far in char generation, don't alot ANY action
-	if (iCurrentProfileMode != 1)
+	// if not this far in char generation, don't alot ANY action. Unfinished
+	// Business enables the button whenever the specialties can be chosen.
+	if (!UB::IsActive() && iCurrentProfileMode != 1)
 	{
 		btn->uiFlags &= ~BUTTON_CLICKED_ON;
 		return;
@@ -362,6 +389,44 @@ static BOOLEAN CheckIfFinishedCharacterGeneration(void)
 }
 
 
+/* The buttons and the masks over them in the order of Unfinished Business. A
+ * mask is where a button stands, see GetIMPPartButtonX(). The parts done stay
+ * open to change. */
+static void UpDateIMPMainPageButtonsOfUnfinishedBusiness(void)
+{
+	switch (iCurrentProfileMode)
+	{
+		case 0:
+			for (auto& r : pIMPMainPageMouseRegions) r.Enable();
+			break;
+		case 3: // portrait
+			EnableButton(giIMPMainPageButton[4]);
+			pIMPMainPageMouseRegions[1].Enable();
+			pIMPMainPageMouseRegions[2].Enable();
+			pIMPMainPageMouseRegions[3].Enable();
+			break;
+		case 4: // voice
+			EnableButton(giIMPMainPageButton[4]);
+			EnableButton(giIMPMainPageButton[5]);
+			pIMPMainPageMouseRegions[2].Enable();
+			pIMPMainPageMouseRegions[3].Enable();
+			break;
+		case 1: // specialties
+			EnableButton(giIMPMainPageButton[2]);
+			EnableButton(giIMPMainPageButton[4]);
+			EnableButton(giIMPMainPageButton[5]);
+			pIMPMainPageMouseRegions[3].Enable();
+			break;
+		case 2: // attributes
+			EnableButton(giIMPMainPageButton[2]);
+			EnableButton(giIMPMainPageButton[3]);
+			EnableButton(giIMPMainPageButton[4]);
+			EnableButton(giIMPMainPageButton[5]);
+			break;
+	}
+}
+
+
 static void UpDateIMPMainPageButtons(void)
 {
 	// update mainpage button states
@@ -377,6 +442,13 @@ static void UpDateIMPMainPageButtons(void)
 	{
 		pIMPMainPageMouseRegions[iCount].Disable();
 	}
+
+	if (UB::IsActive())
+	{
+		UpDateIMPMainPageButtonsOfUnfinishedBusiness();
+		return;
+	}
+
 	// enable
 	switch(  iCurrentProfileMode )
 	{
@@ -481,9 +553,39 @@ SGPVObject* LoadIMPPortait()
 static void LoadCharacterPortraitForMainPage(void)
 {
 	// this function will load the character's portrait, to be used on portrait button
-	if( iCurrentProfileMode >= 4 )
+	if (IMP_CanWeDisplayPortrait())
 	{
 		guiCHARACTERPORTRAITFORMAINPAGE = LoadIMPPortait();
 		giIMPMainPageButton[4]->SpecifyIcon(guiCHARACTERPORTRAITFORMAINPAGE, 0, 33, 23, FALSE);
 	}
+}
+
+
+/* Whether a button of the main page shows what was chosen for its part.
+ * Jagged Alliance 2 only shows the portrait, once the voice comes next.
+ * Unfinished Business shows every part done (Laptop/IMP MainPage.c of the
+ * original). */
+
+static bool IMP_CanWeDisplayPortrait(void)
+{
+	if (!UB::IsActive()) return iCurrentProfileMode >= 4;
+	return iCurrentProfileMode == 4 || iCurrentProfileMode == 1 || iCurrentProfileMode == 2 || iCurrentProfileMode == 5;
+}
+
+
+static bool IMP_CanWeDisplayVoiceGraph(void)
+{
+	return UB::IsActive() && (iCurrentProfileMode == 1 || iCurrentProfileMode == 2 || iCurrentProfileMode == 5);
+}
+
+
+static bool IMP_CanWeDisplaySpecialtiesGraph(void)
+{
+	return UB::IsActive() && (iCurrentProfileMode == 2 || iCurrentProfileMode == 5);
+}
+
+
+static bool IMP_CanWeDisplayAttributeGraph(void)
+{
+	return UB::IsActive() && iCurrentProfileMode == 5;
 }

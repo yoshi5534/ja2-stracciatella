@@ -25,6 +25,7 @@
 #include "Debug.h"
 #include "Font_Control.h"
 #include "Text.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
 
@@ -597,7 +598,8 @@ static void BtnIMPCancelCallback(GUI_BUTTON *, UINT32 reason)
 
 			case IMP_FINISH:
 				iCurrentImpPage = IMP_MAIN_PAGE;
-				iCurrentProfileMode = 4;
+				// back to the portrait in Unfinished Business, see IMP_MainPage.h
+				iCurrentProfileMode = UB::IsActive() ? 3 : 4;
 				fFinishedCharGeneration = FALSE;
 				fButtonPendingFlag = TRUE;
 				//iCurrentProfileMode = 0;

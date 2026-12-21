@@ -23,6 +23,7 @@
 #include "Text_Input.h"
 #include "Text.h"
 #include "Timer_Control.h"
+#include "UnfinishedBusiness.h"
 #include "Video.h"
 #include "VObject.h"
 #include "VSurface.h"
@@ -287,7 +288,8 @@ static void BtnIMPBeginScreenDoneCallback(GUI_BUTTON *btn, UINT32 reason)
 			// ok, now set back to main page, and set the fact we have completed part 1
 			if (iCurrentProfileMode < 1 && bGenderFlag != -1)
 			{
-				iCurrentProfileMode = 1;
+				// Unfinished Business asks for the portrait next, see IMP_MainPage.h
+				iCurrentProfileMode = UB::IsActive() ? 3 : 1;
 			}
 			else if (bGenderFlag == -1)
 			{

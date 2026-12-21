@@ -5245,7 +5245,11 @@ static void HandleSuppressionFire(const SOLDIERTYPE* const targeted_merc, SOLDIE
 				{
 					pSoldier->usQuoteSaidFlags |= SOLDIER_QUOTE_SAID_BEING_PUMMELED;
 					// say we're under heavy fire!
-					TacticalCharacterDialogue(pSoldier, QUOTE_UNDER_HEAVY_FIRE);
+					if (pSoldier->ubProfile == NO_PROFILE ||
+						UB::SaysUnderHeavyFire(GetProfile(pSoldier->ubProfile).ubVoiceId, UB::IsActive()))
+					{
+						TacticalCharacterDialogue(pSoldier, QUOTE_UNDER_HEAVY_FIRE);
+					}
 				}
 			}
 

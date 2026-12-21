@@ -129,20 +129,20 @@ static void CreateIMPFinishButtons(void)
 
 	// the personality button
 	ST::string btnText = gamepolicy(imp_pick_skills_directly) ? pImpButtonText[26] : pImpButtonText[2];
-	MakeButton(2, LAPTOPDIR "/button_8.sti", btnText, dx +  13, dy + 245, BtnIMPFinishPersonalityCallback);
+	MakeButton(2, LAPTOPDIR "/button_8.sti", btnText, GetIMPPartButtonX(2), dy + 245, BtnIMPFinishPersonalityCallback);
 	giIMPFinishButton[2]->SpecifyIcon(guiANALYSE, 0, 33, 23, FALSE);
 
 	// the attribs button
-	MakeButton(3, LAPTOPDIR "/button_8.sti", pImpButtonText[3], dx + 133, dy + 245, BtnIMPFinishAttributesCallback);
+	MakeButton(3, LAPTOPDIR "/button_8.sti", pImpButtonText[3], GetIMPPartButtonX(3), dy + 245, BtnIMPFinishAttributesCallback);
 	giIMPFinishButton[3]->SpecifyIcon(guiATTRIBUTEGRAPH, 0, 25, 25, FALSE);
 
 	// the portrait button
-	MakeButton(4, LAPTOPDIR "/button_8.sti", pImpButtonText[4], dx + 253, dy + 245, BtnIMPMainPagePortraitCallback);
+	MakeButton(4, LAPTOPDIR "/button_8.sti", pImpButtonText[4], GetIMPPartButtonX(4), dy + 245, BtnIMPMainPagePortraitCallback);
 	giIMPFinishButton[4]->SpecifyIcon(guiCHARACTERPORTRAIT, 0, 33, 23, FALSE);
 
 	// the voice button
 	ST::string sString = st_format_printf(pImpButtonText[5], iCurrentVoices + 1);
-	MakeButton(5, LAPTOPDIR "/button_8.sti", sString, dx + 373, dy + 245, BtnIMPMainPageVoiceCallback);
+	MakeButton(5, LAPTOPDIR "/button_8.sti", sString, GetIMPPartButtonX(5), dy + 245, BtnIMPMainPageVoiceCallback);
 	giIMPFinishButton[5]->SpecifyIcon(guiSMALLSILHOUETTE, 0, 33, 23, FALSE);
 }
 

@@ -1,0 +1,42 @@
+[
+  {
+    "op": "replace",
+    "path": "/starting_level",
+    "value": 4
+  },
+  {
+    "op": "test",
+    "path": "/inventory/2/items/0",
+    "value": "MP5K"
+  },
+  {
+    "op": "test",
+    "path": "/inventory/3/items/0",
+    "value": "BERETTA_93R"
+  },
+  {
+    "op": "remove",
+    "path": "/inventory/3"
+  },
+  {
+    "op": "replace",
+    "path": "/inventory/2",
+    "value": {
+      "items": ["CALICO_950"],
+      "slot": "HAND"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/inventory/-",
+    "value": {
+      "conditions": ["SKILL", "CAMOUFLAGED"],
+      "items": ["CAMOUFLAGEKIT"]
+    }
+  },
+  {
+    "op": "add",
+    "path": "/voices/-",
+    "value": { "gender": "MALE", "profile": 57 }
+  }
+]

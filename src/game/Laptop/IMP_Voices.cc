@@ -14,6 +14,7 @@
 #include "Button_System.h"
 #include "SoundMan.h"
 #include "Font_Control.h"
+#include "UnfinishedBusiness.h"
 
 
 #include <string_theory/format>
@@ -218,6 +219,12 @@ static void BtnIMPVoicesDoneCallback(GUI_BUTTON *btn, UINT32 reason)
 		if (iCurrentProfileMode == 5)
 		{
 			iCurrentImpPage = IMP_FINISH;
+		}
+		else if (UB::IsActive())
+		{
+			// the specialties come next, unless the profile is past them
+			// already, see IMP_MainPage.h
+			if (iCurrentProfileMode != 1 && iCurrentProfileMode != 2) iCurrentProfileMode = 1;
 		}
 		else if (iCurrentProfileMode < 4)
 		{

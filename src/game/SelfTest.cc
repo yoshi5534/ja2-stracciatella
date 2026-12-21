@@ -8,6 +8,7 @@
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
 #include "SelfTest_Hiring.h"
+#include "SelfTest_IMP.h"
 #include "SelfTest_Items.h"
 #include "SelfTest_MapSurvey.h"
 #include "SelfTest_PowerPlant.h"
@@ -1321,6 +1322,8 @@ constexpr Test TESTS[] = {
 	{ "mercleaves", MercLeavesStep },
 	// Hires on two sites, waits weeks and lets mercs talk on their way out
 	{ "hiring", HiringStep, 2 * MAX_FRAMES },
+	// Goes through the I.M.P. site page by page, the quiz takes 32 clicks
+	{ "imp", IMPStep, 2 * MAX_FRAMES },
 	{ "firstbattle", FirstBattleStep },
 	{ "world", WorldStep },
 	{ "takesector", TakeSectorStep },

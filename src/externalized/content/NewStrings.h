@@ -20,6 +20,11 @@ enum NewStrings
 	NS_MERC_WONT_LEAVE_THIS_FAR_EAST,
 	// Unfinished Business: personnel shows the average fee of the team instead of the daily cost
 	NS_PERSONNEL_AVERAGE_COST,
+	// Unfinished Business: the I.M.P. site asks for portrait, voice, specialties and attributes in this order
+	NS_IMP_NEXT_PORTRAIT,
+	NS_IMP_NEXT_VOICE,
+	NS_IMP_NEXT_SPECIALTIES,
+	NS_IMP_NEXT_ATTRIBUTES,
 
 	NS__LAST
 };

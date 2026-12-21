@@ -28,6 +28,8 @@ TEST(UnfinishedBusiness, dataFilesOfTheCampaign)
 	EXPECT_EQ(UB::DataFile("binarydata/itemdesc.edt", false), "binarydata/itemdesc.edt");
 	EXPECT_EQ(UB::DataFile("binarydata/aimpol.edt", true), "binarydata/aimpol25.edt");
 	EXPECT_EQ(UB::DataFile("binarydata/aimpol.edt", false), "binarydata/aimpol.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/imptext.edt", true), "binarydata/imptxt25.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/imptext.edt", false), "binarydata/imptext.edt");
 	// Files without a counterpart stay
 	EXPECT_EQ(UB::DataFile("binarydata/braydesc.edt", true), "binarydata/braydesc.edt");
 	EXPECT_EQ(UB::DataFile("prof.dat", true), "prof.dat");
@@ -97,4 +99,28 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.10.0"}}), SaveAge::CURRENT);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "1.0"}}), SaveAge::CURRENT);
 	}
+}
+
+TEST(UnfinishedBusiness, oldBattleSoundsOfTheIMPVoices)
+{
+	// The six I.M.P. voices of Jagged Alliance 2, half of the time
+	for (UINT8 voice = 51; voice <= 56; ++voice)
+	{
+		EXPECT_TRUE(UB::PlaysOldBattleSound(voice, 0));
+		EXPECT_TRUE(UB::PlaysOldBattleSound(voice, 49));
+		EXPECT_FALSE(UB::PlaysOldBattleSound(voice, 50));
+		EXPECT_FALSE(UB::PlaysOldBattleSound(voice, 99));
+	}
+	// The new voice has no old recordings, and nobody else either
+	EXPECT_FALSE(UB::PlaysOldBattleSound(UB::IMP_VOICE_4, 0));
+	EXPECT_FALSE(UB::PlaysOldBattleSound(50, 0));
+	EXPECT_FALSE(UB::PlaysOldBattleSound(0, 0));
+}
+
+TEST(UnfinishedBusiness, newIMPVoiceSaysNothingUnderHeavyFire)
+{
+	EXPECT_FALSE(UB::SaysUnderHeavyFire(UB::IMP_VOICE_4, true));
+	EXPECT_TRUE(UB::SaysUnderHeavyFire(UB::IMP_VOICE_4, false));
+	EXPECT_TRUE(UB::SaysUnderHeavyFire(51, true));
+	EXPECT_TRUE(UB::SaysUnderHeavyFire(53, true));
 }

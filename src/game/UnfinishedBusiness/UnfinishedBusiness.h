@@ -57,6 +57,20 @@ namespace UB
 	 * daily salary. */
 	constexpr UINT8 BIGGENS = 61;
 
+	/** The fourth voice for men on the I.M.P. site, which Unfinished Business
+	 * adds. Its speech and battle sounds are named after profile 57. */
+	constexpr UINT8 IMP_VOICE_4 = 57;
+
+	/** Does a battle sound of the given voice come from the old recordings,
+	 * the files ending in _1? Unfinished Business recorded the six I.M.P.
+	 * voices of Jagged Alliance 2, 51 to 56, anew and plays their old
+	 * recordings half of the time. roll is a Random(100). */
+	bool PlaysOldBattleSound(UINT8 voice, UINT32 roll);
+
+	/** Does a merc with the given voice say that he is under heavy fire?
+	 * The new voice of Unfinished Business has no such quote. */
+	bool SaysUnderHeavyFire(UINT8 voice, bool ub_active);
+
 	/** Can the merc be dismissed? In Unfinished Business nobody leaves the
 	 * team from map column 14 on, in or past the tunnels, on every level. */
 	bool CanMercLeaveTeam(SOLDIERTYPE const&);

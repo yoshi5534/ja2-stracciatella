@@ -6009,9 +6009,14 @@ no_sub:
 	auto const& adjusted_battle_snd = gBattleSndsData[battle_snd_id];
 
 	ST::string basename;
+	// "_1" for the old recordings of a voice in Unfinished Business
+	char const* recording = "";
 	if (s->ubProfile != NO_PROFILE)
 	{
-		basename = ST::format("{03d}", GetProfile(s->ubProfile).ubVoiceId);
+		UINT8 const voice = GetProfile(s->ubProfile).ubVoiceId;
+		basename = ST::format("{03d}", voice);
+		// The original rolls for every merc with a profile
+		if (UB::IsActive() && UB::PlaysOldBattleSound(voice, Random(100))) recording = "_1";
 	}
 	else
 	{
@@ -6023,7 +6028,7 @@ no_sub:
 		basename = ST::format("{}{d}", prefix, s->ubBattleSoundID);
 	}
 
-	ST::string filename = ST::format(BATTLESNDSDIR "/{}_{}.wav", basename, adjusted_battle_snd.zName);
+	ST::string filename = ST::format(BATTLESNDSDIR "/{}_{}{}.wav", basename, adjusted_battle_snd.zName, recording);
 	if (!GCM->doesGameResExists(filename))
 	{
 		if (battle_snd_id == BATTLE_SOUND_DIE1)

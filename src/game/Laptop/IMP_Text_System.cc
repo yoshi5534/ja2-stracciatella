@@ -1,3 +1,4 @@
+#include "Debug.h"
 #include "EDT.h"
 #include "Font.h"
 #include "Text.h"
@@ -10,6 +11,10 @@
 #include "IMP_Attribute_Selection.h"
 #include "IMP_MainPage.h"
 #include "Font_Control.h"
+#include "ContentManager.h"
+#include "GameInstance.h"
+#include "NewStrings.h"
+#include "UnfinishedBusiness.h"
 
 #include <optional>
 #include <string_theory/string>
@@ -37,6 +42,24 @@ void OpenIMPTexts() {
 
 void CloseIMPTexts() {
 	gImpText = std::nullopt;
+}
+
+
+ST::string const& GetIMPMainPageHint()
+{
+	Assert(1 <= iCurrentProfileMode && iCurrentProfileMode <= 4);
+	if (UB::IsActive())
+	{
+		// see IMP_MainPage.h for the order
+		switch (iCurrentProfileMode)
+		{
+			case 3: return *GCM->getNewString(NS_IMP_NEXT_PORTRAIT);
+			case 4: return *GCM->getNewString(NS_IMP_NEXT_VOICE);
+			case 1: return *GCM->getNewString(NS_IMP_NEXT_SPECIALTIES);
+			default: return *GCM->getNewString(NS_IMP_NEXT_ATTRIBUTES);
+		}
+	}
+	return pExtraIMPStrings[iCurrentProfileMode - 1];
 }
 
 static void LoadAndDisplayIMPText(INT16 sStartX, INT16 sStartY, INT16 sLineLength, INT16 sIMPTextRecordNumber, SGPFont const font, UINT8 ubColor, BOOLEAN fShadow, UINT32 uiFlags)
@@ -103,13 +126,13 @@ void PrintImpText(void)
 			UINT16 const x = LAPTOP_SCREEN_UL_X + 173;
 			UINT16 const y = LAPTOP_SCREEN_WEB_UL_Y + 91;
 			UINT16 const w = 329 - 173;
-			switch (iCurrentProfileMode)
+			if (iCurrentProfileMode == 0)
 			{
-				case 0: LoadAndDisplayIMPText(x, y, w, IMP_MAIN_2, FONT10ARIAL, 142, TRUE, 0); break;
-				case 1: DisplayWrappedString( x, y, w, 2, FONT10ARIAL, 142, pExtraIMPStrings[0], 0, 0); break;
-				case 2: DisplayWrappedString( x, y, w, 2, FONT10ARIAL, 142, pExtraIMPStrings[1], 0, 0); break;
-				case 3: DisplayWrappedString( x, y, w, 2, FONT10ARIAL, 142, pExtraIMPStrings[2], 0, 0); break;
-				case 4: DisplayWrappedString( x, y, w, 2, FONT10ARIAL, 142, pExtraIMPStrings[3], 0, 0); break;
+				LoadAndDisplayIMPText(x, y, w, IMP_MAIN_2, FONT10ARIAL, 142, TRUE, 0);
+			}
+			else if (iCurrentProfileMode <= 4)
+			{
+				DisplayWrappedString(x, y, w, 2, FONT10ARIAL, 142, GetIMPMainPageHint(), 0, 0);
 			}
 			break;
 		}

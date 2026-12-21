@@ -13,6 +13,7 @@
 #include "Button_System.h"
 #include "VSurface.h"
 #include "Font_Control.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
 
@@ -200,7 +201,15 @@ static void BtnIMPPortraitDoneCallback(GUI_BUTTON *btn, UINT32 reason)
 		iCurrentImpPage = IMP_MAIN_PAGE;
 
 		// current mode now is voice
-		if (iCurrentProfileMode < 4) iCurrentProfileMode = 4;
+		if (UB::IsActive())
+		{
+			// unless the profile is past the voice already, see IMP_MainPage.h
+			if (iCurrentProfileMode != 1 && iCurrentProfileMode != 2 && iCurrentProfileMode != 5) iCurrentProfileMode = 4;
+		}
+		else if (iCurrentProfileMode < 4)
+		{
+			iCurrentProfileMode = 4;
+		}
 
 		// if we are already done, leave
 		if (iCurrentProfileMode == 5) iCurrentImpPage = IMP_FINISH;

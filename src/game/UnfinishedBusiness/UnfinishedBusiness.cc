@@ -88,6 +88,7 @@ static std::pair<char const*, char const*> const UB_DATA_FILES[] =
 	{ BINARYDATADIR "/quests.edt",   BINARYDATADIR "/quests25.edt" },
 	{ BINARYDATADIR "/itemdesc.edt", BINARYDATADIR "/itmdsc25.edt" },
 	{ BINARYDATADIR "/aimpol.edt",   BINARYDATADIR "/aimpol25.edt" },
+	{ BINARYDATADIR "/imptext.edt",  BINARYDATADIR "/imptxt25.edt" },
 };
 
 ST::string UB::DataFile(ST::string const& name, bool const ub_active)
@@ -98,6 +99,20 @@ ST::string UB::DataFile(ST::string const& name, bool const ub_active)
 		if (name.compare_i(ja2_file) == 0) return ub_file;
 	}
 	return name;
+}
+
+
+bool UB::PlaysOldBattleSound(UINT8 const voice, UINT32 const roll)
+{
+	// Tactical/Soldier Control.c of the original
+	return 51 <= voice && voice < IMP_VOICE_4 && roll < 50;
+}
+
+
+bool UB::SaysUnderHeavyFire(UINT8 const voice, bool const ub_active)
+{
+	// Tactical/Overhead.c of the original
+	return !ub_active || voice != IMP_VOICE_4;
 }
 
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string_theory/string>
+
 void PrintImpText(void);
 
 
@@ -130,3 +132,8 @@ enum{
 
 void OpenIMPTexts();
 void CloseIMPTexts();
+
+/** What the main page of the I.M.P. site says to do next, at step 1 to 4 of
+ * the profile. In Unfinished Business, which asks for the parts in another
+ * order, these are new strings. */
+ST::string const& GetIMPMainPageHint();

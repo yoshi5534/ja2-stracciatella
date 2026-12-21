@@ -10,6 +10,7 @@
 #include "IMP_Attribute_Selection.h"
 #include "Button_System.h"
 #include "Font_Control.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
 
@@ -105,7 +106,13 @@ static void BtnIMPAttributeFinishYesCallback(GUI_BUTTON *btn, UINT32 reason)
 	{
 		// gone far enough
 		iCurrentImpPage = IMP_MAIN_PAGE;
-		if (iCurrentProfileMode < 3)
+		if (UB::IsActive())
+		{
+			// the attributes are the last part in Unfinished Business, unless
+			// the player came here before the voice, see IMP_MainPage.h
+			if (iCurrentProfileMode != 1 && iCurrentProfileMode != 4) iCurrentProfileMode = 5;
+		}
+		else if (iCurrentProfileMode < 3)
 		{
 			iCurrentProfileMode = 3;
 		}
