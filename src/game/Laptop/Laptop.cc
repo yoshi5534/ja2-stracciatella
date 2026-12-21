@@ -81,6 +81,7 @@
 #include "Debug.h"
 #include "Button_System.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 
 #include "policy/GamePolicy.h"
 
@@ -516,6 +517,8 @@ static void EnterLaptop(void)
 
 	gfShowBookmarks = FALSE;
 	SetBookMark(AIM_BOOKMARK);
+	// M.E.R.C. is there from the start in Unfinished Business, without a mail of Speck
+	if (UB::IsActive()) SetBookMark(MERC_BOOKMARK);
 
 	DrawDeskTopBackground();
 

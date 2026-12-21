@@ -149,7 +149,8 @@ void SelfTest::CheckNoArulcoEvents()
 		Check(CountMails(sender) == 0, ST::format("there is no mail from sender {}", sender));
 	}
 	Check(CountMails(CHAR_PROFILE_SITE) > 0, "there is the invitation of I.M.P.");
-	Check(CountMails(SPECK_FROM_MERC) > 0, "there is the mail of M.E.R.C.");
+	// M.E.R.C. is in the bookmarks from the start
+	Check(CountMails(SPECK_FROM_MERC) == 0, "Speck doesn't write");
 
 	Check(!HasLetter(), "nobody has the letter of Enrico");
 

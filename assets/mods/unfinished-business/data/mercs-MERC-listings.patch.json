@@ -1,0 +1,24 @@
+[
+  { "op": "test", "path": "/6/profile", "value": "BUBBA" },
+  { "op": "replace", "path": "/6/minDays", "value": 0 },
+  { "op": "replace", "path": "/6/minTotalSpending", "value": 0 },
+  { "op": "test", "path": "/7/profile", "value": "LARRY_NORMAL" },
+  { "op": "replace", "path": "/7/minDays", "value": 0 },
+  { "op": "replace", "path": "/7/minTotalSpending", "value": 0 },
+  { "op": "test", "path": "/8/profile", "value": "NUMB" },
+  { "op": "replace", "path": "/8/minDays", "value": 0 },
+  { "op": "replace", "path": "/8/minTotalSpending", "value": 0 },
+  { "op": "test", "path": "/9/profile", "value": "COUGAR" },
+  { "op": "replace", "path": "/9/minDays", "value": 0 },
+  { "op": "replace", "path": "/9/minTotalSpending", "value": 0 },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": { "profile": "GASTON", "bioIndex": 11, "quotes": [] }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": { "profile": "STOGIE", "bioIndex": 12, "quotes": [] }
+  }
+]

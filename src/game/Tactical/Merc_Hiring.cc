@@ -25,6 +25,7 @@
 #include "JAScreens.h"
 #include "Text.h"
 #include "Merc_Contract.h"
+#include "MercProfile.h"
 #include "LaptopSave.h"
 #include "Personnel.h"
 #include "Auto_Resolve.h"
@@ -37,6 +38,7 @@
 #include "Observable.h"
 #include "UB_Campaign.h"
 #include "UB_GameStart.h"
+#include "UB_Items.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
@@ -112,6 +114,12 @@ INT8 HireMerc(MERC_HIRE_STRUCT& h)
 
 		// Set insertion for first time in chopper
 		h.ubInsertionCode = INSERTION_CODE_CHOPPER;
+	}
+
+	// Mercs of M.E.R.C. come with an umbrella in Unfinished Business (Merc Hiring.c of the original)
+	if (UB::IsActive() && MercProfile(pid).isMERCMerc())
+	{
+		CreateSpecialItem(s, UB::MERC_UMBRELLA);
 	}
 
 	// Record how long the merc will be gone for

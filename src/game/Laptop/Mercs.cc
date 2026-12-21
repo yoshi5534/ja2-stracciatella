@@ -31,6 +31,7 @@
 #include "GameInstance.h"
 #include "ContentManager.h"
 #include "MERCListingModel.h"
+#include "UnfinishedBusiness.h"
 #include <climits>
 #include <string_theory/format>
 #include <string_theory/string>
@@ -218,6 +219,14 @@ void GameInitMercs()
 	LaptopSaveInfo.gubPlayersMercAccountStatus = MERC_NO_ACCOUNT;
 	gubCurMercIndex = 0;
 
+	if (UB::IsActive())
+	{
+		// Unfinished Business opens the account at once and lists every merc
+		// from the first day (mercs.c of the original)
+		LaptopSaveInfo.gubPlayersMercAccountStatus = MERC_ACCOUNT_VALID;
+		LaptopSaveInfo.guiPlayersMercAccountNumber = Random(99999);
+		LaptopSaveInfo.gubLastMercIndex = UINT8(GCM->getMERCListings().size() - 1);
+	}
 	MakeNewMercsAvailable(FALSE);
 
 	gubCurrentMercVideoMode = MERC_VIDEO_NO_VIDEO_MODE;
@@ -247,6 +256,8 @@ void EnterMercs()
 
 	guiAccountBoxButton = QuickCreateButton(guiAccountBoxButtonImage, MERC_ACCOUNT_BUTTON_X, MERC_ACCOUNT_BUTTON_Y, MSYS_PRIORITY_HIGH, BtnAccountBoxButtonCallback);
 	guiAccountBoxButton->SetCursor(CURSOR_LAPTOP_SCREEN);
+	// Unfinished Business has no account to settle, the fee is paid up front
+	if (UB::IsActive()) guiAccountBoxButton->Hide();
 
 	guiFileBoxButton = QuickCreateButton(guiAccountBoxButtonImage, MERC_FILE_BUTTON_X, MERC_FILE_BUTTON_Y, MSYS_PRIORITY_HIGH, BtnFileBoxButtonCallback);
 	guiFileBoxButton->SetCursor(CURSOR_LAPTOP_SCREEN);
@@ -426,17 +437,19 @@ void RenderMercs()
 
 	BltVideoObject(FRAME_BUFFER, guiMercSymbol,   0, MERC_TITLE_X,       MERC_TITLE_Y);
 	BltVideoObject(FRAME_BUFFER, guiSpecPortrait, 0, MERC_PORTRAIT_X,    MERC_PORTRAIT_Y);
-	BltVideoObject(FRAME_BUFFER, guiAccountBox,   0, MERC_ACCOUNT_BOX_X, MERC_ACCOUNT_BOX_Y);
+	bool const has_account_box = !UB::IsActive();
+	if (has_account_box) BltVideoObject(FRAME_BUFFER, guiAccountBox, 0, MERC_ACCOUNT_BOX_X, MERC_ACCOUNT_BOX_Y);
 	BltVideoObject(FRAME_BUFFER, guiFilesBox,     0, MERC_FILE_BOX_X,    MERC_FILE_BOX_Y);
 
 	//Text on the Speck Portrait
 	DisplayWrappedString(MERC_PORTRAIT_TEXT_X, MERC_PORTRAIT_TEXT_Y, MERC_PORTRAIT_TEXT_WIDTH, 2, MERC_TEXT_FONT, MERC_TEXT_COLOR, MercHomePageText[MERC_SPECK_OWNER], FONT_MCOLOR_BLACK, CENTER_JUSTIFIED);
 
 	//Text on the Account Box
-	if( LaptopSaveInfo.gubPlayersMercAccountStatus == MERC_NO_ACCOUNT )
-		DisplayWrappedString(MERC_ACCOUNT_BOX_TEXT_X, MERC_ACCOUNT_BOX_TEXT_Y, MERC_ACCOUNT_BOX_TEXT_WIDTH, 2, MERC_TEXT_FONT, MERC_TEXT_COLOR, MercHomePageText[MERC_OPEN_ACCOUNT], FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
-	else
-		DisplayWrappedString(MERC_ACCOUNT_BOX_TEXT_X, MERC_ACCOUNT_BOX_TEXT_Y, MERC_ACCOUNT_BOX_TEXT_WIDTH, 2, MERC_TEXT_FONT, MERC_TEXT_COLOR, MercHomePageText[MERC_VIEW_ACCOUNT], FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
+	if (has_account_box)
+	{
+		ST::string const& text = MercHomePageText[LaptopSaveInfo.gubPlayersMercAccountStatus == MERC_NO_ACCOUNT ? MERC_OPEN_ACCOUNT : MERC_VIEW_ACCOUNT];
+		DisplayWrappedString(MERC_ACCOUNT_BOX_TEXT_X, MERC_ACCOUNT_BOX_TEXT_Y, MERC_ACCOUNT_BOX_TEXT_WIDTH, 2, MERC_TEXT_FONT, MERC_TEXT_COLOR, text, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
+	}
 
 	//Text on the Files Box
 	DisplayWrappedString(MERC_FILE_BOX_TEXT_X, MERC_FILE_BOX_TEXT_Y, MERC_FILE_BOX_TEXT_WIDTH, 2, MERC_TEXT_FONT, MERC_TEXT_COLOR, MercHomePageText[MERC_VIEW_FILES], FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
@@ -531,6 +544,10 @@ void DailyUpdateOfMercSite()
 		//Get the longest time
 		if (p.iMercMercContractLength > iNumDays) iNumDays = p.iMercMercContractLength;
 	}
+
+	// Unfinished Business charges up front and keeps the site up, and no new
+	// mercs come (mercs.c of the original)
+	if (UB::IsActive()) return;
 
 	//if the players hasnt paid for a while, get email him to tell him to pay
 	//iTotalContractLength

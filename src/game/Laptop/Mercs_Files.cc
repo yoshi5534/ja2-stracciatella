@@ -9,8 +9,10 @@
 #include "EDT.h"
 #include "English.h"
 #include "Facts.h"
+#include "Finances.h"
 #include "Font.h"
 #include "Font_Control.h"
+#include "Game_Clock.h"
 #include "GameInstance.h"
 #include "GameRes.h"
 #include "HImage.h"
@@ -23,6 +25,7 @@
 #include "Merc_Hiring.h"
 #include "MercPortrait.h"
 #include "Mercs.h"
+#include "NewStrings.h"
 #include "Object_Cache.h"
 #include "Quests.h"
 #include "ScreenIDs.h"
@@ -33,6 +36,7 @@
 #include "Text.h"
 #include "Types.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 #include "Video.h"
 #include "VObject.h"
 #include "VSurface.h"
@@ -379,14 +383,20 @@ static void DisplayMercsStats(MERCPROFILESTRUCT const& p)
 	DrawStat(x2, y2 += dy, str_stat_explosive,    x2_val, p.bExplosive);
 	DrawStat(x2, y2 += dy, str_stat_medical,      x2_val, p.bMedical);
 
-	//Daily Salary
+	//Daily Salary, the one-time fee in Unfinished Business
 	y2 += dy;
-	ST::string salary = MercInfo[MERC_FILES_SALARY];
+	ST::string const salary = UB::IsActive() ? *GCM->getNewString(NS_AIM_ONE_TIME_FEE) + ":" : MercInfo[MERC_FILES_SALARY];
 	DrawTextToScreen(salary, MERC_STATS_SECOND_COL_X, y2, 0, MERC_NAME_FONT, MERC_STATIC_STATS_COLOR, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
 
 	const UINT16 x = MERC_STATS_SECOND_COL_X + StringPixLength(salary, MERC_NAME_FONT) + 1;
-	ST::string sString = ST::format("{} {}", p.sSalary, MercInfo[MERC_FILES_PER_DAY]);
-	DrawTextToScreen(sString, x, y2, 95, MERC_NAME_FONT, MERC_DYNAMIC_STATS_COLOR, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
+	DrawTextToScreen(GetMercFilesSalaryString(p), x, y2, 95, MERC_NAME_FONT, MERC_DYNAMIC_STATS_COLOR, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
+}
+
+
+ST::string GetMercFilesSalaryString(MERCPROFILESTRUCT const& p)
+{
+	if (UB::IsActive()) return SPrintMoney(p.uiWeeklySalary);
+	return ST::format("{} {}", p.sSalary, MercInfo[MERC_FILES_PER_DAY]);
 }
 
 
@@ -417,6 +427,15 @@ static BOOLEAN MercFilesHireMerc(UINT8 ubMercID)
 		}
 
 		return(FALSE);
+	}
+
+	// Unfinished Business charges the fee up front (mercs Files.c of the
+	// original, where Speck says that the player can't afford the merc)
+	INT32 const fee = UB::IsActive() ? INT32(p.uiWeeklySalary) : 0;
+	if (fee != 0 && (LaptopSaveInfo.iCurrentBalance <= 0 || fee > LaptopSaveInfo.iCurrentBalance))
+	{
+		DoLapTopMessageBox(MSG_BOX_LAPTOP_DEFAULT, AimPopUpText[AIM_MEMBER_NOT_ENOUGH_FUNDS], LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
+		return FALSE;
 	}
 
 	HireMercStruct.ubProfileID = ubMercID;
@@ -456,6 +475,7 @@ static BOOLEAN MercFilesHireMerc(UINT8 ubMercID)
 	else
 	{
 		//if we succesfully hired the merc
+		if (fee != 0) AddTransactionToPlayersBook(PAY_SPECK_FOR_MERC, ubMercID, GetWorldTotalMin(), -fee);
 		return(TRUE);
 	}
 }
