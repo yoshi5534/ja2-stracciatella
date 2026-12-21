@@ -65,16 +65,24 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 	UB::ModList const stage4a{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.8.0"}};
 	UB::ModList const stage4c{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.9.0"}};
 	UB::ModList const stage4f{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.10.0"}};
+	UB::ModList const stage5a{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.11.0"}};
+
+	// From stage 5a on, the saves stay readable
+	EXPECT_EQ(UB::OLDEST_READABLE_STATE_VERSION, 11);
+	EXPECT_GE(UB::STATE_VERSION, UB::OLDEST_READABLE_STATE_VERSION);
 
 	SavedGameStates states;
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION);
-	EXPECT_EQ(UB::AgeOfSave(states, stage4f), SaveAge::CURRENT);
+	EXPECT_EQ(UB::AgeOfSave(states, stage5a), SaveAge::READABLE);
 	// The version in the game states decides
-	EXPECT_EQ(UB::AgeOfSave(states, stage1), SaveAge::CURRENT);
-	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION - 1);
-	EXPECT_EQ(UB::AgeOfSave(states, stage4f), SaveAge::OLDER);
+	EXPECT_EQ(UB::AgeOfSave(states, stage1), SaveAge::READABLE);
+	for (int32_t version = UB::OLDEST_READABLE_STATE_VERSION; version <= UB::STATE_VERSION; ++version)
+	{
+		states.Set(UB::STATE_VERSION_KEY, version);
+		EXPECT_EQ(UB::AgeOfSave(states, stage5a), SaveAge::READABLE) << version;
+	}
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION + 1);
-	EXPECT_EQ(UB::AgeOfSave(states, stage4f), SaveAge::NEWER);
+	EXPECT_EQ(UB::AgeOfSave(states, stage5a), SaveAge::NEWER);
 	// Saves of stage 3 have the profiles and items of Jagged Alliance 2
 	states.Set(UB::STATE_VERSION_KEY, 7);
 	EXPECT_EQ(UB::AgeOfSave(states, stage3), SaveAge::OLDER);
@@ -84,6 +92,9 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 	// Saves of stages 4c to 4e have the mail offsets of Jagged Alliance 2
 	states.Set(UB::STATE_VERSION_KEY, 9);
 	EXPECT_EQ(UB::AgeOfSave(states, stage4c), SaveAge::OLDER);
+	// Saves of stage 4f have the scripts without the facts of Unfinished Business
+	states.Set(UB::STATE_VERSION_KEY, 10);
+	EXPECT_EQ(UB::AgeOfSave(states, stage4f), SaveAge::OLDER);
 
 	// Without a version that can be read, the version of the mod decides
 	for (SavedGameStates const& unreadable : { SavedGameStates{}, [] {
@@ -102,10 +113,24 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.0.9"}}), SaveAge::OLDER);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, stage4a), SaveAge::OLDER);
 		EXPECT_EQ(UB::AgeOfSave(unreadable, stage4c), SaveAge::OLDER);
-		EXPECT_EQ(UB::AgeOfSave(unreadable, stage4f), SaveAge::CURRENT);
-		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.11.0"}}), SaveAge::CURRENT);
-		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "1.0"}}), SaveAge::CURRENT);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, stage4f), SaveAge::OLDER);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, stage5a), SaveAge::READABLE);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "0.12.0"}}), SaveAge::READABLE);
+		EXPECT_EQ(UB::AgeOfSave(unreadable, {{"unfinished-business", "1.0"}}), SaveAge::READABLE);
 	}
+}
+
+TEST(UnfinishedBusiness, versionOfASaveForTheMigration)
+{
+	SavedGameStates states;
+	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION);
+	EXPECT_EQ(UB::StateVersionOf(states), UB::STATE_VERSION);
+	states.Set(UB::STATE_VERSION_KEY, 12);
+	EXPECT_EQ(UB::StateVersionOf(states), 12);
+	// A save that the version of its mod let through needs every step
+	EXPECT_EQ(UB::StateVersionOf(SavedGameStates{}), UB::OLDEST_READABLE_STATE_VERSION);
+	states.Set(UB::STATE_VERSION_KEY, "2");
+	EXPECT_EQ(UB::StateVersionOf(states), UB::OLDEST_READABLE_STATE_VERSION);
 }
 
 TEST(UnfinishedBusiness, oldBattleSoundsOfTheIMPVoices)

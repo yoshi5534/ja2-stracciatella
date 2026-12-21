@@ -61,3 +61,34 @@ TEST(NPC, scriptsOfJA2DropFactsAbove368)
 	EXPECT_EQ(records[1].usFactMustBeTrue, FACT_PLAYER_KILLED_BOXERS);
 	EXPECT_EQ(records[1].usFactMustBeFalse, FACT_NONE);
 }
+
+TEST(NPC, refreshedScriptsKeepWhatWasSaid)
+{
+	NPCQuoteInfo loaded[NUM_NPC_QUOTE_RECORDS]{};
+	NPCQuoteInfo fresh[NUM_NPC_QUOTE_RECORDS]{};
+	for (UINT8 i = 0; i != NUM_NPC_QUOTE_RECORDS; ++i)
+	{
+		// The save has an old version of every record
+		loaded[i].usFactMustBeTrue = FACT_NONE;
+		loaded[i].ubQuoteNum       = 1;
+		loaded[i].sActionData      = 7;
+		loaded[i].fFlags           = i % 2 ? QUOTE_FLAG_SAID : 0;
+		fresh[i].usFactMustBeTrue = FACT_FAN_STOPPPED;
+		fresh[i].ubQuoteNum       = i;
+		fresh[i].sActionData      = 301;
+		fresh[i].fFlags           = i % 3 ? QUOTE_FLAG_ERASE_ONCE_SAID : QUOTE_FLAG_SAY_ONCE_PER_CONVO;
+	}
+	// The data never has a record that was said
+	fresh[4].fFlags |= QUOTE_FLAG_SAID;
+
+	RefreshScriptKeepingSaid(loaded, fresh);
+
+	for (UINT8 i = 0; i != NUM_NPC_QUOTE_RECORDS; ++i)
+	{
+		EXPECT_EQ(loaded[i].usFactMustBeTrue, FACT_FAN_STOPPPED) << int(i);
+		EXPECT_EQ(loaded[i].ubQuoteNum, i) << int(i);
+		EXPECT_EQ(loaded[i].sActionData, 301) << int(i);
+		UINT16 const kept = i % 2 ? QUOTE_FLAG_SAID : 0;
+		EXPECT_EQ(loaded[i].fFlags, (fresh[i].fFlags & ~QUOTE_FLAG_SAID) | kept) << int(i);
+	}
+}

@@ -28,8 +28,16 @@ namespace UB
 	 * 7: With the video of the helicopter crash.
 	 * 8: With the profiles and items of Unfinished Business.
 	 * 9: With the account at M.E.R.C. from the start.
-	 * 10: With the mails of Unfinished Business. */
-	constexpr int32_t STATE_VERSION = 10;
+	 * 10: With the mails of Unfinished Business.
+	 * 11: With the facts 400-431 in the NPC scripts, the NPC actions and the
+	 *     delayed merc quotes.
+	 *
+	 * From 11 on, saves stay readable: a later version comes with a step of
+	 * UB::MigrateLoadedState() and a default for each new key. */
+	constexpr int32_t STATE_VERSION = 11;
+	/** Saves of older versions are refused. Their scripts lack the facts of
+	 * Unfinished Business. */
+	constexpr int32_t OLDEST_READABLE_STATE_VERSION = 11;
 	constexpr char STATE_VERSION_KEY[] = "ub.version";
 
 	/** The first tile of the crash site that is not taken yet.

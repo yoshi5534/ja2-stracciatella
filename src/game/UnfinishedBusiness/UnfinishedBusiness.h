@@ -27,14 +27,28 @@ namespace UB
 	 * own saves. Old saves have no mod list, they belong to Jagged Alliance 2. */
 	bool CanLoadSave(ModList const& save_mods, bool ub_active);
 
-	enum class SaveAge { CURRENT, OLDER, NEWER };
+	enum class SaveAge { READABLE, OLDER, NEWER };
 
 	/** How the Unfinished Business data of a save compares with the running game.
 	 *
-	 * The version in the game states of the save decides. If it cannot be read,
-	 * the version of the mod in the mod list of the save tells whether the save
-	 * is older. */
+	 * The version in the game states of the save decides. Saves from
+	 * OLDEST_READABLE_STATE_VERSION to STATE_VERSION are readable, older and
+	 * newer ones are not. If the version cannot be read, the version of the mod
+	 * in the mod list of the save tells whether the save is older. */
 	SaveAge AgeOfSave(SavedGameStates const& save_states, ModList const& save_mods);
+
+	/** The version of the Unfinished Business data in the game states of a
+	 * readable save. A save whose version cannot be read is taken as the oldest
+	 * readable one. */
+	int32_t StateVersionOf(SavedGameStates const& save_states);
+
+	/** Bring the Unfinished Business data of a loaded game from the version of
+	 * its save to the current version, one step after the other.
+	 *
+	 * Runs after the game states and the NPC scripts of the save are loaded.
+	 * A key that a save doesn't have yet needs no step, every reader has a
+	 * default for it. */
+	void MigrateLoadedState(int32_t save_version);
 
 	/** Virtual path of a map file of the Unfinished Business campaign. */
 	ST::string MapResourcePath(ST::string const& mapName);

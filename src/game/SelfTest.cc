@@ -54,6 +54,7 @@
 #include "Merc_Contract.h"
 #include "Merc_Hiring.h"
 #include "MessageBoxScreen.h"
+#include "NPC.h"
 #include "Options_Screen.h"
 #include "Overhead.h"
 #include "Player_Command.h"
@@ -547,7 +548,7 @@ void SaveWithVersion(ST::string const& name, int32_t const version)
 /** Saves of older and newer versions of Unfinished Business are refused and don't harm the game. */
 void CheckOtherVersionsRefused()
 {
-	SaveWithVersion("outdated", UB::STATE_VERSION - 1);
+	SaveWithVersion("outdated", UB::OLDEST_READABLE_STATE_VERSION - 1);
 	CheckRefused("outdated", "This game was saved with an older version of Unfinished Business and cannot be loaded anymore.");
 	SaveWithVersion("newer", UB::STATE_VERSION + 1);
 	CheckRefused("newer", "This game was saved with a newer version of Unfinished Business and cannot be loaded.");
@@ -782,6 +783,95 @@ bool HeliCrashStep()
 			GoToMapScreenFromTactical();
 			phase = LOADED_MAP;
 			return false;
+	}
+	return false;
+}
+
+
+/** Forget the Unfinished Business state, but the version if asked to keep it. */
+static void ForgetUBState(bool const keep_version)
+{
+	StateTable const all = g_gameStates.GetAll();
+	g_gameStates.Clear();
+	for (auto const& [key, value] : all)
+	{
+		if (key.starts_with("ub.") && !(keep_version && key == UB::STATE_VERSION_KEY)) continue;
+		g_gameStates.Set(key, value);
+	}
+}
+
+
+/** A save of the oldest readable version of Unfinished Business loads.
+ * The state it doesn't have yet takes its defaults. Refreshing the NPC scripts,
+ * as a later version does for this save, keeps what was said. A save whose
+ * version cannot be read goes through the steps and gets the current one. */
+bool MigrationStep()
+{
+	static constexpr ProfileID BETTY = 73;
+	static constexpr UINT8 SAID = 14;
+	static constexpr UINT8 NOT_SAID = 15;
+	static enum { START, LANDING, LOADED } phase = START;
+	switch (phase)
+	{
+		case START:
+			Check(UB::IsActive(), "Unfinished Business is active");
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+		{
+			if (!Land()) return false;
+			SGPSector const I13(13, 9);
+			UB::MainQuestState quest;
+			quest.turns = 3;
+			quest.note = UB::MorrisNote::PickedUp;
+			UB::SaveMainQuestState(quest);
+			UB::SetSectorOwned(I13, true);
+			SetQuoteRecordAsUsed(BETTY, SAID);
+			Check(!HasNpcSaidQuoteBefore(BETTY, NOT_SAID), "Betty hasn't said everything yet");
+
+			ForgetUBState(true);
+			SaveWithVersion("migration", UB::OLDEST_READABLE_STATE_VERSION);
+			g_gameStates.Set(UNSAVED, true);
+			LoadSavedGame("migration");
+			Check(!g_gameStates.HasKey(UNSAVED), "the game states come from the save");
+			Check(g_gameStates.Get<int32_t>(UB::STATE_VERSION_KEY) == UB::STATE_VERSION,
+				ST::format("the loaded game has version {}", UB::STATE_VERSION));
+			Check(UB::LoadMainQuestState() == UB::MainQuestState{}, "the main quest has its defaults");
+			Check(UB::LoadAttackState() == UB::AttackState{}, "the strategic AI has its defaults");
+			Check(UB::OwnedSectors().empty() && !UB::WasSectorLiberated(I13), "no sector is liberated");
+			Check(!UB::WasHeliCrashVideoPlayed(), "the crash video is still to come");
+			Check(HasNpcSaidQuoteBefore(BETTY, SAID) && !HasNpcSaidQuoteBefore(BETTY, NOT_SAID),
+				"Betty's script comes from the save");
+
+			// What a later version does when it loads a save of this one
+			UB::MigrateLoadedState(UB::STATE_VERSION - 1);
+			Check(HasNpcSaidQuoteBefore(BETTY, SAID), "the refreshed script keeps what Betty said");
+			Check(!HasNpcSaidQuoteBefore(BETTY, NOT_SAID), "the refreshed script keeps what Betty didn't say");
+			Check(g_gameStates.Get<int32_t>(UB::STATE_VERSION_KEY) == UB::STATE_VERSION, "the version is current after the steps");
+
+			// The mod list of the save lets it through
+			ForgetUBState(false);
+			Check(SaveGame("noversion", "noversion"), "the game can be saved");
+			LoadSavedGame("noversion");
+			Check(g_gameStates.HasKey(UB::STATE_VERSION_KEY) &&
+				g_gameStates.Get<int32_t>(UB::STATE_VERSION_KEY) == UB::STATE_VERSION,
+				"a save without a version gets the current one when it loads");
+
+			UnPauseGame();
+			EnterTacticalScreen();
+			phase = LOADED;
+			return false;
+		}
+
+		case LOADED:
+			// Not CheckArrival(), the crash video and the progress have their defaults
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(gfWorldLoaded && gWorldSector == UB::CRASH_SITE_SECTOR, "the game goes on at the crash site");
+			return true;
 	}
 	return false;
 }
@@ -1322,6 +1412,7 @@ constexpr Test TESTS[] = {
 	{ "saveload-prelanding", SaveLoadPrelandingStep },
 	{ "ubsave", UBSaveStep },
 	{ "ubsave-refused", UBSaveRefusedStep },
+	{ "migration", MigrationStep },
 	{ "mercleaves", MercLeavesStep },
 	// Hires on two sites, waits weeks, lets mercs talk on their way out and
 	// visits Speck four times

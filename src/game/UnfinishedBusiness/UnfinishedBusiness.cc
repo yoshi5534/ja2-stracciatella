@@ -5,20 +5,22 @@
 #include "ContentManager.h"
 #include "Directories.h"
 #include "GameInstance.h"
+#include "NPC.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
 #include "UB_GameStart.h"
 
 #include <array>
+#include <optional>
 #include <utility>
 #include <variant>
 
 /** The only place in C++ that knows the id of the Unfinished Business mod. */
 static char const UB_MOD_ID[] = "unfinished-business";
 
-/** The first version of the mod whose saves have the current STATE_VERSION */
-static constexpr std::array<int, 3> MOD_VERSION_OF_STATE{0, 10, 0};
+/** The first version of the mod whose saves have OLDEST_READABLE_STATE_VERSION */
+static constexpr std::array<int, 3> MOD_VERSION_OF_OLDEST_READABLE_STATE{0, 11, 0};
 
 bool UB::IsEnabledIn(ModList const& mods)
 {
@@ -51,29 +53,56 @@ static std::array<int, 3> ParseVersion(ST::string const& version)
 	return parts;
 }
 
+/** The version in the game states of a save, if it can be read */
+static std::optional<int32_t> ReadStateVersion(SavedGameStates const& states)
+{
+	if (!states.HasKey(UB::STATE_VERSION_KEY)) return std::nullopt;
+	try
+	{
+		return states.Get<int32_t>(UB::STATE_VERSION_KEY);
+	}
+	catch (std::bad_variant_access const&)
+	{
+		return std::nullopt;
+	}
+}
+
 UB::SaveAge UB::AgeOfSave(SavedGameStates const& save_states, ModList const& save_mods)
 {
-	if (save_states.HasKey(STATE_VERSION_KEY))
+	if (auto const version = ReadStateVersion(save_states))
 	{
-		try
-		{
-			int32_t const version = save_states.Get<int32_t>(STATE_VERSION_KEY);
-			return version < STATE_VERSION ? SaveAge::OLDER :
-				version > STATE_VERSION ? SaveAge::NEWER : SaveAge::CURRENT;
-		}
-		catch (std::bad_variant_access const&)
-		{
-			// Not a number, so use the version of the mod
-		}
+		return *version < OLDEST_READABLE_STATE_VERSION ? SaveAge::OLDER :
+			*version > STATE_VERSION ? SaveAge::NEWER : SaveAge::READABLE;
 	}
 
+	// No version that can be read, so use the version of the mod
 	for (auto const& mod : save_mods)
 	{
 		if (mod.first != UB_MOD_ID) continue;
-		return ParseVersion(mod.second) < MOD_VERSION_OF_STATE ? SaveAge::OLDER : SaveAge::CURRENT;
+		return ParseVersion(mod.second) < MOD_VERSION_OF_OLDEST_READABLE_STATE ? SaveAge::OLDER : SaveAge::READABLE;
 	}
 	// Not a save of Unfinished Business, CanLoadSave() refuses it
-	return SaveAge::CURRENT;
+	return SaveAge::READABLE;
+}
+
+int32_t UB::StateVersionOf(SavedGameStates const& save_states)
+{
+	return ReadStateVersion(save_states).value_or(OLDEST_READABLE_STATE_VERSION);
+}
+
+void UB::MigrateLoadedState(int32_t const save_version)
+{
+	// The steps for later versions go here, oldest first:
+	// if (save_version < 12) { ... }
+
+	if (save_version < STATE_VERSION)
+	{
+		// The save has the NPC scripts of its own version. Every later version
+		// may have repaired some, so the records of the game data take their
+		// place, but what was said stays said.
+		RefreshAllNPCScripts();
+	}
+	g_gameStates.Set(STATE_VERSION_KEY, STATE_VERSION);
 }
 
 ST::string UB::MapResourcePath(ST::string const& mapName)

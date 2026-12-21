@@ -82,6 +82,15 @@ std::unique_ptr<NPCQuoteInfo []> ExtractNPCQuoteInfoArrayFromFile(HWFILE const f
 bool ReloadQuoteFile(UINT8 ubNPC);
 void ReloadAllQuoteFiles(void);
 
+/* Takes every record of a script from the game data in place of the record
+ * from a save, but keeps whether it was said. */
+void RefreshScriptKeepingSaid(NPCQuoteInfo* loaded, NPCQuoteInfo const* fresh);
+
+/* Does that for every script of an NPC and every file of civilian hints that
+ * the loaded game has. Places that the scripts got while playing (an NPC who
+ * could not reach its spot) are lost. */
+void RefreshAllNPCScripts();
+
 // Save and loads the npc info to a saved game file
 void SaveNPCInfoToSaveGameFile(HWFILE);
 void LoadNPCInfoFromSavedGameFile(HWFILE, UINT32 uiSaveGameVersion);

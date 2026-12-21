@@ -445,6 +445,47 @@ void ReloadAllQuoteFiles(void)
 }
 
 
+void RefreshScriptKeepingSaid(NPCQuoteInfo* const loaded, NPCQuoteInfo const* const fresh)
+{
+	for (UINT8 i = 0; i != NUM_NPC_QUOTE_RECORDS; ++i)
+	{
+		UINT16 const said = loaded[i].fFlags & QUOTE_FLAG_SAID;
+		loaded[i] = fresh[i];
+		loaded[i].fFlags = (fresh[i].fFlags & ~QUOTE_FLAG_SAID) | said;
+	}
+}
+
+
+void RefreshAllNPCScripts()
+{
+	for (UINT8 npc = 0; npc != NUM_PROFILES; ++npc)
+	{
+		for (NPCQuoteInfo* const loaded : { gpNPCQuoteInfoArray[npc], gpBackupNPCQuoteInfoArray[npc] })
+		{
+			if (!loaded) continue;
+			std::unique_ptr<NPCQuoteInfo const []> const fresh(LoadQuoteFile(npc));
+			if (!fresh) continue;
+			RefreshScriptKeepingSaid(loaded, fresh.get());
+		}
+	}
+
+	for (UINT8 idx = 0; idx != NUM_CIVQUOTE_SECTORS; ++idx)
+	{
+		NPCQuoteInfo* const loaded = gpCivQuoteInfoArray[idx];
+		if (!loaded) continue;
+		try
+		{
+			std::unique_ptr<NPCQuoteInfo const []> const fresh(LoadCivQuoteFile(idx));
+			RefreshScriptKeepingSaid(loaded, fresh.get());
+		}
+		catch (...)
+		{
+			SLOGW("Cannot refresh the civilian hints {}", idx);
+		}
+	}
+}
+
+
 //
 // THE REST
 //

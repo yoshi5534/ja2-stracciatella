@@ -670,7 +670,7 @@ ST::string GetLoadRefusal(SaveGameInfo const& save)
 			return "This game was saved with an older version of Unfinished Business and cannot be loaded anymore.";
 		case UB::SaveAge::NEWER:
 			return "This game was saved with a newer version of Unfinished Business and cannot be loaded.";
-		case UB::SaveAge::CURRENT:
+		case UB::SaveAge::READABLE:
 			break;
 	}
 	return {};
@@ -1070,6 +1070,8 @@ void LoadSavedGame(const ST::string &saveName)
 		LoadStatesFromSaveFile(f, g_gameStates);
 		AddModInfoToGameStates(g_gameStates);
 	}
+	// GetLoadRefusal() let only readable saves of Unfinished Business through
+	if (UB::IsActive()) UB::MigrateLoadedState(UB::StateVersionOf(g_gameStates));
 
 	BAR(1, "Final Checks...");
 
