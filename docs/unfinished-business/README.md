@@ -154,8 +154,9 @@ dann geht es in der taktischen Ansicht weiter.
 - [ ] Händler (Raul in I11, Betty in I10: Sektor betreten, den Händler ansprechen): Der Handelsbildschirm öffnet sich, und beide kaufen und verkaufen.
   Achten auf: Raul bietet Munition, Waffen und Zubehör an, darunter genau eine Barrett (nach dem
   Kauf kommt auch nach Tagen und nach Speichern und Laden keine zweite), Betty Verpflegung, Kleinkram
-  und Medizin. Bettys Verbandszeug und Medikits fehlen noch (Quest in Etappe 5), Tex-Videos und
-  Laptop-Sender erscheinen bei ihr nicht in der Ware, ein Heft (PORNOS) dagegen schon. Die Preise
+  und Medizin. Bettys Verbandszeug und Medikits fehlen noch (Quest in Etappe 5), ein Tex-Video-Satz und
+  der Laptop-Sender sind von Anfang an da und bleiben es (nur simulierte Kunden kaufen sie nie),
+  ebenso ein Heft (PORNOS). Die Preise
   sind sinnvoll (Raul verlangt das 1,8-fache, Betty zahlt das 0,75-fache des Werts), das Wechselgeld
   stimmt, die Kasse nimmt beim Kaufen zu und beim Verkaufen ab. Gebrauchte Ware hat 40 bis 89 %
   Zustand, die Barrett ist neu.

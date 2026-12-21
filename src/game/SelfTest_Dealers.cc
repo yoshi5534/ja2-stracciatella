@@ -284,6 +284,15 @@ void CheckUsedGoods(ArmsDealerID const slot, int const lowest, int const highest
 }
 
 
+/** One day later, then the upkeep of the dealers, so that the rules which
+ * depend on the day (orders, arrival) see distinct days */
+void NextUpkeepDay()
+{
+	WarpGameTime(24 * 60 * 60, WARPTIME_NO_PROCESSING_OF_EVENTS);
+	DailyUpdateOfArmsDealersInventory();
+}
+
+
 /** How many of 200 fresh items the dealer gets used, each in the given condition */
 int UsedOf200(ArmsDealerID const slot, char const* const name, int const lowest, int const highest)
 {
@@ -354,7 +363,7 @@ void CheckUBUpkeep(int const days)
 	int orders = 0;
 	for (int day = 0; day != days; ++day)
 	{
-		DailyUpdateOfArmsDealersInventory();
+		NextUpkeepDay();
 		Check(gArmsDealerStatus[RAUL_SLOT].uiArmsDealersCash == raul_cash, "Raul gets no new cash");
 		Check(gArmsDealerStatus[BETTY_SLOT].uiArmsDealersCash == betty_cash, "Betty gets no new cash");
 		DEALER_ITEM_HEADER const& b = gArmsDealersInventory[RAUL_SLOT][barrett];
@@ -386,7 +395,7 @@ void CheckUBUsedGoods()
 	Check(35 <= used && used <= 85, ST::format("Raul should get about 60 of 200 pistols used, gets {}", used));
 	Check(UsedOf200(RAUL_SLOT, "BARRETT", 100, 100) == 0, "Raul gets every Barrett new");
 	// Back to one, or none once sold
-	DailyUpdateOfArmsDealersInventory();
+	NextUpkeepDay();
 	CheckTonysUsedGoods();
 }
 
@@ -409,7 +418,7 @@ void CheckQuestGoods()
 	std::set<ST::string> seen;
 	for (int day = 0; day != 10; ++day)
 	{
-		DailyUpdateOfArmsDealersInventory();
+		NextUpkeepDay();
 		for (char const* const name : QUEST_GOODS)
 		{
 			if (gArmsDealersInventory[BETTY_SLOT][Item(name)].ubTotalItems > 0) seen.insert(name);
@@ -421,7 +430,7 @@ void CheckQuestGoods()
 	}
 
 	gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] = QUESTNOTSTARTED;
-	DailyUpdateOfArmsDealersInventory();
+	NextUpkeepDay();
 	for (char const* const name : QUEST_GOODS) CheckStock(BETTY_SLOT, name, 0);
 }
 
@@ -433,7 +442,7 @@ void CheckJA2Upkeep()
 	int orders = 0;
 	for (int day = 0; day != 20; ++day)
 	{
-		DailyUpdateOfArmsDealersInventory();
+		NextUpkeepDay();
 		UINT32 const cash = gArmsDealerStatus[ARMS_DEALER_DEVIN].uiArmsDealersCash;
 		Check(cash == 5000, ST::format("Devin should get his 5000 dollars every day, has {}", cash));
 		// Imported goods
@@ -554,8 +563,6 @@ bool SelfTest::DealersStep()
 			}
 			CheckUBDealers();
 			CheckUBChances();
-			CheckUBUpkeep(10);
-			CheckUBUsedGoods();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
 			phase = LAND;
@@ -565,6 +572,9 @@ bool SelfTest::DealersStep()
 		{
 			if (!Land()) return false;
 			SelectSoldier(&FirstMerc(), SELSOLDIER_FORCE_RESELECT);
+			// After the arrival, because the days of upkeep move the world clock
+			CheckUBUpkeep(10);
+			CheckUBUsedGoods();
 			AddDealer(RAUL);
 			// Only the Barrett, on the first place of the trade screen, and a staple
 			UINT16 const barrett = Item("BARRETT");

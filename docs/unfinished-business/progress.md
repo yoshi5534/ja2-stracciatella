@@ -355,7 +355,7 @@ Bei der Umsetzung entschieden:
   speichert dieses Feld schon mit dem Händlerzustand, deshalb keine Formatänderung und kein Hochzählen
   von `UB::STATE_VERSION`. Perko nutzt dort keine Merker (Fredos Bit liegt auf Platz 15). Der Handel
   setzt das Bit, wenn Raul die Barrett verkauft.
-- **Bobby Rays Regeln aus PATCH132** (Eignung immer hoch, 50 % Nachbestellen, 80 % Verkaufen) fehlen,
+- **Bobby Rays Regeln aus PATCH132** (Eignung immer hoch, 80 % Nachbestellen, 50 % Verkaufen, `ArmsDealerInvInit.c:1316-1325`) fehlen,
   weil Bobby Ray mit UB seit Etappe 1 abgeschaltet ist.
 - **Doppelte Zeile CIGARS:** Die Liste des Originals führt CIGARS für Betty zweimal (3, dann 1). Das
   Schema des Forks ist ein JSON-Objekt, und `GetMaxItemAmount` des Originals nimmt die erste Zeile,
@@ -369,8 +369,13 @@ Bei der Umsetzung entschieden:
 Bekannte Grenzen und Aufgaben für Etappe 5:
 
 - **Quests und Sprüche:** `RestockUBDealersInstantly` hat noch keinen Aufrufer, der Aufruf gehört in
-  `HandleBloodCatDeaths` (Tod der Blutkatzen bei Betty). Das Abhaken der Quests 25 und 26 fehlt
-  ebenfalls. Rauls Fakt „Bestand seit dem letzten Besuch verändert“ und die Sprüche beider fehlen.
+  `HandleBloodCatDeaths` (Tod der Blutkatzen bei Betty). Das Abhaken der Quests fehlt
+  ebenfalls: 24 `QUEST_FIX_LAPTOP` (endet im Original beim Kauf von Bettys Laptop-Sender,
+  `ShopKeeper Interface.c:4046, 8044`), 25 `QUEST_GET_RID_BLOODCATS_AT_BETTYS` (in `HandleBloodCatDeaths`)
+  und 26 (Rauls Muskete, Start und Ende im Handelsbildschirm).
+- **Laptop-Sender:** Bis dahin ist der Kauf bei Betty ein gewöhnlicher Gegenstand, `QUEST_FIX_LAPTOP`
+  endet nie, und Betty hat jeden Tag einen neuen Sender (kein Exploit: Kauf ×1,25, Rückkauf ×0,75).
+- **Sprüche:** Rauls Fakt „Bestand seit dem letzten Besuch verändert“ und die Sprüche beider fehlen.
 - **Preis- und Angebotssonderfälle im Handelsbildschirm:** Der Preis der Tex-Videos (der des
   Gegenstands selbst) und die halbe Barrett nach der Muskete fehlen. Die Barrett kostet bei Raul den
   Preis mit seinem Faktor.

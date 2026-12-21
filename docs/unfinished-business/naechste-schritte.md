@@ -105,7 +105,11 @@ Offene Punkte aus 4c:
 Offene Punkte aus 4e (Händler), für Etappe 5:
 
 - **`RestockUBDealersInstantly`** braucht einen Aufrufer in `HandleBloodCatDeaths`. Das Abhaken der
-  Quests 25 und 26 fehlt ebenfalls. Bettys Ware nach der Blutkatzen-Quest erscheint erst dann.
+  Quests fehlt ebenfalls: 24 `QUEST_FIX_LAPTOP` (endet im Original beim Kauf von Bettys Laptop-Sender,
+  `ShopKeeper Interface.c:4046, 8044`), 25 `QUEST_GET_RID_BLOODCATS_AT_BETTYS` (in `HandleBloodCatDeaths`)
+  und 26 (Rauls Muskete, Start und Ende im Handelsbildschirm).
+- **Laptop-Sender:** Bis dahin ist der Kauf bei Betty ein gewöhnlicher Gegenstand, `QUEST_FIX_LAPTOP`
+  endet nie, und Betty hat jeden Tag einen neuen Sender (kein Exploit: Kauf ×1,25, Rückkauf ×0,75). Bettys Ware nach der Blutkatzen-Quest erscheint erst dann.
 - **Handelsbildschirm:** Preis der Tex-Videos, halber Preis der Barrett nach der Muskete, Sprüche und
   Fakten von Raul und Betty (auch „Bestand verändert“), Rauls Sprengfallen und Selbstmord.
 - **Quest 25** teilt die Nummer mit JA2s `QUEST_KILL_DEIDRANNA` (Lua-Namen), beim Trennen der Quests
