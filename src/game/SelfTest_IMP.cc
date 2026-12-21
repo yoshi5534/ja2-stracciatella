@@ -9,6 +9,8 @@
 #include "Directories.h"
 #include "GameInstance.h"
 #include "GameLoop.h"
+#include "GamePolicy.h"
+#include "IMP_Attribute_Selection.h"
 #include "IMP_Compile_Character.h"
 #include "IMP_MainPage.h"
 #include "IMP_Text_System.h"
@@ -31,12 +33,17 @@
 #include <string_theory/format>
 #include <string_theory/string>
 
+#include <algorithm>
 #include <functional>
 #include <vector>
 
 extern GUIButtonRef giIMPMainPageButton[6];
 extern GUIButtonRef giIMPFinishButton[6];
 extern INT8 bGenderFlag;
+// IMP_SkillTraits.cc, by the order of the form
+extern GUIButtonRef giIMPSkillTraitAnswerButton[];
+constexpr int SKILL_HAND_TO_HAND = 1;
+constexpr int SKILL_THROWING     = 4;
 
 using namespace SelfTest;
 
@@ -175,6 +182,15 @@ bool MainPage(INT32 const mode, std::initializer_list<int> const enabled)
 }
 
 
+/** The points the attribute page offers: the bonus points of the game and the extra ones */
+void CheckBonusPoints(INT32 const extra, char const* const why)
+{
+	INT32 const expected = gamepolicy(imp_attribute_bonus) + extra;
+	Check(GetIMPBonusPointsRemaining() == expected,
+		ST::format("{} the attribute page offers {} bonus points, not {}", why, expected, GetIMPBonusPointsRemaining()));
+}
+
+
 /** The voices for men: Unfinished Business adds a fourth, the voice of profile 57 */
 bool PickVoice()
 {
@@ -242,12 +258,37 @@ void StepsOfUnfinishedBusiness()
 	} });
 	// The form of the specialties instead of the quiz
 	AddSteps(IMP_SKILLTRAITS, { [] { return Click(pImpButtonText[11]); } });
+	// Without a specialty there are 10 bonus points more. The player looks
+	// and goes back to the specialties, which stay open at this step.
 	AddSteps(IMP_MAIN_PAGE, {
 		[] { return MainPage(2, { PERSONALITY, ATTRIBUTES, PORTRAIT, VOICE }); },
 		[] { return Click(giIMPMainPageButton[ATTRIBUTES]); }
 	});
 	AddSteps(IMP_ATTRIBUTE_ENTRANCE, { [] { return Click(pImpButtonText[13]); } });
-	AddSteps(IMP_ATTRIBUTE_PAGE,     { [] { return Click(pImpButtonText[11]); } });
+	AddSteps(IMP_ATTRIBUTE_PAGE, { [] {
+		CheckBonusPoints(10, "without a specialty");
+		return Click(pImpButtonText[19]);
+	} });
+	AddSteps(IMP_MAIN_PAGE, {
+		[] { return MainPage(2, { PERSONALITY, ATTRIBUTES, PORTRAIT, VOICE }); },
+		[] { return Click(giIMPMainPageButton[PERSONALITY]); }
+	});
+	AddSteps(IMP_PERSONALITY, { [] { return Click(pImpButtonText[1]); } });
+	AddSteps(IMP_SKILLTRAITS, {
+		[] { return Click(giIMPSkillTraitAnswerButton[SKILL_HAND_TO_HAND]); },
+		[] { return Click(giIMPSkillTraitAnswerButton[SKILL_THROWING]); },
+		[] { return Click(pImpButtonText[11]); }
+	});
+	// Two specialties, no bonus points more
+	AddSteps(IMP_MAIN_PAGE, {
+		[] { return MainPage(2, { PERSONALITY, ATTRIBUTES, PORTRAIT, VOICE }); },
+		[] { return Click(giIMPMainPageButton[ATTRIBUTES]); }
+	});
+	AddSteps(IMP_ATTRIBUTE_ENTRANCE, { [] { return Click(pImpButtonText[13]); } });
+	AddSteps(IMP_ATTRIBUTE_PAGE, { [] {
+		CheckBonusPoints(0, "with two specialties");
+		return Click(pImpButtonText[11]);
+	} });
 	AddSteps(IMP_ATTRIBUTE_FINISH,   { [] { return Click(pImpButtonText[20]); } });
 }
 

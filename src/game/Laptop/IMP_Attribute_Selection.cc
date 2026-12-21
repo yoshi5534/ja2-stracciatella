@@ -726,6 +726,12 @@ static INT32 GetCurrentAttributeValue(INT32 attribute)
 }
 
 
+INT32 GetIMPBonusPointsRemaining(void)
+{
+	return iCurrentBonusPoints;
+}
+
+
 void SetAttributes(void)
 {
 	iCurrentStrength    = 55;

@@ -619,6 +619,9 @@ static void BtnIMPCancelCallback(GUI_BUTTON *, UINT32 reason)
 
 			case IMP_ATTRIBUTE_PAGE:
 				SetAttributes();
+				// The specialties can still change in Unfinished Business, the
+				// next visit counts the bonus points anew (PATCH095)
+				if (UB::IsActive()) fFirstIMPAttribTime = TRUE;
 				/* FALLTHROUGH */
 
 			default:
