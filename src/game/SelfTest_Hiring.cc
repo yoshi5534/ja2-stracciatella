@@ -41,6 +41,7 @@
 #include "Overhead.h"
 #include "Personnel.h"
 #include "SaveLoadGame.h"
+#include "SaveLoadGameStates.h"
 #include "ScreenIDs.h"
 #include "Soldier_Add.h"
 #include "Soldier_Control.h"
@@ -266,6 +267,28 @@ void CheckNewMercQuotes()
 }
 
 
+/** After the hire of Larry Speck plugs Biff: quote 68 in Unfinished Business
+ * as in the original, 63 in the data of Jagged Alliance 2 */
+void CheckLarryCrossSell()
+{
+	auto const& listings = GCM->getMERCListings();
+	auto const it = std::find_if(listings.begin(), listings.end(), [](MERCListingModel const* const l) { return l->profileID == LARRY_NORMAL; });
+	Check(it != listings.end(), "M.E.R.C. lists Larry");
+	auto const quotes = (*it)->getQuotesByType(SpeckQuoteType::CROSS_SELL);
+	UINT16 const expected = UB::IsActive() ? SPECK_QUOTE_PLAYERS_HIRES_LARRY_SPECK_PLUGS_BIFF : SPECK_QUOTE_PLAYERS_HIRES_BIFF_SPECK_PLUGS_LARRY;
+	Check(quotes.size() == 1 && quotes[0]->quoteID == expected && quotes[0]->relatedMercID == BIFF,
+		ST::format("hiring Larry makes Speck plug Biff with quote {}", expected));
+}
+
+
+/** The game states keep the tags Speck says once in a game */
+bool HasSpeckSaidOnce(UINT16 const quote)
+{
+	ST::string const key = ST::format("ub.speck.said_{}", quote);
+	return g_gameStates.HasKey(key) && g_gameStates.Get<bool>(key);
+}
+
+
 /** Has Speck written about anything but a refund? In Unfinished Business he
  * writes only when he refunds the fee of a merc dismissed before the arrival. */
 bool HasMailFromSpeck()
@@ -303,6 +326,7 @@ void CheckMercSiteAtStart()
 {
 	std::vector<ProfileID> const ids = MercListing();
 	UINT8 const last = LaptopSaveInfo.gubLastMercIndex;
+	CheckLarryCrossSell();
 	if (UB::IsActive())
 	{
 		std::vector<ProfileID> const expected = { BIFF, HAYWIRE, GASKET, RAZOR, FLO, GUMPY, BUBBA, LARRY_NORMAL, NUMB, COUGAR, UB::GASTON, UB::STOGIE };
@@ -1209,7 +1233,17 @@ bool SelfTest::HiringStep()
 			}
 			CheckStays();
 			Check(SaveGame("hiring", "hiring"), "the game can be saved");
+			// What the game remembers comes from the save, not from memory
+			for (UINT16 const q : { SPECK_QUOTE_BETTER_STARTING_EQPMNT_TAG_ON, SPECK_QUOTE_ENCOURAGE_SHOP_TAG_ON })
+			{
+				Check(HasSpeckSaidOnce(q), ST::format("the game states note that Speck has said quote {}", q));
+			}
+			g_gameStates.Clear();
 			LoadSavedGame("hiring");
+			for (UINT16 const q : { SPECK_QUOTE_BETTER_STARTING_EQPMNT_TAG_ON, SPECK_QUOTE_ENCOURAGE_SHOP_TAG_ON })
+			{
+				Check(HasSpeckSaidOnce(q), ST::format("after loading, the game states note that Speck has said quote {}", q));
+			}
 			// The load screen does the same at the end
 			UnPauseGame();
 			EnterTacticalScreen();

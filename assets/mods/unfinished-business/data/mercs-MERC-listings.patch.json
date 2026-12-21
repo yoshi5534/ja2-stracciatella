@@ -5,6 +5,8 @@
   { "op": "test", "path": "/7/profile", "value": "LARRY_NORMAL" },
   { "op": "replace", "path": "/7/minDays", "value": 0 },
   { "op": "replace", "path": "/7/minTotalSpending", "value": 0 },
+  { "op": "test", "path": "/7/quotes/2/quoteID", "value": 63 },
+  { "op": "replace", "path": "/7/quotes/2/quoteID", "value": 68 },
   { "op": "test", "path": "/8/profile", "value": "NUMB" },
   { "op": "replace", "path": "/8/minDays", "value": 0 },
   { "op": "replace", "path": "/8/minTotalSpending", "value": 0 },
