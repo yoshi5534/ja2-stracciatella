@@ -618,14 +618,6 @@ void MakeCharacterDialogueEventContractEndingNoAskEquip(SOLDIERTYPE& s)
 static void CalculateMedicalDepositRefund(SOLDIERTYPE const&);
 
 
-/* Is the merc dismissed on the way? Only Unfinished Business lets the player
- * dismiss a merc who hasn't arrived. */
-static bool IsDismissedBeforeArrival(SOLDIERTYPE const& s)
-{
-	return UB::IsActive() && s.bAssignment == IN_TRANSIT;
-}
-
-
 /* A.I.M. refunds the whole fee of a merc dismissed before the arrival,
  * M.E.R.C. keeps 10 dollars (Merc Contract.c of the original). */
 static void RefundMercDismissedBeforeArrival(SOLDIERTYPE const& s)
@@ -683,7 +675,7 @@ void StrategicRemoveMerc(SOLDIERTYPE& s)
 		SetupProfileInsertionDataForSoldier(&s);
 	}
 
-	if (IsDismissedBeforeArrival(s)) RefundMercDismissedBeforeArrival(s);
+	if (UB::IsDismissedBeforeArrival(s)) RefundMercDismissedBeforeArrival(s);
 
 	if (s.bAssignment >= ON_DUTY && s.ubGroupID)
 	{ // He/she is in a mvt group, remove and destroy the group
@@ -790,7 +782,7 @@ static void MercDepartEquipmentBoxCallBack(MessageBoxReturnValue);
  * left */
 static void NotifyPlayerOfMercDepartureAndPromptEquipmentPlacement(SOLDIERTYPE& s, bool add_rehire_button)
 {
-	if (IsDismissedBeforeArrival(s))
+	if (UB::IsDismissedBeforeArrival(s))
 	{
 		// The gear goes with the merc, there is nothing to ask (Merc Contract.c of the original)
 		StrategicRemoveMerc(s);

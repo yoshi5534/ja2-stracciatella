@@ -26,8 +26,9 @@ namespace UB
 	 * 5: With the sectors the player has liberated.
 	 * 6: With Morris' note.
 	 * 7: With the video of the helicopter crash.
-	 * 8: With the profiles and items of Unfinished Business. */
-	constexpr int32_t STATE_VERSION = 8;
+	 * 8: With the profiles and items of Unfinished Business.
+	 * 9: With the account at M.E.R.C. from the start. */
+	constexpr int32_t STATE_VERSION = 9;
 	constexpr char STATE_VERSION_KEY[] = "ub.version";
 
 	/** The first tile of the crash site that is not taken yet.

@@ -60,4 +60,8 @@ namespace UB
 	/** Can the merc be dismissed? In Unfinished Business nobody leaves the
 	 * team from map column 14 on, in or past the tunnels, on every level. */
 	bool CanMercLeaveTeam(SOLDIERTYPE const&);
+
+	/** Is the merc dismissed on the way? Only Unfinished Business lets the
+	 * player dismiss a merc who hasn't arrived. */
+	bool IsDismissedBeforeArrival(SOLDIERTYPE const&);
 }

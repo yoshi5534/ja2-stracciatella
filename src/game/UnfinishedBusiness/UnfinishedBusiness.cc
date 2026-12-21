@@ -1,5 +1,6 @@
 #include "UnfinishedBusiness.h"
 
+#include "Assignments.h"
 #include "ContentManager.h"
 #include "Directories.h"
 #include "GameInstance.h"
@@ -15,7 +16,7 @@
 static char const UB_MOD_ID[] = "unfinished-business";
 
 /** The first version of the mod whose saves have the current STATE_VERSION */
-static constexpr std::array<int, 3> MOD_VERSION_OF_STATE{0, 8, 0};
+static constexpr std::array<int, 3> MOD_VERSION_OF_STATE{0, 9, 0};
 
 bool UB::IsEnabledIn(ModList const& mods)
 {
@@ -102,4 +103,10 @@ bool UB::CanMercLeaveTeam(SOLDIERTYPE const& s)
 {
 	// Strategic/Assignments.c of the original: in or past the tunnels
 	return !IsActive() || s.sSector.x < 14;
+}
+
+
+bool UB::IsDismissedBeforeArrival(SOLDIERTYPE const& s)
+{
+	return IsActive() && s.bAssignment == IN_TRANSIT;
 }

@@ -1918,15 +1918,9 @@ void AddCharacterToDeadList(SOLDIERTYPE *pSoldier)
 
 /* In Unfinished Business, a merc dismissed on the way has never been part of
  * the team (personnel.c of the original). */
-static bool HasNeverArrived(SOLDIERTYPE const& s)
-{
-	return UB::IsActive() && s.bAssignment == IN_TRANSIT;
-}
-
-
 void AddCharacterToFiredList(SOLDIERTYPE *pSoldier)
 {
-	if (HasNeverArrived(*pSoldier)) return;
+	if (UB::IsDismissedBeforeArrival(*pSoldier)) return;
 
 	for (INT32 i = 0; i < 256; i++)
 	{
@@ -1948,7 +1942,7 @@ void AddCharacterToFiredList(SOLDIERTYPE *pSoldier)
 
 void AddCharacterToOtherList(SOLDIERTYPE *pSoldier)
 {
-	if (HasNeverArrived(*pSoldier)) return;
+	if (UB::IsDismissedBeforeArrival(*pSoldier)) return;
 
 	for (INT32 i = 0; i < 256; i++)
 	{
@@ -2333,11 +2327,8 @@ ST::string GetPersonnelContractString(SOLDIERTYPE const& s)
 
 ST::string GetPersonnelDailyRateString(SOLDIERTYPE const& s)
 {
-	// An A.I.M. merc of Unfinished Business costs a one-time fee (PATCH147)
-	if (s.ubWhatKindOfMercAmI == MERC_TYPE__AIM_MERC && !HasAimContractThatEnds(s))
-	{
-		return gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];
-	}
+	// Unfinished Business shows no daily rate for anybody (PATCH147)
+	if (UB::IsActive()) return gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION];
 
 	MERCPROFILESTRUCT const& p = GetProfile(s.ubProfile);
 	INT32 salary;

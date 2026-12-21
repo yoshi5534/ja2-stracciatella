@@ -198,7 +198,12 @@ void CheckAds()
  * other merc would surely be away. Changes the profiles, a new game follows. */
 void CheckOnAssignment()
 {
-	ProfileID const aim_merc = (*GCM->aimListings()->begin())->profileID;
+	// Unfinished Business walks the profiles up to Gaston, and skips the dead
+	auto const& listings = *GCM->aimListings();
+	auto const listing = std::find_if(listings.begin(), listings.end(), [](AIMListingModel const* const l)
+		{ return l->profileID < UB::GASTON && GetProfile(l->profileID).bMercStatus != MERC_IS_DEAD; });
+	Check(listing != listings.end(), "A.I.M. lists a living merc before Gaston");
+	ProfileID const aim_merc = (*listing)->profileID;
 	GetProfile(aim_merc).bExpLevel = 40;
 	GetProfile(UB::GASTON).bExpLevel = 40;
 	StartSomeMercsOnAssignment();
@@ -362,13 +367,23 @@ void CheckMercHired()
 }
 
 
-/** Days later, M.E.R.C. still wants no money and the site is up */
+/** The daily rate personnel shows for the merc of the profile on the team */
+void CheckPersonnelDailyRate(ProfileID const id, ST::string const& expected)
+{
+	ST::string const rate = GetPersonnelDailyRateString(*FindSoldierByProfileIDOnPlayerTeam(id));
+	Check(rate == expected, ST::format("personnel shows the daily rate {} for profile {}, not {}", expected, id, rate));
+}
+
+
+/** Days later, M.E.R.C. still wants no money and the site is up. Personnel
+ * shows no daily rate, as for every merc in Unfinished Business. */
 void CheckMercStays()
 {
 	Check(FindSoldierByProfileIDOnPlayerTeam(gMercHired) != nullptr, ST::format("the merc of M.E.R.C. is still there on day {}", GetWorldDay()));
 	Check(LaptopSaveInfo.gubPlayersMercAccountStatus == MERC_ACCOUNT_VALID, ST::format("the account at M.E.R.C. is in order, not {}", LaptopSaveInfo.gubPlayersMercAccountStatus));
 	Check(!LaptopSaveInfo.fMercSiteHasGoneDownYet, "the site of M.E.R.C. never goes down");
 	Check(!HasMailFromSpeck(), "Speck doesn't write, neither for money nor about new mercs");
+	CheckPersonnelDailyRate(gMercHired, gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION]);
 }
 
 
@@ -408,6 +423,7 @@ void CheckBiggensPaid(int const days)
 	Check(payments == expected, ST::format("profile {} is paid {} times in {} days, not {}", UB::BIGGENS, expected, days, payments));
 	Check(p.iBalance == 0, ST::format("the player owes profile {} nothing, not {}", UB::BIGGENS, -p.iBalance));
 	Check(FindSoldierByProfileIDOnPlayerTeam(UB::BIGGENS) != nullptr, ST::format("profile {} is still on the team", UB::BIGGENS));
+	CheckPersonnelDailyRate(UB::BIGGENS, UB::IsActive() ? gpStrategicString[STR_PB_NOTAPPLICABLE_ABBREVIATION] : SPrintMoney(p.sSalary));
 }
 
 
@@ -531,6 +547,7 @@ void CheckRefund()
 	Check(items == gLeaver.items, ST::format("the gear is not left in {}: {} items, not {}", gLeaver.sector, gLeaver.items, items));
 	Check(CountEvents(EVENT_MERC_LEAVE_EQUIP_IN_OMERTA) == 0 && CountEvents(EVENT_MERC_LEAVE_EQUIP_IN_DRASSEN) == 0, "no gear is shipped");
 	Check(CountEvents(EVENT_DELAYED_HIRING_OF_MERC) == gLeaver.arrivals, "the merc doesn't arrive any more");
+	Check(!PauseStateLocked(), "the dismissal leaves the pause unlocked");
 	Check(!IsListed(LaptopSaveInfo.ubLeftCharactersList, id) && !IsListed(LaptopSaveInfo.ubOtherCharactersList, id),
 		ST::format("personnel doesn't list profile {} as departed", id));
 }
