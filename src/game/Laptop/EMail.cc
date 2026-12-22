@@ -507,8 +507,7 @@ void AddPreReadEmail(INT32 iMessageOffset, INT32 iMessageLength, UINT8 ubSender,
 }
 
 
-/** The name of the sender. Miguel of Unfinished Business is not in pSenderNameList. */
-static ST::string const& SenderName(UINT8 const sender)
+ST::string const& SenderName(UINT8 const sender)
 {
 	return UB::IsActive() ? UB::MailSenderName(sender) : pSenderNameList[sender];
 }

@@ -4,6 +4,8 @@
 
 #include <string_theory/string>
 
+#include <functional>
+
 /** The mails of Unfinished Business that follow quest 24 (QUEST_FIX_LAPTOP):
  * once Betty's transmitter fixes the laptop, Enrico, Miguel, A.I.M. and
  * M.E.R.C. write, and A.I.M. and M.E.R.C. give their mercs gifts. Enrico
@@ -39,4 +41,29 @@ namespace UB
 	/** The bits of ub.mail.sector_flags, ubEmailFromSectorFlag of the original:
 	 * Enrico's understanding has come */
 	constexpr INT32 SECTOR_MAIL_UNDERSTANDING = 0x01;
+	/** Miguel's mail on J11 or I12, sorry or on Manuel, has come */
+	constexpr INT32 SECTOR_MAIL_J11_I12 = 0x02;
+	/** Miguel's mail on the power plant in J13 has come */
+	constexpr INT32 SECTOR_MAIL_POWER_PLANT = 0x04;
+	/** The tunnel J14-1 has been reached, with or without Enrico's mail on
+	 * the pilot found */
+	constexpr INT32 SECTOR_MAIL_TUNNEL = 0x08;
+
+	/** The bits of the sector mails that are due now and not sent yet: for
+	 * the sector the squad has just entered, if any, and,
+	 * if the laptop has just been fixed, for all sectors entered before
+	 * (visited). J11 and I12 count on the surface only, which fixes a slip of
+	 * the original, where J11 counted on every level. Neither the laptop nor
+	 * Miguel, Manuel or Jerry are checked here. */
+	UINT8 SectorMailsDue(SGPSector const* entered, bool laptop_just_fixed,
+		std::function<bool(SGPSector const&)> const& visited, UINT8 sent);
+
+	/** The squad has entered the sector in the tactical view (not by
+	 * loading a game), or the laptop has just been fixed (entered is null
+	 * then): Miguel and Enrico write on
+	 * the sectors (SectorMailsDue), once each. While the laptop is broken
+	 * the mails wait, unless it has just been fixed. Enrico's mail on the
+	 * pilot found does not come if Jerry is dead, it never comes then.
+	 * HandleEmailBeingSentWhenEnteringSector of the original. */
+	void SendSectorMails(SGPSector const* entered, bool laptop_just_fixed);
 }

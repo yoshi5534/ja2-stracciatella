@@ -17,8 +17,13 @@ namespace SelfTest
 	 * no longer stocks the transmitter, the sites open, also after saving
 	 * and loading. Opening Enrico's mail asking for contact three times
 	 * brings his understanding once, a few hours later, and the quest's
-	 * mails never come twice. Without Unfinished Business the laptop works
-	 * after the landing and none of these mails come. Called once per frame,
+	 * mails never come twice. The squad enters J11 while the laptop is
+	 * broken: Miguel's mail waits and comes last with the transmitter, sorry
+	 * without Manuel, on Manuel with him. I12 brings no second one, J13
+	 * Miguel's mail on the power plant, a game saved and loaded in J13
+	 * nothing, and the tunnel J14-1 nothing with Jerry dead. Without
+	 * Unfinished Business the laptop works after the landing, none of these
+	 * mails come and the senders keep their names. Called once per frame,
 	 * returns true at the end. */
 	bool LaptopQuestStep();
 }

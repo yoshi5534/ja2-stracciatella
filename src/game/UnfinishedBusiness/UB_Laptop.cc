@@ -90,6 +90,8 @@ void OnLaptopFixed()
 		g_gameStates.Set(IMP_REMINDER_KEY, false);
 		HaventMadeImpMercEmailCallBack();
 	}
+	// The mails on the sectors entered while it was broken
+	SendSectorMails(nullptr, true);
 }
 
 

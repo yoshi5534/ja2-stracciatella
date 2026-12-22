@@ -103,6 +103,7 @@
 #include "UILayout.h"
 #include "UB_EnemyStrength.h"
 #include "UB_MainQuest.h"
+#include "UB_QuestMails.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
@@ -549,6 +550,9 @@ void SetCurrentWorldSector(const SGPSector& sector)
 
 		// useful for mods that want to detect first-time area entry
 		SetSectorFlag(sector, SF_HAS_ENTERED_TACTICAL);
+
+		// Miguel and Enrico write on some sectors of Unfinished Business
+		if (UB::IsActive()) UB::SendSectorMails(&sector, false);
 
 		ResetMultiSelection();
 

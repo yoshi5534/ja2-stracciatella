@@ -199,4 +199,8 @@ void AddEmailWithSpecialData(INT32 iMessageOffset, INT32 iMessageLength, UINT8 u
  * subject first, with the names and amounts filled in. */
 std::vector<ST::string> GetShownEmailText();
 
+/** The name of the sender, as the mail program shows it. Miguel of
+ * Unfinished Business is not in pSenderNameList. */
+ST::string const& SenderName(UINT8 sender);
+
 #endif

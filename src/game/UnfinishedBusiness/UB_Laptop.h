@@ -21,7 +21,8 @@ namespace UB
 
 	/** The quest has ended: the mails of the fixed laptop come
 	 * (SendQuestMailsOfFixedLaptop), then the ones that waited for it, the
-	 * replies of A.I.M. mercs back from a job and the I.M.P. reminder.
+	 * replies of A.I.M. mercs back from a job, the I.M.P. reminder and the
+	 * mails on the sectors entered while it was broken (SendSectorMails).
 	 * EndQuest(QUEST_FIX_LAPTOP) of the original. */
 	void OnLaptopFixed();
 

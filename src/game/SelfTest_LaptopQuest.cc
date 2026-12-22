@@ -1,10 +1,12 @@
 #include "SelfTest_LaptopQuest.h"
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
 #include "Arms_Dealer.h"
 #include "Arms_Dealer_Init.h"
+#include "Auto_Resolve.h"
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "EMail.h"
@@ -19,6 +21,7 @@
 #include "JAScreens.h"
 #include "Laptop.h"
 #include "LaptopSave.h"
+#include "Map_Screen_Interface_Bottom.h"
 #include "MessageBoxScreen.h"
 #include "NewStrings.h"
 #include "Overhead.h"
@@ -28,8 +31,12 @@
 #include "ScreenIDs.h"
 #include "ShopKeeper_Interface.h"
 #include "Soldier_Profile.h"
+#include "StrategicMap.h"
+#include "Strategic_Movement.h"
+#include "Tactical_Save.h"
 #include "Text.h"
 #include "UB_EMail.h"
+#include "UB_GameStart.h"
 #include "UB_Items.h"
 #include "UB_Laptop.h"
 #include "UB_Mercs.h"
@@ -64,6 +71,17 @@ constexpr UINT8 BARRY_MAIL = 6;
 constexpr int TRADE_FRAMES = 300;
 /** How often the player opens Enrico's mail asking for contact */
 constexpr int CONTACT_OPENINGS = 3;
+/** Frames until the mercs have said what they have to say in a new sector */
+constexpr int MAX_FRAMES_TALKING = 600;
+
+/** The sectors that Miguel and Enrico write on, and where the squad comes from */
+SGPSector const J11(11, 10);
+SGPSector const I11(11, 9);
+SGPSector const I12(12, 9);
+SGPSector const J12(12, 10);
+SGPSector const J13(13, 10);
+SGPSector const J13_1(13, 10, 1);
+SGPSector const J14_1(14, 10, 1);
 
 std::vector<std::pair<UINT8, UINT16>> gQuotes;
 
@@ -158,6 +176,15 @@ std::vector<QuestMail> QuestMails(bool const manuel)
 }
 
 
+/** The mails on the sectors, which wait for the laptop as well */
+std::vector<QuestMail> const SECTOR_MAILS = {
+	{ UB::MAIL_MIGUEL_SORRY,  UB::MAIL_SENDER_MIGUEL },
+	{ UB::MAIL_MIGUEL_MANUEL, UB::MAIL_SENDER_MIGUEL },
+	{ UB::MAIL_MIGUEL_SICK,   UB::MAIL_SENDER_MIGUEL },
+	{ UB::MAIL_PILOT_FOUND,   MAIL_ENRICO },
+};
+
+
 bool HasAimReply(ProfileID const merc = REPLYING_MERC)
 {
 	return HasMail(UB::MAIL_AIM_REPLY_BARRY.offset + merc * UB::MAIL_AIM_REPLY_BARRY.length,
@@ -177,6 +204,10 @@ void CheckNoQuestMails(ST::string const& when)
 	for (QuestMail const& q : QuestMails(true))
 	{
 		Check(!HasMail(q.text.offset, q.sender), ST::format("the mail at {} has not come {}", q.text.offset, when));
+	}
+	for (QuestMail const& q : SECTOR_MAILS)
+	{
+		Check(!HasMail(q.text.offset, q.sender), ST::format("the mail on a sector at {} has not come {}", q.text.offset, when));
 	}
 	Check(!HasMail(UB::MAIL_UNDERSTANDING.offset, MAIL_ENRICO), "Enrico's understanding has not come " + when);
 	Check(!UB::HaveAimAndMercGifts(), "A.I.M. and M.E.R.C. give no gifts " + when);
@@ -220,9 +251,9 @@ void CheckQuestMails(bool const manuel, ST::string const& when)
 	int const reminder = MailPosition(UB::MAIL_IMP_AGAIN.offset, CHAR_PROFILE_SITE);
 	Check(reply > last && reminder > reply, "the mails that waited for the laptop come after the ones of the fixed laptop " + when);
 	Check(UB::HaveAimAndMercGifts(), "A.I.M. and M.E.R.C. give gifts " + when);
-	Check(UB::MailSenderName(UB::MAIL_SENDER_MIGUEL) == *GCM->getNewString(NS_UB_MAIL_SENDER_MIGUEL)
-		&& !UB::MailSenderName(UB::MAIL_SENDER_MIGUEL).empty(), "Miguel's mails come from Miguel");
-	Check(UB::MailSenderName(MAIL_ENRICO) == pSenderNameList[MAIL_ENRICO], "Enrico's mails come from Enrico");
+	Check(SenderName(UB::MAIL_SENDER_MIGUEL) == *GCM->getNewString(NS_UB_MAIL_SENDER_MIGUEL)
+		&& !SenderName(UB::MAIL_SENDER_MIGUEL).empty(), "the mail program shows Miguel as the sender of his mails");
+	Check(SenderName(MAIL_ENRICO) == pSenderNameList[MAIL_ENRICO], "the mail program shows Enrico as the sender of his mails");
 }
 
 
@@ -230,6 +261,24 @@ INT32 SectorMailFlags()
 {
 	constexpr char key[] = "ub.mail.sector_flags";
 	return g_gameStates.HasKey(key) ? g_gameStates.Get<int32_t>(key) : 0;
+}
+
+
+/** Miguel's mail on J11 or I12 without Manuel has come once, after all the
+ * mails of the fixed laptop and the ones that waited for it */
+void CheckMiguelSorry(ST::string const& when)
+{
+	Check(CountMails(UB::MAIL_MIGUEL_SORRY.offset, UB::MAIL_SENDER_MIGUEL) == 1, ST::format("Miguel is sorry once {}, is {} times",
+		when, CountMails(UB::MAIL_MIGUEL_SORRY.offset, UB::MAIL_SENDER_MIGUEL)));
+	Check(!HasMail(UB::MAIL_MIGUEL_MANUEL.offset, UB::MAIL_SENDER_MIGUEL), "Miguel does not write on Manuel without him " + when);
+	CheckText(UB::MAIL_MIGUEL_SORRY);
+	int const sorry = MailPosition(UB::MAIL_MIGUEL_SORRY.offset, UB::MAIL_SENDER_MIGUEL);
+	for (QuestMail const& q : QuestMails(false))
+	{
+		Check(MailPosition(q.text.offset, q.sender) < sorry, ST::format("Miguel is sorry after the mail at {} {}", q.text.offset, when));
+	}
+	Check(MailPosition(UB::MAIL_IMP_AGAIN.offset, CHAR_PROFILE_SITE) < sorry, "Miguel is sorry after the I.M.P. reminder " + when);
+	Check((SectorMailFlags() & UB::SECTOR_MAIL_J11_I12) != 0, "Miguel's mail on J11 is marked as sent " + when);
 }
 
 
@@ -364,6 +413,60 @@ bool LeaveLaptop()
 }
 
 
+/** Take the squads from the map into the tactical view of the sector, as the
+ * sectors test does, the enemies of a sector on the surface gone. Returns
+ * true once it is there and nobody talks any more. */
+bool EnterSector(SGPSector const& sector, SGPSector const& from)
+{
+	static enum { MAP, PLACED, ENTERING, QUIET } step = MAP;
+	static int frames = 0;
+	switch (step)
+	{
+		case MAP:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			Check(!GetSectorFlagStatus(sector, SF_HAS_ENTERED_TACTICAL), ST::format("{} has not been entered before", sector.AsLongString()));
+			if (sector.z == 0) EliminateAllEnemies(sector);
+			// Every squad, the player's own character is not in the first one
+			Place(sector, from);
+			CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				if (s->sSector != sector) PlaceGroupInSector(*GetGroup(s->ubGroupID), from, sector, false);
+			}
+			frames = 0;
+			step = PLACED;
+			return false;
+
+		case PLACED:
+			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
+			{
+				Check(++frames < MAX_FRAMES_TALKING, ST::format("the squad can enter {}", sector.AsLongString()));
+				return false;
+			}
+			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+			step = ENTERING;
+			return false;
+
+		case ENTERING:
+			if (guiCurrentScreen != GAME_SCREEN) return false;
+			CheckSquadIn(sector);
+			Check(GetSectorFlagStatus(sector, SF_HAS_ENTERED_TACTICAL), ST::format("{} counts as entered", sector.AsLongString()));
+			frames = 0;
+			step = QUIET;
+			return false;
+
+		case QUIET:
+			if (!DialogueQueueIsEmptyAndNobodyIsTalking())
+			{
+				Check(++frames < MAX_FRAMES_TALKING, ST::format("the mercs stop talking in {}", sector.AsLongString()));
+				return false;
+			}
+			step = MAP;
+			return true;
+	}
+	return false;
+}
+
+
 /** Open the mail at the offset in the mail program of the laptop, as the
  * mail icon does with the latest unread mail. Returns true once it has been
  * open and is closed again. */
@@ -394,6 +497,7 @@ bool OpenMail(INT32 const offset)
 				m->fRead = TRUE;
 			}
 			Check(mail != nullptr, ST::format("the mail at {} is in the inbox", offset));
+			if (!mail) return false;
 			mail->fRead = FALSE;
 			fOpenMostRecentUnReadFlag = TRUE;
 			frames = 0;
@@ -433,9 +537,9 @@ std::vector<Site> const WORKING_SITES = {
 
 bool SelfTest::LaptopQuestStep()
 {
-	static enum { START, LAND, BROKEN_LAPTOP, BROKEN_LEFT, BROKEN_LOADED, LOST, LOST_LOADED, SHOP, OFFER, PAY, BOUGHT, SHOP_LEFT,
-		SHOP_AGAIN, FIXED_LOADED, CONTACT, CONTACT_LEFT, CONTACT_AGAIN, FIXED_LAPTOP, FIXED_LEFT, MANUEL_LOADED,
-		JA2_LAPTOP } phase = START;
+	static enum { START, LAND, BROKEN_LAPTOP, BROKEN_LEFT, BROKEN_J11, BROKEN_LOADED, LOST, LOST_LOADED, SHOP, OFFER, PAY, BOUGHT,
+		SHOP_LEFT, SHOP_AGAIN, FIXED_LOADED, CONTACT, CONTACT_LEFT, CONTACT_AGAIN, FIXED_LAPTOP, FIXED_LEFT, FIXED_I12, FIXED_J13,
+		J13_LOADED, TUNNEL, MANUEL_LOADED, JA2_LAPTOP } phase = START;
 	static int openings;
 	static INT32 balance;
 	static UINT32 cash;
@@ -470,6 +574,9 @@ bool SelfTest::LaptopQuestStep()
 			p.bMercStatus           = MERC_WORKING_ELSEWHERE;
 			p.uiDayBecomesAvailable = 1;
 			p.ubMiscFlags3         |= PROFILE_MISC_FLAG3_PLAYER_LEFT_MSG_FOR_MERC_AT_AIM;
+			// The attacks of Unfinished Business have tests of their own, the
+			// squad leaves H7 without a battle
+			DeleteAllStrategicEventsOfType(EVENT_UB_ATTACK_START_SECTOR);
 			UINT32 const day = GetWorldDay();
 			while (GetWorldDay() == day) WarpGameTime(60 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
 			Check(p.bMercStatus == MERC_OK, "the A.I.M. merc is back");
@@ -482,7 +589,6 @@ bool SelfTest::LaptopQuestStep()
 			// Sent when the player leaves the laptop of a new game without an I.M.P. character
 			HaventMadeImpMercEmailCallBack();
 			CheckBroken("after the landing");
-			Check(SaveGame("laptopquest-broken", "laptopquest-broken"), "the game can be saved");
 			SetPendingNewScreen(LAPTOP_SCREEN);
 			phase = BROKEN_LAPTOP;
 			return false;
@@ -495,7 +601,16 @@ bool SelfTest::LaptopQuestStep()
 
 		case BROKEN_LEFT:
 			if (!LeaveLaptop()) return false;
-			Load("laptopquest-broken");
+			phase = BROKEN_J11;
+			return false;
+
+		case BROKEN_J11:
+			// Miguel's mail on J11 waits for the laptop
+			if (!EnterSector(J11, I11)) return false;
+			CheckBroken("in J11");
+			Check((SectorMailFlags() & UB::SECTOR_MAIL_J11_I12) == 0, "Miguel's mail on J11 is not marked as sent while the laptop is broken");
+			Check(SaveGame("laptopquest-j11", "laptopquest-j11"), "the game can be saved in J11");
+			Load("laptopquest-j11");
 			phase = BROKEN_LOADED;
 			return false;
 
@@ -530,7 +645,7 @@ bool SelfTest::LaptopQuestStep()
 				Check(++waited < 2 * UB::PLAYER_LOST_FRAMES, "the message that nobody can be hired comes");
 				return false;
 			}
-			Load("laptopquest-broken");
+			Load("laptopquest-j11");
 			phase = LOST_LOADED;
 			return false;
 
@@ -538,6 +653,7 @@ bool SelfTest::LaptopQuestStep()
 		{
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(UB::GetPlayerLostFrames() == 0, "the player has not lost in the game saved before");
+			Check(gWorldSector == J11, "the game saved in J11 is loaded there");
 			SelectSoldier(FindSoldierByProfileIDOnPlayerTeam(PLAYER_CHARACTER), SELSOLDIER_FORCE_RESELECT);
 			AddDealer(BETTY);
 			// Only the transmitter, on the first place of the trade screen
@@ -598,6 +714,7 @@ bool SelfTest::LaptopQuestStep()
 			Check(TransmittersOfBetty() == 0, "Betty has sold the transmitter");
 			Check(HasAimReply() && HasImpReminder(), "the mails that waited come with the transmitter");
 			CheckQuestMails(false, "after the purchase");
+			CheckMiguelSorry("after the purchase");
 			Check(LaptopFixedQuotes().empty(), "nobody talks about the laptop in the trade screen");
 			phase = BOUGHT;
 			return false;
@@ -635,6 +752,7 @@ bool SelfTest::LaptopQuestStep()
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckFixed("after loading");
 			CheckQuestMails(false, "after loading");
+			CheckMiguelSorry("after loading");
 			Check(TransmittersOfBetty() == 0, "Betty has no transmitter after loading");
 			Check(Understandings() == 0 && UnderstandingEvents() == 0, "Enrico's understanding waits for the player to open his mail");
 			SetPendingNewScreen(LAPTOP_SCREEN);
@@ -688,11 +806,54 @@ bool SelfTest::LaptopQuestStep()
 			UB::OnLaptopFixed();
 			Check(CountMails() == mails, ST::format("no mail comes when the quest ends again, {} came", CountMails() - mails));
 			CheckQuestMails(false, "after the quest ended again");
-			// Again, with Manuel on the team
-			Load("laptopquest-broken");
-			phase = MANUEL_LOADED;
+			CheckMiguelSorry("after the quest ended again");
+			phase = FIXED_I12;
 			return false;
 		}
+
+		case FIXED_I12:
+			if (!EnterSector(I12, I11)) return false;
+			CheckMiguelSorry("after entering I12");
+			LeaveSector();
+			phase = FIXED_J13;
+			return false;
+
+		case FIXED_J13:
+		{
+			if (!EnterSector(J13, J12)) return false;
+			Check(CountMails(UB::MAIL_MIGUEL_SICK.offset, UB::MAIL_SENDER_MIGUEL) == 1, "Miguel is sick once after entering J13");
+			CheckText(UB::MAIL_MIGUEL_SICK);
+			Check((SectorMailFlags() & UB::SECTOR_MAIL_POWER_PLANT) != 0, "Miguel's mail on J13 is marked as sent");
+			// A game saved in J13 as if the mail had not come yet: loading it is
+			// no entering
+			g_gameStates.Set("ub.mail.sector_flags", static_cast<int32_t>(SectorMailFlags() & ~UB::SECTOR_MAIL_POWER_PLANT));
+			Check(SaveGame("laptopquest-j13", "laptopquest-j13"), "the game can be saved in J13");
+			Load("laptopquest-j13");
+			phase = J13_LOADED;
+			return false;
+		}
+
+		case J13_LOADED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(gWorldSector == J13, "the game saved in J13 is loaded there");
+			Check(CountMails(UB::MAIL_MIGUEL_SICK.offset, UB::MAIL_SENDER_MIGUEL) == 1
+				&& (SectorMailFlags() & UB::SECTOR_MAIL_POWER_PLANT) == 0, "loading a game in J13 sends no mail");
+			CheckMiguelSorry("after loading in J13");
+			// Without Jerry, Enrico has no pilot to write on
+			GetProfile(UB::JERRY).bMercStatus = MERC_IS_DEAD;
+			LeaveSector();
+			phase = TUNNEL;
+			return false;
+
+		case TUNNEL:
+			if (!EnterSector(J14_1, J13_1)) return false;
+			Check(!HasMail(UB::MAIL_PILOT_FOUND.offset, MAIL_ENRICO), "no mail on the pilot found comes with Jerry dead");
+			Check((SectorMailFlags() & UB::SECTOR_MAIL_TUNNEL) != 0, "the tunnel is marked as reached");
+			Check(CountMails(UB::MAIL_MIGUEL_SICK.offset, UB::MAIL_SENDER_MIGUEL) == 1, "Miguel is not sick twice");
+			// Again, with Manuel on the team
+			Load("laptopquest-j11");
+			phase = MANUEL_LOADED;
+			return false;
 
 		case MANUEL_LOADED:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
@@ -702,16 +863,38 @@ bool SelfTest::LaptopQuestStep()
 			Check(RecruitRPC(UB::MANUEL) && FindSoldierByProfileIDOnPlayerTeam(UB::MANUEL), "Manuel is on the team");
 			EndQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
 			CheckQuestMails(true, "with Manuel on the team");
+			Check(CountMails(UB::MAIL_MIGUEL_MANUEL.offset, UB::MAIL_SENDER_MIGUEL) == 1
+				&& MailPosition(UB::MAIL_MIGUEL_MANUEL.offset, UB::MAIL_SENDER_MIGUEL) > MailPosition(UB::MAIL_IMP_AGAIN.offset, CHAR_PROFILE_SITE),
+				"Miguel writes on Manuel once, last, with Manuel on the team");
+			CheckText(UB::MAIL_MIGUEL_MANUEL);
+			Check(!HasMail(UB::MAIL_MIGUEL_SORRY.offset, UB::MAIL_SENDER_MIGUEL), "Miguel is not sorry with Manuel on the team");
 			return true;
 
 		case JA2_LAPTOP:
+		{
 			if (!VisitSites(WORKING_SITES)) return false;
+			std::vector<QuestMail> ub_mails = QuestMails(true);
+			ub_mails.insert(ub_mails.end(), SECTOR_MAILS.begin(), SECTOR_MAILS.end());
+			ub_mails.push_back({ UB::MAIL_UNDERSTANDING, MAIL_ENRICO });
+			// Enrico's mail asking for contact has the place of his
+			// congratulations in Jagged Alliance 2
+			static_assert(UB::MAIL_MAKE_CONTACT.offset == ENRICO_CONGRATS);
+			std::erase_if(ub_mails, [](QuestMail const& q) { return q.text.offset == ENRICO_CONGRATS; });
+			Check(CountMails() > 0, "Jagged Alliance 2 has its mails");
+			Check(!g_gameStates.HasKey("ub.laptop.quest_end") && !g_gameStates.HasKey("ub.mail.sector_flags"),
+				"Jagged Alliance 2 keeps no state of the mails of Unfinished Business");
 			for (Email const* m = pEmailList; m; m = m->Next)
 			{
-				Check(m->ubSender != AIM_SITE && m->ubSender != SPECK_FROM_MERC && m->ubSender != UB::MAIL_SENDER_MIGUEL,
-					ST::format("Jagged Alliance 2 sends no mail of the fixed laptop, the mail at {} comes from {}", m->usOffset, m->ubSender));
+				Check(m->ubSender != UB::MAIL_SENDER_MIGUEL, "Jagged Alliance 2 has no mail from Miguel");
+				Check(SenderName(m->ubSender) == pSenderNameList[m->ubSender], ST::format("the sender of the mail at {} is shown as in Jagged Alliance 2", m->usOffset));
+				for (QuestMail const& q : ub_mails)
+				{
+					Check(m->usOffset != q.text.offset || m->usLength != q.text.length || m->ubSender != q.sender,
+						ST::format("Jagged Alliance 2 sends no mail of Unfinished Business, the mail at {} comes from {}", m->usOffset, m->ubSender));
+				}
 			}
 			return true;
+		}
 	}
 	return false;
 }
