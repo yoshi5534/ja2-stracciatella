@@ -7,6 +7,7 @@
  * while Unfinished Business is active. */
 namespace UB
 {
+	constexpr UINT16 SAM_GARVER_COMBAT_KNIFE = __ITEM_69;
 	constexpr UINT16 MERC_UMBRELLA       = __ITEM_70;
 	constexpr UINT16 VAL_SILENT          = CREATURE_QUEEN_SPIT;
 	constexpr UINT16 HAND_CANNON         = FLAMETHROWER;

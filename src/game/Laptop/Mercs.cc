@@ -32,6 +32,7 @@
 #include "ContentManager.h"
 #include "MERCListingModel.h"
 #include "SaveLoadGameStates.h"
+#include "UB_QuestMails.h"
 #include "UnfinishedBusiness.h"
 #include <climits>
 #include <string_theory/format>
@@ -970,6 +971,9 @@ static BOOLEAN IsSpeckTryingToRecruit()
 	return CanMercBeAvailableYet(nextAvailable);
 }
 
+static bool HasSpeckSaidOnce(UINT16 quote);
+static void StartSpeckTalkingOnce(UINT16 quote);
+
 static BOOLEAN GetSpeckConditionalOpening(BOOLEAN fJustEnteredScreen)
 {
 	static UINT16	usQuoteToSay=MERC_VIDEO_SPECK_SPEECH_NOT_TALKING;
@@ -1003,6 +1007,19 @@ static BOOLEAN GetSpeckConditionalOpening(BOOLEAN fJustEnteredScreen)
 		usQuoteToSay++;
 		if( usQuoteToSay <= last_intro )
 			gfDoneIntroSpeech = FALSE;
+	}
+
+	// The first visit after the laptop quest (after the introduction): Speck
+	// greets the player a second time, once in a game
+	else if (ub && UB::HaveAimAndMercGifts() && !HasSpeckSaidOnce(SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_1))
+	{
+		static_assert(SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_6 == SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_1 + 5);
+		StartSpeckTalkingOnce(SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_1);
+		for (UINT16 q = SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_2; q <= SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_6; ++q)
+		{
+			StartSpeckTalking(q);
+		}
+		fCanSayLackOfPaymentQuote = FALSE;
 	}
 
 	// Unfinished Business has no account and no business to speak of: Speck
@@ -1359,11 +1376,17 @@ static ST::string SpeckOnceKey(UINT16 const quote)
 }
 
 
-static void StartSpeckTalkingOnce(UINT16 const quote)
+static bool HasSpeckSaidOnce(UINT16 const quote)
 {
 	ST::string const key = SpeckOnceKey(quote);
-	if (g_gameStates.HasKey(key) && g_gameStates.Get<bool>(key)) return;
-	g_gameStates.Set(key, true);
+	return g_gameStates.HasKey(key) && g_gameStates.Get<bool>(key);
+}
+
+
+static void StartSpeckTalkingOnce(UINT16 const quote)
+{
+	if (HasSpeckSaidOnce(quote)) return;
+	g_gameStates.Set(SpeckOnceKey(quote), true);
 	StartSpeckTalking(quote);
 }
 

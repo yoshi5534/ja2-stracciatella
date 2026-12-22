@@ -39,6 +39,7 @@
 #include "UB_Campaign.h"
 #include "UB_GameStart.h"
 #include "UB_Items.h"
+#include "UB_QuestMails.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
@@ -120,6 +121,23 @@ INT8 HireMerc(MERC_HIRE_STRUCT& h)
 	if (UB::IsActive() && MercProfile(pid).isMERCMerc())
 	{
 		CreateSpecialItem(s, UB::MERC_UMBRELLA);
+	}
+
+	// Once the laptop works again A.I.M. and M.E.R.C. give gifts to the mercs
+	// hired from them (Merc Hiring.c of the original)
+	if (UB::IsActive() && UB::HaveAimAndMercGifts())
+	{
+		MercProfile const merc(pid);
+		if (merc.isAIMMerc())
+		{
+			CreateSpecialItem(s, UB::SAM_GARVER_COMBAT_KNIFE);
+		}
+		else if (merc.isMERCMerc())
+		{
+			CreateSpecialItem(s, UB::CHE_GUEVARA_CANTEEN);
+			CreateSpecialItem(s, UB::MERC_WRISTWATCH);
+			CreateSpecialItem(s, UB::SAM_GARVER_COMBAT_KNIFE);
+		}
 	}
 
 	// Record how long the merc will be gone for

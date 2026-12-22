@@ -10,6 +10,7 @@
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "EMail.h"
+#include "Faces.h"
 #include "Finances.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
@@ -17,11 +18,14 @@
 #include "GameInstance.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
+#include "ItemModel.h"
 #include "Items.h"
 #include "JAScreens.h"
 #include "Laptop.h"
 #include "LaptopSave.h"
 #include "Map_Screen_Interface_Bottom.h"
+#include "Merc_Hiring.h"
+#include "MercProfile.h"
 #include "MessageBoxScreen.h"
 #include "NewStrings.h"
 #include "Overhead.h"
@@ -31,6 +35,8 @@
 #include "ScreenIDs.h"
 #include "ShopKeeper_Interface.h"
 #include "Soldier_Profile.h"
+#include "Speck_Quotes.h"
+#include "Strategic.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
 #include "Tactical_Save.h"
@@ -73,6 +79,9 @@ constexpr int TRADE_FRAMES = 300;
 constexpr int CONTACT_OPENINGS = 3;
 /** Frames until the mercs have said what they have to say in a new sector */
 constexpr int MAX_FRAMES_TALKING = 600;
+/** Mercs of A.I.M. to hire before and after the laptop works */
+constexpr ProfileID AIM_MERC_BEFORE = 37;
+constexpr ProfileID AIM_MERC_AFTER  = 36;
 
 /** The sectors that Miguel and Enrico write on, and where the squad comes from */
 SGPSector const J11(11, 10);
@@ -520,6 +529,158 @@ bool OpenMail(INT32 const offset)
 }
 
 
+/** How many pockets of the merc hold the item */
+int CountCarried(SOLDIERTYPE const& s, UINT16 const item)
+{
+	int n = 0;
+	for (OBJECTTYPE const& o : s.inv)
+	{
+		if (o.usItem == item) ++n;
+	}
+	return n;
+}
+
+
+/** Hire the merc of the profile, without the gear of the profile, to arrive
+ * the next day */
+SOLDIERTYPE& Hire(ProfileID const id, INT8 const kind)
+{
+	MERCPROFILESTRUCT& p = GetProfile(id);
+	p.bMercStatus           = MERC_OK;
+	p.uiDayBecomesAvailable = 0;
+
+	MERC_HIRE_STRUCT h{};
+	h.ubProfileID               = id;
+	h.sSector                   = g_merc_arrive_sector;
+	h.iTotalContractLength      = 7;
+	h.fCopyProfileItemsOver     = FALSE;
+	h.uiTimeTillMercArrives     = GetWorldTotalMin() + 24 * 60;
+	h.ubInsertionCode           = INSERTION_CODE_ARRIVING_GAME;
+	h.fUseLandingZoneForArrival = TRUE;
+	h.bWhatKindOfMerc           = kind;
+	Check(HireMerc(h) == MERC_HIRE_OK, ST::format("profile {} can be hired", id));
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(id);
+	Check(s != nullptr, ST::format("profile {} is on the team", id));
+	return *s;
+}
+
+
+/** A profile of the player's own characters that is not on the team */
+ProfileID FreeImpProfile()
+{
+	for (ProfileID id = 0; id != NUM_PROFILES; ++id)
+	{
+		if (MercProfile(id).isIMPMerc() && !FindSoldierByProfileIDOnPlayerTeam(id)) return id;
+	}
+	Check(false, "there is a free profile for an I.M.P. character");
+	return NO_PROFILE;
+}
+
+
+/** What the merc carries of the gifts: the knife, the canteen and the
+ * watch, each counted */
+struct Gifts
+{
+	int knives;
+	int canteens;
+	int watches;
+	bool operator==(Gifts const&) const = default;
+};
+
+Gifts GiftsOf(SOLDIERTYPE const& s)
+{
+	return { CountCarried(s, UB::SAM_GARVER_COMBAT_KNIFE), CountCarried(s, UB::CHE_GUEVARA_CANTEEN), CountCarried(s, UB::MERC_WRISTWATCH) };
+}
+
+
+void CheckGifts(SOLDIERTYPE const& s, Gifts const& expected, ST::string const& who)
+{
+	Gifts const g = GiftsOf(s);
+	Check(g == expected, ST::format("{} carries {} knives, {} canteens and {} watches, not {}, {} and {}", who,
+		expected.knives, expected.canteens, expected.watches, g.knives, g.canteens, g.watches));
+}
+
+
+/** The knife of the gifts is the one of the data of Unfinished Business */
+void CheckKnife()
+{
+	ItemModel const* const knife = GCM->getItem(UB::SAM_GARVER_COMBAT_KNIFE);
+	Check(knife->getInternalName() == "SAM_GARVER_COMBAT_KNIFE" && !knife->getName().empty(),
+		ST::format("item {} is the combat knife of the gifts, not {} \"{}\"", UB::SAM_GARVER_COMBAT_KNIFE, knife->getInternalName(), knife->getName()));
+	Check(GCM->getItem(UB::CHE_GUEVARA_CANTEEN)->getInternalName() == "CHE_GUEVARA_CANTEEN", "the canteen of the gifts is the one of the data");
+	Check(GCM->getItem(UB::MERC_WRISTWATCH)->getInternalName() == "MERC_WRISTWATCH", "the watch of the gifts is the one of the data");
+}
+
+
+/** The quotes of Speck since the test began to listen */
+std::vector<UINT16> SpeckQuotes()
+{
+	std::vector<UINT16> quotes;
+	for (auto const& [character, quote] : gQuotes)
+	{
+		if (character == SPECK) quotes.push_back(quote);
+	}
+	return quotes;
+}
+
+
+ST::string Describe(std::vector<UINT16> const& quotes)
+{
+	ST::string s;
+	for (UINT16 const q : quotes) s += ST::format(" {}", q);
+	return s;
+}
+
+
+/** Go to the site of M.E.R.C. and wait until Speck has spoken and been quiet
+ * for some frames. Without sound Speck talks as long as it takes to read
+ * his text, the test reads faster. Returns the quotes once he is done. */
+bool ListenToSpeck(std::vector<UINT16>& quotes)
+{
+	static bool going = false;
+	static int frames = 0;
+	FACETYPE* const f = gpCurrentTalkingFace;
+	if (f && f->ubCharacterNum == SPECK && !f->fValidSpeech) f->uiTalkingDuration = 0;
+	if (!going)
+	{
+		if (!IsSettledIn(LAPTOP_SCREEN)) return false;
+		gQuotes.clear();
+		GoToWebPage(MERC_BOOKMARK);
+		going = true;
+		frames = 0;
+		return false;
+	}
+	quotes = SpeckQuotes();
+	// The face of the video stays the talking face after the last quote
+	if (quotes.empty() || !DialogueQueueIsEmpty() || (f && f->fTalking))
+	{
+		Check(++frames < 10 * MAX_FRAMES_TALKING, "Speck talks on the site of M.E.R.C.");
+		return false;
+	}
+	if (++frames < 30) return false;
+	Check(guiCurrentLaptopMode == LAPTOP_MODE_MERC, "the site of M.E.R.C. opens");
+	going = false;
+	return true;
+}
+
+
+std::vector<UINT16> const SECOND_GREETING = {
+	SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_1, SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_2,
+	SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_3, SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_4,
+	SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_5, SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_6,
+};
+
+
+/** Speck greets the player as on any visit after the first: not with the
+ * second greeting */
+void CheckUsualGreeting(std::vector<UINT16> const& quotes, ST::string const& when)
+{
+	Check(!quotes.empty() && (quotes.front() == SPECK_QUOTE_DEFAULT_INTRO_HAVENT_HIRED_MERCS || quotes.front() == SPECK_QUOTE_DEFAULT_INTRO_HAVE_HIRED_MERCS)
+		&& std::find(quotes.begin(), quotes.end(), SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_1) == quotes.end(),
+		ST::format("Speck greets the player as usual {}, says{}", when, Describe(quotes)));
+}
+
+
 std::vector<Site> const BROKEN_SITES = {
 	{ AIM_BOOKMARK,       LAPTOP_MODE_BROKEN_LINK },
 	{ MERC_BOOKMARK,      LAPTOP_MODE_BROKEN_LINK },
@@ -539,7 +700,7 @@ bool SelfTest::LaptopQuestStep()
 {
 	static enum { START, LAND, BROKEN_LAPTOP, BROKEN_LEFT, BROKEN_J11, BROKEN_LOADED, LOST, LOST_LOADED, SHOP, OFFER, PAY, BOUGHT,
 		SHOP_LEFT, SHOP_AGAIN, FIXED_LOADED, CONTACT, CONTACT_LEFT, CONTACT_AGAIN, FIXED_LAPTOP, FIXED_LEFT, FIXED_I12, FIXED_J13,
-		J13_LOADED, TUNNEL, MANUEL_LOADED, JA2_LAPTOP } phase = START;
+		J13_LOADED, TUNNEL, MANUEL_LOADED, INTRO, INTRO_LEFT, GREETING, GREETING_LEFT, USUAL, USUAL_LEFT, USUAL_LOADED, JA2_LAPTOP } phase = START;
 	static int openings;
 	static INT32 balance;
 	static UINT32 cash;
@@ -856,23 +1017,110 @@ bool SelfTest::LaptopQuestStep()
 			return false;
 
 		case MANUEL_LOADED:
+		{
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckBroken("after loading for Manuel");
+			// No gifts while the laptop is broken
+			CheckGifts(Hire(AIM_MERC_BEFORE, MERC_TYPE__AIM_MERC), {}, "the merc of A.I.M. hired before the laptop works");
 			SelectSoldier(FindSoldierByProfileIDOnPlayerTeam(PLAYER_CHARACTER), SELSOLDIER_FORCE_RESELECT);
 			AddDealer(UB::MANUEL);
 			Check(RecruitRPC(UB::MANUEL) && FindSoldierByProfileIDOnPlayerTeam(UB::MANUEL), "Manuel is on the team");
 			EndQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
+			// The gifts of A.I.M. and M.E.R.C. come with every merc hired from
+			// them now, not with the player's own characters or the recruited
+			CheckKnife();
+			CheckGifts(*FindSoldierByProfileIDOnPlayerTeam(AIM_MERC_BEFORE), {}, "the merc of A.I.M. hired before the laptop works");
+			CheckGifts(Hire(AIM_MERC_AFTER, MERC_TYPE__AIM_MERC), { 1, 0, 0 }, "the merc of A.I.M.");
+			SOLDIERTYPE const& gaston = Hire(UB::GASTON, MERC_TYPE__MERC);
+			CheckGifts(gaston, { 1, 1, 1 }, "the merc of M.E.R.C.");
+			Check(CountCarried(gaston, UB::MERC_UMBRELLA) == 1, "the merc of M.E.R.C. still brings an umbrella");
+			CheckGifts(Hire(FreeImpProfile(), MERC_TYPE__PLAYER_CHARACTER), {}, "the player's own character");
+			CheckGifts(*FindSoldierByProfileIDOnPlayerTeam(UB::MANUEL), {}, "Manuel");
 			CheckQuestMails(true, "with Manuel on the team");
 			Check(CountMails(UB::MAIL_MIGUEL_MANUEL.offset, UB::MAIL_SENDER_MIGUEL) == 1
 				&& MailPosition(UB::MAIL_MIGUEL_MANUEL.offset, UB::MAIL_SENDER_MIGUEL) > MailPosition(UB::MAIL_IMP_AGAIN.offset, CHAR_PROFILE_SITE),
 				"Miguel writes on Manuel once, last, with Manuel on the team");
 			CheckText(UB::MAIL_MIGUEL_MANUEL);
 			Check(!HasMail(UB::MAIL_MIGUEL_SORRY.offset, UB::MAIL_SENDER_MIGUEL), "Miguel is not sorry with Manuel on the team");
+			gOnCharacterDialogue = RecordQuote;
+			SetPendingNewScreen(LAPTOP_SCREEN);
+			phase = INTRO;
+			return false;
+		}
+
+		case INTRO:
+		{
+			// The site of M.E.R.C. was down until now: Speck introduces
+			// himself first, as in the original
+			std::vector<UINT16> quotes;
+			if (!ListenToSpeck(quotes)) return false;
+			Check(!quotes.empty() && quotes.front() == SPECK_QUOTE_NEW_INTRO_1
+				&& std::find(quotes.begin(), quotes.end(), SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_1) == quotes.end(),
+				ST::format("Speck introduces himself on the first visit, says{}", Describe(quotes)));
+			phase = INTRO_LEFT;
+			return false;
+		}
+
+		case INTRO_LEFT:
+			if (!LeaveLaptop()) return false;
+			SetPendingNewScreen(LAPTOP_SCREEN);
+			phase = GREETING;
+			return false;
+
+		case GREETING:
+		{
+			// Speck greets the player a second time on the next visit after the laptop quest
+			std::vector<UINT16> quotes;
+			if (!ListenToSpeck(quotes)) return false;
+			Check(quotes == SECOND_GREETING, ST::format("Speck greets the player a second time with{}, not{}", Describe(SECOND_GREETING), Describe(quotes)));
+			phase = GREETING_LEFT;
+			return false;
+		}
+
+		case GREETING_LEFT:
+			if (!LeaveLaptop()) return false;
+			SetPendingNewScreen(LAPTOP_SCREEN);
+			phase = USUAL;
+			return false;
+
+		case USUAL:
+		{
+			std::vector<UINT16> quotes;
+			if (!ListenToSpeck(quotes)) return false;
+			CheckUsualGreeting(quotes, "on the next visit");
+			phase = USUAL_LEFT;
+			return false;
+		}
+
+		case USUAL_LEFT:
+			if (!LeaveLaptop()) return false;
+			Check(SaveGame("laptopquest-greeted", "laptopquest-greeted"), "the game can be saved after Speck's second greeting");
+			Load("laptopquest-greeted");
+			phase = USUAL_LOADED;
+			return false;
+
+		case USUAL_LOADED:
+		{
+			static bool laptop = false;
+			if (!laptop)
+			{
+				if (!IsSettledIn(GAME_SCREEN)) return false;
+				SetPendingNewScreen(LAPTOP_SCREEN);
+				laptop = true;
+				return false;
+			}
+			std::vector<UINT16> quotes;
+			if (!ListenToSpeck(quotes)) return false;
+			CheckUsualGreeting(quotes, "after loading");
 			return true;
+		}
 
 		case JA2_LAPTOP:
 		{
 			if (!VisitSites(WORKING_SITES)) return false;
+			// Jagged Alliance 2 gives no gifts
+			CheckGifts(Hire(AIM_MERC_AFTER, MERC_TYPE__AIM_MERC), {}, "the merc of A.I.M. in Jagged Alliance 2");
+			CheckGifts(Hire(BIFF, MERC_TYPE__MERC), {}, "the merc of M.E.R.C. in Jagged Alliance 2");
 			std::vector<QuestMail> ub_mails = QuestMails(true);
 			ub_mails.insert(ub_mails.end(), SECTOR_MAILS.begin(), SECTOR_MAILS.end());
 			ub_mails.push_back({ UB::MAIL_UNDERSTANDING, MAIL_ENRICO });

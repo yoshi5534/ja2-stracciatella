@@ -21,9 +21,16 @@ namespace SelfTest
 	 * broken: Miguel's mail waits and comes last with the transmitter, sorry
 	 * without Manuel, on Manuel with him. I12 brings no second one, J13
 	 * Miguel's mail on the power plant, a game saved and loaded in J13
-	 * nothing, and the tunnel J14-1 nothing with Jerry dead. Without
-	 * Unfinished Business the laptop works after the landing, none of these
-	 * mails come and the senders keep their names. Called once per frame,
+	 * nothing, and the tunnel J14-1 nothing with Jerry dead. A merc of
+	 * A.I.M. hired while the laptop is broken gets no gift; once it works a
+	 * merc of A.I.M. brings the combat knife of the gifts, one of M.E.R.C.
+	 * the umbrella, canteen, watch and knife, the player's own character and
+	 * Manuel nothing. The site of M.E.R.C. opens for the first time: Speck
+	 * introduces himself, on the next visit he greets the player a second
+	 * time (quotes 88-93), on later visits as usual, also after saving and
+	 * loading. Without Unfinished Business the laptop works after
+	 * the landing, none of these mails come, the senders keep their names
+	 * and the mercs of A.I.M. and M.E.R.C. bring no gifts. Called once per frame,
 	 * returns true at the end. */
 	bool LaptopQuestStep();
 }

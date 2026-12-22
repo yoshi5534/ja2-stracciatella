@@ -445,6 +445,9 @@ void CheckMercHired()
 		Check(r.code == PAY_SPECK_FOR_MERC && r.second_code == gMercHired && r.amount == -INT32(p.uiWeeklySalary),
 			ST::format("the finances show the fee for the merc, not code {}, profile {}, amount {}", r.code, r.second_code, r.amount));
 		Check(CarriesItem(*s, UB::MERC_UMBRELLA), "the merc of M.E.R.C. brings an umbrella");
+		// The gifts of M.E.R.C. wait for the laptop quest
+		Check(!CarriesItem(*s, UB::CHE_GUEVARA_CANTEEN) && !CarriesItem(*s, UB::MERC_WRISTWATCH) && !CarriesItem(*s, UB::SAM_GARVER_COMBAT_KNIFE),
+			"the merc of M.E.R.C. brings no gifts before the laptop quest");
 		CheckPersonnelTotalCost(*s, SPrintMoney(p.uiWeeklySalary));
 	}
 	else
@@ -847,6 +850,9 @@ void CheckHired()
 		Check(charged == INT32(p.uiWeeklySalary), ST::format("the fee of {} is charged, not {}", p.uiWeeklySalary, charged));
 		Check(s->usMedicalDeposit == 0, "there is no deposit");
 		Check(has_gear, "the gear comes with the merc");
+		// The knife of A.I.M. waits for the laptop quest
+		Check(carried.count(UB::SAM_GARVER_COMBAT_KNIFE) == gGear.count(UB::SAM_GARVER_COMBAT_KNIFE),
+			"the merc of A.I.M. brings no gift before the laptop quest");
 	}
 	else
 	{
@@ -1373,7 +1379,7 @@ bool SelfTest::HiringStep()
 			gOnCharacterDialogue = nullptr;
 			return true;
 
-		// Unfinished Business, after saving and loading: Speck knows of the hire and doesn't repeat his tags
+		// Unfinished Business, after saving and loading: Speck doesn't repeat his tags
 		case SPECK_LATER:
 			if (!IsSettledIn(LAPTOP_SCREEN)) return false;
 			gSpeckQuotes.clear();
@@ -1384,7 +1390,11 @@ bool SelfTest::HiringStep()
 		case SPECK_LATER_VISIT:
 		{
 			if (!SpeckHasSpoken()) return false;
-			CheckSpeckSaid({ SPECK_QUOTE_DEFAULT_INTRO_HAVE_HIRED_MERCS }, "on a visit after a hire");
+			// The first visit since the laptop works again (laptopquest)
+			CheckSpeckSaid({ SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_1, SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_2,
+				SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_3, SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_4,
+				SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_5, SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_6 },
+				"on the first visit after the laptop quest");
 			MERCPROFILESTRUCT& p = GetProfile(UB::STOGIE);
 			p.bMercStatus           = MERC_OK;
 			p.uiDayBecomesAvailable = 0;
@@ -1456,6 +1466,13 @@ bool SelfTest::HiringStep()
 					ST::format("{} comes in at the north edge, tile {}, not {}", s.name, gMapInformation.sNorthGridNo, s.sInsertionGridNo));
 				Check(0 <= s.sGridNo && s.sGridNo < WORLD_MAX, ST::format("{} is on a valid tile", s.name));
 			}
+			// Hired after the laptop quest, they bring the gifts of A.I.M. and M.E.R.C.
+			SOLDIERTYPE const& stogie = *FindSoldierByProfileIDOnPlayerTeam(gLaterHires[0]);
+			Check(CarriesItem(stogie, UB::MERC_UMBRELLA) && CarriesItem(stogie, UB::CHE_GUEVARA_CANTEEN)
+				&& CarriesItem(stogie, UB::MERC_WRISTWATCH) && CarriesItem(stogie, UB::SAM_GARVER_COMBAT_KNIFE),
+				"Stogie brings the umbrella and the gifts of M.E.R.C.");
+			Check(CarriesItem(*FindSoldierByProfileIDOnPlayerTeam(gLaterHires[1]), UB::SAM_GARVER_COMBAT_KNIFE),
+				"the later merc of A.I.M. brings the knife of the gifts");
 			return true;
 		}
 	}

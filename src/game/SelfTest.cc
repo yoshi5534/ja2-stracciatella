@@ -1603,9 +1603,9 @@ constexpr Test TESTS[] = {
 	{ "crashscene", CrashSceneStep, 3 * MAX_FRAMES },
 	// Waits for Jerry's lines, then for the squad to get up after the crash
 	{ "jerrymap", JerryMapStep, 2 * MAX_FRAMES },
-	// Waits for the squad to get up after the crash, then for the laptop and
-	// the trade screen
-	{ "laptopquest", LaptopQuestStep, 2 * MAX_FRAMES },
+	// Waits for the squad to get up after the crash, then for the laptop, the
+	// trade screen and four visits to the slowly loading site of M.E.R.C.
+	{ "laptopquest", LaptopQuestStep, 4 * MAX_FRAMES },
 };
 
 
