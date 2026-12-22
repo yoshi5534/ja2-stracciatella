@@ -133,8 +133,6 @@ void StrategicHandlePlayerTeamMercDeath(SOLDIERTYPE& s)
 }
 
 
-/* MercDailyUpdate() gets called every day at midnight.  If something is to
- * happen to a merc that day, add an event for it. */
 /** The merc has come back from a job and replies to the message the player
  * left for him at A.I.M. */
 static void SendMercIsBackMail(INT32 const cnt)
@@ -154,8 +152,11 @@ void HandleAddingAnyAimAwayEmailsWhenLaptopGoesOnline()
 	for (INT32 cnt = 0; cnt < NUM_PROFILES; ++cnt)
 	{
 		MERCPROFILESTRUCT const& p = GetProfile(cnt);
+		// Fixed from the original: no reply from a merc who has died on the
+		// job meanwhile, as MercDailyUpdate() skips the dead
 		if (p.uiDayBecomesAvailable == 0 &&
 				p.bMercStatus != MERC_FIRED_AS_A_POW &&
+				p.bMercStatus != MERC_IS_DEAD &&
 				(p.ubMiscFlags3 & PROFILE_MISC_FLAG3_PLAYER_LEFT_MSG_FOR_MERC_AT_AIM))
 		{
 			SendMercIsBackMail(cnt);
@@ -164,6 +165,8 @@ void HandleAddingAnyAimAwayEmailsWhenLaptopGoesOnline()
 }
 
 
+/* MercDailyUpdate() gets called every day at midnight.  If something is to
+ * happen to a merc that day, add an event for it. */
 void MercDailyUpdate()
 {
 	// if its the first day, leave

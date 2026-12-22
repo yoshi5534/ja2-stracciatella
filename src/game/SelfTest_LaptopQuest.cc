@@ -48,6 +48,8 @@ constexpr ProfileID BETTY = 73;
 constexpr ProfileID PLAYER_CHARACTER = NUM_HIRED - 1;
 /** An A.I.M. merc of Unfinished Business who is not hired, as in the emails test */
 constexpr ProfileID REPLYING_MERC = 39;
+/** Another one, who dies on his job while the laptop is broken */
+constexpr ProfileID DEAD_MERC = 38;
 /** The sender of Barry's reply, the replies of the others follow */
 constexpr UINT8 BARRY_MAIL = 6;
 /** Frames to wait for a trade to finish */
@@ -83,10 +85,10 @@ bool HasMail(INT32 const offset, UINT8 const sender)
 }
 
 
-bool HasAimReply()
+bool HasAimReply(ProfileID const merc = REPLYING_MERC)
 {
-	return HasMail(UB::MAIL_AIM_REPLY_BARRY.offset + REPLYING_MERC * UB::MAIL_AIM_REPLY_BARRY.length,
-		static_cast<UINT8>(BARRY_MAIL + REPLYING_MERC));
+	return HasMail(UB::MAIL_AIM_REPLY_BARRY.offset + merc * UB::MAIL_AIM_REPLY_BARRY.length,
+		static_cast<UINT8>(BARRY_MAIL + merc));
 }
 
 
@@ -135,6 +137,7 @@ void CheckFixed(ST::string const& when)
 {
 	Check(gubQuest[QUEST_FIX_LAPTOP] == QUESTDONE && !UB::IsLaptopBroken(), "the laptop works " + when);
 	Check(HasAimReply() && !HasLeftMessage(), "the reply of the A.I.M. merc has come " + when);
+	Check(!HasAimReply(DEAD_MERC), "no reply comes from the merc who died on his job " + when);
 	Check(HasImpReminder() && LaptopSaveInfo.fSentImpWarningAlready, "the I.M.P. reminder has come " + when);
 	Check(UB::HasLaptopFixedQuoteCome(), "the quote about the laptop has come " + when);
 	CheckNobodyHasTransmitter(when);
@@ -263,6 +266,12 @@ bool SelfTest::LaptopQuestStep()
 			UINT32 const day = GetWorldDay();
 			while (GetWorldDay() == day) WarpGameTime(60 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
 			Check(p.bMercStatus == MERC_OK, "the A.I.M. merc is back");
+			// Another merc with a message dies on his job, as
+			// HandleUnhiredMercDeaths() leaves him
+			MERCPROFILESTRUCT& dead = GetProfile(DEAD_MERC);
+			dead.bMercStatus           = MERC_IS_DEAD;
+			dead.uiDayBecomesAvailable = 0;
+			dead.ubMiscFlags3         |= PROFILE_MISC_FLAG3_PLAYER_LEFT_MSG_FOR_MERC_AT_AIM;
 			// Sent when the player leaves the laptop of a new game without an I.M.P. character
 			HaventMadeImpMercEmailCallBack();
 			CheckBroken("after the landing");
@@ -362,7 +371,7 @@ bool SelfTest::LaptopQuestStep()
 				if (UB::GetTransmitterMessage() == UB::TransmitterMessage::Shown)
 				{
 					Check(gMsgBox.usFlags == MSG_BOX_FLAG_OK, "the player is told that the transmitter goes into the laptop");
-					Check(gubQuest[QUEST_FIX_LAPTOP] == QUESTINPROGRESS, "the laptop works once the message is closed");
+					Check(gubQuest[QUEST_FIX_LAPTOP] == QUESTINPROGRESS, "the quest still runs while the message is open");
 					box_seen = true;
 				}
 				// Paying from the account, then the message

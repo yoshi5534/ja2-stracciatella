@@ -148,6 +148,8 @@ void CheckWhetherPlayerHasLost()
 	{
 		if (s->bLife > 0) return;
 	}
+	// Starts the count again, also after the message has come: each loss
+	// brings it once more, as in the original
 	g_gameStates.Set(PLAYER_LOST_KEY, static_cast<int32_t>(1));
 }
 
