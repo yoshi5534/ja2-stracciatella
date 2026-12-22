@@ -1,6 +1,6 @@
 # Unfinished Business: Fortschritt
 
-Stand: Etappe 5b (Absturz, Jerry, kaputter Laptop), Dezember 2026. Die Etappen 3 und 4
+Stand: Etappe 5c (Betty, Raul, Quests 24 bis 26, Quest-Mails), Dezember 2026. Die Etappen 3 und 4
 sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
@@ -44,8 +44,8 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
   Versicherung auf der AIM-Seite führt ebenfalls dorthin.
 - Seit 4f liest der Laptop die E-Mails aus `EMAIL25.EDT`: Enricos Hilferuf, das Angebot von A.I.M.,
   die Einführung von I.M.P., die Antworten von A.I.M. und die Erstattungen. Speck spricht seine Sprüche
-  von UB, siehe „Etappe 4f“. Die Mails zu Quests und die Gaben nach der Laptop-Quest folgen in
-  Etappe 5. Anheuern bei A.I.M. und M.E.R.C. folgt seit 4c den Regeln von UB, siehe „Etappe 4c“.
+  von UB, siehe „Etappe 4f“. Die Mails zu Quests und die Gaben nach der Laptop-Quest kamen in
+  5c, siehe „Etappe 5c“. Anheuern bei A.I.M. und M.E.R.C. folgt seit 4c den Regeln von UB, siehe „Etappe 4c“.
 
 **Spielstart**
 - Seit 5b laufen Jerrys Gespräch auf der Karte, der Absturz mit Liegen und Aufstehen, Jerrys
@@ -56,7 +56,8 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
 - Seit Etappe 4b hat UB alle Gegenstände des Originals mit Werten, Namen aus `ITMDSC25.EDT` und
   Bildern, siehe „Etappe 4b“. Seit Etappe 4a kommen die Figurendaten aus `JA25PROF.DAT`, und die
   Figuren tragen ihre UB-Namen und -Rollen, siehe „Etappe 4a“. Seit 4c gelten die Regeln fürs
-  Anheuern von UB, siehe „Etappe 4c“. I.M.P. erstellt Söldner nach UB-Regeln, siehe „Etappe 4d“. Die Händler von UB handeln seit 4e, siehe „Etappe 4e“. Die
+  Anheuern von UB, siehe „Etappe 4c“. I.M.P. erstellt Söldner nach UB-Regeln, siehe „Etappe 4d“. Die Händler von UB handeln seit 4e, siehe „Etappe 4e“, mit ihren Quests und
+  Sprüchen seit 5c, siehe „Etappe 5c“. Die
   E-Mails und Specks Sprüche kamen in 4f, die Gespräche folgen in Etappe 5.
 - Einen nicht definierten Gegenstand auf einer UB-Karte lässt das Spiel nicht mehr mit einer
   Warnung weg, die Karte lädt dann wie bei JA2 nicht. Der Selbsttest `maps` prüft, dass es keinen
@@ -301,6 +302,128 @@ Bekannte Grenzen:
   Händler von UB kamen in 4e.
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
+
+## Etappe 5c: Betty, Raul, Quests 24 bis 26, Quest-Mails
+
+Betty, Raul und die Folgen des Laptops
+([Plan](../superpowers/plans/2026-12-22-unfinished-business-stage-5c.md), 9871667a3, bf5657be0,
+e188ec075, c8fa60191, 09b3549f1, 8276b0f3b und der Commit mit diesem Absatz). Ohne UB bleibt JA2
+unverändert: Devin und Perko auf den Plätzen von Betty und Raul, Blutkatzen, Preise, Sprüche, Mails,
+Absender und Anheuern.
+
+**Ablauf.**
+
+1. **Folgen von Quest 24** (`UB_QuestMails`, über `UB::OnLaptopFixed`): Der Kauf von Bettys Sender
+   schaltet die Geschenke von A.I.M. und M.E.R.C. an, macht Enricos „Verstanden“ fällig und schickt in
+   der Reihenfolge des Originals: Pilot vermisst, Kontakt aufnehmen, A.I.M.-Werbung 1, M.E.R.C.-Werbung 1,
+   A.I.M.-Werbung 2, Manuel (nur mit Manuel im Team), Miguel Hallo. Danach wie seit 5b die wartenden
+   Antworten von A.I.M. und die Erinnerung von I.M.P., zuletzt die Mails der Sektoren, die betreten
+   wurden, während der Laptop kaputt war. Das alles einmal je Spiel (`ub.laptop.quest_end`).
+2. **Enricos „Verstanden“:** Öffnen der Mail „Kontakt aufnehmen“ plant Ereignis 83 auf 2 bis 4 Stunden
+   später. Es schickt „Verstanden“ einmal, auch wenn die Mail mehrmals geöffnet wurde.
+3. **Mails der Sektoren** beim ersten Betreten in der Taktikansicht (nicht beim Laden): J11 oder I12
+   an der Oberfläche bringt Miguels Entschuldigung, mit Manuel im Team seine Mail über Manuel; J13
+   bringt „Miguel krank“; der Tunnel J14-1 Enricos „Pilot gefunden“, wenn Jerry lebt. Solange der
+   Laptop kaputt ist, warten sie. Miguels Absender („Miguel Cordona“) ist ein neuer String in allen
+   Sprachen, weil das Original ihn im Programm hat.
+4. **Geschenke:** Ein angeheuerter Söldner von A.I.M. bekommt das Kampfmesser (Gegenstand 69 der UB-Daten),
+   einer von M.E.R.C. (auch Gaston und Stogie) nach dem Schirm Feldflasche, Uhr und Messer. I.M.P. und
+   angeworbene Figuren bekommen nichts.
+5. **Specks zweite Begrüßung** (88 bis 93) beim ersten Besuch der M.E.R.C.-Seite nach dem Reparieren,
+   nach seiner Einführung, einmal je Spiel.
+6. **Quest 25 (Bettys Blutkatzen):** Stirbt die letzte Blutkatze in I10 an der Oberfläche, gilt Fakt
+   420, Betty und Raul bekommen sofort Ware, und ein Söldner mit den Sprüchen von UB, nicht Tex, sagt
+   es. Die Quest muss dafür nicht laufen. Betty beendet sie im Gespräch (Einträge 15 und 20, Erfahrung
+   für den Trupp); der Verlauf nennt die Quest von UB, das Spiel geht weiter.
+7. **Bettys Handel:** Spruch 34 beim Kauf von `PORNOS`, vier Zufallssprüche (12, 13, 38, 39), Spruch 40
+   für angebotene Waffen und Munition. Fakt 403 bei mindestens 10 Dollar vom Konto, 404 beim Kauf eines
+   Tex-Videos, das den Preis des Gegenstands kostet.
+8. **Quest 26 (Rauls Muskete):** Der erste Handel, solange Raul die Barrett hat, bringt die Sprüche 46
+   und 47 und startet die Quest. Für die Muskete zahlt er 1 Dollar (Spruch 48), nimmt der Spieler sie
+   zurück, sagt er einmal 49 und zahlt danach 100 (Spruch 50). Der Verkauf bringt Spruch 51, beendet
+   die Quest und halbiert den Preis der Barrett. Muskete und Kanonenkugeln kommen nicht in seinen
+   Bestand. Fakt 407 bei mindestens 100 Dollar, Fakt 405, wenn er neue Ware hat (sein Handel löscht ihn).
+9. **Rauls Selbstmord (Aktion 306):** Ist Raul im geladenen Sektor, bekommt er 5 Lebenspunkte, und eine
+   Handgranate explodiert auf seinem Feld. Gesprengt nimmt er Ware und Geld mit, zwei Söldner mit den
+   Sprüchen von UB reden darüber (`QUOTE_GREETING`, `QUOTE_SMALL_TALK`), und beim Verlassen des Gesprächs
+   kommt kein Spruch über ihn. Anders getötet lässt er alles fallen, jeden Gegenstand mit einer Falle
+   von 4 bis 9, das Geld mit 10. Betty stirbt ohne Fallen.
+
+**Entscheidungen.**
+
+1. Feste Nummern der Mails in `UB_EMail.h` (Anfang und Länge in `EMAIL25.EDT`); der Selbsttest
+   vergleicht jeden Betreff mit der Datei. Miguel hat den Absender 51 (`AIM_SITE + 1`, wie im Original).
+2. Die Folgen von Quest 24 hängen an `UB::OnLaptopFixed` und laufen einmal, auch wenn die Quest ein
+   zweites Mal endet.
+3. Rauls Merker stehen unter `ub.raul.*`, nicht in `ubSpecificDealerFlags`, damit der gespeicherte
+   Händlerzustand nichts Neues trägt.
+4. Texs Vorstellung bei Betty (Sprüche 35 bis 37) gehört zu 5d.
+
+**Fehler des Originals, hier behoben** (im Code vermerkt):
+
+- **Vorrang bei J11/I12:** Das Original prüft `(J11) || (I12 && z == 0)`, J11 zählte damit auf jeder
+  Ebene. Jetzt `(J11 || I12) && z == 0`.
+- **Tunnel ohne Mail:** Ist Jerry tot, kommt „Pilot gefunden“ nicht, das Bit des Tunnels wird trotzdem
+  gesetzt, wie im Original. Die Mail kommt also auch später nicht.
+- **Bettys Quest-Ware an Fakt 420** statt an „Quest 25 erledigt“: Im Original füllte der Tod der
+  letzten Katze sofort auf, aber die Pflege um Mitternacht nahm die Ware wieder weg, solange der
+  Spieler nicht mit Betty gesprochen hatte. Erste-Hilfe-Kästen, Medikits, Compound 18, Keramikplatten
+  und Lame Boy hängen jetzt an Fakt 420. Der Sender bleibt an Quest 24 gebunden.
+- **Fakt 405 auf jedem Weg:** Das Original setzt ihn nur, wenn eine Bestellung von Raul eintrifft.
+  Jetzt auch bei erster Verfügbarkeit und beim sofortigen Auffüllen.
+- **Werfer der Granate:** Das Original übergibt Rauls Profilnummer 74 als Soldatennummer des Werfers.
+  Jetzt ist Raul selbst der Verursacher.
+- **Rauls Eintrag 52:** Das Original ruft beim Verkauf der Muskete `TriggerNPCRecord(RAUL, 52)`. Rauls
+  Skript (`074.NPC`) hat 50 Einträge (`NUM_NPC_QUOTE_RECORDS`), das Original las über das Feld hinaus.
+  Zeile 52 der EDT-Datei ist ein Satz aus Eintrag 4 („Sektor nicht sicher“), Spruch 51 trägt den
+  Verkauf schon. Der Aufruf entfällt.
+- **Geschenke ohne Platz:** Hat ein Söldner keinen freien Platz, entfällt mit UB der Schirm oder das
+  Geschenk (`AddItemToMerc`). Das Original prüft nur mit einer Assertion, ein Release-Build ließ den
+  Gegenstand ebenso weg. Der Helfer von JA2 hätte die achte kleine Tasche überschrieben.
+
+**Berichtigt gegenüber der Recherche:** Die Recherche nannte für „Verstanden“ die Bedingung „außer wenn
+vorher eine Sektor-Mail kam“. Das stimmt nicht: Bit `0x01` setzt nur „Verstanden“ selbst.
+
+**Patches.** PATCH097 (Laptop-Quest) ist erledigt: zu Quest 24, kaputtem Laptop, zurückgehaltenen
+Mails und Sender (5b) kommen die Mails zu Quests, „Verstanden“, die Mails der Sektoren, die Geschenke
+und Specks zweite Begrüßung. Von PATCH096 (Quests von UB) sind die Quests 24, 25 und 26 dazugekommen.
+
+**Spielstände.** `UB::STATE_VERSION` ist 13, die Mod 0.13.0. Neue Schlüssel mit Standardwerten
+(„noch nicht passiert“): `ub.laptop.quest_end`, `ub.laptop.gifts`, `ub.mail.understanding_due`,
+`ub.mail.sector_flags`, `ub.raul.blown_up`, `ub.raul.barrett_half_price` und
+`ub.raul.said_48`/`said_49`/`said_50`. Specks zweite Begrüßung benutzt den vorhandenen Merker
+`ub.speck.said_88`. Der Schritt von 12 auf 13 in `UB::MigrateLoadedState` (nach dem Schritt auf 12):
+
+- **Laptop schon repariert** (Sender in 5b gekauft, oder ein Spielstand von 5a mit getragenem Sender,
+  den der Schritt auf 12 als eingebaut erkennt): Die Mails der Quest 24 kommen einmal, Geschenke und
+  „Verstanden“ werden fällig, und die Mails der schon betretenen Sektoren kommen. Die Antworten von
+  A.I.M. und die Erinnerung von I.M.P. kamen schon in 5b und kommen nicht noch einmal. Ein Spielstand
+  mit kaputtem Laptop bekommt beim Laden nichts, beim Kauf alles.
+- **Bettys Blutkatzen tot** (I10 betreten, keine Katze mehr auf der Strategiekarte, Fakt 420 nicht
+  gesetzt): Fakt 420, Betty und Raul bekommen sofort ihre Ware, ohne Spruch. Sonst verschwände
+  Bettys Ware um Mitternacht nie wieder. I10 hat in den UB-Daten Blutkatzen (Selbsttest
+  `bloodcats-betty`).
+- **Raul:** Die neuen Schlüssel brauchen keinen Schritt, vor 5c tat Aktion 306 nichts, und es gab keine
+  Musketenregeln. Wer vor 5c schon mit Raul gehandelt hat, bekommt Quest 26 beim nächsten Handel, solange
+  Raul die Barrett hat (gewollt).
+
+**Grenzen.**
+
+- Der Ausschluss von Tex beim Spruch über die toten Blutkatzen hat keinen Test, der Trupp des Tests
+  hat keinen Tex.
+- Blutkatzen sind neutral, bis sie den Trupp bemerken. Eine noch neutrale Katze zählt beim Tod nicht
+  (wie in JA2 und im Original), Fakt 420 käme dann nicht. Im Spiel greifen sie vorher an.
+- Das Original bewertet einen Gegenstand auf dem Tisch nur einmal: Eine zurückgenommene und wieder
+  hingelegte Muskete bekommt keinen neuen Preis. Spruch 50 und 100 Dollar kommen, wenn sie wieder aus
+  dem Inventar angeboten wird.
+- Mehrmaliges Öffnen von „Kontakt aufnehmen“ plant mehrere Ereignisse 83 (wie im Original), es kommt
+  trotzdem nur ein „Verstanden“.
+- Ein Spielstand, dem `ub.laptop.quest_end` fehlt, obwohl die Mails schon kamen, bekäme sie beim
+  Schritt auf 13 noch einmal. Das gibt es nur, wenn jemand die Schlüssel von Hand entfernt.
+
+Prüfung: Unit-Tests `UBQuestMails.*`, `UnfinishedBusiness.*`; die Selbsttests `laptopquest`,
+`hiring`, `dealers`, `bloodcats-betty`, `raul-suicide`, `dialogue` und `migration` (README) und die
+Sichtprüfung (Absender Miguel, Specks zweite Begrüßung, Rauls Explosion).
 
 ## Etappe 5b: Absturz, Jerry, kaputter Laptop
 
@@ -1325,7 +1448,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH055 | 0dee07fd | Engine/DisableFeature | no strategic ai | erledigt | Schalter `queen_ai`: keine Garnisonen, Patrouillen und Pläne der Königin (39d57ad39) |
 | PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | erledigt | Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). H7 gehört nach der Landung dem Spieler (db7dc2518). Das Video des Absturzes spielt nach Jerrys Satz 21 (8d02bec95, c0a876ca8). Absturzszene, Jerry und kaputter Laptop (bdab55347..d3f4be06c), spätere Söldner ohne Hubschrauber (Etappe 5b) |
 | PATCH061 | 805fd3a2 | Data | renamed some resource files | offen | Teilweise: Die Karten kommen aus dem UB-Ordner (391142fca), die Gegenstandstexte aus `ITMDSC25.EDT` (ecdcd10b6). Weitere Dateien in Etappe 5 |
-| PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Teilweise: Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f), endet am Raketenschalter (ed4726654), Texte im Questverlauf aus `QUESTS25.EDT` (e4a305847). Die anderen Quests von UB Etappe 5 |
+| PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Teilweise: Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f), endet am Raketenschalter (ed4726654), Texte im Questverlauf aus `QUESTS25.EDT` (e4a305847). Quest 24 (1f52aa66a, 9871667a3), 25 (09b3549f1) und 26 (8276b0f3b). Die anderen Quests von UB Etappe 5 |
 | PATCH110 | 5d7b2b7f | Data | DATA - update strategic movement costs | erledigt | 92e840de2. Wo UB für Hin- und Rückweg verschiedene Kosten hat, gilt der höhere Wert |
 | PATCH111 | 9cd5b3a7 | Data | DATA - update SAM air control table | erledigt | Luftraumtabelle nur Nullen (92e840de2) |
 | PATCH112 | 42e4908e | Data | DATA - update town sectors | erledigt | Varrez (H11, I10, I11) und die verlassene Mine (I13), alle anderen Städte ohne Sektoren (92e840de2) |
@@ -1400,7 +1523,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH090 | a42e25d6 | Merc/IMP | Laptop/IMP - update the main buttons | erledigt | Mit PATCH089 (65059b1, Reihenfolge der Seiten), PATCH092 (4714169, Symbole) und PATCH095 (f23a85d, Bonuspunkte nach Abbrechen), ohne 3b1b769 (bb4ff6212, 1dc1a520b) |
 | PATCH093 | 286cd1cd | Merc/IMP | Laptop/IMP - IMP chars are level 4 at start | erledigt | `starting_level` 4 in `imp.patch.json` (bb4ff6212) |
 | PATCH094 | 05539371 | Merc/IMP | Laptop/IMP - IMP char always get 1 calico | erledigt | Calico 950 ohne Magazin in der Hand, dazu ein Tarnset für die Fähigkeit „getarnt“ (bb4ff6212) |
-| PATCH097 | 605de937 | Campaign/Quests | laptop fix quest | offen | Teilweise: Quest 24 ab dem Absturz, kaputter Laptop, zurückgehaltene Mails, Bettys Sender (1f52aa66a, d3f4be06c). Mails zu Quests und „Verstanden“ Etappe 5c |
+| PATCH097 | 605de937 | Campaign/Quests | laptop fix quest | erledigt | Quest 24 ab dem Absturz, kaputter Laptop, zurückgehaltene Mails, Bettys Sender (1f52aa66a, d3f4be06c), Mails zu Quests und „Verstanden“ (9871667a3), Mails der Sektoren (bf5657be0), Geschenke und Specks zweite Begrüßung (e188ec075) |
 | PATCH099 | 36009e29 | Engine | Slight update to starting money | weggelassen | Entscheidung: Zahlen aus UB, aber das Startgeld wie im Fork. Mittel und schwer stimmen ohnehin, auf leicht bleibt es bei 45000 statt 40000 (`game.json`) |
 | PATCH100 | 118be788 | DisableFeature | no creatures | erledigt | Schalter `creatures`, auch im Sci-Fi-Modus (442078037) |
 | PATCH100 | eb598824 | DisableFeature | no monsters | erledigt | Wie oben |
@@ -1421,7 +1544,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH128 | a9715356 | Laptop | update email handling | offen | Teilweise: Spielstart-Mails, I.M.P.-Mails, Antworten und Erstattungen, abgeschaltete Mails und Verteiler mit UB zuerst (2f22a8595, 0d768a03a). Mails zu Quests, Miguel und die Beförderungen: Etappe 5 |
 | PATCH130 | cb699f1a | Campaign/Sectors | updated for UB map sectors | erledigt | Nur UB-Sektoren sind passierbar und wählbar (92e840de2, 7e115da31). Selbsttest `sectors` betritt alle 23 |
 | PATCH131 | ba88eab1 | Campaign/Sectors | removed handling related to vanilla towns | erledigt | Städte ohne Sektoren (92e840de2), ohne Loyalität, Miliz und Minen (7474e2d43) |
-| PATCH132 | 70809a14 | ArmsDealer | changed shops/armsdealer | erledigt | Regeln für Betty und Raul (c514f9531). Bobby Rays Teil entfällt, Bobby Ray ist mit UB aus. Zitate und Preissonderfälle: Etappe 5 |
+| PATCH132 | 70809a14 | ArmsDealer | changed shops/armsdealer | erledigt | Regeln für Betty und Raul (c514f9531). Bobby Rays Teil entfällt, Bobby Ray ist mit UB aus. Zitate und Preissonderfälle (09b3549f1, 8276b0f3b) |
 | PATCH133 | 8e69b485 | ArmsDealer | changed shopkeeper cash handling | erledigt | Keine tägliche Kassenauffüllung (c514f9531). Die Wache im Handelsbildschirm ist im Fork toter Code und fehlt |
 | PATCH134 | ca2beb4f | Campaign/Endgame | endgame sequence | offen | Teilweise: Ende über K16 bis zum Abspann von UB, Speichern und Karte gesperrt (646a5bd0c). Video des Endes (97d5423cd). Laptop und Abschiedszitate Etappe 5 |
 | PATCH134 | e413c286 | Campaign/Endgame | endgame sequence | offen | Wie oben |

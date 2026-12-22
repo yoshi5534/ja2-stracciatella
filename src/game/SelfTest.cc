@@ -27,6 +27,8 @@
 #include "SelfTest_World.h"
 
 #include "AI.h"
+#include "Arms_Dealer.h"
+#include "Arms_Dealer_Init.h"
 #include "Assignments.h"
 #include "Auto_Resolve.h"
 #include "BinaryProfileData.h"
@@ -36,6 +38,8 @@
 #include "DealerModel.h"
 #include "Dialogue_Control.h"
 #include "Directories.h"
+#include "EMail.h"
+#include "Facts.h"
 #include "FileMan.h"
 #include "GameInstance.h"
 #include "Game_Clock.h"
@@ -83,11 +87,13 @@
 #include "StrategicMap.h"
 #include "Tactical_Save.h"
 #include "UB_Campaign.h"
+#include "UB_EMail.h"
 #include "UB_GameStart.h"
 #include "UB_Items.h"
 #include "UB_JerryMap.h"
 #include "UB_Laptop.h"
 #include "UB_MainQuest.h"
+#include "UB_QuestMails.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "World_Items.h"
@@ -874,9 +880,77 @@ static void CheckRecruitedScriptsRefreshed()
 }
 
 
+/** Forget the mails and the keys of the mails of the fixed laptop, which a
+ * save of version 12 doesn't have */
+static void ForgetMailsOfFixedLaptop()
+{
+	ShutDownEmailList();
+	StateTable const all = g_gameStates.GetAll();
+	g_gameStates.Clear();
+	for (auto const& [key, value] : all)
+	{
+		if (key == "ub.laptop.quest_end" || key == "ub.laptop.gifts" || key.starts_with("ub.mail.")) continue;
+		g_gameStates.Set(key, value);
+	}
+}
+
+
+static int CountMails()
+{
+	int n = 0;
+	for (Email const* m = pEmailList; m; m = m->Next) ++n;
+	return n;
+}
+
+
+static int CountMails(UB::MailText const& text, UINT8 const sender)
+{
+	int n = 0;
+	for (Email const* m = pEmailList; m; m = m->Next)
+	{
+		if (m->usOffset == text.offset && m->usLength == text.length && m->ubSender == sender) ++n;
+	}
+	return n;
+}
+
+
+/** Each mail of the fixed laptop has come once, with I12 entered Miguel's
+ * mail on it as well, and the gifts and Enrico's understanding are due */
+static void CheckMailsOfFixedLaptop(bool const i12, ST::string const& when)
+{
+	struct Mail { UB::MailText text; UINT8 sender; };
+	std::vector<Mail> const mails = {
+		{ UB::MAIL_PILOT_MISSING,    MAIL_ENRICO },
+		{ UB::MAIL_MAKE_CONTACT,     MAIL_ENRICO },
+		{ UB::MAIL_AIM_PROMOTION_1,  AIM_SITE },
+		{ UB::MAIL_MERC_PROMOTION_1, SPECK_FROM_MERC },
+		{ UB::MAIL_AIM_PROMOTION_2,  AIM_SITE },
+		{ UB::MAIL_MIGUEL_HELLO,     UB::MAIL_SENDER_MIGUEL },
+	};
+	for (Mail const& m : mails)
+	{
+		Check(CountMails(m.text, m.sender) == 1, ST::format("the mail at {} has come once {}, {} times",
+			m.text.offset, when, CountMails(m.text, m.sender)));
+	}
+	Check(CountMails(UB::MAIL_MANUEL, MAIL_ENRICO) == 0, "no mail on Manuel comes without him " + when);
+	Check(CountMails(UB::MAIL_MIGUEL_SORRY, UB::MAIL_SENDER_MIGUEL) == (i12 ? 1 : 0),
+		ST::format("Miguel is sorry {} {}", i12 ? "once" : "not", when));
+	Check(UB::HaveAimAndMercGifts(), "A.I.M. and M.E.R.C. give gifts " + when);
+	Check(g_gameStates.HasKey("ub.mail.understanding_due") && g_gameStates.Get<bool>("ub.mail.understanding_due"),
+		"Enrico's understanding is due " + when);
+}
+
+
+static UINT8 StockOfBetty(UINT16 const item)
+{
+	return gArmsDealersInventory[ARMS_DEALER_BETTY][item].ubTotalItems;
+}
+
+
 /** A save of version 11 (stage 5a) after the landing, which knew nothing
  * of the broken laptop, loads with it broken and Jerry's talk over. A merc
- * who carries the transmitter already has it in the laptop. */
+ * who carries the transmitter already has it in the laptop, and the mails of
+ * the fixed laptop come. */
 static void CheckLaptopOfLandedSaveMigrated()
 {
 	// Version 11 neither broke the laptop nor talked
@@ -904,6 +978,68 @@ static void CheckLaptopOfLandedSaveMigrated()
 	Check(UB::HasLaptopFixedQuoteCome(), "nobody says that the laptop works now");
 	SOLDIERTYPE const* const s = FindSoldierByProfileIDOnPlayerTeam(carrier);
 	Check(s && FindObj(s, UB::LAPTOP_TRANSMITTER) != NO_SLOT, "the merc keeps the transmitter");
+	CheckMailsOfFixedLaptop(false, "for a save of version 11 with the transmitter");
+}
+
+
+/** A save of version 12 (stage 5b) gets what follows quest 24 and the
+ * death of Betty's bloodcats, once, if the player has done them already:
+ * the mails of the fixed laptop, with the mails on the sectors entered
+ * before, and fact 420 with Betty's goods. One with the laptop still
+ * broken gets nothing. */
+static void CheckSaveOfVersion12Migrated()
+{
+	SGPSector const I10(10, 9);
+	SGPSector const I12(12, 9);
+	SetSectorFlag(I12, SF_HAS_ENTERED_TACTICAL);
+
+	// The laptop is still broken
+	gubQuest[QUEST_FIX_LAPTOP] = QUESTINPROGRESS;
+	ForgetMailsOfFixedLaptop();
+	SaveWithVersion("migration-broken", 12);
+	LoadSavedGame("migration-broken");
+	Check(UB::IsLaptopBroken(), "the laptop of a save of version 12 stays broken");
+	Check(CountMails() == 0, ST::format("no mail comes to a save of version 12 with the broken laptop, {} came", CountMails()));
+	Check(!UB::HaveAimAndMercGifts(), "A.I.M. and M.E.R.C. give no gifts with the broken laptop");
+
+	// The player has bought the transmitter in stage 5b
+	gubQuest[QUEST_FIX_LAPTOP] = QUESTDONE;
+	ForgetMailsOfFixedLaptop();
+	SaveWithVersion("migration-fixed", 12);
+	LoadSavedGame("migration-fixed");
+	CheckMailsOfFixedLaptop(true, "for a save of version 12 with the fixed laptop");
+	int const mails = CountMails();
+	Check(mails == 7, ST::format("the seven mails of the fixed laptop come and no other, {} came", mails));
+	Check(SaveGame("migration-fixed-again", "migration-fixed-again"), "the game can be saved");
+	LoadSavedGame("migration-fixed-again");
+	Check(CountMails() == mails, ST::format("loading the game again brings no mail, {} came", CountMails() - mails));
+	SaveWithVersion("migration-fixed-again", 12);
+	LoadSavedGame("migration-fixed-again");
+	Check(CountMails() == mails, ST::format("the step to version 13 again brings no mail, {} came", CountMails() - mails));
+
+	// Betty's bloodcats live
+	SECTORINFO& i10 = SectorInfo[I10.AsByte()];
+	INT8 const cats = i10.bBloodCats;
+	SetSectorFlag(I10, SF_HAS_ENTERED_TACTICAL);
+	i10.bBloodCats = 3;
+	SetFactFalse(FACT_PLAYER_KILLED_ALL_BETTYS_BLOODCATS);
+	gArmsDealersInventory[ARMS_DEALER_BETTY][FIRSTAIDKIT] = DEALER_ITEM_HEADER{};
+	gArmsDealersInventory[ARMS_DEALER_BETTY][MEDICKIT] = DEALER_ITEM_HEADER{};
+	SaveWithVersion("migration-bloodcats", 12);
+	LoadSavedGame("migration-bloodcats");
+	Check(!CheckFact(FACT_PLAYER_KILLED_ALL_BETTYS_BLOODCATS, 0), "Betty's bloodcats live in a save of version 12 with bloodcats in I10");
+	Check(StockOfBetty(FIRSTAIDKIT) == 0 && StockOfBetty(MEDICKIT) == 0, "Betty has no first aid kits and no medikits while her bloodcats live");
+
+	// The squad has killed them in stage 5b
+	SectorInfo[I10.AsByte()].bBloodCats = 0;
+	SaveWithVersion("migration-bloodcats", 12);
+	LoadSavedGame("migration-bloodcats");
+	Check(CheckFact(FACT_PLAYER_KILLED_ALL_BETTYS_BLOODCATS, 0), "a save of version 12 with Betty's bloodcats dead has fact 420");
+	Check(StockOfBetty(FIRSTAIDKIT) > 0 && StockOfBetty(MEDICKIT) > 0,
+		ST::format("Betty has first aid kits and medikits, {} and {}", StockOfBetty(FIRSTAIDKIT), StockOfBetty(MEDICKIT)));
+	SectorInfo[I10.AsByte()].bBloodCats = cats;
+	ReSetSectorFlag(I10, SF_HAS_ENTERED_TACTICAL);
+	ReSetSectorFlag(I12, SF_HAS_ENTERED_TACTICAL);
 }
 
 
@@ -912,7 +1048,9 @@ static void CheckLaptopOfLandedSaveMigrated()
  * as a later version does for this save, keeps what was said and the own
  * script of a recruited character. A save whose version cannot be read goes
  * through the steps and gets the current one. A save of version 11 before
- * the landing gets Jerry at the crash site, one after it the broken laptop. */
+ * the landing gets Jerry at the crash site, one after it the broken laptop.
+ * A save of version 12 gets the mails of the fixed laptop and fact 420 if
+ * their time has come. */
 bool MigrationStep()
 {
 	static constexpr ProfileID BETTY = 73;
@@ -985,6 +1123,7 @@ bool MigrationStep()
 			Check(g_gameStates.Get<int32_t>(UB::STATE_VERSION_KEY) == UB::STATE_VERSION, "the version is current after the steps");
 
 			CheckLaptopOfLandedSaveMigrated();
+			CheckSaveOfVersion12Migrated();
 
 			// The mod list of the save lets it through
 			ForgetUBState(false);

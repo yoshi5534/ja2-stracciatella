@@ -506,7 +506,6 @@ bool OpenMail(INT32 const offset)
 				m->fRead = TRUE;
 			}
 			Check(mail != nullptr, ST::format("the mail at {} is in the inbox", offset));
-			if (!mail) return false;
 			mail->fRead = FALSE;
 			fOpenMostRecentUnReadFlag = TRUE;
 			frames = 0;
@@ -1013,21 +1012,37 @@ bool SelfTest::LaptopQuestStep()
 			Check(CountMails(UB::MAIL_MIGUEL_SICK.offset, UB::MAIL_SENDER_MIGUEL) == 1
 				&& (SectorMailFlags() & UB::SECTOR_MAIL_POWER_PLANT) == 0, "loading a game in J13 sends no mail");
 			CheckMiguelSorry("after loading in J13");
-			// Without Jerry, Enrico has no pilot to write on
-			GetProfile(UB::JERRY).bMercStatus = MERC_IS_DEAD;
+			Check(GetProfile(UB::JERRY).bMercStatus != MERC_IS_DEAD, "Jerry lives before the squad reaches the tunnel");
 			LeaveSector();
 			phase = TUNNEL;
 			return false;
 
 		case TUNNEL:
+		{
 			if (!EnterSector(J14_1, J13_1)) return false;
-			Check(!HasMail(UB::MAIL_PILOT_FOUND.offset, MAIL_ENRICO), "no mail on the pilot found comes with Jerry dead");
+			Check(CountMails(UB::MAIL_PILOT_FOUND.offset, MAIL_ENRICO) == 1, ST::format("Enrico writes once on the pilot found, {} times",
+				CountMails(UB::MAIL_PILOT_FOUND.offset, MAIL_ENRICO)));
+			CheckText(UB::MAIL_PILOT_FOUND);
 			Check((SectorMailFlags() & UB::SECTOR_MAIL_TUNNEL) != 0, "the tunnel is marked as reached");
 			Check(CountMails(UB::MAIL_MIGUEL_SICK.offset, UB::MAIL_SENDER_MIGUEL) == 1, "Miguel is not sick twice");
+			UB::SendSectorMails(&J14_1, false);
+			Check(CountMails(UB::MAIL_PILOT_FOUND.offset, MAIL_ENRICO) == 1, "Enrico writes on the pilot found only once");
+			// Without Jerry, Enrico has no pilot to write on, as if the squad
+			// reached the tunnel for the first time
+			MERCPROFILESTRUCT& jerry = GetProfile(UB::JERRY);
+			INT8 const status = jerry.bMercStatus;
+			jerry.bMercStatus = MERC_IS_DEAD;
+			int const mails = CountMails();
+			g_gameStates.Set("ub.mail.sector_flags", static_cast<int32_t>(SectorMailFlags() & ~UB::SECTOR_MAIL_TUNNEL));
+			UB::SendSectorMails(&J14_1, false);
+			Check(CountMails() == mails, "no mail on the pilot found comes with Jerry dead");
+			Check((SectorMailFlags() & UB::SECTOR_MAIL_TUNNEL) != 0, "the tunnel is marked as reached with Jerry dead");
+			jerry.bMercStatus = status;
 			// Again, with Manuel on the team
 			Load("laptopquest-j11");
 			phase = MANUEL_LOADED;
 			return false;
+		}
 
 		case MANUEL_LOADED:
 		{

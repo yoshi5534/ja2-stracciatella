@@ -44,6 +44,12 @@ namespace UB
 	 * the original. */
 	void HandleBloodCatDeaths(SECTORINFO const&);
 
+	/** A game saved by a version without fact 420: if the squad has been in
+	 * I10 and Betty's bloodcats are dead, fact 420 is set and Betty and Raul
+	 * get their goods at once, without a quote. Otherwise Betty's goods of
+	 * quest 25 would never come. */
+	void NoteDeadBloodcatsOfOldSave();
+
 	/** The price of the item at the dealer after the rules of Unfinished
 	 * Business, given the price the trade screen has worked out: the videos
 	 * of Tex cost at Betty what the item costs. While quest 26 runs Raul

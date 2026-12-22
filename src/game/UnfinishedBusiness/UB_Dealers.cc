@@ -17,6 +17,7 @@
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
 #include "StrategicMap.h"
+#include "Tactical_Save.h"
 #include "UB_Items.h"
 #include "UB_Mercs.h"
 #include "UnfinishedBusiness.h"
@@ -107,6 +108,17 @@ void HandleBloodCatDeaths(SECTORINFO const& sector)
 		s.first->ubProfile != TEX ? s.first :
 		s.second->ubProfile != TEX ? s.second : nullptr;
 	if (speaker) TacticalCharacterDialogue(speaker, QUOTE_RENEW_REFUSAL_DUE_TO_LACK_OF_FUNDS);
+}
+
+
+void NoteDeadBloodcatsOfOldSave()
+{
+	// The bloodcats of a sector are placed when the squad first enters it
+	if (!GetSectorFlagStatus(BETTYS_SECTOR, SF_HAS_ENTERED_TACTICAL)) return;
+	if (SectorInfo[BETTYS_SECTOR.AsByte()].bBloodCats != 0) return;
+	if (CheckFact(FACT_PLAYER_KILLED_ALL_BETTYS_BLOODCATS, 0)) return;
+	SetFactTrue(FACT_PLAYER_KILLED_ALL_BETTYS_BLOODCATS);
+	RestockUBDealersInstantly();
 }
 
 

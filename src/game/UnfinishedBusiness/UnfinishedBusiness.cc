@@ -7,12 +7,15 @@
 #include "Game_Clock.h"
 #include "GameInstance.h"
 #include "NPC.h"
+#include "Quests.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
+#include "UB_Dealers.h"
 #include "UB_GameStart.h"
 #include "UB_Laptop.h"
 #include "UB_MainQuest.h"
+#include "UB_QuestMails.h"
 
 #include <array>
 #include <optional>
@@ -127,11 +130,29 @@ static void MigrateTo12()
 	UB::CheckWhetherPlayerHasLost();
 }
 
+/** Version 13 has the mails and gifts that follow quest 24, and fact 420 for
+ * Betty's dead bloodcats. A save whose laptop works, fixed in version 12 or
+ * by the step to it, gets the mails of the fixed laptop once, with the mails
+ * of the sectors entered before. The replies of A.I.M. and the I.M.P.
+ * reminder came with version 12 already. A save with Betty's bloodcats dead
+ * gets fact 420 and her goods. */
+static void MigrateTo13()
+{
+	if (gubQuest[QUEST_FIX_LAPTOP] == QUESTDONE)
+	{
+		// Both send each mail once per game
+		UB::SendQuestMailsOfFixedLaptop();
+		UB::SendSectorMails(nullptr, true);
+	}
+	UB::NoteDeadBloodcatsOfOldSave();
+}
+
 
 void UB::MigrateLoadedState(int32_t const save_version)
 {
 	// The steps for later versions, oldest first
 	if (save_version < 12) MigrateTo12();
+	if (save_version < 13) MigrateTo13();
 
 	if (save_version < STATE_VERSION)
 	{

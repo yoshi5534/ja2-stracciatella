@@ -3,8 +3,8 @@
 Stand: 22. Dezember 2026. Etappe 3 (3a bis 3d) und Etappe 4 (4a bis 4f: Figuren, Gegenstände,
 Anheuern, I.M.P., Händler, E-Mails und Speck) sind abgeschlossen. Etappe 5 (Gespräche, Begleiter,
 Nebenquests und die Reste der Priorität 2) ist mit dem Nutzer abgestimmt und läuft: Die Teile 5a
-(Grundlagen für Dialoge, lesbare Spielstände) und 5b (Absturz, Jerry, kaputter Laptop) sind fertig,
-als Nächstes kommt 5c. Siehe „Etappe 5“ unten.
+(Grundlagen für Dialoge, lesbare Spielstände), 5b (Absturz, Jerry, kaputter Laptop) und 5c (Betty,
+Raul, Quests 24 bis 26, Quest-Mails) sind fertig, als Nächstes kommt 5d. Siehe „Etappe 5“ unten.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -16,7 +16,7 @@ eine der beiden Richtungen.
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
 | 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler, E-Mails | Claude | fertig (4a bis 4f) |
-| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a und 5b fertig, als Nächstes 5c |
+| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a bis 5c fertig, als Nächstes 5d |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -74,7 +74,7 @@ bleiben, steht in [progress.md](progress.md) unter „Etappe 4a“, „Etappe 4b
 Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b seit 4c nicht mehr, die
 von 4c bis 4e seit 4f nicht mehr (Zustand 10, Mod 0.10.0).
 
-Als Nächstes: Etappe 5, Teil 5c (siehe unten).
+Als Nächstes: Etappe 5, Teil 5d (siehe unten).
 
 Offene Punkte aus 4f:
 
@@ -106,18 +106,18 @@ Offene Punkte aus 4c:
   die Akten von M.E.R.C., wie sieht die leere Stelle des Kontos auf der Startseite aus, ist die
   Meldung der Entlassungssperre ganz zu lesen.
 - **Specks Sprüche und die Mails zur Erstattung** (erledigt in 4f).
-- **Etappe 5:** die Gaben nach der Laptop-Quest (Messer, Feldflasche, Uhr), der Spruch eines
+- **Etappe 5:** die Gaben nach der Laptop-Quest (Messer, Feldflasche, Uhr; erledigt in 5c), der Spruch eines
   Söldners, der ab Spalte 14 nicht geht, Biggens' einmalige Zahlung über sein Gespräch.
 
 Offene Punkte aus 4e (Händler), für Etappe 5:
 
-- **`RestockUBDealersInstantly`** braucht einen Aufrufer in `HandleBloodCatDeaths`. Das Abhaken der
-  Quests fehlt ebenfalls: 24 `QUEST_FIX_LAPTOP` (endet im Original beim Kauf von Bettys Laptop-Sender,
+- **`RestockUBDealersInstantly`** (erledigt in 5c) braucht einen Aufrufer in `HandleBloodCatDeaths`. Das Abhaken der
+  Quests fehlt ebenfalls (erledigt in 5b und 5c): 24 `QUEST_FIX_LAPTOP` (endet im Original beim Kauf von Bettys Laptop-Sender,
   `ShopKeeper Interface.c:4046, 8044`), 25 `QUEST_GET_RID_BLOODCATS_AT_BETTYS` (in `HandleBloodCatDeaths`)
   und 26 (Rauls Muskete, Start und Ende im Handelsbildschirm).
-- **Laptop-Sender:** Bis dahin ist der Kauf bei Betty ein gewöhnlicher Gegenstand, `QUEST_FIX_LAPTOP`
+- **Laptop-Sender** (erledigt in 5b und 5c): Bis dahin ist der Kauf bei Betty ein gewöhnlicher Gegenstand, `QUEST_FIX_LAPTOP`
   endet nie, und Betty hat jeden Tag einen neuen Sender (kein Exploit: Kauf ×1,25, Rückkauf ×0,75). Bettys Ware nach der Blutkatzen-Quest erscheint erst dann.
-- **Handelsbildschirm:** Preis der Tex-Videos, halber Preis der Barrett nach der Muskete, Sprüche und
+- **Handelsbildschirm** (erledigt in 5c): Preis der Tex-Videos, halber Preis der Barrett nach der Muskete, Sprüche und
   Fakten von Raul und Betty (auch „Bestand verändert“), Rauls Sprengfallen und Selbstmord.
 - **Quest 25** teilt die Nummer mit JA2s `QUEST_KILL_DEIDRANNA` (Lua-Namen), beim Trennen der Quests
   klären.
@@ -199,8 +199,8 @@ Linux durchgespielt hat. Sie hat acht Teile, je mit eigenem Plan (Überblick im
 |---|---|---|
 | 5a | Grundlagen für Dialoge: Kennzeichen 400-431 in den Skripten, NPC-Aktionen 301-310 (304 und 310 fertig), verzögerte Söldnerzitate, lesbare Spielstände ab Zustand 11 | fertig, ebf9bb154..bfb3f963a, der Commit für die Spielstände und der Dokumentationscommit danach |
 | 5b | Absturzszene in H7, Jerry, kaputter Laptop, später angeheuerte Söldner ohne Hubschrauber | fertig, bdab55347..d3f4be06c, der Commit für spätere Söldner und Spielstände und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-5b.md)) |
-| 5c | Betty, Raul, Quests 24 bis 26, Quest-Mails, Geschenke von A.I.M. und M.E.R.C. | als Nächstes |
-| 5d | Manuel, Biggens (Bomben, Bezahlung), Tex | offen |
+| 5c | Betty, Raul, Quests 24 bis 26, Quest-Mails, Geschenke von A.I.M. und M.E.R.C. | fertig, 9871667a3..8276b0f3b und der Commit für Spielstände und Dokumentation danach ([Plan](../superpowers/plans/2026-12-22-unfinished-business-stage-5c.md)) |
+| 5d | Manuel, Biggens (Bomben, Bezahlung), Tex | als Nächstes |
 | 5e | Söldner-Zitate und Hinweise (Ventilator, Tor, Tür, Notiz), Morris | offen |
 | 5f | Abschiedszitate und Laptop am Ende | offen |
 | 5g | Restliche Einträge der Priorität 2 | offen |
@@ -221,15 +221,26 @@ Linux durchgespielt hat. Sie hat acht Teile, je mit eigenem Plan (Überblick im
 der Migration mit, und neue Schlüssel unter `ub.` haben Standardwerte. Die Regeln stehen in
 [progress.md](progress.md) unter „Etappe 5a“.
 
+Offene Punkte aus 5c:
+
+- **Sichtprüfung** (siehe [README](README.md)): Absender „Miguel Cordona“ in Liste, Kopf und
+  Sortierung, Enricos „Verstanden“, Specks zweite Begrüßung, Bettys Blutkatzen, Rauls Muskete und
+  seine Explosion.
+- **5d:** Texs Vorstellung bei Betty (Sprüche 35 bis 37 im Handelsbildschirm) gehört zu Tex.
+- **Tex und die Blutkatzen:** Dass Tex den Spruch über die toten Katzen nicht sagt, prüft kein Test
+  (der Trupp des Tests hat keinen Tex). Mit 5d, wenn Tex im Trupp sein kann, ergänzen.
+- **Quest-Nummer 25** teilt sich weiter `QUEST_GET_RID_BLOODCATS_AT_BETTYS` und JA2s
+  `QUEST_KILL_DEIDRANNA`. Mit UB liest nichts die JA2-Quest, ihr Ende ist harmlos (Test
+  `bloodcats-betty`). Trennen erst, wenn Lua oder C++ die Quest von JA2 abfragt.
+- **Granate von Raul:** Dass Raul selbst der Werfer ist, prüft kein Test, nur der Code.
+
 Offene Punkte aus 5b:
 
 - **Sichtprüfung des Spielbeginns** (siehe [README](README.md)): Jerry auf der Karte, Video,
   Absturz, Aufstehen, Jerry wacht auf, Antenne, kaputter Laptop, Bettys Sender. Dabei den deutschen
   Wortlaut der drei eigenen Fenster prüfen (Antenne, Sender, alle tot).
-- **5c** hängt die Folgen von Quest 24 an `UB::OnLaptopFixed` (Mails zu Quests, Geschenke, Specks
-  zweite Begrüßung, Mails der Sektoren). Ein Spielstand von 5a, in dem ein Söldner den Sender schon
-  trägt, hat Quest 24 seit der Migration erledigt, ohne diese Folgen: Der Schritt von 5c muss das
-  nachholen.
+- **5c** (erledigt): Die Folgen von Quest 24 hängen an `UB::OnLaptopFixed`, der Schritt auf
+  Zustand 13 holt sie für Spielstände mit repariertem Laptop nach.
 - **Alle tot:** Die Meldung ist nur mit Lebenspunkten 0 und dem Aufruf der Prüfung getestet, nicht
   über einen echten verlorenen Kampf.
 - **Sender am Boden:** Die Migration zählt nur einen Sender, den ein Söldner trägt.
@@ -245,15 +256,14 @@ Offene Punkte aus 5a:
   neu zu bauen.
 - **Kennzeichen 413** bleibt gesetzt, bis ein passender Söldner im Sektor ist (Korrektur eines Fehlers
   des Originals).
-- **Raul** wird vor dem Selbstmord noch nicht übergangen; dafür fehlt der Merker aus Aktion 306 (5c).
+- **Raul** (erledigt in 5c): Nach Aktion 306 (`ub.raul.blown_up`) kommt beim Verlassen kein Spruch über ihn.
 - **Migrationsschritte für Einrichtungen außerhalb von `ub.*`** (Regel 2 in progress.md): Ein
   Spielstand von 5a ist schon gelandet und hat einen funktionierenden Laptop. Jeder Teil, der so etwas
   beim neuen Spiel oder an einem einmaligen Auslöser einrichtet, braucht einen Schritt, der aus dem
   geladenen Spiel entscheidet:
   - **5b** (erledigt): Quest 24 (Laptop reparieren) und der Zustand von Laptop und Absturz für
     Spielstände nach der Landung, Jerrys Platz für Spielstände davor.
-  - **5c:** Bettys Bestand, der an die Quests 24 und 25 gebunden ist (der Bestand steht im
-    Spielstand).
+  - **5c** (erledigt): die Folgen von Quest 24 und Fakt 420 für Bettys tote Blutkatzen.
   - **5d:** Tex' Sektor im Profil und Manuels Platz beim ersten Betreten von H10 oder I9.
 
 ### Gesammelte Punkte
@@ -265,8 +275,8 @@ Alles, was in Etappe 4 für Etappe 5 liegen blieb (Teil in Klammern, wo schon zu
 - **Anwerben:** Gespräche zum Anwerben von Biggens, Tex und John Kulba (der fehlt ohne Import), die
   UB-Regeln in `RecruitRPC` (Tex getarnt, Spruch, Aktion 309). Biggens' einmalige Zahlung über sein
   Gespräch (Aktionen 25 und 26) und seine Bomben.
-- **Raul:** Sprengfallen und Selbstmord, seine Sprüche und der Fakt „Bestand seit dem letzten Besuch
-  verändert“. **Betty:** Sprüche.
+- **Raul** (erledigt in 5c): Sprengfallen und Selbstmord, seine Sprüche und der Fakt „Bestand seit
+  dem letzten Besuch verändert“. **Betty** (erledigt in 5c): Sprüche, außer Texs Vorstellung (5d).
 - **Gesprächsaktionen** von JA2 mit JA2-Figuren und die UB-Aktionen 301 bis 310 (Verteiler, 304
   und 310 seit 5a, die übrigen in 5b bis 5d); Spruchtabellen ab
   Profil 75 (`QArray.cc` prüft die Größe nicht; nur ändern, falls je eine Figur ab 75 dorthin gelangt).
@@ -278,22 +288,22 @@ Alles, was in Etappe 4 für Etappe 5 liegen blieb (Teil in Klammern, wo schon zu
 
 **Quests und Händler**
 
-- **Quest 24** `QUEST_FIX_LAPTOP` (seit 5b: Start beim Absturz, Ende beim Kauf von Bettys Sender; die
-  Folgen kommen in 5c), **25**
+- Erledigt in 5c: **Quest 24** `QUEST_FIX_LAPTOP` (seit 5b: Start beim Absturz, Ende beim Kauf von
+  Bettys Sender; die Folgen seit 5c), **25**
   `QUEST_GET_RID_BLOODCATS_AT_BETTYS` (in `HandleBloodCatDeaths`, dazu `RestockUBDealersInstantly`) und
   **26** (Rauls Muskete, Start und Ende im Handelsbildschirm). Die Quest-Nummer 25 teilt sich der
   Fork mit JA2s `QUEST_KILL_DEIDRANNA`: beim Trennen der Quests klären.
-- **Bettys Ware nach Quests** (Bestand gebunden an Quest 24 und 25). Der **Laptop-Sender** ist seit 5b
+- **Bettys Ware nach Quests** (erledigt in 5c, Quest 24 und Fakt 420). Der **Laptop-Sender** ist seit 5b
   kein gewöhnlicher Gegenstand mehr, solange Quest 24 läuft.
-- **Handelsbildschirm:** Preis der Tex-Videos (der des Gegenstands selbst), halber Preis der Barrett
+- **Handelsbildschirm** (erledigt in 5c): Preis der Tex-Videos (der des Gegenstands selbst), halber Preis der Barrett
   nach der Muskete.
-- **Gaben nach der Laptop-Quest** (Messer, Feldflasche, Uhr) und die Mails dazu (drei Beförderungsmails),
+- **Gaben nach der Laptop-Quest** (erledigt in 5c: Messer, Feldflasche, Uhr) und die Mails dazu (drei Beförderungsmails),
   Specks zweite Einführung (88 bis 93).
 
-**Mails zu Quests** (Anfänge in `EMAIL25.EDT`, Konstanten in `UB_EMail.h` fehlen noch): Pilot vermisst,
-„Noch kein Wort“ (lässt „Verstanden“ folgen), Manuel, Miguel (mit dem Absender „Miguel Cordona“),
-Miguel entschuldigt sich, „Verstanden“, Pilot gefunden, die Glückwünsche des Endes (sechs Fassungen) und
-die Prüfung `QUEST_FIX_LAPTOP` bei den Antworten von A.I.M. und der Erinnerung von I.M.P. (seit 5b).
+**Mails zu Quests:** Pilot vermisst, „Kontakt aufnehmen“ (lässt „Verstanden“ folgen), Manuel, Miguel
+(mit dem Absender „Miguel Cordona“), Miguel entschuldigt sich, „Verstanden“ und Pilot gefunden sind
+seit 5c da (Konstanten in `UB_EMail.h`), die Prüfung `QUEST_FIX_LAPTOP` bei den Antworten von A.I.M.
+und der Erinnerung von I.M.P. seit 5b. Es fehlen die Glückwünsche des Endes (sechs Fassungen, 5f).
 
 **Söldner-Zitate**
 

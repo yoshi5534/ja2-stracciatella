@@ -3,8 +3,9 @@
 Mit der Mod `unfinished-business` startet Stracciatella die Kampagne „Jagged Alliance 2:
 Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 
-**Stand: Etappe 4 fertig (Etappe 3 und die Teile 4a bis 4f: Figuren, Gegenstände, Anheuern, I.M.P.,
-Händler, E-Mails und Speck). Weiter geht es mit Etappe 5.**
+**Stand: Etappe 5c fertig (Etappen 3 und 4, dazu 5a bis 5c: Grundlagen für Dialoge, Absturz mit
+Jerry und kaputtem Laptop, Betty, Raul, Quests 24 bis 26 und Quest-Mails). Weiter geht es mit
+Etappe 5d.**
 Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man kann speichern und laden. Die
 Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche und acht im Untergrund. In jedem
 stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco tritt mehr auf. Einkommen, Miliz,
@@ -26,8 +27,11 @@ Ausrüstung, ohne Kaution und Vertragsende, M.E.R.C. hat ab Tag 1 alle Söldner 
 Stogie, und ab Spalte 14 lässt sich niemand mehr entlassen. Seit 4d erstellt I.M.P. Söldner der
 Stufe 4 mit Calico 950, Fähigkeiten statt Fragebogen und einer vierten Männerstimme. Seit 4e handeln
 Raul und Betty mit dem Angebot und den Regeln von UB. Seit 4f liest der Laptop die E-Mails von UB
-(Enricos Hilferuf, I.M.P., Erstattungen), und Speck spricht seine Sprüche von UB. Es fehlen noch
-Gespräche, Quests, Texte und Zitate sowie die Mails zu Quests (Etappe 5). Was fehlt
+(Enricos Hilferuf, I.M.P., Erstattungen), und Speck spricht seine Sprüche von UB. Seit 5b stürzt
+der Hubschrauber in H7 ab, und der Laptop ist kaputt, bis Bettys Sender ihn repariert. Seit 5c
+folgen darauf die Mails von Enrico, Miguel, A.I.M. und M.E.R.C. und die Geschenke von A.I.M. und
+M.E.R.C., Bettys Blutkatzen-Quest und Rauls Muskete laufen, und Raul kann sich in die Luft sprengen.
+Es fehlen noch Gespräche, Quests, Texte und Zitate (Etappe 5d bis 5g). Was fehlt
 und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht, steht in
 [naechste-schritte.md](naechste-schritte.md).
 
@@ -134,7 +138,9 @@ dann geht es in der taktischen Ansicht weiter.
   und Stogie werden genannt), danach bei jedem Öffnen des Laptops ein kurzer Gruß (83, 84 wenn
   schon jemand von M.E.R.C. im Team ist), nie etwas über Konto, Schulden oder Pleite. Nach dem ersten Anheuern wirbt er für Flo (bei Gaston) oder Biff (bei
   Stogie) und sagt zweimal etwas Zusätzliches, das nach weiterem Anheuern, auch nach Speichern und
-  Laden, nicht wiederkommt. Achten auf: Ton und Untertitel passen zusammen.
+  Laden, nicht wiederkommt. Nach dem Reparieren des Laptops (Bettys Sender) begrüßt er den Spieler
+  beim ersten Besuch ein zweites Mal (sechs Zitate, 88 bis 93), danach wieder kurz. Achten auf: Ton
+  und Untertitel passen zusammen.
 - [ ] Karte: Ein Söldner von A.I.M. oder M.E.R.C. zeigt statt des Vertragsendes die Tage seit dem
   Anheuern und als Kosten die einmalige Gebühr. Im Laptop unter Personal steht bei Vertrag und
   Tagessatz „N/A“.
@@ -180,7 +186,22 @@ dann geht es in der taktischen Ansicht weiter.
   Beim Verlassen des Handels sagt ein Söldner einmal etwas dazu. Danach öffnen alle Seiten wieder,
   wartende Antworten von A.I.M. kommen.
 - [ ] Nach der Reparatur einen Söldner anheuern: Das Fenster nennt Ankunftstag, Uhrzeit und Sektor.
-  Er kommt ohne Hubschrauber am Nordrand von H7 an.
+  Er kommt ohne Hubschrauber am Nordrand von H7 an. Einer von A.I.M. bringt ein Kampfmesser mit,
+  einer von M.E.R.C. Schirm, Feldflasche, Uhr und Messer.
+- [ ] Posteingang nach der Reparatur: Pilot vermisst, Kontakt aufnehmen (Enrico), zwei Mails von
+  A.I.M., eine von M.E.R.C. und Miguels Hallo, danach die wartenden Mails. **Absender Miguel:** In
+  der Liste und im Kopf der Mail steht „Miguel Cordona“, die Sortierung nach Absender ordnet ihn
+  richtig ein. „Kontakt aufnehmen“ öffnen: Zwei bis vier Stunden später kommt Enricos „Verstanden“,
+  einmal. Wer J11 oder I12 vorher betreten hat, bekommt gleich danach Miguels Entschuldigung.
+  Achten auf: Alle Texte sind ganz zu lesen, ohne Reste von JA2.
+- [ ] Bettys Blutkatzen (I10): Alle töten. Ein Söldner sagt etwas dazu, Betty hat sofort
+  Verbandszeug und Medikits, auch am nächsten Tag. Mit Betty reden: Die Quest ist im Verlauf erledigt.
+- [ ] Raul (I11): Der erste Handel bringt zwei Sprüche über die Muskete. Die Muskete (Hand Cannon)
+  anbieten: Er will sie für 1 Dollar, nach dem Zurücknehmen für 100. Nach dem Verkauf
+  kostet die Barrett die Hälfte.
+- [ ] **Rauls Explosion:** Raul mehrmals bedrohen, bis er sich in die Luft sprengt. Achten auf: Die
+  Explosion ist auf seinem Feld zu sehen und zu hören, Raul stirbt, an seinem Platz liegt nichts,
+  zwei Söldner reden darüber. Wird Raul anders getötet, liegen seine Ware und sein Geld mit Fallen da.
 - [ ] Alle Söldner sterben lassen, solange der Laptop kaputt ist: Nach einer Weile meldet die Karte,
   dass niemand mehr angeheuert werden kann. **Den deutschen Wortlaut prüfen.**
 - [ ] Beide Videos: Bild und Ton laufen gleich schnell und bis zum Ende, ohne Ruckeln, Streifen
@@ -195,7 +216,7 @@ dann geht es in der taktischen Ansicht weiter.
 - [ ] Händler (Raul in I11, Betty in I10: Sektor betreten, den Händler ansprechen): Der Handelsbildschirm öffnet sich, und beide kaufen und verkaufen.
   Achten auf: Raul bietet Munition, Waffen und Zubehör an, darunter genau eine Barrett (nach dem
   Kauf kommt auch nach Tagen und nach Speichern und Laden keine zweite), Betty Verpflegung, Kleinkram
-  und Medizin. Bettys Verbandszeug und Medikits fehlen noch (Quest in Etappe 5), ein Tex-Video-Satz und
+  und Medizin. Bettys Verbandszeug und Medikits fehlen, bis ihre Blutkatzen in I10 tot sind, ein Tex-Video-Satz und
   der Laptop-Sender sind von Anfang an da und bleiben es (nur simulierte Kunden kaufen sie nie),
   ebenso ein Heft (PORNOS). Die Preise
   sind sinnvoll (Raul verlangt das 1,8-fache, Betty zahlt das 0,75-fache des Werts), das Wechselgeld
@@ -409,7 +430,7 @@ tools/selftest.sh $BUILD $JA2 - laptopquest
 | `saveload` | Nach der Landung speichern und laden, der Zustand der Hauptquest bleibt erhalten. Ein JA2-Spielstand wird abgelehnt, und das laufende Spiel bleibt erhalten. |
 | `saveload-prelanding` | Vor der Landung speichern, laden und weiter anheuern. Mit UB kommt der Intro-Bildschirm des Absturzes erst beim ersten Zeitraffer nach dem Laden, einmal. |
 | `ubsave` | Spielstände älterer und neuerer UB-Versionen werden abgelehnt: älter heißt vor Etappe 5a (bis Zustand 10), neuer heißt über dem aktuellen Zustand. |
-| `migration` | Ein Spielstand mit Zustand 11 (der ältesten lesbaren Version) lädt. Fehlen ihm alle Schlüssel `ub.*` außer der Version, haben Hauptquest, Strategie-KI, Besitz, „je befreit“ und Absturzvideo ihre Standardwerte, und `ub.version` ist danach aktuell. Bettys Skript kommt aus dem Spielstand. Der Schritt „Skripte neu laden“, den eine spätere Version für diesen Spielstand machen würde, behält, welche Einträge gesagt sind und welche nicht. Ein Spielstand ganz ohne `ub.version` lädt über die Version der Mod und bekommt die aktuelle. Danach läuft das Spiel in H7 weiter. Dort wirbt der Test Biggens an, nachdem er einen Eintrag seines eigenen Skripts gesagt hat; nach dem Neuladen folgt er weiter dem Skript des Teams, und als Zivilist hat er wieder sein eigenes Skript mit dem gesagten Eintrag. Ein Spielstand mit Zustand 11 vor der Landung, in dem Jerry keinen Platz hat, bekommt ihn in H7 (15109), und Jerry liegt nach der Landung dort. Einer nach der Landung ohne Quest 24 lädt mit kaputtem Laptop, laufender Quest 24, ohne Liegende und mit Jerrys Gespräch als vorbei; trägt ein Söldner den Laptop-Sender, ist Quest 24 erledigt, der Söldner behält ihn, und niemand sagt mehr etwas dazu. Nur mit UB. |
+| `migration` | Ein Spielstand mit Zustand 11 (der ältesten lesbaren Version) lädt. Fehlen ihm alle Schlüssel `ub.*` außer der Version, haben Hauptquest, Strategie-KI, Besitz, „je befreit“ und Absturzvideo ihre Standardwerte, und `ub.version` ist danach aktuell. Bettys Skript kommt aus dem Spielstand. Der Schritt „Skripte neu laden“, den eine spätere Version für diesen Spielstand machen würde, behält, welche Einträge gesagt sind und welche nicht. Ein Spielstand ganz ohne `ub.version` lädt über die Version der Mod und bekommt die aktuelle. Danach läuft das Spiel in H7 weiter. Dort wirbt der Test Biggens an, nachdem er einen Eintrag seines eigenen Skripts gesagt hat; nach dem Neuladen folgt er weiter dem Skript des Teams, und als Zivilist hat er wieder sein eigenes Skript mit dem gesagten Eintrag. Ein Spielstand mit Zustand 11 vor der Landung, in dem Jerry keinen Platz hat, bekommt ihn in H7 (15109), und Jerry liegt nach der Landung dort. Einer nach der Landung ohne Quest 24 lädt mit kaputtem Laptop, laufender Quest 24, ohne Liegende und mit Jerrys Gespräch als vorbei; trägt ein Söldner den Laptop-Sender, ist Quest 24 erledigt, der Söldner behält ihn, und niemand sagt mehr etwas dazu. Der Spielstand mit Sender bekommt beim Schritt auf 13 auch die Mails der Quest 24 und die Geschenke. Ein Spielstand mit Zustand 12 und kaputtem Laptop bekommt beim Laden keine Mail; einer mit repariertem Laptop und betretenem I12 bekommt die sechs Mails der Quest 24, Miguels Entschuldigung, die Geschenke und das fällige „Verstanden“, erneutes Speichern und Laden (auch als Zustand 12) keine weitere Mail. Einer mit betretenem I10 und lebenden Blutkatzen bleibt ohne Fakt 420; sind sie tot, hat er Fakt 420, und Betty hat Erste-Hilfe-Kästen und Medikits. Nur mit UB. |
 | `mercleaves` | Ein Söldner verlässt außerhalb des Startsektors das Team. Mit UB bleibt seine Ausrüstung dort liegen, ohne Frage nach dem Ort. |
 | `firstbattle` | Nach dem ersten Kampf plant JA2 eine Zwischensequenz. Mit UB kommt keine. |
 | `world` | Die Strategiekarte zeigt die Welt der Kampagne: Bewegung, Auswahl, Städte, Ladebildschirme, Radar und die Gegner auf allen drei Schwierigkeitsstufen. |
@@ -458,7 +479,7 @@ tools/selftest.sh $BUILD $JA2 - laptopquest
 | `raul-suicide` | Mit UB: Aktion 306 in H7, wo Raul nicht ist, tut nichts. In I11 mit Kennzeichen 406 löst Rauls Eintrag 21 Aktion 306 aus: Raul sprengt sich mit einer Handgranate in die Luft und stirbt, an seinem Platz liegen weder Ware noch Geld, ein Söldner mit den Sprüchen von UB sagt `QUOTE_GREETING`, einer (ein anderer, wenn es zwei gibt) `QUOTE_SMALL_TALK`. Das Verlassen des Gesprächs mit Kennzeichen 413 bringt keinen Spruch über Raul. Der Spielstand von vorher kennt die Sprengung nicht: Raul anders getötet lässt Ware und Geld fallen, jeder Gegenstand mit einer Falle von 4 bis 9, das Geld mit 10, niemand sagt etwas. Der Spielstand von danach kennt sie. Mit `-` (JA2): Perko auf demselben Platz lässt Ware und Geld ohne Fallen fallen, niemand sagt etwas. |
 | `crashscene` | Mit UB liegen nach der Landung acht Söldner und Jerry am Boden (Söldner 3 bis 7 Lebenspunkte und Atem verloren, keine Aktionspunkte, Zeiten des Originals, Jerry auf 15109 unverletzt), Quest 24 läuft. Die Bedienung ist gesperrt, M, Speichern, Laden und Optionen tun nichts. Jeder steht nach mindestens einer Sekunde auf, der eigene Charakter sagt dabei etwas, Jerry steht als Letzter auf, ohne Zitat 80, und die Antenne knackt. 4 Sekunden danach kommt das Fenster zur Antenne (OK), dann Jerrys Gespräch: Aktion 301 vor 302, Jerry dazwischen, „lahme Ausrede“, „Brr“ 15 Sekunden später nur in H7 an der Oberfläche. Speichern während der Szene und Laden: Wer lag, liegt wieder, wer aufstand, steht; ein Spielstand ohne Szene gibt die Bedienung frei; ein Gegner in Sicht beendet die Szene, ohne dass jemand liegen bleibt. Ein Spielstand aus Jerrys Gespräch beendet es beim Laden sofort, ein abgeschnittenes Gespräch endet nach 3 Sekunden ohne Dialog. Aktion 302 und 301 nach dem Ende sagen nichts mehr. Im Kampf in H7 wartet das Fenster, nach dem Kampf kommt es mit dem Gespräch und nur einer „lahmen Ausrede“. Zieht der Trupp vor dem Fenster nach H8 (fällig auf der Karte, fällig in H8, gespeichert und geladen in H8): kein Fenster, kein Wort, Gespräch vorbei, Quest 24 läuft, Laptop kaputt. Die Selbsttests mit 8 Söldnern verlassen die Karte direkt zum Absturz, weil Jerry höchstens 6 nimmt. Mit `-` (JA2): niemand liegt, kein Jerry, keine Quest 24. |
 | `jerrymap` | Mit UB und 7 Söldnern begrüßt Jerry den Trupp (0, 1). Zeitraffer: 11, dann 12, 12, die Zeit läuft nicht. Auf 3 Söldner entlassen: 13. Schnellspeichern, alle entlassen: 25, 25. Schnellladen: 3 Söldner, die Sätze sind gemerkt, kein neuer Gruß. Auf 6 anheuern und vom Laptop zurück, gleich darauf schnell laden: Im geladenen Spiel mit 3 Söldnern sagt Jerry nichts. Erneut auf 6 und zurück: 24 (volle Ladung). Der nächste Zeitraffer bringt 21, das Video und die Landung mit 6. Nach der Landung und nach dem Laden eines Spielstands von dort schweigt Jerry und die Zeit läuft. Nur mit UB. |
-| `laptopquest` | Mit UB ist der Laptop nach der Landung kaputt: A.I.M., M.E.R.C., I.M.P., Bestatter und Blumen zeigen den kaputten Link, auch nach Speichern und Laden; die Antwort eines Söldners von A.I.M. und die Erinnerung von I.M.P. warten. Alle Söldner tot: Die Karte meldet es nach 50 Bildern. Bettys Sender über den echten Handelsbildschirm kaufen: Fenster, Quest 24 erledigt, Geld stimmt, der Sender bleibt bei niemandem, die wartenden Mails kommen (nicht die eines inzwischen toten Söldners), beim Verlassen genau ein Satz eines Söldners, kein neuer Sender am nächsten Tag. Geschenke: ein Söldner von A.I.M. vor dem Reparieren ohne, danach mit dem Kampfmesser (`SAM_GARVER_COMBAT_KNIFE`), einer von M.E.R.C. mit Schirm, Feldflasche, Uhr und Messer, der eigene Charakter und Manuel ohne. Speck: erster Besuch 76-82, der nächste 88-93, danach und nach Speichern und Laden der übliche Gruß. Mit `-` (JA2): keine Quest 24, die Seiten öffnen, keine Geschenke. |
+| `laptopquest` | Mit UB ist der Laptop nach der Landung kaputt: A.I.M., M.E.R.C., I.M.P., Bestatter und Blumen zeigen den kaputten Link, auch nach Speichern und Laden; die Antwort eines Söldners von A.I.M. und die Erinnerung von I.M.P. warten. Der Trupp betritt J11: Miguels Mail dazu wartet auch. Alle Söldner tot: Die Karte meldet es nach 50 Bildern. Bettys Sender über den echten Handelsbildschirm kaufen: Fenster, Quest 24 erledigt, Geld stimmt, der Sender bleibt bei niemandem. Die Mails der Quest 24 kommen je einmal in der Reihenfolge des Originals (Pilot vermisst, Kontakt aufnehmen, A.I.M.-Werbung 1, M.E.R.C.-Werbung 1, A.I.M.-Werbung 2, Miguel Hallo), mit dem Betreff aus `email25.edt` (vom Test selbst gelesen) und Miguel als Absender im Mailprogramm, danach die wartenden Mails (nicht die eines inzwischen toten Söldners) und zuletzt Miguels Entschuldigung für J11. Beim Verlassen des Handels genau ein Satz eines Söldners, kein neuer Sender am nächsten Tag, nach Speichern und Laden alles gleich. „Kontakt aufnehmen“ dreimal öffnen: nach 4 Stunden genau ein „Verstanden“, erneutes Öffnen plant keins mehr; ein zweites Ende von Quest 24 bringt keine Mail. I12 bringt keine zweite Entschuldigung, J13 einmal „Miguel krank“ (Laden in J13 schickt nichts), J14-1 einmal Enricos „Pilot gefunden“ mit Betreff aus `email25.edt`; mit Jerry tot kommt sie nicht, der Tunnel gilt trotzdem als erreicht. Mit Manuel im Team kommen seine Mail und Miguels Mail über Manuel statt der Entschuldigung. Geschenke: ein Söldner von A.I.M. vor dem Reparieren ohne, danach mit dem Kampfmesser (`SAM_GARVER_COMBAT_KNIFE`), einer von M.E.R.C. mit Schirm, Feldflasche, Uhr und Messer, der eigene Charakter und Manuel ohne, ein volles Inventar bekommt nichts und verliert nichts. Speck: erster Besuch 76-82, der nächste 88-93, danach und nach Speichern und Laden der übliche Gruß. Mit `-` (JA2): keine Quest 24, die Seiten öffnen, keine Geschenke, keine Mail und kein Absender von UB. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 
