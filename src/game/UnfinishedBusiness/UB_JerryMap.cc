@@ -102,6 +102,12 @@ MiloQuote JerrysAnswerToLeaving(UINT const mercs, UINT32 const said)
 }
 
 
+bool DoesJerryLetTheSquadGo(UINT const mercs, UINT32 const said)
+{
+	return Has(said, MILO_QUOTE__HEADED_TO_TRACONA_QUOTE) && mercs <= 6;
+}
+
+
 bool HasJerrySaidMapQuote(MiloQuote const quote)
 {
 	return Has(SaidQuotes(), quote);
@@ -176,7 +182,7 @@ bool WillJerryLetTheSquadGo()
 {
 	// Once he has headed off, the time passes, also when the map was left
 	// before the crash: then the video plays at the next try to go.
-	return !IsJerryMapTalkDue() || HasJerrySaidMapQuote(MILO_QUOTE__HEADED_TO_TRACONA_QUOTE);
+	return !IsJerryMapTalkDue() || DoesJerryLetTheSquadGo(NumberOfMercsOnPlayerTeam(), SaidQuotes());
 }
 
 

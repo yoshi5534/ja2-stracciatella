@@ -18,6 +18,7 @@
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
+#include "Map_Screen_Interface.h"
 #include "MessageBoxScreen.h"
 #include "Merc_Hiring.h"
 #include "Overhead.h"
@@ -197,7 +198,13 @@ bool SelfTest::Land(HeliCrashVideo const video, int const mercs)
 		// there within that second, a player never does.
 		if (guiCurrentScreen != MAP_SCREEN || ++frames < 10 || GetJA2Clock() < 1000) return false;
 		frames = 0;
-		if (video == HeliCrashVideo::TestClip)
+		if (UB::IsActive() && UB::IsJerryMapTalkDue() && NumberOfMercsOnPlayerTeam() > 6)
+		{
+			// Jerry takes no more than 6 mercs. The tests take more, to fill
+			// every tile of the crash site, and go as Jerry would with 6.
+			Check(RequestHeliCrashVideo(), "the map leaves for the crash");
+		}
+		else if (video == HeliCrashVideo::TestClip)
 		{
 			// As a player starts the game, the release comes later
 			SDL_KeyboardEvent e{};

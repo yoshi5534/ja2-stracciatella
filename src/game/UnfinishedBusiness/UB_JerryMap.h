@@ -79,9 +79,14 @@ namespace UB
 	 * forgotten, and comes again at the next visit if still due. */
 	void ForgetJerrysWaitingQuote();
 
-	/** Jerry lets the time pass once he has said HEADED_TO_TRACONA, or when
-	 * his talk is not due. Only call it while Unfinished Business is
-	 * active. */
+	/** Does Jerry let this many mercs go, with the quotes of the bit set
+	 * already said? Once he has said HEADED_TO_TRACONA, as long as there are
+	 * no more than 6: mercs hired while the map waited for him to finish the
+	 * quote are refused as before. */
+	bool DoesJerryLetTheSquadGo(UINT mercs, UINT32 said);
+
+	/** Jerry lets the time pass when DoesJerryLetTheSquadGo, or when his talk
+	 * is not due. Only call it while Unfinished Business is active. */
 	bool WillJerryLetTheSquadGo();
 
 	/** The player tried to let time pass, but Jerry does not let them go:

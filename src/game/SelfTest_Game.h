@@ -39,8 +39,8 @@ namespace SelfTest
 	bool Land(HeliCrashVideo video = HeliCrashVideo::Broken, int mercs = NUM_HIRED);
 	/** In Unfinished Business, let Jerry's talk on the map before the flight
 	 * count as over: he has greeted the player and is ready to go. For the
-	 * tests that are not about it; with more than 6 mercs he would never be
-	 * ready. */
+	 * tests that are not about it. With more than 6 mercs he still refuses,
+	 * and Land() goes without him. */
 	void SkipJerrysMapTalk();
 
 	void PressKey(SDL_Keycode key, SDL_Keymod mod = SDL_KMOD_NONE);

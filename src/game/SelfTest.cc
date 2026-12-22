@@ -742,6 +742,9 @@ bool HeliCrashStep()
 {
 	// Frames of time compression in which no intro must come
 	constexpr int COMPRESSED_FRAMES = 60;
+	// As many as Jerry takes, so that SPACE starts the flight as it does for
+	// a player
+	constexpr int SQUAD = 6;
 	static enum { START, LANDING, MAP, COMPRESSING, LOADED, LOADED_MAP, LOADED_COMPRESSING } phase = START;
 	static int frames = 0;
 	switch (phase)
@@ -750,13 +753,13 @@ bool HeliCrashStep()
 			Check(UB::IsActive(), "Unfinished Business is active");
 			Check(GCM->doesGameResExists(UB::HeliCrashVideo()), ST::format("the test data has {}", UB::HeliCrashVideo()));
 			StartNewGame();
-			HireMercs(0, NUM_HIRED);
+			HireMercs(0, SQUAD);
 			SetPendingNewScreen(MAP_SCREEN);
 			phase = LANDING;
 			return false;
 
 		case LANDING:
-			if (!Land(HeliCrashVideo::TestClip)) return false;
+			if (!Land(HeliCrashVideo::TestClip, SQUAD)) return false;
 			Check(SaveGame("helicrash", "helicrash"), "the game can be saved after the landing");
 			GoToMapScreenFromTactical();
 			phase = MAP;
@@ -790,7 +793,7 @@ bool HeliCrashStep()
 		case LOADED:
 			CheckNoIntro("after loading");
 			if (!IsSettledIn(GAME_SCREEN)) return false;
-			CheckArrival();
+			CheckArrival(SQUAD);
 			GoToMapScreenFromTactical();
 			phase = LOADED_MAP;
 			return false;

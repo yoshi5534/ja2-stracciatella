@@ -65,3 +65,22 @@ TEST(UBJerryMap, sixMercsGoAtOnce)
 	EXPECT_EQ(UB::JerrysAnswerToLeaving(6, said | Said({ UB::MILO_QUOTE__PLAYER_HAS_MORE_THEN_6_MERCS })),
 		UB::MILO_QUOTE__HEADED_TO_TRACONA_QUOTE);
 }
+
+TEST(UBJerryMap, theSquadGoesOnceHeHasHeadedOffWithAtMostSixMercs)
+{
+	UINT32 const greeted = Said({ UB::MILO_QUOTE__OPENING_GREETING_PART_1, UB::MILO_QUOTE__OPENING_GREETING_PART_2 });
+	UINT32 const headed_off = greeted | Said({ UB::MILO_QUOTE__HEADED_TO_TRACONA_QUOTE });
+	for (UINT const mercs : { 0u, 1u, 6u, 7u })
+	{
+		EXPECT_FALSE(UB::DoesJerryLetTheSquadGo(mercs, greeted)) << mercs;
+	}
+	for (UINT const mercs : { 1u, 3u, 6u })
+	{
+		EXPECT_TRUE(UB::DoesJerryLetTheSquadGo(mercs, headed_off)) << mercs;
+	}
+	// Mercs hired after he headed off, while the map waited for him to
+	// finish: he refuses again
+	EXPECT_FALSE(UB::DoesJerryLetTheSquadGo(7, headed_off));
+	EXPECT_FALSE(UB::DoesJerryLetTheSquadGo(12, headed_off));
+	EXPECT_EQ(UB::JerrysAnswerToLeaving(7, headed_off), UB::MILO_QUOTE__PLAYER_HAS_MORE_THEN_6_MERCS);
+}
