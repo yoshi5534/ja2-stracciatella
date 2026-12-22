@@ -31,6 +31,8 @@ enum NewStrings
 	NS_TRANSMITTER_FITTED_TO_LAPTOP,
 	// Unfinished Business: no merc is left and the broken laptop hires nobody new
 	NS_NO_MERCS_AND_NO_LAPTOP,
+	// Unfinished Business: the sender of Miguel's mails, a name in the code of the original
+	NS_UB_MAIL_SENDER_MIGUEL,
 
 	NS__LAST
 };

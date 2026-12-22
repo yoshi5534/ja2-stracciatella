@@ -19,6 +19,7 @@
 #include "Strategic_Merc_Handler.h"
 #include "UB_Items.h"
 #include "UB_Mercs.h"
+#include "UB_QuestMails.h"
 #include "UnfinishedBusiness.h"
 
 namespace
@@ -78,6 +79,7 @@ bool HoldBackImpReminder()
 
 void OnLaptopFixed()
 {
+	SendQuestMailsOfFixedLaptop();
 	HandleAddingAnyAimAwayEmailsWhenLaptopGoesOnline();
 	// The original sends the reminder here if the minutes of the game are
 	// past the hour it is due on the second day, but it compares them with

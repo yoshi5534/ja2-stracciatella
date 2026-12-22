@@ -19,10 +19,10 @@ namespace UB
 	 * the laptop works again. Returns whether it has to wait. */
 	bool HoldBackImpReminder();
 
-	/** The quest has ended: the mails that waited for the laptop come, the
+	/** The quest has ended: the mails of the fixed laptop come
+	 * (SendQuestMailsOfFixedLaptop), then the ones that waited for it, the
 	 * replies of A.I.M. mercs back from a job and the I.M.P. reminder.
-	 * EndQuest(QUEST_FIX_LAPTOP) of the original, without the mails and
-	 * gifts that come with it in stage 5c. */
+	 * EndQuest(QUEST_FIX_LAPTOP) of the original. */
 	void OnLaptopFixed();
 
 	/** The player has bought the item from the dealer. The transmitter from

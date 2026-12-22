@@ -22,6 +22,7 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "UB_EMail.h"
+#include "UB_QuestMails.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
@@ -506,6 +507,13 @@ void AddPreReadEmail(INT32 iMessageOffset, INT32 iMessageLength, UINT8 ubSender,
 }
 
 
+/** The name of the sender. Miguel of Unfinished Business is not in pSenderNameList. */
+static ST::string const& SenderName(UINT8 const sender)
+{
+	return UB::IsActive() ? UB::MailSenderName(sender) : pSenderNameList[sender];
+}
+
+
 static ST::string LoadEMailText(UINT32 entry)
 {
 	// Not read through openEDT, so the file of Unfinished Business is asked for here
@@ -657,7 +665,7 @@ static void SortMessages(EMailSortCriteria Criterium)
 					break;
 
 				case SENDER:
-					Order = pSenderNameList[Mail->ubSender].compare(pSenderNameList[Other->ubSender]);
+					Order = SenderName(Mail->ubSender).compare(SenderName(Other->ubSender));
 					if (fSortSenderUpwards) Order = -Order;
 					break;
 
@@ -739,7 +747,7 @@ static void DrawEmailSummary(INT32 y, const Email* e)
 	ST::string pTempSubject = e->pSubject;
 	pTempSubject = ReduceStringLength(pTempSubject, SUBJECT_WIDTH - 10, font);
 	MPrint(SUBJECT_X, y + 4, pTempSubject);
-	MPrint(SENDER_X,  y + 4, pSenderNameList[e->ubSender]);
+	MPrint(SENDER_X,  y + 4, SenderName(e->ubSender));
 
 	// draw date of message being displayed in mail viewer
 	MPrint(DATE_X, y + 4, ST::format("{} {}", pDayStrings, e->iDate / (24 * 60)));
@@ -1530,7 +1538,7 @@ static void DisplayEmailMessageSubjectDateFromLines(Email* pMail, INT32 iViewerY
 	MPrint(MESSAGE_HEADER_X - 20, MESSAGE_FROM_Y + iViewerY, pEmailHeaders[0], alignment);
 
 	// the actual from info
-	MPrint( MESSAGE_HEADER_X+MESSAGE_HEADER_WIDTH-13, MESSAGE_FROM_Y + iViewerY, pSenderNameList[pMail->ubSender]);
+	MPrint( MESSAGE_HEADER_X+MESSAGE_HEADER_WIDTH-13, MESSAGE_FROM_Y + iViewerY, SenderName(pMail->ubSender));
 
 	// print date
 	MPrint(MESSAGE_HEADER_X + 168, MESSAGE_DATE_Y + iViewerY, pEmailHeaders[2], alignment);
@@ -1646,6 +1654,7 @@ static void HandleAnySpecialEmailMessageEvents(INT32 iMessageId)
 		{
 			SetBookMark(IMP_BOOKMARK);
 		}
+		UB::OnMailOpened(iMessageId);
 		return;
 	}
 

@@ -5,10 +5,14 @@
 
 #include "Arms_Dealer.h"
 #include "Arms_Dealer_Init.h"
+#include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "EMail.h"
 #include "Finances.h"
 #include "Game_Clock.h"
+#include "Game_Event_Hook.h"
+#include "Game_Events.h"
+#include "GameInstance.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "Items.h"
@@ -16,16 +20,20 @@
 #include "Laptop.h"
 #include "LaptopSave.h"
 #include "MessageBoxScreen.h"
+#include "NewStrings.h"
 #include "Overhead.h"
 #include "Quests.h"
 #include "SaveLoadGame.h"
+#include "SaveLoadGameStates.h"
 #include "ScreenIDs.h"
 #include "ShopKeeper_Interface.h"
 #include "Soldier_Profile.h"
+#include "Text.h"
 #include "UB_EMail.h"
 #include "UB_Items.h"
 #include "UB_Laptop.h"
 #include "UB_Mercs.h"
+#include "UB_QuestMails.h"
 #include "UnfinishedBusiness.h"
 #include "World_Items.h"
 
@@ -54,6 +62,8 @@ constexpr ProfileID DEAD_MERC = 38;
 constexpr UINT8 BARRY_MAIL = 6;
 /** Frames to wait for a trade to finish */
 constexpr int TRADE_FRAMES = 300;
+/** How often the player opens Enrico's mail asking for contact */
+constexpr int CONTACT_OPENINGS = 3;
 
 std::vector<std::pair<UINT8, UINT16>> gQuotes;
 
@@ -85,6 +95,69 @@ bool HasMail(INT32 const offset, UINT8 const sender)
 }
 
 
+int CountMails(INT32 const offset, UINT8 const sender)
+{
+	int n = 0;
+	for (Email const* m = pEmailList; m; m = m->Next)
+	{
+		if (m->usOffset == offset && m->ubSender == sender) ++n;
+	}
+	return n;
+}
+
+
+int CountMails()
+{
+	int n = 0;
+	for (Email const* m = pEmailList; m; m = m->Next) ++n;
+	return n;
+}
+
+
+/** Where the mail is in the inbox, -1 if it isn't */
+int MailPosition(INT32 const offset, UINT8 const sender)
+{
+	int i = 0;
+	for (Email const* m = pEmailList; m; m = m->Next, ++i)
+	{
+		if (m->usOffset == offset && m->ubSender == sender) return i;
+	}
+	return -1;
+}
+
+
+/** The subject of the mail at the offset in the mail file of Unfinished
+ * Business, read here and not taken from the game */
+ST::string Subject(INT32 const offset)
+{
+	// MAIL_STRING_SIZE in EMail.cc
+	constexpr UINT32 size = 320;
+	return GCM->loadEncryptedString(BINARYDATADIR "/email25.edt", size * offset, size);
+}
+
+
+struct QuestMail
+{
+	UB::MailText text;
+	UINT8 sender;
+};
+
+/** The mails of the fixed laptop, in the order of the original */
+std::vector<QuestMail> QuestMails(bool const manuel)
+{
+	std::vector<QuestMail> mails = {
+		{ UB::MAIL_PILOT_MISSING,    MAIL_ENRICO },
+		{ UB::MAIL_MAKE_CONTACT,     MAIL_ENRICO },
+		{ UB::MAIL_AIM_PROMOTION_1,  AIM_SITE },
+		{ UB::MAIL_MERC_PROMOTION_1, SPECK_FROM_MERC },
+		{ UB::MAIL_AIM_PROMOTION_2,  AIM_SITE },
+	};
+	if (manuel) mails.push_back({ UB::MAIL_MANUEL, MAIL_ENRICO });
+	mails.push_back({ UB::MAIL_MIGUEL_HELLO, UB::MAIL_SENDER_MIGUEL });
+	return mails;
+}
+
+
 bool HasAimReply(ProfileID const merc = REPLYING_MERC)
 {
 	return HasMail(UB::MAIL_AIM_REPLY_BARRY.offset + merc * UB::MAIL_AIM_REPLY_BARRY.length,
@@ -95,6 +168,85 @@ bool HasAimReply(ProfileID const merc = REPLYING_MERC)
 bool HasImpReminder()
 {
 	return HasMail(UB::MAIL_IMP_AGAIN.offset, CHAR_PROFILE_SITE);
+}
+
+
+/** None of the mails of the fixed laptop has come */
+void CheckNoQuestMails(ST::string const& when)
+{
+	for (QuestMail const& q : QuestMails(true))
+	{
+		Check(!HasMail(q.text.offset, q.sender), ST::format("the mail at {} has not come {}", q.text.offset, when));
+	}
+	Check(!HasMail(UB::MAIL_UNDERSTANDING.offset, MAIL_ENRICO), "Enrico's understanding has not come " + when);
+	Check(!UB::HaveAimAndMercGifts(), "A.I.M. and M.E.R.C. give no gifts " + when);
+}
+
+
+/** The mails at the offset have the length and the subject of their
+ * records in email25.edt */
+void CheckText(UB::MailText const& text)
+{
+	for (Email const* m = pEmailList; m; m = m->Next)
+	{
+		if (m->usOffset != text.offset) continue;
+		Check(m->usLength == text.length, ST::format("the mail at {} has {} records, has {}", text.offset, text.length, m->usLength));
+		ST::string const subject = Subject(text.offset);
+		Check(!subject.empty() && m->pSubject == " " + subject,
+			ST::format("the mail at {} has the subject \"{}\" of email25.edt, not \"{}\"", text.offset, subject, m->pSubject));
+	}
+}
+
+
+/** The mails of the fixed laptop are in the inbox once each, in the order of
+ * the original, with the subjects of their records in email25.edt, and
+ * before the mails that waited for the laptop */
+void CheckQuestMails(bool const manuel, ST::string const& when)
+{
+	int last = -1;
+	for (QuestMail const& q : QuestMails(manuel))
+	{
+		INT32 const offset = q.text.offset;
+		Check(CountMails(offset, q.sender) == 1, ST::format("the mail at {} from {} has come once {}, has come {} times",
+			offset, q.sender, when, CountMails(offset, q.sender)));
+		int const position = MailPosition(offset, q.sender);
+		Check(position > last, ST::format("the mail at {} comes in its order {}", offset, when));
+		last = position;
+		CheckText(q.text);
+	}
+	if (!manuel) Check(!HasMail(UB::MAIL_MANUEL.offset, MAIL_ENRICO), "no mail on Manuel comes without him " + when);
+	int const reply = MailPosition(UB::MAIL_AIM_REPLY_BARRY.offset + REPLYING_MERC * UB::MAIL_AIM_REPLY_BARRY.length,
+		static_cast<UINT8>(BARRY_MAIL + REPLYING_MERC));
+	int const reminder = MailPosition(UB::MAIL_IMP_AGAIN.offset, CHAR_PROFILE_SITE);
+	Check(reply > last && reminder > reply, "the mails that waited for the laptop come after the ones of the fixed laptop " + when);
+	Check(UB::HaveAimAndMercGifts(), "A.I.M. and M.E.R.C. give gifts " + when);
+	Check(UB::MailSenderName(UB::MAIL_SENDER_MIGUEL) == *GCM->getNewString(NS_UB_MAIL_SENDER_MIGUEL)
+		&& !UB::MailSenderName(UB::MAIL_SENDER_MIGUEL).empty(), "Miguel's mails come from Miguel");
+	Check(UB::MailSenderName(MAIL_ENRICO) == pSenderNameList[MAIL_ENRICO], "Enrico's mails come from Enrico");
+}
+
+
+INT32 SectorMailFlags()
+{
+	constexpr char key[] = "ub.mail.sector_flags";
+	return g_gameStates.HasKey(key) ? g_gameStates.Get<int32_t>(key) : 0;
+}
+
+
+int UnderstandingEvents()
+{
+	int n = 0;
+	for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+	{
+		if (e->ubCallbackID == EVENT_UB_SEND_ENRICO_UNDERSTANDING_EMAIL) ++n;
+	}
+	return n;
+}
+
+
+int Understandings()
+{
+	return CountMails(UB::MAIL_UNDERSTANDING.offset, MAIL_ENRICO);
 }
 
 
@@ -130,6 +282,7 @@ void CheckBroken(ST::string const& when)
 	Check(!HasAimReply() && HasLeftMessage(), "the reply of the A.I.M. merc waits " + when);
 	Check(!HasImpReminder() && !LaptopSaveInfo.fSentImpWarningAlready, "the I.M.P. reminder waits " + when);
 	Check(TransmittersOfBetty() == 1, ST::format("Betty has a transmitter {}, has {}", when, TransmittersOfBetty()));
+	CheckNoQuestMails(when);
 }
 
 
@@ -211,6 +364,58 @@ bool LeaveLaptop()
 }
 
 
+/** Open the mail at the offset in the mail program of the laptop, as the
+ * mail icon does with the latest unread mail. Returns true once it has been
+ * open and is closed again. */
+bool OpenMail(INT32 const offset)
+{
+	static enum { PROGRAM, OPEN, OPENED, CLOSED } step = PROGRAM;
+	static int frames = 0;
+	static Email* mail = nullptr;
+	switch (step)
+	{
+		case PROGRAM:
+			if (guiCurrentLaptopMode != LAPTOP_MODE_EMAIL)
+			{
+				if (!IsSettledIn(LAPTOP_SCREEN)) return false;
+				guiCurrentLaptopMode = LAPTOP_MODE_EMAIL;
+				frames = 0;
+				return false;
+			}
+			if (guiCurrentScreen != LAPTOP_SCREEN || guiPreviousLaptopMode != LAPTOP_MODE_EMAIL || ++frames < 30) return false;
+			step = OPEN;
+			return false;
+
+		case OPEN:
+			mail = nullptr;
+			for (Email* m = pEmailList; m; m = m->Next)
+			{
+				if (m->usOffset == offset) mail = m;
+				m->fRead = TRUE;
+			}
+			Check(mail != nullptr, ST::format("the mail at {} is in the inbox", offset));
+			mail->fRead = FALSE;
+			fOpenMostRecentUnReadFlag = TRUE;
+			frames = 0;
+			step = OPENED;
+			return false;
+
+		case OPENED:
+			if (!mail->fRead || ++frames < 10) return false;
+			fDisplayMessageFlag = FALSE;
+			frames = 0;
+			step = CLOSED;
+			return false;
+
+		case CLOSED:
+			if (++frames < 10) return false;
+			step = PROGRAM;
+			return true;
+	}
+	return false;
+}
+
+
 std::vector<Site> const BROKEN_SITES = {
 	{ AIM_BOOKMARK,       LAPTOP_MODE_BROKEN_LINK },
 	{ MERC_BOOKMARK,      LAPTOP_MODE_BROKEN_LINK },
@@ -229,7 +434,9 @@ std::vector<Site> const WORKING_SITES = {
 bool SelfTest::LaptopQuestStep()
 {
 	static enum { START, LAND, BROKEN_LAPTOP, BROKEN_LEFT, BROKEN_LOADED, LOST, LOST_LOADED, SHOP, OFFER, PAY, BOUGHT, SHOP_LEFT,
-		SHOP_AGAIN, FIXED_LOADED, FIXED_LAPTOP, JA2_LAPTOP } phase = START;
+		SHOP_AGAIN, FIXED_LOADED, CONTACT, CONTACT_LEFT, CONTACT_AGAIN, FIXED_LAPTOP, FIXED_LEFT, MANUEL_LOADED,
+		JA2_LAPTOP } phase = START;
+	static int openings;
 	static INT32 balance;
 	static UINT32 cash;
 	static int waited;
@@ -390,6 +597,7 @@ bool SelfTest::LaptopQuestStep()
 				"Betty gets the money for the transmitter");
 			Check(TransmittersOfBetty() == 0, "Betty has sold the transmitter");
 			Check(HasAimReply() && HasImpReminder(), "the mails that waited come with the transmitter");
+			CheckQuestMails(false, "after the purchase");
 			Check(LaptopFixedQuotes().empty(), "nobody talks about the laptop in the trade screen");
 			phase = BOUGHT;
 			return false;
@@ -426,16 +634,84 @@ bool SelfTest::LaptopQuestStep()
 		case FIXED_LOADED:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckFixed("after loading");
+			CheckQuestMails(false, "after loading");
 			Check(TransmittersOfBetty() == 0, "Betty has no transmitter after loading");
+			Check(Understandings() == 0 && UnderstandingEvents() == 0, "Enrico's understanding waits for the player to open his mail");
 			SetPendingNewScreen(LAPTOP_SCREEN);
+			openings = 0;
+			phase = CONTACT;
+			return false;
+
+		case CONTACT:
+			if (!OpenMail(UB::MAIL_MAKE_CONTACT.offset)) return false;
+			if (++openings < CONTACT_OPENINGS) return false;
+			phase = CONTACT_LEFT;
+			return false;
+
+		case CONTACT_LEFT:
+			if (!LeaveLaptop()) return false;
+			Check(UnderstandingEvents() >= CONTACT_OPENINGS, ST::format("each opening plans Enrico's understanding, {} are planned",
+				UnderstandingEvents()));
+			Check(Understandings() == 0, "Enrico's understanding takes a while");
+			// The attacks of Unfinished Business have tests of their own
+			DeleteAllStrategicEventsOfType(EVENT_UB_ATTACK_START_SECTOR);
+			for (int hour = 0; hour != 4; ++hour) WarpGameTime(60 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
+			Check(Understandings() == 1, ST::format("Enrico's understanding comes once, has come {} times", Understandings()));
+			CheckText(UB::MAIL_UNDERSTANDING);
+			Check(UnderstandingEvents() == 0, "no understanding is planned any more");
+			Check((SectorMailFlags() & UB::SECTOR_MAIL_UNDERSTANDING) != 0, "the understanding is marked as sent");
+			SetPendingNewScreen(LAPTOP_SCREEN);
+			phase = CONTACT_AGAIN;
+			return false;
+
+		case CONTACT_AGAIN:
+			if (!OpenMail(UB::MAIL_MAKE_CONTACT.offset)) return false;
+			Check(UnderstandingEvents() == 0, "opening the mail again plans no understanding");
 			phase = FIXED_LAPTOP;
 			return false;
 
 		case FIXED_LAPTOP:
-			return VisitSites(WORKING_SITES);
+			if (!VisitSites(WORKING_SITES)) return false;
+			phase = FIXED_LEFT;
+			return false;
+
+		case FIXED_LEFT:
+		{
+			if (!LeaveLaptop()) return false;
+			// Nothing is planned, and an event planned before would bring nothing
+			Check(UnderstandingEvents() == 0, "no understanding is planned after opening the mail again");
+			UB::SendEnricosUnderstandingMail();
+			Check(Understandings() == 1, "Enrico's understanding does not come again");
+			// The quest cannot end twice, nor its mails come twice
+			int const mails = CountMails();
+			EndQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
+			UB::OnLaptopFixed();
+			Check(CountMails() == mails, ST::format("no mail comes when the quest ends again, {} came", CountMails() - mails));
+			CheckQuestMails(false, "after the quest ended again");
+			// Again, with Manuel on the team
+			Load("laptopquest-broken");
+			phase = MANUEL_LOADED;
+			return false;
+		}
+
+		case MANUEL_LOADED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckBroken("after loading for Manuel");
+			SelectSoldier(FindSoldierByProfileIDOnPlayerTeam(PLAYER_CHARACTER), SELSOLDIER_FORCE_RESELECT);
+			AddDealer(UB::MANUEL);
+			Check(RecruitRPC(UB::MANUEL) && FindSoldierByProfileIDOnPlayerTeam(UB::MANUEL), "Manuel is on the team");
+			EndQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
+			CheckQuestMails(true, "with Manuel on the team");
+			return true;
 
 		case JA2_LAPTOP:
-			return VisitSites(WORKING_SITES);
+			if (!VisitSites(WORKING_SITES)) return false;
+			for (Email const* m = pEmailList; m; m = m->Next)
+			{
+				Check(m->ubSender != AIM_SITE && m->ubSender != SPECK_FROM_MERC && m->ubSender != UB::MAIL_SENDER_MIGUEL,
+					ST::format("Jagged Alliance 2 sends no mail of the fixed laptop, the mail at {} comes from {}", m->usOffset, m->ubSender));
+			}
+			return true;
 	}
 	return false;
 }

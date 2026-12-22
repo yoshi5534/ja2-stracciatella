@@ -37,6 +37,7 @@
 #include "GameInstance.h"
 #include "policy/IMPPolicy.h"
 #include "UB_Dialogue.h"
+#include "UB_QuestMails.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 
@@ -323,6 +324,10 @@ BOOLEAN ExecuteStrategicEvent( STRATEGICEVENT *pEvent )
 
 		case EVENT_UB_DELAYED_MERC_QUOTE:
 			if (UB::IsActive()) UB::SayDelayedMercQuote(pEvent->uiParam);
+			break;
+
+		case EVENT_UB_SEND_ENRICO_UNDERSTANDING_EMAIL:
+			if (UB::IsActive()) UB::SendEnricosUnderstandingMail();
 			break;
 	}
 	gfPreventDeletionOfAnyEvent = fOrigPreventFlag;

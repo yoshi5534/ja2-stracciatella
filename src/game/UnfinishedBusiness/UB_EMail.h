@@ -17,6 +17,25 @@ namespace UB
 
 	/** Enrico's call for help at the start of the game */
 	constexpr MailText MAIL_START_GAME{ 0, 8 };
+	/** Enrico on the missing pilot, when the laptop works again */
+	constexpr MailText MAIL_PILOT_MISSING{ 8, 2 };
+	/** Enrico asks the player to get in touch, with the same mails. Opening
+	 * it brings his understanding a few hours later. */
+	constexpr MailText MAIL_MAKE_CONTACT{ 10, 3 };
+	/** Enrico on Manuel, with the same mails if Manuel is on the team */
+	constexpr MailText MAIL_MANUEL{ 13, 4 };
+	/** Miguel says hello, with the same mails */
+	constexpr MailText MAIL_MIGUEL_HELLO{ 17, 3 };
+	/** Miguel is sorry, when the mercs reach J11 or I12 without Manuel */
+	constexpr MailText MAIL_MIGUEL_SORRY{ 25, 3 };
+	/** Miguel on Manuel, when they reach J11 or I12 with Manuel */
+	constexpr MailText MAIL_MIGUEL_MANUEL{ 28, 4 };
+	/** Miguel is sick, when the mercs reach the power plant in J13 */
+	constexpr MailText MAIL_MIGUEL_SICK{ 32, 3 };
+	/** Enrico's understanding, after the player has opened MAIL_MAKE_CONTACT */
+	constexpr MailText MAIL_UNDERSTANDING{ 35, 3 };
+	/** Enrico on the pilot found, when the mercs reach the tunnel J14-1 */
+	constexpr MailText MAIL_PILOT_FOUND{ 42, 2 };
 	/** The offer of A.I.M. at the start of the game */
 	constexpr MailText MAIL_AIM_DISCOUNT{ 75, 7 };
 	/** The invitation of I.M.P., with the activation code GP97SL */
@@ -32,4 +51,13 @@ namespace UB
 	/** Speck refunds the fee of such a merc of M.E.R.C., less 10 dollars.
 	 * The text names the merc as well. */
 	constexpr MailText MAIL_MERC_REFUND{ 181, 3 };
+	/** The promotions of A.I.M. and M.E.R.C. when the laptop works again,
+	 * which come with gifts for the mercs hired there */
+	constexpr MailText MAIL_AIM_PROMOTION_1{ 184, 4 };
+	constexpr MailText MAIL_MERC_PROMOTION_1{ 188, 5 };
+	constexpr MailText MAIL_AIM_PROMOTION_2{ 193, 5 };
+
+	/** The sender of Miguel's mails, after the senders of Jagged Alliance 2
+	 * (MAIL_MIGUEL of the original). Its name is not in pSenderNameList. */
+	constexpr UINT8 MAIL_SENDER_MIGUEL = 51;
 }
