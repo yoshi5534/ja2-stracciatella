@@ -19,6 +19,7 @@
 #include "SelfTest_LaptopQuest.h"
 #include "SelfTest_MapSurvey.h"
 #include "SelfTest_PowerPlant.h"
+#include "SelfTest_RaulSuicide.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_Strength.h"
 #include "SelfTest_Underground.h"
@@ -1567,6 +1568,8 @@ constexpr Test TESTS[] = {
 	{ "dialogue", DialogueStep },
 	// Enters I10, waits for the battle with the bloodcats to end and for Betty
 	{ "bloodcats-betty", BloodcatsBettyStep, 2 * MAX_FRAMES },
+	// Enters I11 and waits for the grenade and the dead, loads twice
+	{ "raul-suicide", RaulSuicideStep, 2 * MAX_FRAMES },
 	// 23 sectors take more frames than the other tests
 	{ "sectors", [] { return SectorsStep(DIF_LEVEL_EASY); }, 3 * MAX_FRAMES },
 	{ "sectors-hard", [] { return SectorsStep(DIF_LEVEL_HARD); }, 3 * MAX_FRAMES },

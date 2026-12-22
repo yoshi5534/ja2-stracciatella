@@ -100,6 +100,7 @@
 #include "Logger.h"
 #include "NewStrings.h"
 #include "Soldier.h"
+#include "UB_Dealers.h"
 #include "UB_Laptop.h"
 #include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
@@ -2535,6 +2536,9 @@ void HandleNPCTeamMemberDeath(SOLDIERTYPE* const pSoldierOld)
 
 	//The queen AI layer must process the event by subtracting forces, etc.
 	ProcessQueenCmdImplicationsOfDeath(pSoldierOld);
+
+	// In Unfinished Business the mercs talk about Raul blowing himself up
+	if (UB::IsActive()) UB::OnCharacterDied(*pSoldierOld);
 
 	// OK, check for existence of any more badguys!
 	CheckForEndOfBattle(FALSE);

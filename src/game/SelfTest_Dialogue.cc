@@ -24,6 +24,7 @@
 #include "Soldier_Create.h"
 #include "Soldier_Profile.h"
 #include "StrategicMap.h"
+#include "UB_Dealers.h"
 #include "UB_Dialogue.h"
 #include "UB_Mercs.h"
 #include "UnfinishedBusiness.h"
@@ -117,7 +118,8 @@ void CheckNewGame()
 
 
 /** Action 304 sets fact 413 in Unfinished Business, the others of 303-310
- * that come in later parts of stage 5 change nothing yet. Jerry's actions
+ * that come in later parts of stage 5 change nothing yet, nor does 306 while
+ * Raul is not in the loaded sector (the test raul-suicide). Jerry's actions
  * 301 and 302 are in the test crashscene. Jagged Alliance 2 has no action
  * 304. */
 void CheckActions()
@@ -138,6 +140,7 @@ void CheckActions()
 		Check(std::equal(facts.begin(), facts.end(), gubFact) && std::equal(quests.begin(), quests.end(), gubQuest),
 			ST::format("action {} changes no fact and no quest yet", action));
 	}
+	Check(!UB::WasRaulBlownUp(), "action 306 without Raul in the sector does nothing");
 	// The actions of Jagged Alliance 2 that the scripts of Unfinished
 	// Business use
 	for (UINT16 const action : { 1, 4, 21, 22, 23, 24, 39, 51, 52, 212 })

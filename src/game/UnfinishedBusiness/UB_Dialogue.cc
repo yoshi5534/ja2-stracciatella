@@ -19,6 +19,7 @@
 #include "Soldier_Macros.h"
 #include "Soldier_Profile.h"
 #include "StrategicMap.h"
+#include "UB_Dealers.h"
 #include "UB_GameStart.h"
 #include "UB_Mercs.h"
 
@@ -28,7 +29,6 @@ namespace
 {
 
 constexpr UINT8 BETTY = 73;
-constexpr UINT8 RAUL  = 74;
 constexpr UINT8 RUDY  = 77;
 
 /** How close a merc must be to the character to say something about them */
@@ -153,7 +153,7 @@ bool DoNPCAction(UINT8 const npc, UINT16 const action, UINT8 const quote)
 			return true;
 
 		case NPC_ACTION_RAUL_BLOWS_HIMSELF_UP:
-			Later(action, "5c");
+			BlowUpRaul();
 			return true;
 
 		case NPC_ACTION_HAVE_DEALER_OPEN_BUY_SELL_SCREEN:
@@ -180,9 +180,8 @@ void CheckQuotesWhenLeavingDealer(UINT8 const npc, bool const going_to_trade_scr
 			break;
 
 		case RAUL:
-			// Not while Raul is about to blow himself up: that flag comes
-			// with action 306 in stage 5c.
-			SayQuoteAboutCharacter(npc, QUOTE_JOINING_CAUSE_BUDDY_2_ON_TEAM);
+			// Not while Raul is about to blow himself up
+			if (!WasRaulBlownUp()) SayQuoteAboutCharacter(npc, QUOTE_JOINING_CAUSE_BUDDY_2_ON_TEAM);
 			break;
 
 		case RUDY:

@@ -738,6 +738,8 @@ static void EnterShopKeeperInterface(void)
 
 	// by default re-enable calls to PerformTransaction()
 	gfPerformTransactionInProgress = FALSE;
+
+	if (UB::IsActive()) UB::OnTradeScreenOpened(gbSelectedArmsDealerID);
 }
 
 
@@ -3350,6 +3352,9 @@ static void PerformTransaction(UINT32 uiMoneyFromPlayersAccount)
 			//Move all dealers offered items to the player
 			MoveAllArmsDealersItemsInOfferAreaToPlayersOfferArea( );
 
+			// Unfinished Business: Raul may ask for his musket (quest 26)
+			if (UB::IsActive()) UB::OnTradeWithDealer(gbSelectedArmsDealerID);
+
 
 			//if the arms dealer is the type of person to give change
 			if( SelectedArmsDealer()->hasFlag(ArmsDealerFlag::GIVES_CHANGE) )
@@ -3518,8 +3523,13 @@ static void MovePlayerOfferedItemsOfValueToArmsDealersInventory(void)
 				}
 				else
 				{
+					if (UB::IsActive()) UB::OnItemSoldToDealer(gbSelectedArmsDealerID, o->sItemIndex);
+
+					// Unfinished Business: Raul keeps the musket and the cannon balls to himself
+					bool const keep = UB::IsActive() && UB::KeepItemFromDealer(gbSelectedArmsDealerID, o->sItemIndex);
+
 					//if the dealer doesn't strictly buy items from the player, give the item to the dealer
-					if( SelectedArmsDealer()->type != ARMS_DEALER_BUYS_ONLY )
+					if( !keep && SelectedArmsDealer()->type != ARMS_DEALER_BUYS_ONLY )
 					{
 						// item cease to be merc-owned during this operation
 						AddObjectToArmsDealerInventory(gbSelectedArmsDealerID, &o->ItemObject);
@@ -3620,6 +3630,8 @@ void BeginSkiItemPointer( UINT8 ubSource, INT8 bSlotNum, BOOLEAN fOfferToDealerF
 				//remove the item from the slot
 				ClearPlayersOfferSlot( bSlotNum );
 			}
+
+			if (UB::IsActive()) UB::OnItemTakenBackFromDealer(gbSelectedArmsDealerID, gMoveingItem.sItemIndex);
 
 			//Restrict the cursor to the players offer area and the players inventory
 			Rect.iLeft = 0;//SKI_ITEM_MOVEMENT_AREA_X;
@@ -4671,6 +4683,8 @@ static void EvaluateItemAddedToPlayersOfferArea(INT8 bSlotID, BOOLEAN fFirstOne)
 {
 	UINT32  uiEvalResult = EVAL_RESULT_NORMAL;
 	BOOLEAN fRocketRifleWasEvaluated = FALSE;
+	// The dealer has his own words on this item instead of the usual ones
+	BOOLEAN fDealerHasSaidQuote = FALSE;
 	UINT8   ubNumberOfItemsAddedToRepairDuringThisEvaluation=0;
 
 	INVENTORY_IN_SLOT* const o = &PlayersOfferArea[bSlotID];
@@ -4778,6 +4792,11 @@ static void EvaluateItemAddedToPlayersOfferArea(INT8 bSlotID, BOOLEAN fFirstOne)
 		else // not a repairman
 		{
 			uiEvalResult = EvaluateInvSlot(o);
+			// Unfinished Business: Raul's words on the musket of quest 26
+			if (UB::IsActive() && UB::OnDealerEvaluatesItem(gbSelectedArmsDealerID, o->sItemIndex))
+			{
+				fDealerHasSaidQuote = TRUE;
+			}
 		}
 	}
 	else // dealer doesn't handle this type of object
@@ -4806,7 +4825,7 @@ static void EvaluateItemAddedToPlayersOfferArea(INT8 bSlotID, BOOLEAN fFirstOne)
 	// when evaluating complex items that get split into multiple subobjects, dealer
 	// will talk only about the first one!
 	// don't bother with any of this if shopkeeper can't talk right now
-	if ( fFirstOne && CanShopkeeperOverrideDialogue( ) )
+	if ( fFirstOne && !fDealerHasSaidQuote && CanShopkeeperOverrideDialogue( ) )
 	{
 		INT16 sQuoteNum = -1;
 		UINT8 ubChanceToSayNormalQuote;

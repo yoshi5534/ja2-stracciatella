@@ -7,6 +7,7 @@
 #include "Arms_Dealer_Init.h"
 #include "ArmsDealerInvInit.h"
 #include "Button_System.h"
+#include "Cursors.h"
 #include "ContentManager.h"
 #include "DealerInventory.h"
 #include "DealerModel.h"
@@ -42,6 +43,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <bitset>
 #include <initializer_list>
 #include <map>
@@ -583,7 +585,7 @@ bool HasSaid(ProfileID const character, UINT16 const quote)
 }
 
 
-/** Betty's four quotes while the player decides, 25 % each. 400 draws give
+/** Betty's four quotes while the player decides, about 25 % each. 400 draws give
  * each 100 +- 40, which is more than 4 standard deviations. */
 void CheckBettysRandomQuotes()
 {
@@ -607,11 +609,12 @@ OBJECTTYPE NewItem(UINT16 const item)
 }
 
 
-/** The player buys the item from the dealer, who has nothing else for sale,
- * with the given item (or NOTHING) on the table, and the account pays the
- * rest. The quotes are recorded. Returns true once the trade screen has
- * closed again, with what the account has paid. */
-bool Buy(ProfileID const dealer, UINT16 const item, UINT16 const offer, INT32& paid)
+/** The player buys the item from the dealer, who has nothing else for sale
+ * but the item to keep (after the item in the trade screen), with the given
+ * item (or NOTHING) on the table, and the account pays the rest. The quotes
+ * are recorded. Returns true once the trade screen has closed again, with
+ * what the account has paid. */
+bool Buy(ProfileID const dealer, UINT16 const item, UINT16 const offer, INT32& paid, UINT16 const keep = NOTHING)
 {
 	static enum { START, SHOP, OFFER, PAY, LEAVE } step = START;
 	static INT32 balance;
@@ -620,7 +623,10 @@ bool Buy(ProfileID const dealer, UINT16 const item, UINT16 const offer, INT32& p
 	switch (step)
 	{
 		case START:
-			for (DEALER_ITEM_HEADER& h : gArmsDealersInventory[slot]) h = DEALER_ITEM_HEADER{};
+			for (UINT16 i = 0; i != MAXITEMS; ++i)
+			{
+				if (i != keep) gArmsDealersInventory[slot][i] = DEALER_ITEM_HEADER{};
+			}
 			GuaranteeAtLeastXItemsOfIndex(slot, item, 1);
 			if (offer != NOTHING)
 			{
@@ -684,6 +690,48 @@ bool Buy(ProfileID const dealer, UINT16 const item, UINT16 const offer, INT32& p
 }
 
 
+/** In the open trade screen the player picks a new item, as from a stack of
+ * his merc's, and so puts it on the table of the dealer, who looks at it */
+void PutOnTable(UINT16 const item)
+{
+	gItemPointer = NewItem(item);
+	SetItemPointer(&gItemPointer, GetSelectedMan());
+	BeginSkiItemPointer(PLAYERS_INVENTORY, -1, TRUE);
+}
+
+
+/** How often the character has said the quote since the test began to listen */
+int TimesSaid(ProfileID const character, UINT16 const quote)
+{
+	return static_cast<int>(std::count(gQuotes.begin(), gQuotes.end(), std::make_pair(character, quote)));
+}
+
+
+/** Raul's goods change, by the daily upkeep or at once: that sets fact 405
+ * (his goods have changed since the last visit). He keeps the Barrett. */
+void CheckRaulsNewGoods()
+{
+	UINT16 const barrett = Item("BARRETT");
+	auto const empty = [barrett]
+	{
+		for (UINT16 i = 1; i != MAXITEMS; ++i)
+		{
+			if (i != barrett) gArmsDealersInventory[RAUL_SLOT][i] = DEALER_ITEM_HEADER{};
+		}
+	};
+	empty();
+	SetFactFalse(FACT_RAULS_INVENTORY_CHANGED_SINCE_LAST_VISIT);
+	NextUpkeepDay();
+	NextUpkeepDay();
+	NextUpkeepDay();
+	Check(CheckFact(FACT_RAULS_INVENTORY_CHANGED_SINCE_LAST_VISIT, 0), "Raul's goods of the daily upkeep set fact 405");
+	empty();
+	SetFactFalse(FACT_RAULS_INVENTORY_CHANGED_SINCE_LAST_VISIT);
+	RestockUBDealersInstantly();
+	Check(CheckFact(FACT_RAULS_INVENTORY_CHANGED_SINCE_LAST_VISIT, 0), "Raul's goods at once set fact 405");
+}
+
+
 /** The player opens the trade screen, picks the item, as from a stack of
  * his merc's, and so puts it on the table of the dealer, who doesn't take
  * it, then leaves. Put on the table before the screen opens, it would be
@@ -706,9 +754,7 @@ bool Offer(ProfileID const dealer, UINT16 const item)
 
 		case SHOP:
 			if (!SelfTest::IsSettledIn(SHOPKEEPER_SCREEN)) return false;
-			gItemPointer = NewItem(item);
-			SetItemPointer(&gItemPointer, GetSelectedMan());
-			BeginSkiItemPointer(PLAYERS_INVENTORY, -1, TRUE);
+			PutOnTable(item);
 			step = LISTEN;
 			return false;
 
@@ -738,7 +784,8 @@ bool Offer(ProfileID const dealer, UINT16 const item)
 
 bool SelfTest::DealersStep()
 {
-	static enum { START, LAND, RAUL_SHOP, RAUL_OFFER, RAUL_PAY, RAUL_LEAVE, BETTY_SHOP, BETTY_PAY, BETTY_OUT, BETTY_CHEAP,
+	static enum { START, LAND, RAUL_FIRST, RAUL_SECOND, MUSKET_SHOP, MUSKET_LOOKED_AT, MUSKET_AGAIN, MUSKET_SOLD, MUSKET_OUT,
+		CANNON_BALLS, CANNON_BALLS_SELL, CANNON_BALLS_SOLD, CANNON_BALLS_OUT, RAUL_BARRETT, RAUL_SHOP, RAUL_OFFER, RAUL_PAY, RAUL_LEAVE, BETTY_SHOP, BETTY_PAY, BETTY_OUT, BETTY_CHEAP,
 		BETTY_VIDEO, BETTY_GUN, BETTY_OTHER, BETTY_LEAVE, LOADED, DEVIN_NEAR, DEVIN_BUY, DEVIN_GUN } phase = START;
 	static Money before;
 	static INT32 paid;
@@ -781,8 +828,142 @@ bool SelfTest::DealersStep()
 			// After the arrival, because the days of upkeep move the world clock
 			CheckUBUpkeep(10);
 			CheckUBUsedGoods();
+			CheckRaulsNewGoods();
 			AddDealer(RAUL);
+			Check(!CheckFact(FACT_PLAYER_BOUGHT_SOMETHING_FROM_RAUL, 0), "nothing bought from Raul yet (fact 407)");
+			Check(gubQuest[QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL] == QUESTNOTSTARTED, "quest 26 has not started");
+			Check(UB::DealerItemPrice(RAUL_SLOT, UB::BARRETT, 1000) == 1000, "the Barrett costs what it costs before the musket");
+			phase = RAUL_FIRST;
+			return false;
+		}
+
+		case RAUL_FIRST:
+			// A pistol, which comes before the Barrett in the trade screen
+			if (!Buy(RAUL, GLOCK_17, NOTHING, paid, UB::BARRETT)) return false;
+			Check(HasSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_46) && HasSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_47),
+				"the first purchase from Raul brings his quotes 46 and 47");
+			Check(gubQuest[QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL] == QUESTINPROGRESS, "the first purchase from Raul starts quest 26");
+			Check(!CheckFact(FACT_RAULS_INVENTORY_CHANGED_SINCE_LAST_VISIT, 0), "Raul's trade screen clears fact 405");
+			Check(paid >= 100 && CheckFact(FACT_PLAYER_BOUGHT_SOMETHING_FROM_RAUL, 0),
+				ST::format("paying Raul 100 dollars or more ({}) sets fact 407", paid));
+			phase = RAUL_SECOND;
+			return false;
+
+		case RAUL_SECOND:
+			if (!Buy(RAUL, GLOCK_17, NOTHING, paid, UB::BARRETT)) return false;
+			Check(!HasSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_46) && !HasSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_47),
+				"the second purchase from Raul brings neither quote 46 nor 47");
+			Check(gubQuest[QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL] == QUESTINPROGRESS, "quest 26 runs on");
+			Check(UB::DealerItemPrice(RAUL_SLOT, UB::HAND_CANNON, 500) == 1, "Raul pays 1 dollar for the musket while quest 26 runs");
+			before = Now();
+			gQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
+			waited = 0;
+			EnterShopKeeperInterfaceScreen(RAUL);
+			phase = MUSKET_SHOP;
+			return false;
+
+		case MUSKET_SHOP:
+			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
+			PutOnTable(UB::HAND_CANNON);
+			phase = MUSKET_LOOKED_AT;
+			return false;
+
+		case MUSKET_LOOKED_AT:
+			Check(TimesSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_48) == 1, "Raul says quote 48 on the musket");
+			Check(!HasSaid(RAUL, SK_QUOTES_EVALUATION_RESULT_NORMAL), "quote 48 takes the place of the usual words on the offer");
+			Check(!HasSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_49) && !HasSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_50), "no quote 49 or 50 yet");
+			// The player takes it back from the table, twice, and lets it go
+			for (int i = 0; i != 2; ++i)
+			{
+				BeginSkiItemPointer(PLAYERS_OFFER_AREA, 0, FALSE);
+				Check(gMoveingItem.sItemIndex == UB::HAND_CANNON, "the player has the musket in his hand");
+				SetSkiCursor(CURSOR_NORMAL);
+				if (i == 0) PutOnTable(UB::HAND_CANNON);
+			}
+			Check(TimesSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_49) == 1, "taking the musket back brings quote 49 once");
+			Check(UB::DealerItemPrice(RAUL_SLOT, UB::HAND_CANNON, 500) == 100, "after quote 49 Raul pays 100 dollars for the musket");
+			PutOnTable(UB::HAND_CANNON);
+			phase = MUSKET_AGAIN;
+			return false;
+
+		case MUSKET_AGAIN:
+			if (!ClickTransaction())
+			{
+				Check(++waited < TRADE_FRAMES, "the musket can be sold to Raul");
+				return false;
+			}
+			Check(TimesSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_48) == 1, "Raul says quote 48 only once");
+			Check(TimesSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_50) == 1, "the musket on the table again brings quote 50 once");
+			waited = 0;
+			phase = MUSKET_SOLD;
+			return false;
+
+		case MUSKET_SOLD:
+		{
+			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
+			if (Now().raul == before.raul && ++waited < TRADE_FRAMES) return false;
+			Check(before.raul - Now().raul == 100, ST::format("Raul pays 100 dollars for the musket, not {}", before.raul - Now().raul));
+			Check(HasSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_51), "Raul says quote 51 when he gets the musket");
+			Check(gubQuest[QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL] == QUESTDONE, "selling the musket ends quest 26");
+			CheckStock(RAUL_SLOT, "HAND_CANNON", 0);
+			Check(UB::DealerItemPrice(RAUL_SLOT, UB::BARRETT, 1000) == 500, "after the musket the Barrett costs half");
+			waited = 0;
+			phase = MUSKET_OUT;
+			return false;
+		}
+
+		case MUSKET_OUT:
+			if (!LeaveShop())
+			{
+				Check(++waited < TRADE_FRAMES, "Raul's trade screen closes");
+				return false;
+			}
+			gOnCharacterDialogue = nullptr;
+			before = Now();
+			waited = 0;
+			EnterShopKeeperInterfaceScreen(RAUL);
+			phase = CANNON_BALLS;
+			return false;
+
+		case CANNON_BALLS:
+			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
+			PutOnTable(UB::CLIP_CANNON_BALL);
+			phase = CANNON_BALLS_SELL;
+			return false;
+
+		case CANNON_BALLS_SELL:
+			if (!ClickTransaction())
+			{
+				Check(++waited < TRADE_FRAMES, "the cannon balls can be sold to Raul");
+				return false;
+			}
+			waited = 0;
+			phase = CANNON_BALLS_SOLD;
+			return false;
+
+		case CANNON_BALLS_SOLD:
+			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
+			if (Now().raul == before.raul && ++waited < TRADE_FRAMES) return false;
+			Check(Now().raul < before.raul, "Raul pays for the cannon balls");
+			CheckStock(RAUL_SLOT, "CLIP_CANNON_BALL", 0);
+			waited = 0;
+			phase = CANNON_BALLS_OUT;
+			return false;
+
+		case CANNON_BALLS_OUT:
+			if (!LeaveShop())
+			{
+				Check(++waited < TRADE_FRAMES, "Raul's trade screen closes");
+				return false;
+			}
+			phase = RAUL_BARRETT;
+			return false;
+
+		case RAUL_BARRETT:
+		{
 			// Only the Barrett, on the first place of the trade screen, and a staple
+			GuaranteeAtLeastXItemsOfIndex(RAUL_SLOT, UB::BARRETT, 1);
 			UINT16 const barrett = Item("BARRETT");
 			UINT16 const clip = Item("CLIP9_15");
 			for (UINT16 i = 1; i != MAXITEMS; ++i)
@@ -790,8 +971,8 @@ bool SelfTest::DealersStep()
 				if (i != barrett && i != clip) gArmsDealersInventory[RAUL_SLOT][i] = DEALER_ITEM_HEADER{};
 			}
 			CheckStock(RAUL_SLOT, "BARRETT", 1);
+			GuaranteeAtLeastXItemsOfIndex(RAUL_SLOT, clip, 1);
 			stock = gArmsDealersInventory[RAUL_SLOT][clip].ubTotalItems;
-			Check(!CheckFact(FACT_PLAYER_BOUGHT_SOMETHING_FROM_RAUL, 0), "nothing bought from Raul yet (fact 407)");
 			before = Now();
 			waited = 0;
 			EnterShopKeeperInterfaceScreen(RAUL);
@@ -822,14 +1003,14 @@ bool SelfTest::DealersStep()
 			// Until the money has gone
 			if (Now().balance == before.balance && ++waited < TRADE_FRAMES) return false;
 			Money const after = Now();
-			UINT32 const price = Price(RAUL_SLOT, Item("BARRETT"), true, 1.8f);
+			// Half the price after the musket
+			UINT32 const price = Price(RAUL_SLOT, Item("BARRETT"), true, 1.8f) / 2;
 			Check(after.raul == before.raul + price, ST::format("Raul should get {} dollars for the Barrett, gets {}", price, after.raul - before.raul));
 			Check(after.balance == before.balance - static_cast<INT32>(price),
 				ST::format("the Barrett should cost the player {} dollars, costs {}", price, before.balance - after.balance));
 			CheckStock(RAUL_SLOT, "BARRETT", 0);
 			CheckStock(RAUL_SLOT, "CLIP9_15", stock);
 			Check(RaulHasSoldBarrett(), "Raul knows that he has sold the Barrett");
-			Check(CheckFact(FACT_PLAYER_BOUGHT_SOMETHING_FROM_RAUL, 0), "paying 100 dollars or more to Raul sets fact 407");
 			phase = RAUL_LEAVE;
 			return false;
 		}
@@ -933,6 +1114,8 @@ bool SelfTest::DealersStep()
 		case LOADED:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(RaulHasSoldBarrett(), "Raul knows after loading that he has sold the Barrett");
+			Check(UB::DealerItemPrice(RAUL_SLOT, UB::BARRETT, 1000) == 500, "after loading the Barrett costs half");
+			Check(gubQuest[QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL] == QUESTDONE, "quest 26 is done after loading");
 			CheckUBChances();
 			CheckUBUpkeep(5);
 			CheckQuestGoods();
@@ -973,7 +1156,9 @@ bool SelfTest::DealersStep()
 			if (!Offer(DEVIN, GLOCK_17)) return false;
 			Check(HasSaid(DEVIN, SK_QUOTES_NOT_INTERESTED_IN_THIS_ITEM) && !HasSaid(DEVIN, UB::SK_QUOTE_NPC_SPECIFIC_40),
 				"Devin turns down a gun as in Jagged Alliance 2 (quote 4)");
+			SetFactFalse(FACT_RAULS_INVENTORY_CHANGED_SINCE_LAST_VISIT);
 			CheckJA2Upkeep();
+			Check(!CheckFact(FACT_RAULS_INVENTORY_CHANGED_SINCE_LAST_VISIT, 0), "the upkeep of Jagged Alliance 2 does not set fact 405");
 			return true;
 	}
 	return false;

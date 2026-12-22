@@ -17,6 +17,7 @@
 #include "DealerModel.h"
 #include "GameInstance.h"
 #include "MagazineModel.h"
+#include "UB_Dealers.h"
 #include "UB_Items.h"
 #include "UnfinishedBusiness.h"
 #include "WeaponModels.h"
@@ -358,6 +359,15 @@ void RestockUBDealersInstantly()
 }
 
 
+// The dealer gets new goods in the upkeep. Unfinished Business: by any way,
+// Raul's goods are then new to the player (fact 405).
+static void RestockItem(ArmsDealerID const d, UINT16 const item, UINT8 const n)
+{
+	ArmsDealerGetsFreshStock(d, item, n);
+	if (UB::IsActive()) UB::OnDealerGetsFreshStock(d);
+}
+
+
 // instantly: Unfinished Business, Betty and Raul get what they order at once
 static void CheckOnItemQuantities(bool const instantly)
 {
@@ -428,7 +438,7 @@ static void CheckOnItemQuantities(bool const instantly)
 								// eliminate the ordering delay and stock the items instantly!
 								// This is just a way to reward the player right away for making
 								// progress without the reordering lag...
-								ArmsDealerGetsFreshStock( ubArmsDealer, usItemIndex, ubNumItems );
+								RestockItem( ubArmsDealer, usItemIndex, ubNumItems );
 							}
 							else
 							{
@@ -458,7 +468,7 @@ static void CheckOnItemQuantities(bool const instantly)
 								if (instantly)
 								{
 									// The order arrives today
-									ArmsDealerGetsFreshStock(ubArmsDealer, usItemIndex, ubNumItems);
+									RestockItem(ubArmsDealer, usItemIndex, ubNumItems);
 									gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].ubQtyOnOrder = 0;
 									gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].uiOrderArrivalTime = 0;
 								}
@@ -471,7 +481,7 @@ static void CheckOnItemQuantities(bool const instantly)
 					//and today is the day the items come in
 					if( gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].uiOrderArrivalTime >= GetWorldDay() )
 					{
-						ArmsDealerGetsFreshStock( ubArmsDealer, usItemIndex, gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].ubQtyOnOrder);
+						RestockItem( ubArmsDealer, usItemIndex, gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].ubQtyOnOrder);
 
 						//reset order
 						gArmsDealersInventory[ ubArmsDealer ][ usItemIndex ].ubQtyOnOrder = 0;
@@ -1819,6 +1829,12 @@ BOOLEAN AddDeadArmsDealerItemsToWorld(SOLDIERTYPE const* const pSoldier)
 	// mark the dealer as being out of business!
 	gArmsDealerStatus[ bArmsDealer ].fOutOfBusiness = TRUE;
 
+	// Unfinished Business: Raul takes it all with him when he blows himself
+	// up, and booby traps it otherwise
+	UB::DealerDrop const drop = UB::IsActive() ? UB::HowDealerDropsItems(pSoldier->ubProfile) : UB::DealerDrop::Normal;
+	if (drop == UB::DealerDrop::Nothing) return TRUE;
+	bool const booby_trap = drop == UB::DealerDrop::BoobyTrapped;
+
 	//loop through all the items in the dealer's inventory, and drop them all where the dealer was set up.
 
 	for (auto item : *GCM->items()) {
@@ -1851,6 +1867,7 @@ BOOLEAN AddDeadArmsDealerItemsToWorld(SOLDIERTYPE const* const pSoldier)
 					ubNowDropping = std::min(ubLeftToDrop, ubHowManyMaxAtATime);
 
 					MakeObjectOutOfDealerItems( usItemIndex, &SpclItemInfo, &TempObject, ubNowDropping );
+					if (booby_trap) UB::BoobyTrapDealerItem(TempObject);
 					AddItemToPool( pSoldier->sInitialGridNo, &TempObject, INVISIBLE, 0, 0, 0 );
 
 					ubLeftToDrop -= ubNowDropping;
@@ -1869,6 +1886,7 @@ BOOLEAN AddDeadArmsDealerItemsToWorld(SOLDIERTYPE const* const pSoldier)
 				if ( pSpecialItem->fActive )
 				{
 					MakeObjectOutOfDealerItems(usItemIndex, &(pSpecialItem->Info), &TempObject, 1 );
+					if (booby_trap) UB::BoobyTrapDealerItem(TempObject);
 					AddItemToPool( pSoldier->sInitialGridNo, &TempObject, INVISIBLE, 0, 0, 0 );
 					RemoveItemFromArmsDealerInventory( bArmsDealer, usItemIndex, &(pSpecialItem->Info), 1 );
 				}
@@ -1886,6 +1904,7 @@ BOOLEAN AddDeadArmsDealerItemsToWorld(SOLDIERTYPE const* const pSoldier)
 	if( gArmsDealerStatus[ bArmsDealer ].uiArmsDealersCash > 0 )
 	{
 		CreateMoney(gArmsDealerStatus[bArmsDealer].uiArmsDealersCash, &TempObject);
+		if (booby_trap) UB::BoobyTrapDealerItem(TempObject);
 
 		//add the money item to the dealers feet
 		AddItemToPool( pSoldier->sInitialGridNo, &TempObject, INVISIBLE, 0, 0, 0 );
