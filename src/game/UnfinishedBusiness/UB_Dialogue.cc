@@ -127,7 +127,8 @@ bool DoNPCAction(UINT8 const npc, UINT16 const action, UINT8 const quote)
 	switch (action)
 	{
 		case NPC_ACTION_TRIGGER_JERRY_CONVERSATION_WITH_PGC_1:
-			TalkAboutTheCrash();
+			// Only in the talk after the crash, not again after its end
+			if (GetJerryTalk() == JerryTalk::Talking) TalkAboutTheCrash();
 			return true;
 
 		case NPC_ACTION_TRIGGER_JERRY_CONVERSATION_WITH_PGC_2:
@@ -259,6 +260,10 @@ void SayDelayedMercQuote(UINT32 const event_param)
 
 void EndJerrysTalk()
 {
+	// Once only: his record 11 may still come after the talk has ended, such
+	// as after loading or once the talk was cut off
+	if (GetJerryTalk() != JerryTalk::Talking) return;
+
 	// PerformJerryMiloAction302 of the original. Fixed: it collects the
 	// mercs into room for three, so a fourth one overran it.
 	std::vector<SOLDIERTYPE*> const mercs = QualifiedMercsInSector();

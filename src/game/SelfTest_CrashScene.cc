@@ -3,9 +3,11 @@
 #include "SelfTest_World.h"
 
 #include "Animation_Control.h"
+#include "Auto_Resolve.h"
 #include "Campaign_Types.h"
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
+#include "Faces.h"
 #include "GameInstance.h"
 #include "Game_Clock.h"
 #include "Game_Events.h"
@@ -13,11 +15,14 @@
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "Handle_UI.h"
+#include "Interface_Panels.h"
 #include "Isometric_Utils.h"
 #include "JAScreens.h"
 #include "LOS.h"
 #include "Logger.h"
 #include "Map_Information.h"
+#include "Map_Screen_Interface_Bottom.h"
+#include "MapScreen.h"
 #include "MessageBoxScreen.h"
 #include "OppList.h"
 #include "Overhead.h"
@@ -29,9 +34,12 @@
 #include "Soldier_Create.h"
 #include "Soldier_Profile.h"
 #include "Sound_Control.h"
+#include "Strategic_Movement.h"
+#include "StrategicMap.h"
 #include "Timer_Control.h"
 #include "UB_Dialogue.h"
 #include "UB_GameStart.h"
+#include "UB_Laptop.h"
 #include "UnfinishedBusiness.h"
 #include "WorldMan.h"
 
@@ -165,7 +173,7 @@ void CheckLanding()
 
 
 /** An enemy turns up, the squad sees it and the battle begins */
-void EnemyTurnsUp()
+SOLDIERTYPE& EnemyTurnsUp()
 {
 	SECTORINFO& sector = SectorInfo[UB::CRASH_SITE_SECTOR.AsByte()];
 	sector.ubNumTroops = 1;
@@ -194,6 +202,68 @@ void EnemyTurnsUp()
 	if (!(gTacticalStatus.uiFlags & INCOMBAT)) EnterCombatMode(OUR_TEAM);
 	Check(gTacticalStatus.uiFlags & INCOMBAT, "the battle is turn-based");
 	SLOGI("Self test: an enemy on tile {} during the crash", enemy->sGridNo);
+	return *enemy;
+}
+
+
+/** The enemy of EnemyTurnsUp() goes, and the battle ends */
+void EndBattle(SOLDIERTYPE& enemy)
+{
+	TacticalRemoveSoldier(enemy);
+	SECTORINFO& sector = SectorInfo[UB::CRASH_SITE_SECTOR.AsByte()];
+	sector.ubNumTroops = 0;
+	sector.ubTroopsInBattle = 0;
+	Check(CheckForEndOfBattle(FALSE), "the battle is over");
+	Check(!(gTacticalStatus.uiFlags & INCOMBAT) && !gTacticalStatus.fEnemyInSector, "the squad is no longer in a battle");
+}
+
+
+/** Count of the quote of the merc among gQuotes */
+size_t TimesSaid(UINT8 const merc, UINT16 const quote)
+{
+	return static_cast<size_t>(std::count(gQuotes.begin(), gQuotes.end(), std::make_pair(merc, quote)));
+}
+
+
+/** Action 302, and also 301, after the talk: nothing more is said (Final
+ * review 5b, Minor 2) */
+void CheckTalkEndsOnce()
+{
+	DeleteAllStrategicEventsOfType(EVENT_UB_DELAYED_MERC_QUOTE);
+	gQuotes.clear();
+	gOnCharacterDialogue = RecordQuote;
+	UB::DoNPCAction(UB::JERRY, UB::NPC_ACTION_TRIGGER_JERRY_CONVERSATION_WITH_PGC_2, 11);
+	UB::DoNPCAction(UB::JERRY, UB::NPC_ACTION_TRIGGER_JERRY_CONVERSATION_WITH_PGC_1, 10);
+	gOnCharacterDialogue = nullptr;
+	Check(gQuotes.empty(), ST::format("nobody says anything when Jerry's actions come again after his talk, but {} quotes", gQuotes.size()));
+	Check(!DelayedQuoteEvent(PLAYER_CHARACTER, QUOTE_BRR), "nobody is going to say again that it is cold");
+	Check(UB::GetJerryTalk() == UB::JerryTalk::Done, "Jerry's talk stays over");
+}
+
+
+/** The squad is not with Jerry at the crash site when the message about the
+ * antenna is due: what it changes is done, but nothing is shown or said
+ * (Final review 5b, Important 1) */
+void CheckSilentEnd(ST::string const& when)
+{
+	Check(guiCurrentScreen != MSG_BOX_SCREEN && guiPendingScreen != MSG_BOX_SCREEN, "no message about the antenna " + when);
+	Check(UB::GetJerryTalk() == UB::JerryTalk::Done, "Jerry's talk is over " + when);
+	Check(gubQuest[QUEST_FIX_LAPTOP] == QUESTINPROGRESS && UB::IsLaptopBroken(), "the laptop is broken " + when);
+	for (auto const& [character, quote] : gQuotes)
+	{
+		Check(character != UB::JERRY, ST::format("Jerry says nothing {}, but quote {}", when, quote));
+		Check(quote != QUOTE_LAME_REFUSAL && quote != QUOTE_DEATH_RATE_REFUSAL && quote != QUOTE_PC_DROPPED_OMERTA &&
+			quote != QUOTE_HATED_1_ARRIVES && quote != QUOTE_HATED_2_ARRIVES,
+			ST::format("nobody talks about Jerry or the others {}, but {} says quote {}", when, character, quote));
+	}
+	Check(!DelayedQuoteEvent(PLAYER_CHARACTER, QUOTE_BRR), "nobody is going to say that it is cold " + when);
+}
+
+
+/** Jerry's message about the antenna becomes due, as by its event */
+void MessageBecomesDue()
+{
+	UB::SayDelayedMercQuote(UB::JERRY + (static_cast<UINT32>(UB::DQ_JERRY_BROKE_TRANSMITTER) << 16));
 }
 
 
@@ -222,7 +292,12 @@ void CheckBrr()
 
 bool SelfTest::CrashSceneStep()
 {
-	static enum { START, LANDING, LOADED, LOADED_WITHOUT_SCENE, LOADED_AGAIN, AFTER_LOAD, CUT_OFF_START, CUT_OFF } phase = START;
+	static enum
+	{
+		START, LANDING, LOADED, LOADED_WITHOUT_SCENE, LOADED_AGAIN, AFTER_LOAD, CUT_OFF_START, CUT_OFF,
+		MESSAGE_IN_BATTLE, MESSAGE_AFTER_BATTLE, LEAVING_MAP, LEAVING_EXIT, LEFT
+	} phase = START;
+	static SOLDIERTYPE* enemy = nullptr;
 	static UINT32 cut_off_at = 0;
 	static bool keys_pressed = false;
 	static bool landed = false;
@@ -533,6 +608,107 @@ bool SelfTest::CrashSceneStep()
 			gOnCharacterDialogue = nullptr;
 			Check(GetJA2Clock() - cut_off_at >= UB::JERRY_TALK_TIMEOUT, "the talk had its time before it ends");
 			CheckEndOfTalk(GetWorldTotalSeconds(), "after his records were cut off");
+			CheckTalkEndsOnce();
+
+			// The message becomes due in a battle in H7 (Final review 5b,
+			// Minor 5)
+			enemy = &EnemyTurnsUp();
+			UB::SetJerryTalk(UB::JerryTalk::Message);
+			frames = 0;
+			phase = MESSAGE_IN_BATTLE;
+			return false;
+
+		case MESSAGE_IN_BATTLE:
+			Check(guiCurrentScreen != MSG_BOX_SCREEN, "the message about the antenna waits until the battle is over");
+			if (!IsSettledIn(GAME_SCREEN) || ++frames < 60) return false;
+			Check(UB::GetJerryTalk() == UB::JerryTalk::Message, "the message is still due in the battle");
+			EndBattle(*enemy);
+			enemy = nullptr;
+			gQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
+			frames = 0;
+			phase = MESSAGE_AFTER_BATTLE;
+			return false;
+
+		case MESSAGE_AFTER_BATTLE:
+			Check(++frames < MAX_FRAMES_AFTER_LOAD, ST::format("Jerry's talk comes after the battle and ends (talk {}, screen {}, dialogue {}, flags {#x})",
+				int(UB::GetJerryTalk()), int(guiCurrentScreen), DialogueQueueIsEmptyAndNobodyIsTalking(), gTacticalStatus.uiFlags));
+			if (IsSettledIn(MSG_BOX_SCREEN))
+			{
+				SLOGI("Self test: a message box after the battle, talk {}, flags {}", int(UB::GetJerryTalk()), int(gMsgBox.usFlags));
+				PressKey(SDLK_RETURN);
+				return false;
+			}
+			if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+			if (UB::GetJerryTalk() != UB::JerryTalk::Done || !DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
+			gOnCharacterDialogue = nullptr;
+			Check(TimesSaid(PLAYER_CHARACTER, QUOTE_LAME_REFUSAL) == 1, ST::format("after the battle the player's character finds it a lame excuse once, not {} times",
+				TimesSaid(PLAYER_CHARACTER, QUOTE_LAME_REFUSAL)));
+
+			// The player leaves H7 for H8 before the message comes (Final
+			// review 5b, Important 1). The silent end also starts quest 24
+			// should it not run.
+			// The cold of the talk after the battle does not count
+			DeleteAllStrategicEventsOfType(EVENT_UB_DELAYED_MERC_QUOTE);
+			UB::SetJerryTalk(UB::JerryTalk::Waiting);
+			gubQuest[QUEST_FIX_LAPTOP] = QUESTNOTSTARTED;
+			GoToMapScreenFromTactical();
+			phase = LEAVING_MAP;
+			return false;
+
+		case LEAVING_MAP:
+		{
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			SGPSector const h7 = UB::CRASH_SITE_SECTOR;
+			SGPSector const h8(8, 8);
+			EliminateAllEnemies(h8);
+			std::vector<GROUP*> squads;
+			CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				if (s->sSector != h7 || s->fBetweenSectors) continue;
+				GROUP* const g = GetGroup(s->ubGroupID);
+				if (g && std::find(squads.begin(), squads.end(), g) == squads.end()) squads.push_back(g);
+			}
+			for (GROUP* const g : squads) PlaceGroupInSector(*g, h7, h8, false);
+			Check(PlayerMercsInSector(h7) == 0, "the squad has left H7");
+			// Due on the map, while H7 with Jerry is still loaded
+			MessageBecomesDue();
+			Check(UB::GetJerryTalk() == UB::JerryTalk::Message, "the message waits for the tactical view while H7 is loaded");
+			ChangeSelectedMapSector(h8);
+			frames = 0;
+			phase = LEAVING_EXIT;
+			return false;
+		}
+
+		case LEAVING_EXIT:
+			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
+			{
+				Check(++frames < MAX_FRAMES_AFTER_LOAD, "the squad can enter H8");
+				return false;
+			}
+			gQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
+			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+			phase = LEFT;
+			return false;
+
+		case LEFT:
+			Check(guiCurrentScreen != MSG_BOX_SCREEN, "no message about the antenna in H8");
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(gWorldSector == SGPSector(8, 8), ST::format("H8 is loaded, not {}", gWorldSector));
+			CheckSilentEnd("in H8, after leaving H7 before the message");
+
+			// Due while H8 is loaded
+			UB::SetJerryTalk(UB::JerryTalk::Waiting);
+			MessageBecomesDue();
+			CheckSilentEnd("when it becomes due in H8");
+
+			// A game saved in H8 with the message due
+			UB::SetJerryTalk(UB::JerryTalk::Message);
+			Check(SaveGame("leftcrash", "leftcrash"), "the game can be saved in H8 with the message due");
+			LoadSavedGame("leftcrash");
+			CheckSilentEnd("after loading a game saved in H8 with the message due");
+			gOnCharacterDialogue = nullptr;
 			return true;
 	}
 	return false;

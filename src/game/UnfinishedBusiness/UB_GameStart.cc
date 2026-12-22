@@ -10,6 +10,7 @@
 #include "Interface.h"
 #include "Interface_Dialogue.h"
 #include "Logger.h"
+#include "Map_Information.h"
 #include "MessageBoxScreen.h"
 #include "NewStrings.h"
 #include "NPC.h"
@@ -23,6 +24,7 @@
 #include "Soldier_Profile.h"
 #include "Sound_Control.h"
 #include "Strategic.h"
+#include "StrategicMap.h"
 #include "Strategic_Turns.h"
 #include "Timer_Control.h"
 #include "UB_Dialogue.h"
@@ -271,6 +273,29 @@ SOLDIERTYPE* RandomMercInSector()
 }
 
 
+/** Is the squad with Jerry at the crash site, so that the message about the
+ * antenna and his talk belong where they come? */
+bool IsSquadWithJerry()
+{
+	if (!gfWorldLoaded || gWorldSector != UB::CRASH_SITE_SECTOR) return false;
+	SOLDIERTYPE const* const jerry = FindSoldierByProfileID(UB::JERRY);
+	return jerry && jerry->bInSector && jerry->bLife >= OKLIFE;
+}
+
+
+/** The squad is not with Jerry when the message is due, such as when the
+ * player went to the map at once and left H7: what the crash has changed
+ * stays, but nobody is told about the antenna, and nobody talks. The
+ * original shows the message and the rest of the talk in whatever sector
+ * comes next. */
+void EndJerrysTalkSilently()
+{
+	SLOGI("The squad is not with Jerry at the crash site, his talk about the antenna ends without a word");
+	if (gubQuest[QUEST_FIX_LAPTOP] == QUESTNOTSTARTED) StartQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
+	UB::SetJerryTalk(UB::JerryTalk::Done);
+}
+
+
 /** The player has read the message: Jerry's record 10 (action 301), as
  * InitJerriesSpeechCallBack of the original */
 void TransmitterMessageRead(MessageBoxReturnValue)
@@ -293,11 +318,18 @@ void TransmitterMessageRead(MessageBoxReturnValue)
 void ShowTransmitterMessage()
 {
 	if (g_transmitter_message_open || DialogueActive() || gfInTalkPanel) return;
+	if (!IsSquadWithJerry())
+	{
+		EndJerrysTalkSilently();
+		return;
+	}
+	// Not in the middle of a battle: after it, if the squad is still there
+	if (gTacticalStatus.uiFlags & INCOMBAT) return;
 	SOLDIERTYPE const* const s = RandomMercInSector();
 	if (!s)
 	{
 		// The original stops here. Nobody is there to talk with Jerry.
-		UB::SetJerryTalk(UB::JerryTalk::Done);
+		EndJerrysTalkSilently();
 		return;
 	}
 	g_transmitter_message_open = true;
@@ -454,6 +486,7 @@ void UB::ResumeCrashSceneAfterLoad()
 	g_talk_idle_since.reset();
 	// The rest of the talk is not in the save, its end comes at once
 	if (GetJerryTalk() == JerryTalk::Talking) EndJerrysTalk();
+	if (GetJerryTalk() == JerryTalk::Message && !IsSquadWithJerry()) EndJerrysTalkSilently();
 	if (!IsCrashSceneRunning())
 	{
 		Unlock();
@@ -525,5 +558,10 @@ bool UB::IsJerryTalkPending()
 void UB::JerryBrokeTransmitter()
 {
 	if (GetJerryTalk() != JerryTalk::Waiting) return;
+	if (!IsSquadWithJerry())
+	{
+		EndJerrysTalkSilently();
+		return;
+	}
 	SetJerryTalk(JerryTalk::Message);
 }

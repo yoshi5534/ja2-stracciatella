@@ -1597,7 +1597,7 @@ constexpr Test TESTS[] = {
 	{ "ending-missing", [] { return EndingStep(EndingVideoData::Missing); }, 2 * MAX_FRAMES },
 	{ "ending-video", [] { return EndingStep(EndingVideoData::TestClip); }, 2 * MAX_FRAMES },
 	{ "helicrash", HeliCrashStep },
-	{ "crashscene", CrashSceneStep, 2 * MAX_FRAMES },
+	{ "crashscene", CrashSceneStep, 3 * MAX_FRAMES },
 	// Waits for Jerry's lines, then for the squad to get up after the crash
 	{ "jerrymap", JerryMapStep, 2 * MAX_FRAMES },
 	// Waits for the squad to get up after the crash, then for the laptop and

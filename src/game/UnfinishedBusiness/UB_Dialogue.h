@@ -63,6 +63,7 @@ namespace UB
 	 * with the quotes of Unfinished Business finds Jerry's story a lame
 	 * excuse, another one (the same if alone) says in 15 seconds that it is
 	 * cold, unless gone from H7, and the mercs say what they think of who
-	 * else has arrived. */
+	 * else has arrived. Only while the talk goes on (JerryTalk::Talking), so
+	 * it comes once. */
 	void EndJerrysTalk();
 }

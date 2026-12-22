@@ -81,7 +81,8 @@ namespace UB
 		None = 0,
 		/** Everybody is up, the message about the antenna comes */
 		Waiting = 1,
-		/** The message is due, in the tactical view */
+		/** The message is due, in the tactical view of H7 with Jerry there,
+		 * after any battle. Elsewhere the talk ends without it. */
 		Message = 2,
 		/** The player has read it, Jerry and the mercs talk (actions 301 and 302) */
 		Talking = 3,
@@ -98,7 +99,9 @@ namespace UB
 	bool IsJerryTalkPending();
 
 	/** The time for the message about the antenna has come (the delayed
-	 * quote DQ_JERRY_BROKE_TRANSMITTER). The tactical view shows it. */
+	 * quote DQ_JERRY_BROKE_TRANSMITTER). The tactical view shows it, if the
+	 * squad is still with Jerry in H7; else the talk ends at once without a
+	 * word, the laptop stays broken. */
 	void JerryBrokeTransmitter();
 
 	/** The delays for a squad of the given size, drawn as the original draws
@@ -127,8 +130,9 @@ namespace UB
 	/** A game has been loaded. If mercs were lying on the ground after the
 	 * crash, they lie on the ground again, and a merc who was already saying
 	 * why gets up at once. If not, a lock of the interface that the scene of
-	 * the game before had left ends. Call it once the loaded sector is set up
-	 * while Unfinished Business is active. */
+	 * the game before had left ends. Jerry's talk ends if it was going on,
+	 * and without a word if its message was due away from him. Call it once
+	 * the loaded sector is set up while Unfinished Business is active. */
 	void ResumeCrashSceneAfterLoad();
 
 	/** Jerry comes to his tile at the crash site through his profile, when
