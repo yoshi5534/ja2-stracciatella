@@ -233,6 +233,7 @@ Offene Punkte aus 5c:
   `QUEST_KILL_DEIDRANNA`. Mit UB liest nichts die JA2-Quest, ihr Ende ist harmlos (Test
   `bloodcats-betty`). Trennen erst, wenn Lua oder C++ die Quest von JA2 abfragt.
 - **Granate von Raul:** Dass Raul selbst der Werfer ist, prüft kein Test, nur der Code.
+- **Raul überlebt die Granate:** Dass er später ohne Beute und ohne Fallen stirbt, prüft kein Test, nur der Code.
 
 Offene Punkte aus 5b:
 

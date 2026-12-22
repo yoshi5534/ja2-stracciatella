@@ -69,11 +69,11 @@
   - `ST::string const& UB::MailSenderName(UINT8 sender)` – Miguel aus `NS_UB_MAIL_SENDER_MIGUEL`, sonst `pSenderNameList[sender]`.
 - `UB::OnLaptopFixed()` ruft: `SendQuestMailsOfFixedLaptop()`, dann die vorhandenen A.I.M.-Antworten und I.M.P.-Erinnerung, dann `UB::SendSectorMails(nullptr, true)` (Task 2; bis dahin fehlt der Aufruf).
 
-- [ ] **Step 1: Failing Selbsttest** (`laptopquest` erweitert): Nach dem Kauf des Senders über den Handelsbildschirm stehen im Posteingang nacheinander Pilot vermisst, Kontakt aufnehmen, A.I.M.-Werbung 1, M.E.R.C.-Werbung 1, A.I.M.-Werbung 2, Miguel Hallo (ohne Manuel im Team keine Manuel-Mail; zweiter Durchlauf mit Manuel im Team per `RecruitRPC` bzw. dem Weg des Tests: Manuel-Mail vor Miguel), jeweils Betreff gleich dem Eintrag aus `email25.edt` (vom Test selbst gelesen), Absender Enrico/A.I.M./Speck/Miguel, Miguels Absendername gleich `NS_UB_MAIL_SENDER_MIGUEL`. Danach wie bisher die wartenden Mails. `ub.laptop.gifts` gesetzt. Kontakt-Mail dreimal öffnen, 4 Stunden vorspulen: genau eine „Verstanden“-Mail, Bit `0x01` gesetzt; noch einmal öffnen und vorspulen: keine weitere. Ein zweiter `EndQuest(QUEST_FIX_LAPTOP)` bringt keine Mail. Mit `-` (JA2): keine dieser Mails, Absender unverändert.
-- [ ] **Step 2: Lauf bestätigt das Fehlschlagen** an der ersten fehlenden Mail.
-- [ ] **Step 3: Umsetzen** (Entscheidungen 1, 2, 5, 6). Fehlende Absender-/Event-Fälle ohne UB nicht anfassen.
-- [ ] **Step 4: Selbsttest `laptopquest` mit und ohne UB grün**, `emails` und `crashscene` weiter grün.
-- [ ] **Step 5: Commit** `Send the mails of the fixed laptop in Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest** (`laptopquest` erweitert): Nach dem Kauf des Senders über den Handelsbildschirm stehen im Posteingang nacheinander Pilot vermisst, Kontakt aufnehmen, A.I.M.-Werbung 1, M.E.R.C.-Werbung 1, A.I.M.-Werbung 2, Miguel Hallo (ohne Manuel im Team keine Manuel-Mail; zweiter Durchlauf mit Manuel im Team per `RecruitRPC` bzw. dem Weg des Tests: Manuel-Mail vor Miguel), jeweils Betreff gleich dem Eintrag aus `email25.edt` (vom Test selbst gelesen), Absender Enrico/A.I.M./Speck/Miguel, Miguels Absendername gleich `NS_UB_MAIL_SENDER_MIGUEL`. Danach wie bisher die wartenden Mails. `ub.laptop.gifts` gesetzt. Kontakt-Mail dreimal öffnen, 4 Stunden vorspulen: genau eine „Verstanden“-Mail, Bit `0x01` gesetzt; noch einmal öffnen und vorspulen: keine weitere. Ein zweiter `EndQuest(QUEST_FIX_LAPTOP)` bringt keine Mail. Mit `-` (JA2): keine dieser Mails, Absender unverändert.
+- [x] **Step 2: Lauf bestätigt das Fehlschlagen** an der ersten fehlenden Mail.
+- [x] **Step 3: Umsetzen** (Entscheidungen 1, 2, 5, 6). Fehlende Absender-/Event-Fälle ohne UB nicht anfassen.
+- [x] **Step 4: Selbsttest `laptopquest` mit und ohne UB grün**, `emails` und `crashscene` weiter grün.
+- [x] **Step 5: Commit** `Send the mails of the fixed laptop in Unfinished Business`.
 
 ### Task 2: Mails der Sektoren
 
@@ -87,12 +87,12 @@
   - `UINT8 UB::SectorMailsDue(SGPSector const* entered, bool laptop_just_fixed, std::function<bool(SGPSector const&)> const& visited, UINT8 sent)` – reine Funktion: Bits aus Entscheidung 1/7, die jetzt fällig sind (ohne `sent`), ohne Prüfung von Laptop, Miguel, Jerry, Manuel.
   - `void UB::SendSectorMails(SGPSector const* entered, bool laptop_just_fixed)` – kehrt zurück, solange `IsLaptopBroken()` und nicht `laptop_just_fixed`; sendet je Bit die Mail (Entscheidung 7) und setzt die Bits.
 
-- [ ] **Step 1: Failing Unit-Tests** `UBQuestMails.*`: `SectorMailsDue(&J11, false, …, 0) == 0x02`; `&I12` → `0x02`; `&J11-1` (z = 1) → `0` (behobener Fehler); `&I12-1` → `0`; `&J13` → `0x04`; `&J14-1` → `0x08`; `&J14` → `0`; schon gesendet (`sent = 0x02`, `&J11`) → `0`; `nullptr, true` mit besuchten I12 und J14-1 → `0x0A`; `nullptr, false` → `0`.
-- [ ] **Step 2: Selbsttest-Teil** in `laptopquest`: J11 bei kaputtem Laptop betreten → keine Mail; Sender kaufen → „Miguel entschuldigt sich“ nach den Quest-Mails; danach I12 betreten → keine zweite; J13 betreten → Miguel krank; J14-1 mit totem Jerry → keine Mail, Bit `0x08` gesetzt. Laden eines Spielstands in J13 schickt nichts.
-- [ ] **Step 3: Lauf bestätigt das Fehlschlagen.**
-- [ ] **Step 4: Umsetzen** (Entscheidung 7).
-- [ ] **Step 5: Unit-Tests und `laptopquest` mit und ohne UB grün.**
-- [ ] **Step 6: Commit** `Send the mails of the sectors once the laptop works`.
+- [x] **Step 1: Failing Unit-Tests** `UBQuestMails.*`: `SectorMailsDue(&J11, false, …, 0) == 0x02`; `&I12` → `0x02`; `&J11-1` (z = 1) → `0` (behobener Fehler); `&I12-1` → `0`; `&J13` → `0x04`; `&J14-1` → `0x08`; `&J14` → `0`; schon gesendet (`sent = 0x02`, `&J11`) → `0`; `nullptr, true` mit besuchten I12 und J14-1 → `0x0A`; `nullptr, false` → `0`.
+- [x] **Step 2: Selbsttest-Teil** in `laptopquest`: J11 bei kaputtem Laptop betreten → keine Mail; Sender kaufen → „Miguel entschuldigt sich“ nach den Quest-Mails; danach I12 betreten → keine zweite; J13 betreten → Miguel krank; J14-1 mit totem Jerry → keine Mail, Bit `0x08` gesetzt. Laden eines Spielstands in J13 schickt nichts.
+- [x] **Step 3: Lauf bestätigt das Fehlschlagen.**
+- [x] **Step 4: Umsetzen** (Entscheidung 7).
+- [x] **Step 5: Unit-Tests und `laptopquest` mit und ohne UB grün.**
+- [x] **Step 6: Commit** `Send the mails of the sectors once the laptop works`.
 
 ### Task 3: Geschenke von A.I.M. und M.E.R.C., Specks zweite Begrüßung
 
@@ -103,11 +103,11 @@
 **Interfaces:**
 - Consumes: `UB::HaveAimAndMercGifts()` (Task 1), Merker-Helfer für `ub.speck.said_*` in `Mercs.cc`.
 
-- [ ] **Step 1: Failing Selbsttest:** Vor dem Reparieren hat ein angeheuerter A.I.M.-Söldner kein Messer. Nach dem Reparieren: A.I.M.-Söldner hat genau ein `SAM_GARVER_COMBAT_KNIFE` (Name des Gegenstands aus den UB-Daten nicht leer), M.E.R.C.-Söldner Schirm, Feldflasche, Uhr, Messer; I.M.P.-Charakter nichts davon. Erster Besuch der M.E.R.C.-Seite danach: Speck 88-93 in dieser Reihenfolge, beim nächsten Besuch nicht wieder, auch nach Speichern/Laden nicht. Mit `-` (JA2): keine Geschenke, Speck wie bisher.
-- [ ] **Step 2: Lauf bestätigt das Fehlschlagen.**
-- [ ] **Step 3: Umsetzen** (Entscheidungen 8, 9).
-- [ ] **Step 4: `laptopquest`, `hiring` mit und ohne UB grün.**
-- [ ] **Step 5: Commit** `Give the gifts of A.I.M. and M.E.R.C. after the laptop quest`.
+- [x] **Step 1: Failing Selbsttest:** Vor dem Reparieren hat ein angeheuerter A.I.M.-Söldner kein Messer. Nach dem Reparieren: A.I.M.-Söldner hat genau ein `SAM_GARVER_COMBAT_KNIFE` (Name des Gegenstands aus den UB-Daten nicht leer), M.E.R.C.-Söldner Schirm, Feldflasche, Uhr, Messer; I.M.P.-Charakter nichts davon. Erster Besuch der M.E.R.C.-Seite danach: Speck 88-93 in dieser Reihenfolge, beim nächsten Besuch nicht wieder, auch nach Speichern/Laden nicht. Mit `-` (JA2): keine Geschenke, Speck wie bisher.
+- [x] **Step 2: Lauf bestätigt das Fehlschlagen.**
+- [x] **Step 3: Umsetzen** (Entscheidungen 8, 9).
+- [x] **Step 4: `laptopquest`, `hiring` mit und ohne UB grün.**
+- [x] **Step 5: Commit** `Give the gifts of A.I.M. and M.E.R.C. after the laptop quest`.
 
 ### Task 4: Betty – Blutkatzen (Quest 25), Bestand, Sprüche, Fakten
 
@@ -125,12 +125,12 @@
   - `void UB::OnItemBoughtFromDealer(INT8 dealer, UINT16 item)` – 34, 404 (Task 5 ergänzt Raul).
   - `INT16 UB::BettysRandomQuote()` – Entscheidung 14.
 
-- [ ] **Step 1: Failing Selbsttest `bloodcats-betty`:** Mit UB I10 laden, Quest 25 per Bettys Eintrag 14 begonnen; alle Blutkatzen im Sektor töten (über den Weg des Spiels, der `ProcessQueenCmdImplicationsOfDeath` erreicht): nach der vorletzten nichts, nach der letzten Fakt 420, Betty hat Erste-Hilfe-Kästen und Medikits, ein qualifizierter Söldner (nicht Tex) hat `QUOTE_RENEW_REFUSAL_DUE_TO_LACK_OF_FUNDS` in der Warteschlange. Einen Tag vorspulen: die Ware bleibt (Entscheidung 11). Bettys Eintrag 15 auslösen: Quest 25 erledigt, Erfahrung eines Söldners gestiegen, Verlauf ohne JA2-Spielende. Blutkatze in einem anderen Sektor töten → kein Fakt 420. Mit `-` (JA2): kein Fakt 420, Devins Bestand unverändert.
-- [ ] **Step 2: `dealers` erweitert:** Betty: Tex-Video kostet `Item[...].usPrice`; Kauf über 10 Dollar setzt 403, unter 10 nicht; Kauf eines Videos setzt 404; Kauf von `PORNOS` stellt Spruch 34 in die Warteschlange; Angebot einer Waffe → 40, eines anderen abgelehnten Gegenstands → JA2-Spruch; 400 Zufallssprüche ergeben nur 12, 13, 38, 39, jeder ≥ 15 %. Mit `-` (JA2): Devin ohne diese Regeln.
-- [ ] **Step 3: Lauf bestätigt das Fehlschlagen.**
-- [ ] **Step 4: Umsetzen** (Entscheidungen 10, 11, 14).
-- [ ] **Step 5: `bloodcats-betty`, `dealers`, `dialogue` mit und ohne UB grün.**
-- [ ] **Step 6: Commit** `Let Betty's bloodcats die and her shop talk as in Unfinished Business`.
+- [x] **Step 1: Failing Selbsttest `bloodcats-betty`:** Mit UB I10 laden, Quest 25 per Bettys Eintrag 14 begonnen; alle Blutkatzen im Sektor töten (über den Weg des Spiels, der `ProcessQueenCmdImplicationsOfDeath` erreicht): nach der vorletzten nichts, nach der letzten Fakt 420, Betty hat Erste-Hilfe-Kästen und Medikits, ein qualifizierter Söldner (nicht Tex) hat `QUOTE_RENEW_REFUSAL_DUE_TO_LACK_OF_FUNDS` in der Warteschlange. Einen Tag vorspulen: die Ware bleibt (Entscheidung 11). Bettys Eintrag 15 auslösen: Quest 25 erledigt, Erfahrung eines Söldners gestiegen, Verlauf ohne JA2-Spielende. Blutkatze in einem anderen Sektor töten → kein Fakt 420. Mit `-` (JA2): kein Fakt 420, Devins Bestand unverändert.
+- [x] **Step 2: `dealers` erweitert:** Betty: Tex-Video kostet `Item[...].usPrice`; Kauf über 10 Dollar setzt 403, unter 10 nicht; Kauf eines Videos setzt 404; Kauf von `PORNOS` stellt Spruch 34 in die Warteschlange; Angebot einer Waffe → 40, eines anderen abgelehnten Gegenstands → JA2-Spruch; 400 Zufallssprüche ergeben nur 12, 13, 38, 39, jeder ≥ 15 %. Mit `-` (JA2): Devin ohne diese Regeln.
+- [x] **Step 3: Lauf bestätigt das Fehlschlagen.**
+- [x] **Step 4: Umsetzen** (Entscheidungen 10, 11, 14).
+- [x] **Step 5: `bloodcats-betty`, `dealers`, `dialogue` mit und ohne UB grün.**
+- [x] **Step 6: Commit** `Let Betty's bloodcats die and her shop talk as in Unfinished Business`.
 
 ### Task 5: Raul – Muskete (Quest 26), Barrett, Selbstmord, Tod
 
@@ -147,12 +147,12 @@
   - `enum class UB::DealerDrop { Normal, Nothing, BoobyTrapped }; UB::DealerDrop UB::HowDealerDropsItems(UINT8 profile)`; `void UB::BoobyTrapDealerItem(OBJECTTYPE&)` (Falle 4-9, Geld 10).
   - `bool UB::KeepItemFromDealer(INT8 dealer, UINT16 item)` – Muskete und Kanonenkugeln bei Raul.
 
-- [ ] **Step 1: `dealers` erweitert (failing):** Erster Kauf bei Raul: 46, 47, Quest 26 läuft; zweiter Kauf: nichts davon. Muskete anbieten: Preis 1 und 48 einmal; in die Hand nehmen: 49 einmal; danach Preis 100 und 50 einmal. Verkauf: 51, Quest 26 erledigt (Rauls Eintrag 52 gibt es nicht: `074.NPC` hat 50 Einträge, das Original las über das Feld hinaus; der Aufruf entfällt, siehe progress.md 5c), Barrett kostet die Hälfte (auch nach Speichern/Laden), keine Muskete und keine Kanonenkugeln in Rauls Bestand. Kauf über 100 Dollar setzt 407. Raul bekommt Ware → 405; Handelsbildschirm öffnen → 405 aus. Mit `-` (JA2): Perko ohne diese Regeln.
-- [ ] **Step 2: Failing Selbsttest `raul-suicide`:** Rauls Sektor laden, Fakt 406 setzen, Eintrag 21 auslösen: Raul tot, `WasRaulBlownUp()`, an seinem Platz keine Gegenstände und kein Geld, ein oder zwei qualifizierte Söldner mit `QUOTE_GREETING` und `QUOTE_SMALL_TALK` in der Warteschlange; Verlassen des Gesprächs bringt keinen Spruch über Raul. Speichern und Laden: Merker bleibt. Neu laden vor der Sprengung, Raul anders töten: seine Ware und sein Geld liegen da, jeder Gegenstand mit Falle 4-9, Geld mit 10, keine Sprüche. Aktion 306 außerhalb seines Sektors: nichts passiert, Merker nicht gesetzt. Mit `-` (JA2): Perkos Tod wie bisher, keine Fallen.
-- [ ] **Step 3: Lauf bestätigt das Fehlschlagen.**
-- [ ] **Step 4: Umsetzen** (Entscheidungen 12, 13, 15, 16).
-- [ ] **Step 5: `raul-suicide`, `dealers`, `dialogue` mit und ohne UB grün.**
-- [ ] **Step 6: Commit** `Let Raul sell the Barrett for his musket and blow himself up`.
+- [x] **Step 1: `dealers` erweitert (failing):** Erster Kauf bei Raul: 46, 47, Quest 26 läuft; zweiter Kauf: nichts davon. Muskete anbieten: Preis 1 und 48 einmal; in die Hand nehmen: 49 einmal; danach Preis 100 und 50 einmal. Verkauf: 51, Quest 26 erledigt (Rauls Eintrag 52 gibt es nicht: `074.NPC` hat 50 Einträge, das Original las über das Feld hinaus; der Aufruf entfällt, siehe progress.md 5c), Barrett kostet die Hälfte (auch nach Speichern/Laden), keine Muskete und keine Kanonenkugeln in Rauls Bestand. Kauf über 100 Dollar setzt 407. Raul bekommt Ware → 405; Handelsbildschirm öffnen → 405 aus. Mit `-` (JA2): Perko ohne diese Regeln.
+- [x] **Step 2: Failing Selbsttest `raul-suicide`:** Rauls Sektor laden, Fakt 406 setzen, Eintrag 21 auslösen: Raul tot, `WasRaulBlownUp()`, an seinem Platz keine Gegenstände und kein Geld, ein oder zwei qualifizierte Söldner mit `QUOTE_GREETING` und `QUOTE_SMALL_TALK` in der Warteschlange; Verlassen des Gesprächs bringt keinen Spruch über Raul. Speichern und Laden: Merker bleibt. Neu laden vor der Sprengung, Raul anders töten: seine Ware und sein Geld liegen da, jeder Gegenstand mit Falle 4-9, Geld mit 10, keine Sprüche. Aktion 306 außerhalb seines Sektors: nichts passiert, Merker nicht gesetzt. Mit `-` (JA2): Perkos Tod wie bisher, keine Fallen.
+- [x] **Step 3: Lauf bestätigt das Fehlschlagen.**
+- [x] **Step 4: Umsetzen** (Entscheidungen 12, 13, 15, 16).
+- [x] **Step 5: `raul-suicide`, `dealers`, `dialogue` mit und ohne UB grün.**
+- [x] **Step 6: Commit** `Let Raul sell the Barrett for his musket and blow himself up`.
 
 ### Task 6: Spielstände, Dokumentation, Abnahme
 
@@ -163,8 +163,8 @@
 - Consumes: `UB::SendQuestMailsOfFixedLaptop()`, `UB::SendSectorMails()` (Tasks 1, 2), `RestockUBDealersInstantly()`.
 - `static void MigrateTo13()`: (a) `gubQuest[QUEST_FIX_LAPTOP] == QUESTDONE` und `ub.laptop.quest_end` fehlt → `SendQuestMailsOfFixedLaptop()` und `SendSectorMails(nullptr, true)` (keine A.I.M.-Antworten und keine I.M.P.-Erinnerung, die kamen in 5b schon); (b) I10 an der Oberfläche betreten, `bBloodCats == 0`, Fakt 420 nicht gesetzt → Fakt 420 und `RestockUBDealersInstantly()` (kein Spruch). Vorher prüfen, dass I10 in den UB-Daten Blutkatzen hat; sonst (b) streichen und melden.
 
-- [ ] **Step 1: Failing Tests:** Unit-Test `STATE_VERSION == 13`, 11 bis 13 lesbar. `migration`: Spielstand Version 12 mit erledigter Quest 24 und besuchtem I12 lädt mit den Quest-Mails, „Miguel entschuldigt sich“ und `ub.laptop.gifts`; erneut speichern und laden bringt keine weitere Mail (Review Focus 1). Version 12 mit kaputtem Laptop: keine Mail beim Laden. Version 11 mit getragenem Sender: nach 12 und 13 Quest 24 erledigt und die Mails da. Version 12 mit toten Katzen in I10: Fakt 420, Bettys Ware da.
-- [ ] **Step 2: Umsetzen** (Entscheidung 4).
-- [ ] **Step 3: Dokumentation:** `progress.md` neuer Abschnitt „Etappe 5c“ über 5b (Ablauf, Entscheidungen, behobene Fehler: Vorrang J11/I12, Werfer der Granate, Bettys Ware an 420, Fakt 405 auf allen Wegen; „Verstanden“-Bedingung der Recherche berichtigt; neue Schlüssel und Schritt 12→13; PATCH097 erledigt; Grenzen); `README.md` Selbsttests `bloodcats-betty`, `raul-suicide` in Befehlsliste und Tabelle, `laptopquest`, `dealers`, `migration` ergänzt, Sichtprüfung (Absender Miguel, Specks zweite Begrüßung, Raul-Explosion); `naechste-schritte.md` 5c fertig, weiter mit 5d, offene Punkte aus 5c (Texs Vorstellung 35-37 bei Betty → 5d).
-- [ ] **Step 4: Gesamtabnahme:** voller Build ohne neue Warnungen und mit `-Werror=narrowing`, `cargo test --workspace`, alle Unit-Tests, alle Selbsttests mit und ohne UB (README-Liste), ein JA2-Spielstand lädt.
-- [ ] **Step 5: Commit** `Document Betty, Raul and the laptop quest of Unfinished Business`.
+- [x] **Step 1: Failing Tests:** Unit-Test `STATE_VERSION == 13`, 11 bis 13 lesbar. `migration`: Spielstand Version 12 mit erledigter Quest 24 und besuchtem I12 lädt mit den Quest-Mails, „Miguel entschuldigt sich“ und `ub.laptop.gifts`; erneut speichern und laden bringt keine weitere Mail (Review Focus 1). Version 12 mit kaputtem Laptop: keine Mail beim Laden. Version 11 mit getragenem Sender: nach 12 und 13 Quest 24 erledigt und die Mails da. Version 12 mit toten Katzen in I10: Fakt 420, Bettys Ware da.
+- [x] **Step 2: Umsetzen** (Entscheidung 4).
+- [x] **Step 3: Dokumentation:** `progress.md` neuer Abschnitt „Etappe 5c“ über 5b (Ablauf, Entscheidungen, behobene Fehler: Vorrang J11/I12, Werfer der Granate, Bettys Ware an 420, Fakt 405 auf allen Wegen; „Verstanden“-Bedingung der Recherche berichtigt; neue Schlüssel und Schritt 12→13; PATCH097 erledigt; Grenzen); `README.md` Selbsttests `bloodcats-betty`, `raul-suicide` in Befehlsliste und Tabelle, `laptopquest`, `dealers`, `migration` ergänzt, Sichtprüfung (Absender Miguel, Specks zweite Begrüßung, Raul-Explosion); `naechste-schritte.md` 5c fertig, weiter mit 5d, offene Punkte aus 5c (Texs Vorstellung 35-37 bei Betty → 5d).
+- [x] **Step 4: Gesamtabnahme:** voller Build ohne neue Warnungen und mit `-Werror=narrowing`, `cargo test --workspace`, alle Unit-Tests, alle Selbsttests mit und ohne UB (README-Liste), ein JA2-Spielstand lädt.
+- [x] **Step 5: Commit** `Document Betty, Raul and the laptop quest of Unfinished Business`.

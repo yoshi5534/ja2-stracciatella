@@ -348,6 +348,8 @@ Absender und Anheuern.
    Sprüchen von UB reden darüber (`QUOTE_GREETING`, `QUOTE_SMALL_TALK`), und beim Verlassen des Gesprächs
    kommt kein Spruch über ihn. Anders getötet lässt er alles fallen, jeden Gegenstand mit einer Falle
    von 4 bis 9, das Geld mit 10. Betty stirbt ohne Fallen.
+10. **Tunnel ohne Mail (wie im Original):** Ist Jerry tot, kommt „Pilot gefunden“ nicht, das Bit des
+   Tunnels wird trotzdem gesetzt. Die Mail kommt also auch später nicht.
 
 **Entscheidungen.**
 
@@ -363,8 +365,6 @@ Absender und Anheuern.
 
 - **Vorrang bei J11/I12:** Das Original prüft `(J11) || (I12 && z == 0)`, J11 zählte damit auf jeder
   Ebene. Jetzt `(J11 || I12) && z == 0`.
-- **Tunnel ohne Mail:** Ist Jerry tot, kommt „Pilot gefunden“ nicht, das Bit des Tunnels wird trotzdem
-  gesetzt, wie im Original. Die Mail kommt also auch später nicht.
 - **Bettys Quest-Ware an Fakt 420** statt an „Quest 25 erledigt“: Im Original füllte der Tod der
   letzten Katze sofort auf, aber die Pflege um Mitternacht nahm die Ware wieder weg, solange der
   Spieler nicht mit Betty gesprochen hatte. Erste-Hilfe-Kästen, Medikits, Compound 18, Keramikplatten

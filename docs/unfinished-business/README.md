@@ -189,7 +189,7 @@ dann geht es in der taktischen Ansicht weiter.
   Er kommt ohne Hubschrauber am Nordrand von H7 an. Einer von A.I.M. bringt ein Kampfmesser mit,
   einer von M.E.R.C. Schirm, Feldflasche, Uhr und Messer.
 - [ ] Posteingang nach der Reparatur: Pilot vermisst, Kontakt aufnehmen (Enrico), zwei Mails von
-  A.I.M., eine von M.E.R.C. und Miguels Hallo, danach die wartenden Mails. **Absender Miguel:** In
+  A.I.M., eine von M.E.R.C., Enricos Mail über Manuel (nur mit Manuel im Team) und Miguels Hallo, danach die wartenden Mails. **Absender Miguel:** In
   der Liste und im Kopf der Mail steht „Miguel Cordona“, die Sortierung nach Absender ordnet ihn
   richtig ein. „Kontakt aufnehmen“ öffnen: Zwei bis vier Stunden später kommt Enricos „Verstanden“,
   einmal. Wer J11 oder I12 vorher betreten hat, bekommt gleich danach Miguels Entschuldigung.
