@@ -4166,6 +4166,14 @@ static void ItemPopupFullRegionCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iRe
 {
 	if ( InItemStackPopup( ) )
 	{
+		if (gfIsUsingTouch && gpItemPointer == NULL)
+		{
+			// Touch has no right click, so a tap next to the items closes the
+			// popup, as the right click does
+			DeleteItemStackPopup( );
+			fTeamPanelDirty = TRUE;
+			return;
+		}
 		// End stack popup and retain pointer
 		EndItemStackPopupWithItemInHand( );
 	}
