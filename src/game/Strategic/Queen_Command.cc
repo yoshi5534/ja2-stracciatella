@@ -39,6 +39,7 @@
 #include "Vehicles.h"
 #include "Logger.h"
 #include "JAScreens.h"
+#include "UB_Dealers.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 
@@ -815,6 +816,9 @@ void ProcessQueenCmdImplicationsOfDeath(const SOLDIERTYPE* const pSoldier)
 						if( pSector->bBloodCats )
 						{
 							pSector->bBloodCats--;
+
+							// Unfinished Business: the bloodcats at Betty's
+							if (UB::IsActive()) UB::HandleBloodCatDeaths(*pSector);
 						}
 					}
 

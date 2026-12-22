@@ -1,5 +1,6 @@
 #include "SelfTest.h"
 #include "SelfTest_Attacks.h"
+#include "SelfTest_BloodcatsBetty.h"
 #include "SelfTest_Characters.h"
 #include "SelfTest_Complex.h"
 #include "SelfTest_CrashScene.h"
@@ -1561,8 +1562,11 @@ constexpr Test TESTS[] = {
 	{ "quietweek", QuietWeekStep },
 	{ "alldown", AllDownStep },
 	{ "economy", EconomyStep, 2 * MAX_FRAMES },
-	{ "dealers", DealersStep },
+	// Without Unfinished Business waits for the helicopter to drop the squad
+	{ "dealers", DealersStep, 2 * MAX_FRAMES },
 	{ "dialogue", DialogueStep },
+	// Enters I10, waits for the battle with the bloodcats to end and for Betty
+	{ "bloodcats-betty", BloodcatsBettyStep, 2 * MAX_FRAMES },
 	// 23 sectors take more frames than the other tests
 	{ "sectors", [] { return SectorsStep(DIF_LEVEL_EASY); }, 3 * MAX_FRAMES },
 	{ "sectors-hard", [] { return SectorsStep(DIF_LEVEL_HARD); }, 3 * MAX_FRAMES },

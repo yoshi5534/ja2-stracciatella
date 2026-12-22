@@ -84,6 +84,10 @@ void InitShopKeeperSubTitledText(const ST::string& str);
 
 void AddItemToPlayersOfferAreaAfterShopKeeperOpen( OBJECTTYPE	*pItemObject, INT8 bPreviousInvPos );
 
+/** The dealer of the open trade screen says the quote, unless the player is
+ * leaving. Returns whether the quote comes. */
+BOOLEAN StartShopKeeperTalking(UINT16 usQuoteNum);
+
 void BeginSkiItemPointer( UINT8 ubSource, INT8 bSlotNum, BOOLEAN fOfferToDealerFirst );
 
 void DeleteShopKeeperItemDescBox(void);

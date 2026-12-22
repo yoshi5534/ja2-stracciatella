@@ -565,8 +565,11 @@ static void AdjustUBDealersInventory()
 
 	GuaranteeAtLeastXItemsOfIndex(ARMS_DEALER_BETTY, UB::PORNOS, 1);
 
-	// Some goods only after the bloodcats at Betty's are dead
-	if (gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] != QUESTDONE)
+	// Some goods only after the bloodcats at Betty's are dead. The original
+	// waits for the end of quest 25, so the upkeep at midnight took away what
+	// the death of the last bloodcat had brought until the player had talked
+	// to Betty.
+	if (!CheckFact(FACT_PLAYER_KILLED_ALL_BETTYS_BLOODCATS, 0))
 	{
 		for (UINT16 const item : { FIRSTAIDKIT, MEDICKIT, COMPOUND18, CERAMIC_PLATES, LAME_BOY })
 		{

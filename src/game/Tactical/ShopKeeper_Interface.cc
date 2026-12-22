@@ -34,6 +34,7 @@
 #include "Cursor_Control.h"
 #include "Input.h"
 #include "Arms_Dealer_Init.h"
+#include "UB_Dealers.h"
 #include "UB_Dialogue.h"
 #include "UB_Items.h"
 #include "UB_Laptop.h"
@@ -2616,6 +2617,8 @@ static UINT32 CalcShopKeeperItemPrice(BOOLEAN fDealerSelling, BOOLEAN fUnitPrice
 		uiTotalPrice += ( ubItemsNotCounted * uiUnitPrice );
 	}
 
+	if (UB::IsActive()) uiTotalPrice = UB::DealerItemPrice(gbSelectedArmsDealerID, usItemID, uiTotalPrice);
+
 	return( uiTotalPrice );
 }
 
@@ -3378,6 +3381,8 @@ static void PerformTransaction(UINT32 uiMoneyFromPlayersAccount)
 			//if the arms dealer is Howard( 125), set fact 222
 			if( gbSelectedArmsDealerID == ARMS_DEALER_HOWARD )
 				SetFactTrue(FACT_222);
+
+			if (UB::IsActive()) UB::OnPurchaseFromDealer(gbSelectedArmsDealerID, uiMoneyFromPlayersAccount);
 		}
 
 
@@ -3417,6 +3422,8 @@ static void MoveAllArmsDealersItemsInOfferAreaToPlayersOfferArea(void)
 		//if there is an item here
 		if (a->fActive)
 		{
+			if (UB::IsActive()) UB::OnItemBoughtFromDealer(gbSelectedArmsDealerID, a->sItemIndex);
+
 			// Unfinished Business: the transmitter from Betty goes into the
 			// laptop, not to the player
 			if (UB::IsActive() && UB::KeepTransmitterFromPlayer(gbSelectedArmsDealerID, a->sItemIndex))
@@ -4086,7 +4093,10 @@ static void HandleShopKeeperDialog(UINT8 ubInit)
 				// if neither of the more precise quotes fit, or 33 percent of the time anyways
 				if ( ( sRandomQuoteToUse == -1 ) || Chance( 33 ) )
 				{
-					if( Chance ( 50 ) )
+					// Unfinished Business: Betty has four of them
+					if (UB::IsActive() && gbSelectedArmsDealerID == ARMS_DEALER_BETTY)
+						sRandomQuoteToUse = UB::BettysRandomQuote();
+					else if( Chance ( 50 ) )
 						sRandomQuoteToUse = SK_QUOTES_RANDOM_QUOTE_WHILE_PLAYER_DECIDING_1;
 					else
 						sRandomQuoteToUse = SK_QUOTES_RANDOM_QUOTE_WHILE_PLAYER_DECIDING_2;
@@ -4810,6 +4820,12 @@ static void EvaluateItemAddedToPlayersOfferArea(INT8 bSlotID, BOOLEAN fFirstOne)
 					// then he doesn't have quotes 17, 19, or 20, always use 4.  Devin doesn't have 18 either,
 					// while the text of 18 seems wrong for Sam & Howard if offered something they should consider valuable.
 					sQuoteNum = SK_QUOTES_NOT_INTERESTED_IN_THIS_ITEM;
+				}
+				else if (UB::IsActive() && gbSelectedArmsDealerID == ARMS_DEALER_BETTY &&
+					(GCM->getItem(o->sItemIndex)->getItemClass() == IC_GUN || GCM->getItem(o->sItemIndex)->getItemClass() == IC_AMMO))
+				{
+					// Unfinished Business: Betty has her own words for guns and ammo
+					sQuoteNum = UB::SK_QUOTE_NPC_SPECIFIC_40;
 				}
 				else
 				{

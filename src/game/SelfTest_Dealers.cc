@@ -10,12 +10,14 @@
 #include "ContentManager.h"
 #include "DealerInventory.h"
 #include "DealerModel.h"
+#include "Dialogue_Control.h"
 #include "Finances.h"
 #include "Game_Clock.h"
 #include "GameInstance.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "Input.h"
+#include "Interface_Items.h"
 #include "ItemModel.h"
 #include "Items.h"
 #include "JAScreens.h"
@@ -27,10 +29,13 @@
 #include "SaveLoadGame.h"
 #include "ScreenIDs.h"
 #include "ShopKeeper_Interface.h"
+#include "ShopKeeper_Quotes.h"
 #include "Soldier_Add.h"
 #include "Soldier_Create.h"
 #include "StrategicMap.h"
 #include "Text.h"
+#include "UB_Dealers.h"
+#include "UB_Items.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
@@ -39,7 +44,10 @@
 
 #include <bitset>
 #include <initializer_list>
+#include <map>
 #include <set>
+#include <utility>
+#include <vector>
 
 using SelfTest::Check;
 
@@ -48,6 +56,7 @@ namespace
 
 constexpr ProfileID BETTY = 73;
 constexpr ProfileID RAUL = 74;
+constexpr ProfileID DEVIN = 61;
 // Unfinished Business puts them in the slots of these dealers
 constexpr ArmsDealerID BETTY_SLOT = ARMS_DEALER_BETTY;
 constexpr ArmsDealerID RAUL_SLOT = ARMS_DEALER_RAUL;
@@ -420,7 +429,7 @@ void CheckUBChances()
 void CheckUBUpkeep(int const days)
 {
 	bool const sold = RaulHasSoldBarrett();
-	bool const quest_done = gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] == QUESTDONE;
+	bool const cats_dead = CheckFact(FACT_PLAYER_KILLED_ALL_BETTYS_BLOODCATS, 0);
 	UINT16 const barrett = Item("BARRETT");
 	// More than the one she keeps, other customers would buy them
 	for (char const* const name : KEPT_GOODS) GuaranteeAtLeastXItemsOfIndex(BETTY_SLOT, Item(name), 5);
@@ -440,7 +449,7 @@ void CheckUBUpkeep(int const days)
 		Check(b.ubPerfectItems == b.ubTotalItems, "the Barrett of Raul is new");
 		Check(gArmsDealersInventory[BETTY_SLOT][Item("PORNOS")].ubTotalItems >= 1, "Betty has a porno");
 		for (char const* const name : KEPT_GOODS) CheckStock(BETTY_SLOT, name, 5);
-		if (!quest_done)
+		if (!cats_dead)
 		{
 			for (char const* const name : QUEST_GOODS) CheckStock(BETTY_SLOT, name, 0);
 		}
@@ -469,10 +478,13 @@ void CheckUBUsedGoods()
 }
 
 
-/** The goods that come after the bloodcat quest */
+/** The goods that come once the bloodcats at Betty's are dead (fact 420),
+ * not only after quest 25, whose end needs a talk with Betty. They stay
+ * while it runs. */
 void CheckQuestGoods()
 {
-	gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] = QUESTDONE;
+	gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] = QUESTINPROGRESS;
+	SetFactTrue(FACT_PLAYER_KILLED_ALL_BETTYS_BLOODCATS);
 	// Half as many again, at once
 	for (char const* const name : { "FIRSTAIDKIT", "MEDICKIT" })
 	{
@@ -495,10 +507,12 @@ void CheckQuestGoods()
 	}
 	for (char const* const name : QUEST_GOODS)
 	{
-		Check(seen.count(name) == 1, ST::format("Betty sells {} after the quest", name));
+		Check(seen.count(name) == 1, ST::format("Betty sells {} once the bloodcats are dead", name));
 	}
 
-	gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] = QUESTNOTSTARTED;
+	// The end of the quest changes nothing, the bloodcats do
+	gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] = QUESTDONE;
+	SetFactFalse(FACT_PLAYER_KILLED_ALL_BETTYS_BLOODCATS);
 	NextUpkeepDay();
 	for (char const* const name : QUEST_GOODS) CheckStock(BETTY_SLOT, name, 0);
 }
@@ -538,6 +552,8 @@ UINT32 Price(ArmsDealerID const slot, UINT16 const item, bool const dealer_sells
 
 /** Frames to wait for a trade to finish */
 constexpr int TRADE_FRAMES = 300;
+/** Frames to wait in Jagged Alliance 2 for the helicopter to drop the squad */
+constexpr int HELICOPTER_FRAMES = 2000;
 
 
 struct Money
@@ -552,13 +568,180 @@ Money Now()
 		LaptopSaveInfo.iCurrentBalance };
 }
 
+
+/** What the characters have said since the test began to listen */
+std::vector<std::pair<UINT8, UINT16>> gQuotes;
+
+void RecordQuote(UINT8 const character, UINT16 const quote)
+{
+	gQuotes.emplace_back(character, quote);
+}
+
+bool HasSaid(ProfileID const character, UINT16 const quote)
+{
+	return std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(character, quote)) != gQuotes.end();
+}
+
+
+/** Betty's four quotes while the player decides, 25 % each. 400 draws give
+ * each 100 +- 40, which is more than 4 standard deviations. */
+void CheckBettysRandomQuotes()
+{
+	std::map<INT16, int> drawn;
+	for (int i = 0; i != 400; ++i) ++drawn[UB::BettysRandomQuote()];
+	static constexpr INT16 QUOTES[] = { SK_QUOTES_RANDOM_QUOTE_WHILE_PLAYER_DECIDING_1, SK_QUOTES_RANDOM_QUOTE_WHILE_PLAYER_DECIDING_2,
+		UB::SK_QUOTE_RANDOM_3, UB::SK_QUOTE_RANDOM_4 };
+	for (INT16 const q : QUOTES)
+	{
+		Check(drawn[q] >= 60, ST::format("Betty says quote {} in 400 draws at least 60 times, not {}", q, drawn[q]));
+	}
+	Check(drawn.size() == 4, ST::format("Betty has four quotes while the player decides, not {}", drawn.size()));
+}
+
+
+OBJECTTYPE NewItem(UINT16 const item)
+{
+	OBJECTTYPE o;
+	CreateItem(item, 100, &o);
+	return o;
+}
+
+
+/** The player buys the item from the dealer, who has nothing else for sale,
+ * with the given item (or NOTHING) on the table, and the account pays the
+ * rest. The quotes are recorded. Returns true once the trade screen has
+ * closed again, with what the account has paid. */
+bool Buy(ProfileID const dealer, UINT16 const item, UINT16 const offer, INT32& paid)
+{
+	static enum { START, SHOP, OFFER, PAY, LEAVE } step = START;
+	static INT32 balance;
+	static int waited;
+	ArmsDealerID const slot = GetArmsDealerIDFromMercID(dealer);
+	switch (step)
+	{
+		case START:
+			for (DEALER_ITEM_HEADER& h : gArmsDealersInventory[slot]) h = DEALER_ITEM_HEADER{};
+			GuaranteeAtLeastXItemsOfIndex(slot, item, 1);
+			if (offer != NOTHING)
+			{
+				OBJECTTYPE o = NewItem(offer);
+				AddItemToPlayersOfferAreaAfterShopKeeperOpen(&o, -1);
+			}
+			balance = LaptopSaveInfo.iCurrentBalance;
+			waited = 0;
+			gQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
+			EnterShopKeeperInterfaceScreen(dealer);
+			step = SHOP;
+			return false;
+
+		case SHOP:
+			if (!SelfTest::IsSettledIn(SHOPKEEPER_SCREEN)) return false;
+			SelfTest::ClickFirstGoods();
+			step = OFFER;
+			return false;
+
+		case OFFER:
+			if (!SelfTest::ClickTransaction())
+			{
+				Check(++waited < TRADE_FRAMES, ST::format("the transaction with dealer {} can start", dealer));
+				return false;
+			}
+			waited = 0;
+			step = PAY;
+			return false;
+
+		case PAY:
+			// The player pays the rest from his account
+			if (guiCurrentScreen == MSG_BOX_SCREEN)
+			{
+				if (SelfTest::IsSettledIn(MSG_BOX_SCREEN)) SelfTest::PressKey(SDLK_RETURN);
+				return false;
+			}
+			if (guiCurrentScreen != SHOPKEEPER_SCREEN) return false;
+			if (LaptopSaveInfo.iCurrentBalance == balance)
+			{
+				Check(++waited < TRADE_FRAMES, ST::format("the player pays dealer {} for item {}", dealer, item));
+				return false;
+			}
+			paid = balance - LaptopSaveInfo.iCurrentBalance;
+			Check(gArmsDealersInventory[slot][item].ubTotalItems == 0, ST::format("dealer {} has sold item {}", dealer, item));
+			waited = 0;
+			step = LEAVE;
+			return false;
+
+		case LEAVE:
+			if (!SelfTest::LeaveShop())
+			{
+				Check(++waited < TRADE_FRAMES, ST::format("the trade screen of dealer {} closes", dealer));
+				return false;
+			}
+			gOnCharacterDialogue = nullptr;
+			step = START;
+			return true;
+	}
+	return false;
+}
+
+
+/** The player opens the trade screen, picks the item, as from a stack of
+ * his merc's, and so puts it on the table of the dealer, who doesn't take
+ * it, then leaves. Put on the table before the screen opens, it would be
+ * looked at while the screen still counts as closing from the last visit,
+ * and the dealer would say nothing. The quotes are recorded. Returns true
+ * once the trade screen has closed again. */
+bool Offer(ProfileID const dealer, UINT16 const item)
+{
+	static enum { START, SHOP, LISTEN, LEAVE } step = START;
+	static int waited;
+	switch (step)
+	{
+		case START:
+			waited = 0;
+			gQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
+			EnterShopKeeperInterfaceScreen(dealer);
+			step = SHOP;
+			return false;
+
+		case SHOP:
+			if (!SelfTest::IsSettledIn(SHOPKEEPER_SCREEN)) return false;
+			gItemPointer = NewItem(item);
+			SetItemPointer(&gItemPointer, GetSelectedMan());
+			BeginSkiItemPointer(PLAYERS_INVENTORY, -1, TRUE);
+			step = LISTEN;
+			return false;
+
+		case LISTEN:
+			// Until the dealer has said why he doesn't take it
+			if (!HasSaid(dealer, SK_QUOTES_NOT_INTERESTED_IN_THIS_ITEM) && !HasSaid(dealer, SK_QUOTES_DURING_EVALUATION_STUFF_REJECTED) &&
+				!HasSaid(dealer, UB::SK_QUOTE_NPC_SPECIFIC_40) && ++waited < TRADE_FRAMES) return false;
+			waited = 0;
+			step = LEAVE;
+			return false;
+
+		case LEAVE:
+			if (!SelfTest::LeaveShop())
+			{
+				Check(++waited < TRADE_FRAMES, ST::format("the trade screen of dealer {} closes", dealer));
+				return false;
+			}
+			gOnCharacterDialogue = nullptr;
+			step = START;
+			return true;
+	}
+	return false;
+}
+
 }
 
 
 bool SelfTest::DealersStep()
 {
-	static enum { START, LAND, RAUL_SHOP, RAUL_OFFER, RAUL_PAY, RAUL_LEAVE, BETTY_SHOP, BETTY_PAY, BETTY_LEAVE, LOADED } phase = START;
+	static enum { START, LAND, RAUL_SHOP, RAUL_OFFER, RAUL_PAY, RAUL_LEAVE, BETTY_SHOP, BETTY_PAY, BETTY_OUT, BETTY_CHEAP,
+		BETTY_VIDEO, BETTY_GUN, BETTY_OTHER, BETTY_LEAVE, LOADED, DEVIN_NEAR, DEVIN_BUY, DEVIN_GUN } phase = START;
 	static Money before;
+	static INT32 paid;
 	// Of the goods that are not traded, or of those that the dealer buys
 	static UINT8 stock;
 	static int waited;
@@ -569,11 +752,13 @@ bool SelfTest::DealersStep()
 			if (!UB::IsActive())
 			{
 				CheckJA2Dealers();
-				CheckJA2Upkeep();
-				return true;
 			}
-			CheckUBDealers();
-			CheckUBChances();
+			else
+			{
+				CheckUBDealers();
+				CheckUBChances();
+				CheckBettysRandomQuotes();
+			}
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
 			phase = LAND;
@@ -583,6 +768,16 @@ bool SelfTest::DealersStep()
 		{
 			if (!Land()) return false;
 			SelectSoldier(&FirstMerc(), SELSOLDIER_FORCE_RESELECT);
+			if (LaptopSaveInfo.iCurrentBalance < 20000)
+			{
+				AddTransactionToPlayersBook(ANONYMOUS_DEPOSIT, 0, GetWorldTotalMin(), 20000);
+			}
+			if (!UB::IsActive())
+			{
+				waited = 0;
+				phase = DEVIN_NEAR;
+				return false;
+			}
 			// After the arrival, because the days of upkeep move the world clock
 			CheckUBUpkeep(10);
 			CheckUBUsedGoods();
@@ -596,10 +791,7 @@ bool SelfTest::DealersStep()
 			}
 			CheckStock(RAUL_SLOT, "BARRETT", 1);
 			stock = gArmsDealersInventory[RAUL_SLOT][clip].ubTotalItems;
-			if (LaptopSaveInfo.iCurrentBalance < 20000)
-			{
-				AddTransactionToPlayersBook(ANONYMOUS_DEPOSIT, 0, GetWorldTotalMin(), 20000);
-			}
+			Check(!CheckFact(FACT_PLAYER_BOUGHT_SOMETHING_FROM_RAUL, 0), "nothing bought from Raul yet (fact 407)");
 			before = Now();
 			waited = 0;
 			EnterShopKeeperInterfaceScreen(RAUL);
@@ -637,6 +829,7 @@ bool SelfTest::DealersStep()
 			CheckStock(RAUL_SLOT, "BARRETT", 0);
 			CheckStock(RAUL_SLOT, "CLIP9_15", stock);
 			Check(RaulHasSoldBarrett(), "Raul knows that he has sold the Barrett");
+			Check(CheckFact(FACT_PLAYER_BOUGHT_SOMETHING_FROM_RAUL, 0), "paying 100 dollars or more to Raul sets fact 407");
 			phase = RAUL_LEAVE;
 			return false;
 		}
@@ -671,9 +864,56 @@ bool SelfTest::DealersStep()
 			Check(after.betty == before.betty - price, ST::format("Betty should pay {} dollars for a canteen, pays {}", price, before.betty - after.betty));
 			Check(after.raul == before.raul && after.balance == before.balance, "nobody else pays");
 			CheckStock(BETTY_SLOT, "CANTEEN", stock + 1);
-			phase = BETTY_LEAVE;
+			Check(!CheckFact(FACT_PLAYER_PAID_BETTY_MORE_THEN_X_FOR_ITEM, 0), "selling to Betty does not set fact 403");
+			phase = BETTY_OUT;
 			return false;
 		}
+
+		case BETTY_OUT:
+			if (!LeaveShop()) return false;
+			phase = BETTY_CHEAP;
+			return false;
+
+		case BETTY_CHEAP:
+		{
+			// The alcohol pays for most of the porno magazine
+			if (!Buy(BETTY, UB::PORNOS, ALCOHOL, paid)) return false;
+			INT32 const rest = static_cast<INT32>(Price(BETTY_SLOT, UB::PORNOS, true, 1.25f) - Price(BETTY_SLOT, ALCOHOL, false, 0.75f));
+			Check(paid == rest && 0 < paid && paid < 10, ST::format("the account pays {} dollars, under 10, for the magazine, not {}", rest, paid));
+			Check(!CheckFact(FACT_PLAYER_PAID_BETTY_MORE_THEN_X_FOR_ITEM, 0), "paying Betty less than 10 dollars does not set fact 403");
+			Check(HasSaid(BETTY, UB::SK_QUOTE_WHEN_PLAYER_BUYS_PORNO), "Betty comments on the porno magazine (quote 34)");
+			Check(!CheckFact(FACT_PLAYER_BOUGHT_A_TEX_VIDEO_FROM_BETTY, 0), "no video of Tex bought yet (fact 404)");
+			phase = BETTY_VIDEO;
+			return false;
+		}
+
+		case BETTY_VIDEO:
+		{
+			if (!Buy(BETTY, UB::TEX_MOVIE_WILD_EAST, NOTHING, paid)) return false;
+			INT32 const price = GCM->getItem(UB::TEX_MOVIE_WILD_EAST)->getPrice();
+			Check(price >= 10 && price != static_cast<INT32>(Price(BETTY_SLOT, UB::TEX_MOVIE_WILD_EAST, true, 1.25f)),
+				"the video costs other than Betty's usual price");
+			Check(paid == price, ST::format("a video of Tex costs at Betty what the item costs, {} dollars, not {}", price, paid));
+			Check(CheckFact(FACT_PLAYER_PAID_BETTY_MORE_THEN_X_FOR_ITEM, 0), "paying Betty 10 dollars or more sets fact 403");
+			Check(CheckFact(FACT_PLAYER_BOUGHT_A_TEX_VIDEO_FROM_BETTY, 0), "buying a video of Tex sets fact 404");
+			Check(!HasSaid(BETTY, UB::SK_QUOTE_WHEN_PLAYER_BUYS_PORNO), "Betty says nothing about a porno magazine for the video");
+			phase = BETTY_GUN;
+			return false;
+		}
+
+		case BETTY_GUN:
+			if (!Offer(BETTY, GLOCK_17)) return false;
+			Check(HasSaid(BETTY, UB::SK_QUOTE_NPC_SPECIFIC_40) && !HasSaid(BETTY, SK_QUOTES_DURING_EVALUATION_STUFF_REJECTED),
+				"Betty turns down a gun with her own words (quote 40)");
+			phase = BETTY_OTHER;
+			return false;
+
+		case BETTY_OTHER:
+			if (!Offer(BETTY, METALDETECTOR)) return false;
+			Check(HasSaid(BETTY, SK_QUOTES_DURING_EVALUATION_STUFF_REJECTED) && !HasSaid(BETTY, UB::SK_QUOTE_NPC_SPECIFIC_40),
+				"Betty turns down other things as every dealer does (quote 17)");
+			phase = BETTY_LEAVE;
+			return false;
 
 		case BETTY_LEAVE:
 			if (!LeaveShop()) return false;
@@ -696,6 +936,44 @@ bool SelfTest::DealersStep()
 			CheckUBChances();
 			CheckUBUpkeep(5);
 			CheckQuestGoods();
+			return true;
+
+		// Jagged Alliance 2: Devin, in the slot of Betty, without her rules
+		case DEVIN_NEAR:
+		{
+			// The squad has landed by helicopter, the merc can be selected once he stands
+			SOLDIERTYPE& merc = FirstMerc();
+			SelectSoldier(&merc, SELSOLDIER_FORCE_RESELECT);
+			if (GetSelectedMan() != &merc)
+			{
+				Check(++waited < HELICOPTER_FRAMES, ST::format("the merc can be selected (in sector {}, screen {})", merc.bInSector, static_cast<int>(guiCurrentScreen)));
+				return false;
+			}
+			AddDealer(DEVIN);
+			phase = DEVIN_BUY;
+			return false;
+		}
+
+		case DEVIN_BUY:
+		{
+			if (!Buy(DEVIN, STUN_GRENADE, NOTHING, paid)) return false;
+			UINT32 const price = Price(ARMS_DEALER_DEVIN, STUN_GRENADE, true, 1.25f);
+			Check(paid == static_cast<INT32>(price) && price >= 10, ST::format("Devin's stun grenade costs {} dollars, not {}", price, paid));
+			for (Fact const f : { FACT_PLAYER_PAID_BETTY_MORE_THEN_X_FOR_ITEM, FACT_PLAYER_BOUGHT_A_TEX_VIDEO_FROM_BETTY,
+				FACT_PLAYER_BOUGHT_SOMETHING_FROM_RAUL })
+			{
+				Check(!CheckFact(f, 0), ST::format("buying from Devin does not set fact {}", static_cast<int>(f)));
+			}
+			Check(!HasSaid(DEVIN, UB::SK_QUOTE_WHEN_PLAYER_BUYS_PORNO), "Devin has no quote 34");
+			phase = DEVIN_GUN;
+			return false;
+		}
+
+		case DEVIN_GUN:
+			if (!Offer(DEVIN, GLOCK_17)) return false;
+			Check(HasSaid(DEVIN, SK_QUOTES_NOT_INTERESTED_IN_THIS_ITEM) && !HasSaid(DEVIN, UB::SK_QUOTE_NPC_SPECIFIC_40),
+				"Devin turns down a gun as in Jagged Alliance 2 (quote 4)");
+			CheckJA2Upkeep();
 			return true;
 	}
 	return false;

@@ -29,7 +29,9 @@ enum
 	SK_QUOTES_PRESSED_DONE_STILL_HAS_STUFF_IN_OFFER_AREA,
 	SK_QUOTES_CANT_AFFORD_TO_BUY_OR_TOO_MUCH_TO_REPAIR,
 
-	NUM_COMMON_SK_QUOTES,
+	// Unfinished Business has quotes of its dealers up to 54 (UB::SK_QUOTE_*
+	// in UB_Dealers.h). Jagged Alliance 2 uses none above 27.
+	NUM_COMMON_SK_QUOTES = 55,
 
 	// Quotes 28+ are NPC Specific, and are not under direct control of the SKI system.  The get used by .COD files
 };
