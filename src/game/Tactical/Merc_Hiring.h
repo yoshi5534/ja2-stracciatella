@@ -41,6 +41,11 @@ extern SGPSector g_merc_arrive_sector;
 
 
 void CreateSpecialItem(SOLDIERTYPE* const, UINT16);
+/** Puts a new item of Unfinished Business into a free place of the merc's
+ * inventory. Without room the merc goes without it, as in a release build of
+ * the original (AddItemToMerc in Merc Hiring.c); nothing is overwritten.
+ * Returns whether the item was placed. */
+bool AddItemToMerc(SOLDIERTYPE&, UINT16 item);
 INT8 HireMerc(MERC_HIRE_STRUCT&);
 void MercArrivesCallback(SOLDIERTYPE&);
 bool IsMercHireable(MERCPROFILESTRUCT const&);

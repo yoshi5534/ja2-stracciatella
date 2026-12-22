@@ -671,13 +671,26 @@ std::vector<UINT16> const SECOND_GREETING = {
 };
 
 
-/** Speck greets the player as on any visit after the first: not with the
- * second greeting */
+/** Speck greets the player as on any visit after the first, not with the
+ * second greeting: Gaston is hired, so with the quote that knows of the hire */
 void CheckUsualGreeting(std::vector<UINT16> const& quotes, ST::string const& when)
 {
-	Check(!quotes.empty() && (quotes.front() == SPECK_QUOTE_DEFAULT_INTRO_HAVENT_HIRED_MERCS || quotes.front() == SPECK_QUOTE_DEFAULT_INTRO_HAVE_HIRED_MERCS)
+	Check(!quotes.empty() && quotes.front() == SPECK_QUOTE_DEFAULT_INTRO_HAVE_HIRED_MERCS
 		&& std::find(quotes.begin(), quotes.end(), SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_1) == quotes.end(),
-		ST::format("Speck greets the player as usual {}, says{}", when, Describe(quotes)));
+		ST::format("Speck greets the player as usual and knows of the hire {}, says{}", when, Describe(quotes)));
+}
+
+
+/** A merc with every place of the inventory taken gets no new item, and
+ * nothing he carries is overwritten */
+void CheckFullInventory(SOLDIERTYPE& s)
+{
+	std::vector<OBJECTTYPE> const saved(std::begin(s.inv), std::end(s.inv));
+	for (OBJECTTYPE& o : s.inv) CreateItem(COMBAT_KNIFE, 100, &o);
+	Check(!AddItemToMerc(s, UB::CHE_GUEVARA_CANTEEN), "a merc with a full inventory gets no gift");
+	Check(std::all_of(std::begin(s.inv), std::end(s.inv), [](OBJECTTYPE const& o) { return o.usItem == COMBAT_KNIFE; }),
+		"a gift overwrites nothing in a full inventory");
+	std::copy(saved.begin(), saved.end(), std::begin(s.inv));
 }
 
 
@@ -1031,11 +1044,12 @@ bool SelfTest::LaptopQuestStep()
 			CheckKnife();
 			CheckGifts(*FindSoldierByProfileIDOnPlayerTeam(AIM_MERC_BEFORE), {}, "the merc of A.I.M. hired before the laptop works");
 			CheckGifts(Hire(AIM_MERC_AFTER, MERC_TYPE__AIM_MERC), { 1, 0, 0 }, "the merc of A.I.M.");
-			SOLDIERTYPE const& gaston = Hire(UB::GASTON, MERC_TYPE__MERC);
+			SOLDIERTYPE& gaston = Hire(UB::GASTON, MERC_TYPE__MERC);
 			CheckGifts(gaston, { 1, 1, 1 }, "the merc of M.E.R.C.");
 			Check(CountCarried(gaston, UB::MERC_UMBRELLA) == 1, "the merc of M.E.R.C. still brings an umbrella");
 			CheckGifts(Hire(FreeImpProfile(), MERC_TYPE__PLAYER_CHARACTER), {}, "the player's own character");
 			CheckGifts(*FindSoldierByProfileIDOnPlayerTeam(UB::MANUEL), {}, "Manuel");
+			CheckFullInventory(gaston);
 			CheckQuestMails(true, "with Manuel on the team");
 			Check(CountMails(UB::MAIL_MIGUEL_MANUEL.offset, UB::MAIL_SENDER_MIGUEL) == 1
 				&& MailPosition(UB::MAIL_MIGUEL_MANUEL.offset, UB::MAIL_SENDER_MIGUEL) > MailPosition(UB::MAIL_IMP_AGAIN.offset, CHAR_PROFILE_SITE),
@@ -1112,6 +1126,7 @@ bool SelfTest::LaptopQuestStep()
 			std::vector<UINT16> quotes;
 			if (!ListenToSpeck(quotes)) return false;
 			CheckUsualGreeting(quotes, "after loading");
+			laptop = false;
 			return true;
 		}
 

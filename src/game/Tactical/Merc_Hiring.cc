@@ -65,6 +65,13 @@ void CreateSpecialItem(SOLDIERTYPE* const s, UINT16 item)
 	}
 }
 
+bool AddItemToMerc(SOLDIERTYPE& s, UINT16 const item)
+{
+	OBJECTTYPE o;
+	CreateItem(item, 100, &o);
+	return AutoPlaceObject(&s, &o, FALSE);
+}
+
 INT8 HireMerc(MERC_HIRE_STRUCT& h)
 {
 	ProfileID  const   pid = h.ubProfileID;
@@ -120,7 +127,7 @@ INT8 HireMerc(MERC_HIRE_STRUCT& h)
 	// Mercs of M.E.R.C. come with an umbrella in Unfinished Business (Merc Hiring.c of the original)
 	if (UB::IsActive() && MercProfile(pid).isMERCMerc())
 	{
-		CreateSpecialItem(s, UB::MERC_UMBRELLA);
+		AddItemToMerc(*s, UB::MERC_UMBRELLA);
 	}
 
 	// Once the laptop works again A.I.M. and M.E.R.C. give gifts to the mercs
@@ -130,13 +137,13 @@ INT8 HireMerc(MERC_HIRE_STRUCT& h)
 		MercProfile const merc(pid);
 		if (merc.isAIMMerc())
 		{
-			CreateSpecialItem(s, UB::SAM_GARVER_COMBAT_KNIFE);
+			AddItemToMerc(*s, UB::SAM_GARVER_COMBAT_KNIFE);
 		}
 		else if (merc.isMERCMerc())
 		{
-			CreateSpecialItem(s, UB::CHE_GUEVARA_CANTEEN);
-			CreateSpecialItem(s, UB::MERC_WRISTWATCH);
-			CreateSpecialItem(s, UB::SAM_GARVER_COMBAT_KNIFE);
+			AddItemToMerc(*s, UB::CHE_GUEVARA_CANTEEN);
+			AddItemToMerc(*s, UB::MERC_WRISTWATCH);
+			AddItemToMerc(*s, UB::SAM_GARVER_COMBAT_KNIFE);
 		}
 	}
 
