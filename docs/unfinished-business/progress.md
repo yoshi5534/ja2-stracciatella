@@ -1,6 +1,6 @@
 # Unfinished Business: Fortschritt
 
-Stand: Etappe 5a (Grundlagen für Dialoge, lesbare Spielstände), Dezember 2026. Die Etappen 3 und 4
+Stand: Etappe 5b (Absturz, Jerry, kaputter Laptop), Dezember 2026. Die Etappen 3 und 4
 sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
@@ -48,10 +48,9 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
   Etappe 5. Anheuern bei A.I.M. und M.E.R.C. folgt seit 4c den Regeln von UB, siehe „Etappe 4c“.
 
 **Spielstart**
-- Jerry, Absturzszene und Absturzanimation fehlen (Etappe 5). Das Video des Absturzes spielt seit
-  Etappe 3d beim ersten Zeitraffer, aber ohne Jerrys Satz davor.
-- Wer nach dem Spielstart angeheuert wird und in H7 ankommt, kommt noch mit dem
-  JA2-Hubschrauber (Etappe 5).
+- Seit 5b laufen Jerrys Gespräch auf der Karte, der Absturz mit Liegen und Aufstehen, Jerrys
+  Gespräch in H7 und der kaputte Laptop wie im ausgelieferten UB, siehe „Etappe 5b“. Später
+  angeheuerte Söldner kommen ohne Hubschrauber am Nordrand der Landezone an.
 
 **Söldner und Gegenstände**
 - Seit Etappe 4b hat UB alle Gegenstände des Originals mit Werten, Namen aus `ITMDSC25.EDT` und
@@ -302,6 +301,140 @@ Bekannte Grenzen:
   Händler von UB kamen in 4e.
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
+
+## Etappe 5b: Absturz, Jerry, kaputter Laptop
+
+Absturz und Laptop ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-5b.md),
+bdab55347, a7352f8e5, dad206be1, c0a876ca8, 1f52aa66a, d3f4be06c, der Commit für spätere Söldner und
+Spielstände und der Dokumentationscommit danach). Der Spielbeginn läuft wie im ausgelieferten UB, also
+mit den Stellen, die der veröffentlichte Quelltext mit `//AA` abschaltet (Entscheidung des Nutzers).
+Ohne UB bleibt JA2 unverändert: Hubschrauber, Anheuern, Laptop, Mails, Handel und Spielstände.
+
+**Ablauf.**
+
+1. **Karte vor dem Flug:** Jerry begrüßt den Trupp und lässt die Zeit erst laufen, wenn er mit ihm
+   zufrieden ist: mehr als 6 Söldner lehnt er ab (beim zweiten Mal immer wieder derselbe Satz),
+   bei weniger als 6 fragt er einmal nach, mit genau 6 fliegt er los, ohne Söldner bittet er um
+   welche. Wer auf 6 aufstockt und zur Karte zurückkommt, hört „volle Ladung“ (Zitat 24). Sein Satz
+   zum Aufbruch (21) führt zum Video des Absturzes (`UB_JerryMap`).
+2. **Absturz in H7:** Die Söldner liegen am Boden, verlieren 3 bis 7 Lebenspunkte und Atem, haben
+   keine Aktionspunkte und stehen nach den Zeiten des Originals nacheinander auf. Gaston, Stogie und
+   der eigene Charakter sagen dabei etwas, die anderen fluchen. Die Bedienung bleibt gesperrt, bis
+   alle stehen. Jerry liegt auf Feld 15109 und steht als Letzter auf, die Antenne des Laptops knackt
+   unter ihm (`UB_GameStart`).
+3. **Jerrys Gespräch:** 4 Sekunden später meldet ein Fenster, dass die Antenne kaputt ist (eigener
+   Wortlaut, Deutsch und Englisch). Danach erzählt Jerry (Eintrag 10, Aktion 301), alle Söldner mit
+   den Zitaten von UB antworten, Jerry schließt (Eintrag 11, Aktion 302). Einer findet die Ausrede
+   lahm, ein anderer friert 15 Sekunden später, dann sagen alle, was sie von den anderen halten.
+4. **Kaputter Laptop (Quest 24):** Jede Webseite zeigt den kaputten Link, also kann niemand
+   angeheuert werden. Die Antworten von A.I.M. und die Erinnerung von I.M.P. warten. Sind alle Söldner
+   tot, während der Laptop kaputt ist, meldet die Karte nach einer Weile, dass niemand mehr angeheuert
+   werden kann (`UB_Laptop`).
+5. **Bettys Sender** (125 Dollar, das Startgeld reicht immer): Der Kauf baut ihn in den Laptop ein,
+   er kommt nicht in die Hand. Ein Fenster sagt es, danach ist Quest 24 erledigt, die wartenden Mails
+   kommen, und beim Verlassen des Handels sagt ein Söldner einmal, dass der Laptop wieder geht.
+6. **Später angeheuerte Söldner** kommen ohne JA2-Hubschrauber. Das Original fliegt nur nach Omerta
+   (A9), das es in UB nicht gibt. Söldner von A.I.M., M.E.R.C. und I.M.P. kommen deshalb am Nordrand
+   ihrer Landezone an, auch in H7 (dort nicht auf dem Feld 4379 aus Omerta), und die Gegner der
+   Landezone werden nicht vorher entfernt. Wohin die Landezone gelegt werden kann, regelt weiter
+   `CheckForValidArrivalSector`.
+7. **Die Meldung beim Anheuern** (wann und wo der Söldner ankommt) kommt erst nach Jerrys Gespräch
+   (`fShowMercDestinationDialogWhenHiringMerc` des Originals). Vor dem Flug gibt es noch keine
+   Landezone zu nennen.
+
+**Entscheidungen.**
+
+1. Ausgelieferte Fassung: Absturz mit Liegen und Aufstehen, Jerry, kaputter Laptop, Jerrys Gespräch
+   auf der Karte vor dem ersten Zeitraffer.
+2. Der Sender repariert den Laptop schon in 5b, damit der Stand spielbar bleibt. Was im Original
+   sonst am Ende von Quest 24 hängt (Mails zu Quests, Geschenke, Specks zweite Begrüßung, Mails der
+   Sektoren), kommt in 5c.
+3. Sind alle Söldner tot und der Laptop kaputt, kommt eine Meldung, kein erzwungenes Spielende. So
+   macht es das ausgelieferte Spiel (`HandleWhenPlayerHasNoMercsAndNoLaptop`); der Plan hatte ein
+   Spielende angenommen.
+4. Spätere Söldner kommen ohne Hubschrauber an ihren Zielsektor, wie im Original.
+5. Jerrys Prüfung in `AllowedToTimeCompress` ist im veröffentlichten Quelltext ohne `//AA`
+   auskommentiert. Ohne sie käme nie Satz 21 und nie das Video. Sie gehört deshalb zur
+   Abschaltung und ist wieder an (Kommentar in `Map_Screen_Interface_Bottom.cc`).
+6. Jerrys Sätze 12 (zu viele, noch einmal) und 25 (keine Söldner) kommen bei jedem Versuch, wie im
+   Original. Sonst bliebe der Spieler ohne Antwort.
+
+**Abweichungen vom Original** (im Code vermerkt):
+
+- Die Zeiten zum Aufstehen werden bei der Landung an die Söldner verteilt, die da sind, nicht beim
+  Anheuern. Das Original setzt seine Tabelle beim Laden zurück, ein Spielstand zwischen Anheuern
+  und Landung konnte doppelte Zeiten geben. Die Verteilung ist dieselbe.
+- Geht der Ereignis-Eintrag eines Söldners verloren, der gerade aufsteht (die Warteschlange der
+  Dialoge wurde geleert, etwa durch einen Kampf), steht er sofort auf. Sonst bliebe die Sperre der
+  Bedienung für immer. Ein Söldner, der während der Szene stirbt, den Sektor verlässt oder bewusstlos
+  wird, scheidet aus der Szene aus.
+- Im Rundenkampf kann ein Söldner beim Aufstehen geduckt stehen bleiben, wie im Original. Er liegt
+  aber nicht mehr hilflos da und lässt sich steuern.
+- Laden beendet Jerrys Gespräch sofort mit Aktion 302 (der Rest steht nicht im Spielstand), und
+  Söldner, die gerade aufstanden, stehen sofort.
+- Bleibt Jerrys Gespräch hängen, weil seine Einträge abgeschnitten wurden (ein Eintrag lässt sich
+  nicht sagen, ein Kampf leert die Warteschlange), endet es nach 3 Sekunden ohne jedes Gespräch mit
+  Aktion 302. Das Original hat dieselbe Lücke.
+- Das Fenster mit Jerrys Antenne ist ein Meldungsfenster mit OK statt des Textfeldes oben, das sich
+  mit einem Klick schließt, und hat eigenen Wortlaut. Den Wortlaut auf Deutsch prüft die
+  Sichtprüfung.
+- Jerrys Begrüßung kommt beim nächsten Besuch der Karte, wenn sie verloren ging (wer die Karte im
+  Original in der ersten Sekunde verließ, hörte sie nie). Ein Satz, den Jerry gleich sagen wollte,
+  wird beim Verlassen der Karte und beim Laden vergessen.
+- Satz 21 verlässt die Karte erst, wenn niemand mehr spricht. Der Fork lässt den Wechsel zum Video
+  vorher nicht zu.
+- Satz 25 (keine Söldner) nur vor dem Flug, sonst spräche Jerry später auf der Karte, vielleicht
+  nach seinem Tod.
+- Der kaputte Laptop gilt als „Quest 24 läuft“, das Original prüft „Quest 24 nicht erledigt“. Nach
+  dem Absturz ist das dasselbe, und vorher kann kein Söldner sterben.
+- Verlässt der Spieler den Handel, bevor das Fenster zum Sender kam, ist Quest 24 trotzdem erledigt.
+  Im Original ginge sie verloren.
+
+**Fehler des Originals, hier behoben:**
+
+- **Jerry und Zitat 80:** Das Original fragt beim Aufstehen auch Jerry nach dem Satz für den eigenen
+  Charakter, weil seine Söldnerart so aussieht. Er hat diesen Satz nicht und flucht jetzt wie die
+  anderen.
+- **Aktion 302** sammelt die Söldner mit den Zitaten von UB in eine Liste für drei, ein vierter lief
+  darüber hinaus.
+- **Niemand wach:** Die Auswahl eines Söldners für die Meldung zog aus einer leeren Liste, wenn alle
+  im Sektor bewusstlos waren. Jetzt entfällt die Meldung, und das Gespräch gilt als vorbei.
+- **Erinnerung von I.M.P.:** Das Original schickt sie beim Reparieren, wenn die Minuten des Spiels
+  größer sind als eine Uhrzeit von Tag 0, also immer. Jetzt kommt sie nur, wenn sie fällig war und
+  zurückgehalten wurde.
+- **Antwort eines toten Söldners:** Stirbt ein Söldner von A.I.M. auf einem anderen Auftrag, während
+  der Laptop kaputt ist, schickte das Original beim Reparieren trotzdem seine Mail „wieder da“. Die
+  tägliche Prüfung überspringt Tote, das Nachholen jetzt auch.
+- **„Brr, ist das kalt“** nur in H7 an der Oberfläche (Korrektur aus 5a, seit 5b mit Test).
+
+**Patches.** PATCH058 ist mit dfc2997a (Spielbeginn), 15adc32d (Liegen beim Absturz) und 9e543a98
+(Jerry und Absturzszene) erledigt. PATCH097 (Laptop-Quest) ist teilweise da: Quest 24, kaputter
+Laptop, zurückgehaltene Mails und der Sender; die Mails zu Quests folgen in 5c. PATCH169 (verzögerte
+Zitate) füllt jetzt `DQ_JERRY_BROKE_TRANSMITTER` und „Brr“.
+
+**Spielstände.** `UB::STATE_VERSION` ist 12, die Mod 0.12.0. Neue Schlüssel mit Standardwerten:
+`ub.crash.getup` (liegende Söldner), `ub.crash.jerry` (Jerrys Gespräch), `ub.jerry.map_quotes`
+(Jerrys Sätze auf der Karte), `ub.laptop.imp_reminder_held`, `ub.laptop.fixed_quote` und
+`ub.laptop.player_lost`. Der Schritt von 11 auf 12 in `UB::MigrateLoadedState`:
+
+- Spielstand von 5a **vor der Landung:** Jerry bekommt seinen Platz in H7 (Feld 15109), den 5a nie
+  gesetzt hat. Alles andere kommt mit dem Flug.
+- Spielstand von 5a **nach der Landung** (Trupp in H7 oder Video gespielt): niemand liegt, Jerrys
+  Gespräch ist vorbei, Quest 24 läuft, der Laptop ist kaputt. Trägt ein Söldner schon Bettys Sender
+  (in 5a ein gewöhnlicher Gegenstand), ist er im Laptop: Quest 24 ist erledigt, der Söldner behält
+  den Gegenstand, und niemand sagt mehr etwas dazu. Ein Sender, der irgendwo am Boden liegt, zählt
+  nicht.
+
+**Grenzen.**
+
+- Die Meldung „alle tot“ ist nur mit Lebenspunkten 0 und dem Aufruf der Prüfung getestet, nicht über
+  einen echten verlorenen Kampf. Die drei Aufrufe stehen an denselben Stellen wie im Original.
+- Kaufte der Spieler zwei Sender in einem Handel, würden beide bezahlt und keiner ausgegeben. Betty
+  hat nie mehr als einen, das ist praktisch nicht erreichbar.
+
+Prüfung: Unit-Tests `UBGameStart.*`, `UBJerryMap.*`, `UnfinishedBusiness.*`; die Selbsttests
+`crashscene`, `jerrymap`, `laptopquest`, `hiring` und `migration` (README) und die Sichtprüfung
+des Spielbeginns.
 
 ## Etappe 5a: Grundlagen für Dialoge, lesbare Spielstände
 
@@ -1154,8 +1287,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
-| 1 | 16 | 5 | 10 | 0 |
-| 2 | 65 | 2 | 34 | 1 |
+| 1 | 17 | 5 | 9 | 0 |
+| 2 | 68 | 2 | 31 | 1 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -1166,7 +1299,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH020 | c41920c5 | TileEngine/Tileset | add tileset enum entries | schon vorhanden | `World_Tileset_Enums.h` |
 | PATCH025 | c8b1c1c8 | Engine/TileEngine | add hack necessary to render the fan in J13 | offen | Teilweise: Der Ventilator wechselt seine Grafik und wird neu gezeichnet (6065835ce). Zeichenreihenfolge fehlt, `Z_AWARE_DYNAMIC_TILE` (PATCH024) auch |
 | PATCH055 | 0dee07fd | Engine/DisableFeature | no strategic ai | erledigt | Schalter `queen_ai`: keine Garnisonen, Patrouillen und Pläne der Königin (39d57ad39) |
-| PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | offen | Teilweise: Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). H7 gehört nach der Landung dem Spieler (db7dc2518). Das Video des Absturzes spielt beim ersten Zeitraffer (8d02bec95). Es fehlen Jerry und die Absturzszene, Etappe 5 |
+| PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | erledigt | Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). H7 gehört nach der Landung dem Spieler (db7dc2518). Das Video des Absturzes spielt nach Jerrys Satz 21 (8d02bec95, c0a876ca8). Absturzszene, Jerry und kaputter Laptop (bdab55347..d3f4be06c), spätere Söldner ohne Hubschrauber (Etappe 5b) |
 | PATCH061 | 805fd3a2 | Data | renamed some resource files | offen | Teilweise: Die Karten kommen aus dem UB-Ordner (391142fca), die Gegenstandstexte aus `ITMDSC25.EDT` (ecdcd10b6). Weitere Dateien in Etappe 5 |
 | PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Teilweise: Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f), endet am Raketenschalter (ed4726654), Texte im Questverlauf aus `QUESTS25.EDT` (e4a305847). Die anderen Quests von UB Etappe 5 |
 | PATCH110 | 5d7b2b7f | Data | DATA - update strategic movement costs | erledigt | 92e840de2. Wo UB für Hin- und Rückweg verschiedene Kosten hat, gilt der höhere Wert |
@@ -1217,8 +1350,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH056 | e66636c7 | DisableFeature | no bloodcats ambushes | erledigt | Wie oben |
 | PATCH057 | 9e145f79 | Campaign/Progress | change player progress calculation | erledigt | `UB::CampaignProgress` (39d57ad39) |
 | PATCH057 | df6f765f | Campaign/Progress | adapted the progress calc by sectors control | erledigt | Besitz unter `ub.owned_sectors` im Spielstand (39d57ad39) |
-| PATCH058 | 15adc32d | Campaign/StartSeq | fIgnoreGetupFromCollapseCheck for the heli crash scene | offen | Etappe 5 (Absturzszene) |
-| PATCH058 | 9e543a98 | Campaign/StartSeq | more NPC Jerry and game start heli-crash seq stuff | offen | Etappe 5 (Jerry, Absturzszene) |
+| PATCH058 | 15adc32d | Campaign/StartSeq | fIgnoreGetupFromCollapseCheck for the heli crash scene | erledigt | `UB::IsLyingAfterCrash` in `BeginSoldierGetup`, Zustand unter `ub.crash.getup` (bdab55347, a7352f8e5) |
+| PATCH058 | 9e543a98 | Campaign/StartSeq | more NPC Jerry and game start heli-crash seq stuff | erledigt | Jerry in H7, Antenne, Aktionen 301 und 302, Gespräch auf der Karte (dad206be1, c0a876ca8) |
 | PATCH058 | a29e16d4 | Campaign/StartSeq | no intro video after main menu | erledigt | e2485020f |
 | PATCH058 | 5e74e99a | Engine | Option to exit from strategic to intro screen | erledigt | `MAP_EXIT_TO_INTRO` für das Video des Absturzes (8d02bec95) |
 | PATCH059 | 9f098ee0 | Campaign/NPC | no mike, no iggy, add morris | offen | Etappe 5 |
@@ -1243,7 +1376,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH090 | a42e25d6 | Merc/IMP | Laptop/IMP - update the main buttons | erledigt | Mit PATCH089 (65059b1, Reihenfolge der Seiten), PATCH092 (4714169, Symbole) und PATCH095 (f23a85d, Bonuspunkte nach Abbrechen), ohne 3b1b769 (bb4ff6212, 1dc1a520b) |
 | PATCH093 | 286cd1cd | Merc/IMP | Laptop/IMP - IMP chars are level 4 at start | erledigt | `starting_level` 4 in `imp.patch.json` (bb4ff6212) |
 | PATCH094 | 05539371 | Merc/IMP | Laptop/IMP - IMP char always get 1 calico | erledigt | Calico 950 ohne Magazin in der Hand, dazu ein Tarnset für die Fähigkeit „getarnt“ (bb4ff6212) |
-| PATCH097 | 605de937 | Campaign/Quests | laptop fix quest | offen | Etappe 5 |
+| PATCH097 | 605de937 | Campaign/Quests | laptop fix quest | offen | Teilweise: Quest 24 ab dem Absturz, kaputter Laptop, zurückgehaltene Mails, Bettys Sender (1f52aa66a, d3f4be06c). Mails zu Quests und „Verstanden“ Etappe 5c |
 | PATCH099 | 36009e29 | Engine | Slight update to starting money | weggelassen | Entscheidung: Zahlen aus UB, aber das Startgeld wie im Fork. Mittel und schwer stimmen ohnehin, auf leicht bleibt es bei 45000 statt 40000 (`game.json`) |
 | PATCH100 | 118be788 | DisableFeature | no creatures | erledigt | Schalter `creatures`, auch im Sci-Fi-Modus (442078037) |
 | PATCH100 | eb598824 | DisableFeature | no monsters | erledigt | Wie oben |
@@ -1287,7 +1420,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH167 | 925bbc3c | TacticalAI | CAMPAIGN - handling SetEnemiesToFindThePlayerMercs | erledigt | 9b30d2846. Nach einem Angriff suchen die Gegner den Trupp, sobald er den Sektor betritt |
 | PATCH168 | 8dd03c89 | Merc/Quotes | part of new gun quote implementation | offen | Etappe 5 |
 | PATCH168 | dfa05d08 | Merc/Quotes | merc quotes for new weapons | offen | Etappe 5 |
-| PATCH169 | 3048cc13 | Merc/Quotes | QUOTE - implement DelayedMercQuote | offen | Teilweise: `DelayedMercQuote` mit Ereignis 80, übersteht Speichern und Laden (bfb3f963a). Die `DQ_*`-Fälle füllen 5b, 5e und 5f |
+| PATCH169 | 3048cc13 | Merc/Quotes | QUOTE - implement DelayedMercQuote | offen | Teilweise: `DelayedMercQuote` mit Ereignis 80, übersteht Speichern und Laden (bfb3f963a). `DQ_JERRY_BROKE_TRANSMITTER` und „Brr“ seit 5b (dad206be1). Die übrigen `DQ_*`-Fälle füllen 5e und 5f |
 | PATCH171 | 319959a9 | TacticalAI | CAMPAIGN prevents NPC / enemies entering certain doors | erledigt | e49959194. Türen in I10, K15 und K15-1 |
 | PATCH174 | 80c2e413 | TacticalAI | AI can't use under-glauncher's | erledigt | 2dceb458c |
 | PATCH177 | b3579f1f | Items/Weapons | VAL_SILENT is silenced without a silencer | erledigt | 2dceb458c |
