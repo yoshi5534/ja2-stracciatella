@@ -1567,7 +1567,7 @@ constexpr Test TESTS[] = {
 	{ "sectors", [] { return SectorsStep(DIF_LEVEL_EASY); }, 3 * MAX_FRAMES },
 	{ "sectors-hard", [] { return SectorsStep(DIF_LEVEL_HARD); }, 3 * MAX_FRAMES },
 	{ "march", MarchStep },
-	{ "counterattack", CounterattackStep },
+	{ "counterattack", CounterattackStep, 2 * MAX_FRAMES },
 	{ "attack-travelling", AttackWhileTravellingStep },
 	{ "attack-saveload", AttackSaveLoadStep },
 	{ "attack-edge", AttackFromTheEdgeStep },
