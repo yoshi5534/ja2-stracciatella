@@ -313,6 +313,9 @@ die Prüfung `QUEST_FIX_LAPTOP` bei den Antworten von A.I.M. und der Erinnerung 
 
 **Offene technische Punkte aus Etappe 4** (kein Teil von Etappe 5, aber zu klären):
 
+- **„Jemand ist noch im Sektor“ nach Kämpfen in H7** (seit 5b): Jerry steht in H7, daher kommt das
+  Fenster nach jedem gewonnenen Kampf dort. Das Original zeigt es nur in Manuels Sektor. Mit
+  Etappe 5e auf die Regel des Originals umstellen.
 - `firstbattle` mit UB scheitert selten an „time passes at normal speed“ (zweimal gesehen).
 - **Tileset-Rückfall** für I13-1 und J13-1: Das Original nimmt Tileset 0, der Fork 50. Prüfen, ob der
   Fork mit UB auf Tileset 0 zurückfallen soll.

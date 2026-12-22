@@ -41,39 +41,39 @@
 
 **Files:** `src/game/Tactical/Merc_Hiring.cc`, `src/game/Tactical/Overhead.cc`, `Soldier_Control.cc` (`fIgnoreGetupFromCollapseCheck`), `GameScreen.cc`, `UB_GameStart.{h,cc}`, `UB_Dialogue.cc`; Selbsttest `crashscene`
 
-- [ ] **Step 1: Failing Selbsttest `crashscene`:** Mit UB nach dem Absturz-Intro liegen die Söldner auf den 7 Feldern des Originals, verlieren 3-7 Leben und Atem, haben 0 AP, stehen nach den 7 Verzögerungen auf, sprechen die Ankunftszitate, die Bedienung ist bis dahin gesperrt und danach frei; Speichern und Laden während des Aufstehens lässt niemanden liegen; das Kälte-Zitat kommt nur in H7. Ohne UB unverändert.
-- [ ] **Step 2: Umsetzen** nach der Vorlage (Entscheidungen 1, 5).
-- [ ] **Step 3: Commit** `Let the squad of Unfinished Business crash and get up`.
+- [x] **Step 1: Failing Selbsttest `crashscene`:** Mit UB nach dem Absturz-Intro liegen die Söldner auf den 7 Feldern des Originals, verlieren 3-7 Leben und Atem, haben 0 AP, stehen nach den 7 Verzögerungen auf, sprechen die Ankunftszitate, die Bedienung ist bis dahin gesperrt und danach frei; Speichern und Laden während des Aufstehens lässt niemanden liegen; das Kälte-Zitat kommt nur in H7. Ohne UB unverändert.
+- [x] **Step 2: Umsetzen** nach der Vorlage (Entscheidungen 1, 5).
+- [x] **Step 3: Commit** `Let the squad of Unfinished Business crash and get up`.
 
 ### Task 2: Jerry in H7, Antenne, Quest 24
 
 **Files:** `UB_Dialogue.cc` (Aktionen 301, 302; Pseudo-Zitat Sender), `Dialogue_Control.cc`, `Merc_Hiring.cc`, Quests; Selbsttest `crashscene`
 
-- [ ] **Step 1: Failing Selbsttest:** Jerry liegt auf 15109, wacht auf, Antennengeräusch, Aktion 301 (alle Söldner das Zitat des Originals, dann Jerrys Eintrag 11) und 302 (ein Söldner, nach 15 s ein Kälte-Zitat, wenn H7 nicht verlassen), Meldung „Sender kaputt“, Quest 24 läuft.
-- [ ] **Step 2: Umsetzen.**
-- [ ] **Step 3: Commit** `Let Jerry wake up and break the antenna`.
+- [x] **Step 1: Failing Selbsttest:** Jerry liegt auf 15109, wacht auf, Antennengeräusch, Aktion 301 (alle Söldner das Zitat des Originals, dann Jerrys Eintrag 11) und 302 (ein Söldner, nach 15 s ein Kälte-Zitat, wenn H7 nicht verlassen), Meldung „Sender kaputt“, Quest 24 läuft.
+- [x] **Step 2: Umsetzen.**
+- [x] **Step 3: Commit** `Let Jerry wake up and break the antenna`.
 
 ### Task 3: Jerrys Kartengespräch
 
 **Files:** neues UB-Modul für Jerrys Kartenzitate (26 `MILO_QUOTE__*`), `MapScreen.cc`/Zeitraffer, `Dialogue_Control.cc`; Selbsttest `jerrymap`
 
-- [ ] **Step 1: Failing Selbsttest `jerrymap`:** vor dem ersten Zeitraffer Begrüßung; Prüfungen bei 0, <6, >6 Söldnern blockieren den Zeitraffer wie im Original; dann „nach Tracona“ und das Absturz-Video (3d); nach dem Laden kein zweites Mal.
-- [ ] **Step 2: Umsetzen.**
-- [ ] **Step 3: Commit** `Let Jerry talk on the map before the flight`.
+- [x] **Step 1: Failing Selbsttest `jerrymap`:** vor dem ersten Zeitraffer Begrüßung; Prüfungen bei 0, <6, >6 Söldnern blockieren den Zeitraffer wie im Original; dann „nach Tracona“ und das Absturz-Video (3d); nach dem Laden kein zweites Mal.
+- [x] **Step 2: Umsetzen.**
+- [x] **Step 3: Commit** `Let Jerry talk on the map before the flight`.
 
 ### Task 4: Kaputter Laptop und Bettys Sender
 
 **Files:** `src/game/Laptop/Laptop.cc` (kaputter Link), Mail-Zurückhaltung (A.I.M.-Antworten, I.M.P.-Erinnerung), `Strategic_Merc_Handler.cc`, `Overhead.cc` (Spielende), `ShopKeeper_Interface.cc` (Sender), Quests; Selbsttest `laptopquest`
 
-- [ ] **Step 1: Failing Selbsttest `laptopquest`:** Mit kaputtem Laptop nur der kaputte Link, Mails zurückgehalten; Kauf des Senders bei Betty: Meldungsfenster, kein Gegenstand im Inventar, Quest 24 erledigt, Laptop funktioniert, zurückgehaltene Mails kommen, das Zitat des Originals einmal (Review Focus 3). Ohne UB unverändert.
-- [ ] **Step 2: Umsetzen** (Entscheidungen 2, 3).
-- [ ] **Step 3: Commit** `Break the laptop and let Betty's transmitter fix it`.
+- [x] **Step 1: Failing Selbsttest `laptopquest`:** Mit kaputtem Laptop nur der kaputte Link, Mails zurückgehalten; Kauf des Senders bei Betty: Meldungsfenster, kein Gegenstand im Inventar, Quest 24 erledigt, Laptop funktioniert, zurückgehaltene Mails kommen, das Zitat des Originals einmal (Review Focus 3). Ohne UB unverändert.
+- [x] **Step 2: Umsetzen** (Entscheidungen 2, 3).
+- [x] **Step 3: Commit** `Break the laptop and let Betty's transmitter fix it`.
 
 ### Task 5: Spätere Söldner, Spielstände, Dokumentation, Abnahme
 
 **Files:** `Merc_Hiring.cc` (kein Hubschrauber), `UnfinishedBusiness.cc` (Version 12, Migrationsschritt), `UB_GameStart.h`, `manifest.json` (`0.12.0`), Selbsttests `hiring`, `migration`, Dokumentation
 
-- [ ] **Step 1: Failing Tests:** später angeheuerter Söldner erscheint ohne Hubschrauber in seinem Zielsektor; ein 5a-Spielstand nach der Landung lädt mit „Laptop kaputt, Quest 24 läuft“ (Review Focus 4).
-- [ ] **Step 2: Umsetzen** (Entscheidung 4).
-- [ ] **Step 3: Dokumentation** (`progress.md` 5b mit Patches, Entscheidungen, Abweichungen; `README.md` neue Selbsttests und Sichtprüfung Absturz, Jerry, Laptop; `naechste-schritte.md` 5b erledigt, weiter mit 5c) und **Gesamtabnahme** wie zuvor.
-- [ ] **Step 4: Commit** `Document the crash of Unfinished Business`.
+- [x] **Step 1: Failing Tests:** später angeheuerter Söldner erscheint ohne Hubschrauber in seinem Zielsektor; ein 5a-Spielstand nach der Landung lädt mit „Laptop kaputt, Quest 24 läuft“ (Review Focus 4).
+- [x] **Step 2: Umsetzen** (Entscheidung 4).
+- [x] **Step 3: Dokumentation** (`progress.md` 5b mit Patches, Entscheidungen, Abweichungen; `README.md` neue Selbsttests und Sichtprüfung Absturz, Jerry, Laptop; `naechste-schritte.md` 5b erledigt, weiter mit 5c) und **Gesamtabnahme** wie zuvor.
+- [x] **Step 4: Commit** `Document the crash of Unfinished Business`.
