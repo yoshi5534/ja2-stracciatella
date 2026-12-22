@@ -1211,8 +1211,10 @@ check_entry:
 		}
 
 		case INSERTION_CODE_ARRIVING_GAME:
-			// Are we in the start sector?
-			if (sSector == startSector && gWorldSector == startSector)
+			// Are we in the start sector? Unfinished Business has no such tile:
+			// the original only knows it for Omerta (A9), which is not part of
+			// its map, so its mercs come in at the north edge everywhere.
+			if (!UB::IsActive() && sSector == startSector && gWorldSector == startSector)
 			{ // Try another location and walk into map
 				gridno = 4379;
 			}

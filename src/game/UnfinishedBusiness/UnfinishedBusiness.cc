@@ -4,12 +4,15 @@
 #include "CharProfile.h"
 #include "ContentManager.h"
 #include "Directories.h"
+#include "Game_Clock.h"
 #include "GameInstance.h"
 #include "NPC.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
 #include "UB_GameStart.h"
+#include "UB_Laptop.h"
+#include "UB_MainQuest.h"
 
 #include <array>
 #include <optional>
@@ -99,10 +102,33 @@ int32_t UB::StateVersionOf(SavedGameStates const& save_states)
 	return ReadStateVersion(save_states).value_or(OLDEST_READABLE_STATE_VERSION);
 }
 
+/** Version 12 has the crash at the landing: the mercs and Jerry lie on the
+ * ground, Jerry breaks the antenna of the laptop and talks with the squad. A
+ * save before the landing has all of it to come, only Jerry needs his place
+ * at the crash site. A save after the landing gets it as over, and the
+ * laptop broken. */
+static void MigrateTo12()
+{
+	bool const landed = !DidGameJustStart() || UB::WasHeliCrashVideoPlayed();
+	if (!landed)
+	{
+		UB::PlaceJerryAtCrashSite();
+		return;
+	}
+	// Nobody lies on the ground in a save of version 11. A later save that
+	// only lacks its version keeps its scene, and Jerry talks after it.
+	if (UB::GetJerryTalk() == UB::JerryTalk::None && !UB::IsCrashSceneRunning())
+	{
+		UB::SetJerryTalk(UB::JerryTalk::Done);
+	}
+	UB::BreakLaptopOfOldSave();
+}
+
+
 void UB::MigrateLoadedState(int32_t const save_version)
 {
-	// The steps for later versions go here, oldest first:
-	// if (save_version < 12) { ... }
+	// The steps for later versions, oldest first
+	if (save_version < 12) MigrateTo12();
 
 	if (save_version < STATE_VERSION)
 	{

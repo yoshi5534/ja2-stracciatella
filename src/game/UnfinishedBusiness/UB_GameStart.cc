@@ -89,6 +89,10 @@ bool g_locked = false;
 /** Is the message about the antenna open? A message box can't be saved. */
 bool g_transmitter_message_open = false;
 
+/** The clock of the program since when nothing of Jerry's talk has been
+ * going on. Not saved: loading ends the talk. */
+std::optional<UINT32> g_talk_idle_since;
+
 
 void Lock()
 {
@@ -300,6 +304,31 @@ void ShowTransmitterMessage()
 	DoScreenIndependantMessageBox(st_format_printf(*GCM->getNewString(NS_JERRY_BROKE_TRANSMITTER), s->name), MSG_BOX_FLAG_OK, TransmitterMessageRead);
 }
 
+
+/** Jerry's talk runs through his records 10 and 11 and the queue of the
+ * dialogue. Should they be cut off on the way, such as by a record that
+ * cannot be said or a queue emptied by a battle, nothing would end it, and
+ * the mercs would never say what they think of the others. The original has
+ * the same gap. So the talk ends when nothing of it has been going on for a
+ * while. */
+void WatchJerrysTalk()
+{
+	bool const idle = UB::GetJerryTalk() == UB::JerryTalk::Talking &&
+		DialogueQueueIsEmptyAndNobodyIsTalking() && !gfInTalkPanel &&
+		!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV);
+	if (!idle)
+	{
+		g_talk_idle_since.reset();
+		return;
+	}
+	UINT32 const now = GetJA2Clock();
+	if (!g_talk_idle_since) g_talk_idle_since = now;
+	if (now - *g_talk_idle_since < UB::JERRY_TALK_TIMEOUT) return;
+	SLOGW("Jerry's talk after the crash was cut off, it ends now");
+	g_talk_idle_since.reset();
+	UB::EndJerrysTalk();
+}
+
 }
 
 
@@ -368,6 +397,7 @@ bool UB::IsCrashSceneRunning()
 void UB::HandleCrashScene()
 {
 	if (GetJerryTalk() == JerryTalk::Message) ShowTransmitterMessage();
+	WatchJerrysTalk();
 	if (!IsCrashSceneRunning()) return;
 
 	// The original counts real time, and stops the clock of each merc while
@@ -421,6 +451,7 @@ void UB::ResumeCrashSceneAfterLoad()
 {
 	g_last_frame.reset();
 	g_transmitter_message_open = false;
+	g_talk_idle_since.reset();
 	// The rest of the talk is not in the save, its end comes at once
 	if (GetJerryTalk() == JerryTalk::Talking) EndJerrysTalk();
 	if (!IsCrashSceneRunning())

@@ -25,6 +25,7 @@
 #include "JAScreens.h"
 #include "Laptop.h"
 #include "LaptopSave.h"
+#include "Logger.h"
 #include "Map_Information.h"
 #include "MapScreen.h"
 #include "MERCListingModel.h"
@@ -56,10 +57,12 @@
 #include "Text.h"
 #include "Timer_Control.h"
 #include "UB_EMail.h"
+#include "UB_GameStart.h"
 #include "UB_Items.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
+#include "WorldDef.h"
 #include "World_Items.h"
 
 #include <string_theory/format>
@@ -72,6 +75,7 @@
 #include <vector>
 
 extern UINT8 gbCurrentIndex;
+extern BOOLEAN gfTacticalDoHeliRun;
 
 using namespace SelfTest;
 
@@ -82,6 +86,8 @@ namespace
 ProfileID gMercHired = NO_PROFILE;
 /** The merc hired on the A.I.M. site */
 ProfileID gHired = NO_PROFILE;
+/** The mercs hired after the landing */
+std::vector<ProfileID> gLaterHires;
 /** The balance before the transfer of the funds */
 INT32 gBalance = 0;
 /** What the gear of the merc costs, before the hiring sets it to nothing */
@@ -954,7 +960,7 @@ bool SelfTest::HiringStep()
 {
 	static enum { START, MERC_SITE, SPECK_INTRO, SPECK_AWAY, SPECK_LAPTOP, SPECK_BACK, MERC_FILES, MERC_BROKE, MERC_CANT_AFFORD, MERC_HIRE, MERC_THANKS, AIM_SITE, SORTED, FACES, MEMBER, CONTACT, HIRE, TERMS, LEAVING, LANDING, WAITING, LOADED, WAITING_AFTER_LOAD,
 		BIGGENS, BIGGENS_DAYS, DISMISS_MAP, DISMISS_CONFIRM, DISMISS_GONE, EAST_CONFIRM, EAST_STAYS, EAST_GONE,
-		SPECK_LATER, SPECK_LATER_VISIT, SPECK_LATER_FILES, SPECK_LATER_THANKS } phase = START;
+		SPECK_LATER, SPECK_LATER_VISIT, SPECK_LATER_FILES, SPECK_LATER_THANKS, LATER_LEAVING, LATER_ARRIVAL } phase = START;
 	static UINT32 end;
 	static UINT32 asked_at = 0;
 	bool const ub = UB::IsActive();
@@ -1116,6 +1122,10 @@ bool SelfTest::HiringStep()
 			// IsOnPage() confirms the message about the arrival
 			if (!IsOnPage(LAPTOP_MODE_MERC)) return false;
 			if (!HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1) && !HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2)) return false;
+			// Before the flight Unfinished Business doesn't tell where the merc
+			// will arrive: that comes after Jerry's talk at the crash site
+			Check(LaptopSaveInfo.sLastHiredMerc.fHaveDisplayedPopUpInLaptop == !ub,
+				ub ? "the laptop doesn't tell where the merc arrives before the flight" : "the laptop tells where the merc arrives");
 			if (ub)
 			{
 				CheckSpeckThanks({ SPECK_QUOTE_PLAYER_HIRES_GASTON, SPECK_QUOTE_BETTER_STARTING_EQPMNT_TAG_ON }, { SPECK_QUOTE_ENCOURAGE_SHOP_TAG_ON });
@@ -1398,8 +1408,56 @@ bool SelfTest::HiringStep()
 			// Biff, whom Speck plugs after the hire of Stogie, is on his way
 			CheckSpeckThanks({}, {});
 			CheckNoJA2Openings();
+			Check(UB::GetJerryTalk() == UB::JerryTalk::Done && LaptopSaveInfo.sLastHiredMerc.fHaveDisplayedPopUpInLaptop,
+				"after Jerry's talk the laptop tells where the merc arrives");
 			gOnCharacterDialogue = nullptr;
+			phase = LATER_LEAVING;
+			return false;
+
+		// Unfinished Business: Stogie and a merc of A.I.M. arrive without a helicopter
+		case LATER_LEAVING:
+			if (guiCurrentScreen == LAPTOP_SCREEN)
+			{
+				if (IsSettledIn(LAPTOP_SCREEN)) PressKey(SDLK_ESCAPE);
+				return false;
+			}
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			Check(gWorldSector == UB::CRASH_SITE_SECTOR && g_merc_arrive_sector == UB::CRASH_SITE_SECTOR,
+				"the crash site is loaded and the landing zone");
+			// M.E.R.C. hires with the insertion code of the north edge, A.I.M.
+			// with the one of arriving in the game
+			gLaterHires = { UB::STOGIE, HireInTransit(OtherAimMerc(), MERC_TYPE__AIM_MERC).ubProfile };
+			end = QuietDaysLater(2);
+			EnterTacticalScreen();
+			phase = LATER_ARRIVAL;
+			return false;
+
+		case LATER_ARRIVAL:
+		{
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			for (ProfileID const id : gLaterHires)
+			{
+				SOLDIERTYPE const* const s = FindSoldierByProfileIDOnPlayerTeam(id);
+				Check(s != nullptr, ST::format("profile {} is on the team", id));
+				if (s->bAssignment != IN_TRANSIT) continue;
+				Check(GetWorldTotalMin() < end, ST::format("{} arrives within two days", s->name));
+				WarpGameTime(60 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
+				return false;
+			}
+			for (ProfileID const id : gLaterHires)
+			{
+				SOLDIERTYPE const& s = *FindSoldierByProfileIDOnPlayerTeam(id);
+				SLOGI("Self test: {} arrives on tile {}, insertion code {}", s.name, s.sGridNo, s.ubStrategicInsertionCode);
+				Check(!gfTacticalDoHeliRun && s.ubStrategicInsertionCode != INSERTION_CODE_CHOPPER, ST::format("{} doesn't come by helicopter", s.name));
+				Check(s.sSector == UB::CRASH_SITE_SECTOR && s.bInSector, ST::format("{} is at the crash site", s.name));
+				// The original lets them in at the north edge, it knows no
+				// other tile than the one in Omerta (strategicmap.c)
+				Check(s.sInsertionGridNo == gMapInformation.sNorthGridNo,
+					ST::format("{} comes in at the north edge, tile {}, not {}", s.name, gMapInformation.sNorthGridNo, s.sInsertionGridNo));
+				Check(0 <= s.sGridNo && s.sGridNo < WORLD_MAX, ST::format("{} is on a valid tile", s.name));
+			}
 			return true;
+		}
 	}
 	return false;
 }

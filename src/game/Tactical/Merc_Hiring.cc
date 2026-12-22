@@ -238,7 +238,9 @@ void MercArrivesCallback(SOLDIERTYPE& s)
 	UINT32 uiTimeOfPost;
 	static const SGPSector start(gamepolicy(start_sector));
 
-	if (!DidGameJustStart() && g_merc_arrive_sector == start)
+	// The landing zone of Unfinished Business is not deemed safe: the original
+	// only clears Omerta (A9), which is not part of its map
+	if (!UB::IsActive() && !DidGameJustStart() && g_merc_arrive_sector == start)
 	{
 		// Mercs arriving in start sector. This sector has been deemed as the always
 		// safe sector. Seeing we don't support entry into a hostile sector (except
@@ -268,6 +270,10 @@ void MercArrivesCallback(SOLDIERTYPE& s)
 
 	// The first mercs of Unfinished Business are already at the crash site
 	bool const at_crash_site = UB::IsActive() && DidGameJustStart();
+	// Unfinished Business has no helicopter that brings mercs in: the
+	// original only flies into Omerta (A9). The mercs hired later walk in
+	// at the edge of the map of their landing zone, as in any other sector.
+	bool const by_helicopter = !UB::IsActive();
 
 	// Add merc to sector ( if it's the current one )
 	if (gWorldSector == s.sSector)
@@ -275,7 +281,7 @@ void MercArrivesCallback(SOLDIERTYPE& s)
 		// OK, If this sector is currently loaded, and guy does not have CHOPPER insertion code....
 		// ( which means we are at beginning of game if so )
 		// Setup chopper....
-		if (!at_crash_site &&
+		if (by_helicopter &&
 				s.ubStrategicInsertionCode != INSERTION_CODE_CHOPPER &&
 				s.sSector.AsByte() == gamepolicy(start_sector))
 		{

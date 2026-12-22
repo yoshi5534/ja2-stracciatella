@@ -834,7 +834,11 @@ BOOLEAN AllowedToTimeCompress( void )
 		return FALSE;
 	}
 
-	// Jerry has something to say before the flight in Unfinished Business
+	// Jerry has something to say before the flight in Unfinished Business.
+	// The published source has this check commented out, together with the
+	// rest of Jerry's talk on the map (//AA). It is on here on purpose: the
+	// game as shipped has the talk, and without the check the time would
+	// pass before Jerry has let the squad go.
 	if (UB::IsActive() && !UB::WillJerryLetTheSquadGo()) return FALSE;
 
 	return( TRUE );

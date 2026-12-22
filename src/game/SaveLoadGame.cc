@@ -108,6 +108,7 @@
 #include "Types.h"
 #include "UILayout.h"
 #include "UB_GameStart.h"
+#include "UB_JerryMap.h"
 #include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 #include "Vehicles.h"
@@ -1234,6 +1235,8 @@ void LoadSavedGame(const ST::string &saveName)
 	if (UB::IsActive()) UB::RevealControlPanel();
 	// Mercs who were lying on the ground after the crash lie there again
 	if (UB::IsActive()) UB::ResumeCrashSceneAfterLoad();
+	// A quote that Jerry was about to say on the map belongs to the game before
+	if (UB::IsActive()) UB::ForgetJerrysWaitingQuote();
 
 	// fix squads
 	CheckSquadMovementGroups();

@@ -53,6 +53,7 @@
 #include "GameInstance.h"
 #include "GamePolicy.h"
 #include "GameRes.h"
+#include "UB_GameStart.h"
 #include "UnfinishedBusiness.h"
 #include "NewStrings.h"
 
@@ -2934,6 +2935,11 @@ void DisplayPopUpBoxExplainingMercArrivalLocationAndTime()
 
 	// If the pop up has already been displayed, do not display it again for this occurence of laptop
 	if (h.fHaveDisplayedPopUpInLaptop) return;
+
+	// Unfinished Business tells it only once Jerry's talk after the crash is
+	// over (fShowMercDestinationDialogWhenHiringMerc of the original). Before
+	// that, the squad hired for the flight has no drop-off point to be told.
+	if (UB::IsActive() && UB::GetJerryTalk() != UB::JerryTalk::Done) return;
 
 	// Calculate the approximate hour the mercs will arrive at
 	ST::string time_string;

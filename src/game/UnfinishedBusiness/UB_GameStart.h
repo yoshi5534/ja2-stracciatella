@@ -31,10 +31,11 @@ namespace UB
 	 * 10: With the mails of Unfinished Business.
 	 * 11: With the facts 400-431 in the NPC scripts, the NPC actions and the
 	 *     delayed merc quotes.
+	 * 12: With the crash at the landing, Jerry's talks and the broken laptop.
 	 *
 	 * From 11 on, saves stay readable: a later version comes with a step of
 	 * UB::MigrateLoadedState() and a default for each new key. */
-	constexpr int32_t STATE_VERSION = 11;
+	constexpr int32_t STATE_VERSION = 12;
 	/** Saves of older versions are refused. Their scripts lack the facts of
 	 * Unfinished Business. */
 	constexpr int32_t OLDEST_READABLE_STATE_VERSION = 11;
@@ -87,6 +88,9 @@ namespace UB
 		Done = 4
 	};
 	constexpr char JERRY_TALK_KEY[] = "ub.crash.jerry";
+	/** Milliseconds of the clock of the program in which nothing of Jerry's
+	 * talk goes on before it ends anyway: his records were cut off. */
+	constexpr UINT32 JERRY_TALK_TIMEOUT = 3000;
 	JerryTalk GetJerryTalk();
 	void SetJerryTalk(JerryTalk);
 

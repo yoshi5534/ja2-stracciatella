@@ -222,7 +222,8 @@ void CheckBrr()
 
 bool SelfTest::CrashSceneStep()
 {
-	static enum { START, LANDING, LOADED, LOADED_WITHOUT_SCENE, LOADED_AGAIN, AFTER_LOAD } phase = START;
+	static enum { START, LANDING, LOADED, LOADED_WITHOUT_SCENE, LOADED_AGAIN, AFTER_LOAD, CUT_OFF_START, CUT_OFF } phase = START;
+	static UINT32 cut_off_at = 0;
 	static bool keys_pressed = false;
 	static bool landed = false;
 	static UINT32 landed_at = 0;
@@ -506,6 +507,32 @@ bool SelfTest::CrashSceneStep()
 			LoadSavedGame("jerrytalk");
 			gOnCharacterDialogue = nullptr;
 			CheckEndOfTalk(GetWorldTotalSeconds(), "after loading the game saved during the talk");
+			UnPauseGame();
+			EnterTacticalScreen();
+			phase = CUT_OFF_START;
+			return false;
+
+		case CUT_OFF_START:
+			if (!IsSettledIn(GAME_SCREEN) || !DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
+			// Jerry's record 10 has been said already, so his talk is cut off
+			// right after the message
+			DeleteAllStrategicEventsOfType(EVENT_UB_DELAYED_MERC_QUOTE);
+			gQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
+			UB::SetJerryTalk(UB::JerryTalk::Talking);
+			cut_off_at = GetJA2Clock();
+			phase = CUT_OFF;
+			return false;
+
+		case CUT_OFF:
+			if (UB::GetJerryTalk() == UB::JerryTalk::Talking)
+			{
+				Check(GetJA2Clock() - cut_off_at < 3 * UB::JERRY_TALK_TIMEOUT, "Jerry's talk ends although his records were cut off");
+				return false;
+			}
+			gOnCharacterDialogue = nullptr;
+			Check(GetJA2Clock() - cut_off_at >= UB::JERRY_TALK_TIMEOUT, "the talk had its time before it ends");
+			CheckEndOfTalk(GetWorldTotalSeconds(), "after his records were cut off");
 			return true;
 	}
 	return false;

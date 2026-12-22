@@ -49,6 +49,7 @@
 #include "Input.h"
 #include "Intro.h"
 #include "ItemModel.h"
+#include "Items.h"
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
@@ -81,6 +82,9 @@
 #include "Tactical_Save.h"
 #include "UB_Campaign.h"
 #include "UB_GameStart.h"
+#include "UB_Items.h"
+#include "UB_JerryMap.h"
+#include "UB_Laptop.h"
 #include "UB_MainQuest.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
@@ -865,17 +869,51 @@ static void CheckRecruitedScriptsRefreshed()
 }
 
 
+/** A save of version 11 (stage 5a) after the landing, which knew nothing
+ * of the broken laptop, loads with it broken and Jerry's talk over. A merc
+ * who carries the transmitter already has it in the laptop. */
+static void CheckLaptopOfLandedSaveMigrated()
+{
+	// Version 11 neither broke the laptop nor talked
+	gubQuest[QUEST_FIX_LAPTOP] = QUESTNOTSTARTED;
+	ForgetUBState(true);
+	SaveWithVersion("migration-laptop", 11);
+	LoadSavedGame("migration-laptop");
+	Check(UB::IsLaptopBroken() && gubQuest[QUEST_FIX_LAPTOP] == QUESTINPROGRESS,
+		"the laptop of a save of version 11 after the landing is broken, quest 24 runs");
+	Check(UB::GetJerryTalk() == UB::JerryTalk::Done, "Jerry's talk at the crash site is over");
+	Check(!UB::IsCrashSceneRunning(), "nobody lies on the ground");
+	Check(!UB::IsJerryMapTalkDue(), "Jerry doesn't talk on the map any more");
+	Check(!UB::HasLaptopFixedQuoteCome(), "the quote about the fixed laptop is still to come");
+
+	gubQuest[QUEST_FIX_LAPTOP] = QUESTNOTSTARTED;
+	OBJECTTYPE o;
+	CreateItem(UB::LAPTOP_TRANSMITTER, 100, &o);
+	Check(AutoPlaceObject(&FirstMerc(), &o, FALSE), "a merc can carry the transmitter");
+	ProfileID const carrier = FirstMerc().ubProfile;
+	ForgetUBState(true);
+	SaveWithVersion("migration-transmitter", 11);
+	LoadSavedGame("migration-transmitter");
+	Check(!UB::IsLaptopBroken() && gubQuest[QUEST_FIX_LAPTOP] == QUESTDONE,
+		"the transmitter the player has bought is in the laptop, quest 24 is done");
+	Check(UB::HasLaptopFixedQuoteCome(), "nobody says that the laptop works now");
+	SOLDIERTYPE const* const s = FindSoldierByProfileIDOnPlayerTeam(carrier);
+	Check(s && FindObj(s, UB::LAPTOP_TRANSMITTER) != NO_SLOT, "the merc keeps the transmitter");
+}
+
+
 /** A save of the oldest readable version of Unfinished Business loads.
  * The state it doesn't have yet takes its defaults. Refreshing the NPC scripts,
  * as a later version does for this save, keeps what was said and the own
  * script of a recruited character. A save whose version cannot be read goes
- * through the steps and gets the current one. */
+ * through the steps and gets the current one. A save of version 11 before
+ * the landing gets Jerry at the crash site, one after it the broken laptop. */
 bool MigrationStep()
 {
 	static constexpr ProfileID BETTY = 73;
 	static constexpr UINT8 SAID = 14;
 	static constexpr UINT8 NOT_SAID = 15;
-	static enum { START, LANDING, LOADED } phase = START;
+	static enum { START, BEFORE_LANDING, LANDING, LOADED } phase = START;
 	switch (phase)
 	{
 		case START:
@@ -883,12 +921,35 @@ bool MigrationStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
+			phase = BEFORE_LANDING;
+			return false;
+
+		case BEFORE_LANDING:
+		{
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			// Version 11 left Jerry where his profile had him
+			MERCPROFILESTRUCT& jerry = GetProfile(UB::JERRY);
+			jerry.fUseProfileInsertionInfo = FALSE;
+			jerry.sGridNo                  = 0;
+			jerry.ubStrategicInsertionCode = 0;
+			jerry.usStrategicInsertionData = 0;
+			SaveWithVersion("migration-start", 11);
+			LoadSavedGame("migration-start");
+			Check(jerry.fUseProfileInsertionInfo && jerry.sSector == UB::CRASH_SITE_SECTOR &&
+				jerry.ubStrategicInsertionCode == INSERTION_CODE_GRIDNO && jerry.usStrategicInsertionData == UB::JERRY_GRIDNO,
+				"a save of version 11 before the landing has Jerry at the crash site");
+			Check(gubQuest[QUEST_FIX_LAPTOP] == QUESTNOTSTARTED && UB::GetJerryTalk() == UB::JerryTalk::None,
+				"before the landing the crash is still to come");
+			Check(UB::IsJerryMapTalkDue(), "Jerry still talks on the map before the flight");
 			phase = LANDING;
 			return false;
+		}
 
 		case LANDING:
 		{
 			if (!Land()) return false;
+			SOLDIERTYPE const* const jerry = FindSoldierByProfileID(UB::JERRY);
+			Check(jerry && jerry->sGridNo == UB::JERRY_GRIDNO, "Jerry is on his tile at the crash site");
 			SGPSector const I13(13, 9);
 			UB::MainQuestState quest;
 			quest.turns = 3;
@@ -917,6 +978,8 @@ bool MigrationStep()
 			Check(HasNpcSaidQuoteBefore(BETTY, SAID), "the refreshed script keeps what Betty said");
 			Check(!HasNpcSaidQuoteBefore(BETTY, NOT_SAID), "the refreshed script keeps what Betty didn't say");
 			Check(g_gameStates.Get<int32_t>(UB::STATE_VERSION_KEY) == UB::STATE_VERSION, "the version is current after the steps");
+
+			CheckLaptopOfLandedSaveMigrated();
 
 			// The mod list of the save lets it through
 			ForgetUBState(false);

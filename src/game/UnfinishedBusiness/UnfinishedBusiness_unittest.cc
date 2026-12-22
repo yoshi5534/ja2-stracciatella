@@ -83,6 +83,12 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 	}
 	states.Set(UB::STATE_VERSION_KEY, UB::STATE_VERSION + 1);
 	EXPECT_EQ(UB::AgeOfSave(states, stage5a, stage5a), SaveAge::NEWER);
+	// Saves of stage 5a load in stage 5b
+	EXPECT_EQ(UB::STATE_VERSION, 12);
+	UB::ModList const stage5b{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.12.0"}};
+	states.Set(UB::STATE_VERSION_KEY, 11);
+	EXPECT_EQ(UB::AgeOfSave(states, stage5a, stage5b), SaveAge::READABLE);
+	EXPECT_EQ(UB::AgeOfSave(SavedGameStates{}, stage5a, stage5b), SaveAge::READABLE);
 	// Saves of stage 3 have the profiles and items of Jagged Alliance 2
 	states.Set(UB::STATE_VERSION_KEY, 7);
 	EXPECT_EQ(UB::AgeOfSave(states, stage3, stage5a), SaveAge::OLDER);

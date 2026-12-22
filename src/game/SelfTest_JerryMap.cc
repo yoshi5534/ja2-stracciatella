@@ -18,6 +18,7 @@
 #include "SaveLoadGameStates.h"
 #include "SaveLoadScreen.h"
 #include "ScreenIDs.h"
+#include "Timer_Control.h"
 #include "Soldier_Profile.h"
 #include "Strategic.h"
 #include "UB_GameStart.h"
@@ -28,6 +29,7 @@
 #include <string_theory/format>
 
 #include <algorithm>
+#include <optional>
 #include <vector>
 
 using namespace SelfTest;
@@ -37,6 +39,8 @@ namespace
 
 /** Fewer than 6, more than none */
 constexpr int FEW_MERCS = 3;
+/** What Jerry wants */
+constexpr int FULL_LOAD = 6;
 /** Something that is not in any savegame, so that the test can see that a game was loaded */
 constexpr char UNSAVED[] = "selftest.unsaved";
 /** Frames on the map in which Jerry must not say anything */
@@ -132,6 +136,34 @@ bool StaysQuiet(ST::string const& when)
 	return true;
 }
 
+
+/** The player hires mercs on the laptop and comes back to the map. Returns
+ * true at the first frame back on the map. */
+bool BackFromTheLaptop()
+{
+	if (guiCurrentScreen == LAPTOP_SCREEN)
+	{
+		if (IsSettledIn(LAPTOP_SCREEN)) PressKey(SDLK_ESCAPE);
+		return false;
+	}
+	return guiCurrentScreen == MAP_SCREEN && guiPendingScreen == NO_PENDING_SCREEN;
+}
+
+
+/** Jerry says nothing on the open map for a while of the clock of the
+ * program, longer than he waits before a quote. Returns true then. */
+bool StaysQuietForAWhile(ST::string const& when)
+{
+	static std::optional<UINT32> since;
+	if (guiCurrentScreen != MAP_SCREEN) return false;
+	Check(gJerry.empty(), ST::format("Jerry says nothing {}, but{}", when, Said()));
+	UINT32 const now = GetJA2Clock();
+	if (!since) since = now;
+	if (now - *since < 2000) return false;
+	since.reset();
+	return true;
+}
+
 }
 
 
@@ -140,7 +172,7 @@ bool SelfTest::JerryMapStep()
 	static enum
 	{
 		START, GREETING, MORE_1, MORE_2, MORE_3, FEWER, SAVE, NONE_1, NONE_2,
-		LOAD, LOADED, GO, LANDED_MAP, LANDED_GO, LANDED_LOADING, LANDED_LOADED, LANDED_LOADED_GO
+		LOAD, LOADED, FULL_HIRE, FULL_BACK, FEW_LOADED, FULL_BACK_AGAIN, FULL_QUOTE, GO, LANDED_MAP, LANDED_GO, LANDED_LOADING, LANDED_LOADED, LANDED_LOADED_GO
 	} phase = START;
 	switch (phase)
 	{
@@ -217,12 +249,54 @@ bool SelfTest::JerryMapStep()
 			}
 			Check(!UB::HasJerrySaidMapQuote(UB::MILO_QUOTE__HEADED_TO_TRACONA_QUOTE), "Jerry has not headed off yet");
 			if (!StaysQuiet("on the map after loading")) return false;
+			phase = FULL_HIRE;
+			return false;
+
+		case FULL_HIRE:
+			// The player hires the mercs that Jerry asked for
+			HireMercs(FEW_MERCS, FULL_LOAD);
+			SetPendingNewScreen(LAPTOP_SCREEN);
+			phase = FULL_BACK;
+			return false;
+
+		case FULL_BACK:
+			if (!BackFromTheLaptop()) return false;
+			// Jerry is about to say that it is a full load, but the player
+			// quickly loads the game with fewer mercs first
+			Check(gJerry.empty(), ST::format("Jerry waits a moment before he speaks, but{}", Said()));
+			g_gameStates.Set(UNSAVED, true);
+			gfSaveGame = FALSE;
+			PressKey(SDLK_L, SDL_KMOD_ALT);
+			phase = FEW_LOADED;
+			return false;
+
+		case FEW_LOADED:
+			if (g_gameStates.HasKey(UNSAVED)) return false;
+			Check(int(NumberOfMercsOnPlayerTeam()) == FEW_MERCS, ST::format("the loaded game has {} mercs", FEW_MERCS));
+			if (!StaysQuietForAWhile("about a full load in a game loaded with fewer mercs")) return false;
+			HireMercs(FEW_MERCS, FULL_LOAD);
+			SetPendingNewScreen(LAPTOP_SCREEN);
+			phase = FULL_BACK_AGAIN;
+			return false;
+
+		case FULL_BACK_AGAIN:
+			if (!BackFromTheLaptop()) return false;
+			phase = FULL_QUOTE;
+			return false;
+
+		case FULL_QUOTE:
+			// DidPlayerInitiallyHaveLessThen6MercsAndNowHaveExactly6AndHasntSaidFullLoadQuote
+			if (!IsMapIdle() || gJerry.empty()) return false;
+			Check(gJerry == std::vector<UINT16>{UB::MILO_QUOTE__ALREADY_HAS_6_MERCS},
+				ST::format("back on the map with 6 mercs, Jerry says that it is a full load (quote 24), not{}", Said()));
+			Check(!IsTimeCompressionOn() && !UB::WasHeliCrashVideoPlayed(), "Jerry doesn't head off by himself");
+			gJerry.clear();
 			phase = GO;
 			return false;
 
 		case GO:
 			// Jerry heads off at the try to go, and the crash follows
-			if (!Land(HeliCrashVideo::Broken, FEW_MERCS)) return false;
+			if (!Land(HeliCrashVideo::Broken, FULL_LOAD)) return false;
 			// In H7 he goes on with the quotes of his scripts, from 14 on
 			Check(!gJerry.empty() && gJerry.front() == UB::MILO_QUOTE__HEADED_TO_TRACONA_QUOTE &&
 				std::count(gJerry.begin(), gJerry.end(), UB::MILO_QUOTE__HEADED_TO_TRACONA_QUOTE) == 1,

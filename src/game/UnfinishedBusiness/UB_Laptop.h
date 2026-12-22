@@ -49,6 +49,13 @@ namespace UB
 	 * say it)? */
 	bool HasLaptopFixedQuoteCome();
 
+	/** A game saved by a version without the broken laptop, after the
+	 * landing: the antenna broke at the crash, so quest 24 runs. If a merc
+	 * already carries the transmitter, it is in the laptop instead, the
+	 * quest is done and nobody says so any more. A save before the landing
+	 * needs nothing, the crash breaks the antenna. */
+	void BreakLaptopOfOldSave();
+
 	/** All mercs of the player are dead while the laptop is broken: nobody
 	 * new can be hired. The map screen tells the player so after a while.
 	 * HandleDisplayingOfPlayerLostDialogue of the original, which is called

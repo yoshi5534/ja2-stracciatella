@@ -4,6 +4,7 @@
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "GameInstance.h"
+#include "Items.h"
 #include "JAScreens.h"
 #include "Laptop.h"
 #include "Map_Screen_Interface.h"
@@ -136,6 +137,25 @@ void OnLeavingTradeScreen()
 bool HasLaptopFixedQuoteCome()
 {
 	return Flag(FIXED_QUOTE_KEY);
+}
+
+
+void BreakLaptopOfOldSave()
+{
+	if (gubQuest[QUEST_FIX_LAPTOP] != QUESTNOTSTARTED) return;
+	bool carried = false;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (FindObj(s, LAPTOP_TRANSMITTER) != NO_SLOT) carried = true;
+	}
+	if (carried)
+	{
+		// The merc keeps it, as an ordinary item once the quest is done
+		gubQuest[QUEST_FIX_LAPTOP] = QUESTDONE;
+		g_gameStates.Set(FIXED_QUOTE_KEY, true);
+		return;
+	}
+	StartQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
 }
 
 
