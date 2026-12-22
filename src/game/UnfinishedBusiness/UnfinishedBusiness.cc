@@ -122,6 +122,9 @@ static void MigrateTo12()
 		UB::SetJerryTalk(UB::JerryTalk::Done);
 	}
 	UB::BreakLaptopOfOldSave();
+	// Version 11 had no message that all are dead, and it only comes with a
+	// death
+	UB::CheckWhetherPlayerHasLost();
 }
 
 

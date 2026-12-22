@@ -306,7 +306,8 @@ Bekannte Grenzen:
 
 Absturz und Laptop ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-5b.md),
 bdab55347, a7352f8e5, dad206be1, c0a876ca8, 1f52aa66a, d3f4be06c, der Commit für spätere Söldner und
-Spielstände und der Dokumentationscommit danach). Der Spielbeginn läuft wie im ausgelieferten UB, also
+Spielstände, der Dokumentationscommit danach und die Korrekturen nach dem Review: 2c013ab2c, 14e5f95f3,
+f0ae9c002 und der Commit mit diesem Absatz). Der Spielbeginn läuft wie im ausgelieferten UB, also
 mit den Stellen, die der veröffentlichte Quelltext mit `//AA` abschaltet (Entscheidung des Nutzers).
 Ohne UB bleibt JA2 unverändert: Hubschrauber, Anheuern, Laptop, Mails, Handel und Spielstände.
 
@@ -330,7 +331,8 @@ Ohne UB bleibt JA2 unverändert: Hubschrauber, Anheuern, Laptop, Mails, Handel u
    angeheuert werden. Die Antworten von A.I.M. und die Erinnerung von I.M.P. warten. Sind alle Söldner
    tot, während der Laptop kaputt ist, meldet die Karte nach einer Weile, dass niemand mehr angeheuert
    werden kann (`UB_Laptop`).
-5. **Bettys Sender** (125 Dollar, das Startgeld reicht immer): Der Kauf baut ihn in den Laptop ein,
+5. **Bettys Sender** (125 Dollar; das Startgeld reicht, wenn es nicht schon für Söldner ausgegeben
+   ist, sonst verkauft der Trupp Betty Ausrüstung): Der Kauf baut ihn in den Laptop ein,
    er kommt nicht in die Hand. Ein Fenster sagt es, danach ist Quest 24 erledigt, die wartenden Mails
    kommen, und beim Verlassen des Handels sagt ein Söldner einmal, dass der Laptop wieder geht.
 6. **Später angeheuerte Söldner** kommen ohne JA2-Hubschrauber. Das Original fliegt nur nach Omerta
@@ -389,6 +391,23 @@ Ohne UB bleibt JA2 unverändert: Hubschrauber, Anheuern, Laptop, Mails, Handel u
   dem Absturz ist das dasselbe, und vorher kann kein Söldner sterben.
 - Verlässt der Spieler den Handel, bevor das Fenster zum Sender kam, ist Quest 24 trotzdem erledigt.
   Im Original ginge sie verloren.
+- **Meldung zur Antenne außerhalb von H7:** Die Bedienung ist frei, sobald alle stehen, die Meldung
+  kommt 4 Sekunden Spielzeit später. Wer sofort zur Karte geht und den Trupp aus H7 führt, bekäme sie
+  im Original in irgendeinem anderen Sektor, mit Jerrys Gespräch ohne Jerry. Ist bei Fälligkeit oder
+  in der nächsten Taktikansicht nicht H7 geladen, oder ist Jerry dort nicht (mehr) bei Kräften, endet
+  das Gespräch still: Quest 24 läuft, der Laptop ist kaputt, das Gespräch gilt als vorbei, und die
+  Meldung beim Anheuern ist frei. Es gibt kein Fenster, keine Einträge 10 und 11, keine lahme
+  Ausrede, kein „Brr“ und keine Sätze über die anderen. Das gilt auch für einen Spielstand, der so
+  gespeichert wurde. Bleibt H7 geladen (etwa nur auf der Karte), kommt die Meldung beim nächsten Blick
+  auf H7.
+- **Meldung im Kampf:** Ist die Meldung im Rundenkampf fällig (etwa beim Angriff um 07:10 nach
+  Zeitraffer), wartet sie bis zum Ende des Kampfes und kommt dann, wenn der Trupp noch bei Jerry in
+  H7 ist.
+- **Aktion 302 nur einmal:** Kommt Jerrys Eintrag 11 nach dem Ende des Gesprächs (nach der
+  Zeitgrenze oder nach dem Laden), sagt niemand etwas zweimal. Aktion 301 wirkt nur während des
+  Gesprächs.
+- **Jerrys Regel von 6 Söldnern** gilt auch nach Satz 21: Wer anheuert, während die Karte auf das
+  Ende von Satz 21 wartet, hört beim nächsten Versuch wieder Satz 11 oder 12.
 
 **Fehler des Originals, hier behoben:**
 
@@ -431,6 +450,11 @@ Zitate) füllt jetzt `DQ_JERRY_BROKE_TRANSMITTER` und „Brr“.
   einen echten verlorenen Kampf. Die drei Aufrufe stehen an denselben Stellen wie im Original.
 - Kaufte der Spieler zwei Sender in einem Handel, würden beide bezahlt und keiner ausgegeben. Betty
   hat nie mehr als einen, das ist praktisch nicht erreichbar.
+- **Spielstände von 5a nach der Landung:** Ist Betty dort tot oder feindlich, bleibt der Laptop nach
+  dem Schritt auf Version 12 für immer kaputt, und niemand kann mehr angeheuert werden. Das hat der
+  Spieler in 5a nicht gewählt; es ist selten und wird nicht abgefangen. Sind in einem solchen
+  Spielstand alle Söldner tot, prüft der Schritt das am Ende, und die Meldung „alle tot“ kommt wie
+  nach einem Tod.
 
 Prüfung: Unit-Tests `UBGameStart.*`, `UBJerryMap.*`, `UnfinishedBusiness.*`; die Selbsttests
 `crashscene`, `jerrymap`, `laptopquest`, `hiring` und `migration` (README) und die Sichtprüfung
