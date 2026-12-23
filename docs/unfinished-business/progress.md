@@ -371,6 +371,11 @@ Absender und Anheuern.
   und Lame Boy hängen jetzt an Fakt 420. Der Sender bleibt an Quest 24 gebunden.
 - **Fakt 405 auf jedem Weg:** Das Original setzt ihn nur, wenn eine Bestellung von Raul eintrifft.
   Jetzt auch bei erster Verfügbarkeit und beim sofortigen Auffüllen.
+- **Nie zwei Barretts:** Kauft ein simulierter Kunde in der Pflege Rauls Barrett, bestellt Raul eine
+  neue, und die Regel des Tages gibt ihm sofort wieder eine. Im Original blieb die Bestellung stehen,
+  und das sofortige Auffüllen beim Tod von Bettys Blutkatzen lieferte sie ohne die Regel: zwei
+  Barretts bis Mitternacht, oder eine nach dem Verkauf. Jetzt gilt die Regel auch nach dem sofortigen
+  Auffüllen, und eine Bestellung der Barrett entfällt.
 - **Werfer der Granate:** Das Original übergibt Rauls Profilnummer 74 als Soldatennummer des Werfers.
   Jetzt ist Raul selbst der Verursacher.
 - **Rauls Eintrag 52:** Das Original ruft beim Verkauf der Muskete `TriggerNPCRecord(RAUL, 52)`. Rauls

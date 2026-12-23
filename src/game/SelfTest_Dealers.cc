@@ -627,7 +627,11 @@ bool Buy(ProfileID const dealer, UINT16 const item, UINT16 const offer, INT32& p
 			{
 				if (i != keep) gArmsDealersInventory[slot][i] = DEALER_ITEM_HEADER{};
 			}
-			GuaranteeAtLeastXItemsOfIndex(slot, item, 1);
+			// One new item, for its full price. Restocked, it would be used
+			// with a chance of 30 %, and a used porno magazine costs less than
+			// the alcohol that the player gives for it.
+			gArmsDealersInventory[slot][item].ubTotalItems = 1;
+			gArmsDealersInventory[slot][item].ubPerfectItems = 1;
 			if (offer != NOTHING)
 			{
 				OBJECTTYPE o = NewItem(offer);
@@ -732,6 +736,61 @@ void CheckRaulsNewGoods()
 }
 
 
+/** Raul never has more than one Barrett, and none once he has sold it. A
+ * simulated customer can buy it in the upkeep; Raul then orders a new one,
+ * and the rule of the day gives him one at once. Before, the restock at once
+ * (when Betty's bloodcats die) delivered that order as well: two Barretts,
+ * or one after the sale. */
+void CheckRaulsOneBarrett()
+{
+	UINT16 const barrett = Item("BARRETT");
+	DEALER_ITEM_HEADER& b = gArmsDealersInventory[RAUL_SLOT][barrett];
+	UINT8& flags = gArmsDealerStatus[RAUL_SLOT].ubSpecificDealerFlags;
+	auto const ordered = [&b]
+	{
+		b.ubQtyOnOrder = 1;
+		b.uiOrderArrivalTime = GetWorldDay() + 1;
+	};
+	auto const check = [&b](int const n, char const* const when)
+	{
+		Check(b.ubTotalItems == n, ST::format("Raul has {} Barrett {}, not {}", n, when, b.ubTotalItems));
+		Check(b.ubPerfectItems == b.ubTotalItems, ST::format("the Barrett of Raul is new {}", when));
+		Check(b.ubQtyOnOrder == 0, ST::format("Raul has no Barrett on order {}", when));
+	};
+
+	// The order of the day before arrives in the upkeep
+	ordered();
+	NextUpkeepDay();
+	check(1, "after an order of the upkeep");
+
+	// The customer has bought it, the upkeep orders one and gives him one
+	b = DEALER_ITEM_HEADER{};
+	b.fPreviouslyEligible = TRUE;
+	DailyUpdateOfArmsDealersInventory();
+	check(1, "after the upkeep with none");
+
+	// The order arrives with the goods at once
+	ordered();
+	RestockUBDealersInstantly();
+	check(1, "after the goods at once with an order");
+
+	// Once sold, no order brings one back
+	UINT8 const before = flags;
+	flags |= ARMS_DEALER_FLAG__RAUL_HAS_SOLD_BARRETT_TO_PLAYER;
+	b = DEALER_ITEM_HEADER{};
+	b.fPreviouslyEligible = TRUE;
+	ordered();
+	RestockUBDealersInstantly();
+	check(0, "at once after the sale");
+	ordered();
+	NextUpkeepDay();
+	check(0, "in the upkeep after the sale");
+	flags = before;
+	NextUpkeepDay();
+	check(1, "again before the sale");
+}
+
+
 /** The player opens the trade screen, picks the item, as from a stack of
  * his merc's, and so puts it on the table of the dealer, who doesn't take
  * it, then leaves. Put on the table before the screen opens, it would be
@@ -829,6 +888,7 @@ bool SelfTest::DealersStep()
 			CheckUBUpkeep(10);
 			CheckUBUsedGoods();
 			CheckRaulsNewGoods();
+			CheckRaulsOneBarrett();
 			AddDealer(RAUL);
 			Check(!CheckFact(FACT_PLAYER_BOUGHT_SOMETHING_FROM_RAUL, 0), "nothing bought from Raul yet (fact 407)");
 			Check(gubQuest[QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL] == QUESTNOTSTARTED, "quest 26 has not started");

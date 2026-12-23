@@ -353,9 +353,13 @@ void DailyCheckOnItemQuantities()
 }
 
 
+static void KeepRaulsOneBarrett();
+
+
 void RestockUBDealersInstantly()
 {
 	CheckOnItemQuantities(true);
+	if (UB::IsActive()) KeepRaulsOneBarrett();
 }
 
 
@@ -549,10 +553,16 @@ static void GuaranteeAtMostNumOfItemsForItem(ArmsDealerID const ubArmsDealer, UI
 }
 
 
-// The daily rules of Unfinished Business for Betty and Raul
-static void AdjustUBDealersInventory()
+// One Barrett until Raul has sold it, none after. The rule gives it to him,
+// so an order of his for it is dropped. Fixed: the original keeps the order,
+// which a customer's purchase in the upkeep leaves behind, and the restock at
+// once on the death of Betty's bloodcats delivers it without this rule: a
+// second Barrett, or one after he has sold his.
+static void KeepRaulsOneBarrett()
 {
-	// One Barrett until Raul has sold it
+	DEALER_ITEM_HEADER& barrett = gArmsDealersInventory[ARMS_DEALER_RAUL][UB::BARRETT];
+	barrett.ubQtyOnOrder = 0;
+	barrett.uiOrderArrivalTime = 0;
 	if (!(gArmsDealerStatus[ARMS_DEALER_RAUL].ubSpecificDealerFlags & ARMS_DEALER_FLAG__RAUL_HAS_SOLD_BARRETT_TO_PLAYER))
 	{
 		GuaranteeAtLeastXItemsOfIndex(ARMS_DEALER_RAUL, UB::BARRETT, 1);
@@ -562,6 +572,13 @@ static void AdjustUBDealersInventory()
 	{
 		GuaranteeAtMostNumOfItemsForItem(ARMS_DEALER_RAUL, UB::BARRETT, 0);
 	}
+}
+
+
+// The daily rules of Unfinished Business for Betty and Raul
+static void AdjustUBDealersInventory()
+{
+	KeepRaulsOneBarrett();
 
 	// The transmitter until the laptop works
 	if (gubQuest[QUEST_FIX_LAPTOP] != QUESTDONE)
