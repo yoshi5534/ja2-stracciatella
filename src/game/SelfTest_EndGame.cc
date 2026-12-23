@@ -413,11 +413,30 @@ void CheckNewestMail(UB::MailText const& text, ST::string const& when)
 }
 
 
+/** How long the test waits for a tap to end the credits, in real time */
+constexpr UINT32 MAX_MS_FOR_CREDITS_TAP = 5000;
+
+
+/** A finger taps the credits left of the faces, where their rows scroll */
+void TapCredits()
+{
+	SDL_TouchFingerEvent e{};
+	e.touchID = 1;
+	e.fingerID = 1;
+	e.x = STD_SCREEN_X + 100;
+	e.y = STD_SCREEN_Y + 240;
+	FingerDown(&e);
+	FingerUp(&e);
+}
+
+
 /** Jagged Alliance 2: the end as Deidranna's death leads to it, after her
- * last quotes */
+ * last quotes. Then the credits once more from the main menu, which a tap
+ * ends as on a touch screen. */
 bool JA2EndingStep()
 {
-	static enum { START, VIDEOS, MENU } phase = START;
+	static enum { START, VIDEOS, MENU, MENU_CREDITS, TAPPED } phase = START;
+	static UINT32 tapped_at = 0;
 	static std::vector<ST::string> videos;
 	static int frames = 0;
 	switch (phase)
@@ -460,7 +479,23 @@ bool JA2EndingStep()
 			return false;
 
 		case MENU:
-			return guiCurrentScreen == MAINMENU_SCREEN;
+			if (!IsSettledIn(MAINMENU_SCREEN)) return false;
+			PressKey(SDLK_S);
+			phase = MENU_CREDITS;
+			return false;
+
+		case MENU_CREDITS:
+			if (!IsSettledIn(CREDIT_SCREEN)) return false;
+			TapCredits();
+			tapped_at = GetJA2Clock();
+			phase = TAPPED;
+			return false;
+
+		case TAPPED:
+			Check(GetJA2Clock() - tapped_at < MAX_MS_FOR_CREDITS_TAP, "a tap ends the credits");
+			if (guiCurrentScreen != MAINMENU_SCREEN) return false;
+			gfIsUsingTouch = FALSE;
+			return true;
 	}
 	return false;
 }

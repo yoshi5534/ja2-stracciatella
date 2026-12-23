@@ -158,6 +158,8 @@ static UINT32 guiGapTillReadNextCredit;
 
 static UINT32  guiCurrentCreditRecord;
 static BOOLEAN gfPauseCreditScreen;
+// A finger has tapped the credits since the last frame
+static BOOLEAN gfCreditsTapped;
 
 
 static BOOLEAN EnterCreditsScreen(void);
@@ -186,6 +188,7 @@ template<> ScreenID HandleScreen<CREDIT_SCREEN>()
 }
 
 
+static void CreditBackgroundRegionCallBack(MOUSE_REGION* pRegion, UINT32 iReason);
 static void InitCreditEyeBlinking(void);
 static void RenderCreditScreen(void);
 static void SelectCreditFaceMovementRegionCallBack(MOUSE_REGION* pRegion, UINT32 iReason);
@@ -210,7 +213,7 @@ try
 
 	gCreditsStrings = std::make_optional(EDTFile::CREDITS);
 
-	MSYS_DefineRegion(&gCrdtBackgroundRegion, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_NORMAL, CURSOR_NORMAL, MSYS_NO_CALLBACK, MSYS_NO_CALLBACK);
+	MSYS_DefineRegion(&gCrdtBackgroundRegion, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_NORMAL, CURSOR_NORMAL, MSYS_NO_CALLBACK, CreditBackgroundRegionCallBack);
 	for (INT32 i = 0; i != lengthof(gCrdtMouseRegions); ++i)
 	{
 		// Make a mouse region
@@ -226,6 +229,7 @@ try
 
 	giCurrentlySelectedFace = -1;
 	gfPauseCreditScreen     = FALSE;
+	gfCreditsTapped         = FALSE;
 
 	InitCreditEyeBlinking();
 
@@ -299,6 +303,12 @@ static void RenderCreditScreen(void)
 
 static void GetCreditScreenUserInput(void)
 {
+	if (gfCreditsTapped)
+	{
+		gfCreditsTapped = FALSE;
+		g_credits_active = FALSE;
+	}
+
 	InputAtom Event;
 	while (DequeueSpecificEvent(&Event, KEYBOARD_EVENTS))
 	{
@@ -307,6 +317,18 @@ static void GetCreditScreenUserInput(void)
 			g_credits_active = FALSE;
 			// don't break here, dequeue all keyboard events.
 		}
+	}
+}
+
+
+// A touch screen has no ESC, a tap leaves the credits instead. The mouse
+// regions come before the screen in a frame, which would enter the credits
+// anew if they were left here.
+static void CreditBackgroundRegionCallBack(MOUSE_REGION*, UINT32 const iReason)
+{
+	if (iReason & MSYS_CALLBACK_REASON_TFINGER_UP)
+	{
+		gfCreditsTapped = TRUE;
 	}
 }
 
