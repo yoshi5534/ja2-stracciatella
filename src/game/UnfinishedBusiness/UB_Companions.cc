@@ -2,9 +2,10 @@
 
 #include "Dialogue_Control.h"
 #include "Soldier_Control.h"
-#include "Soldier_Profile.h"
 #include "UB_Mercs.h"
 #include "UnfinishedBusiness.h"
+
+#include <algorithm>
 
 namespace UB
 {
@@ -41,20 +42,23 @@ std::vector<UINT8> HireQuoteOrder(std::vector<UINT8> const& qualified_in_team_or
 }
 
 
-void OnRPCRecruited(SOLDIERTYPE& s)
+void GreetRecruitedCharacter(SOLDIERTYPE& s)
 {
 	std::optional<UINT16> const quote = HireQuoteOf(s.ubProfile);
 	if (!quote) return;
 
+	std::vector<SOLDIERTYPE*> const mercs = QualifiedMercsInSector();
 	std::vector<UINT8> qualified;
-	for (SOLDIERTYPE const* const merc : QualifiedMercsInSector())
+	for (SOLDIERTYPE const* const merc : mercs)
 	{
 		qualified.push_back(merc->ubProfile);
 	}
 	for (UINT8 const profile : HireQuoteOrder(qualified, s.ubProfile))
 	{
-		SOLDIERTYPE const* const merc = profile == s.ubProfile ? &s : FindSoldierByProfileIDOnPlayerTeam(profile);
-		if (merc) TacticalCharacterDialogue(merc, *quote);
+		// HireQuoteOrder() names the recruited and the mercs in hand, nobody else
+		SOLDIERTYPE const* const merc = profile == s.ubProfile ? &s :
+			*std::find_if(mercs.begin(), mercs.end(), [profile](SOLDIERTYPE const* const m) { return m->ubProfile == profile; });
+		TacticalCharacterDialogue(merc, *quote);
 	}
 }
 

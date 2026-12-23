@@ -29,5 +29,5 @@ namespace UB
 	/** The character has just been recruited (end of RecruitRPC): the
 	 * mercs of Unfinished Business in the loaded sector and the recruited
 	 * say the quote of HireQuoteOf() in the order of HireQuoteOrder(). */
-	void OnRPCRecruited(SOLDIERTYPE& s);
+	void GreetRecruitedCharacter(SOLDIERTYPE& s);
 }

@@ -796,7 +796,7 @@ BOOLEAN RecruitRPC( UINT8 ubCharNum )
 
 	// Unfinished Business: the mercs with its quotes greet Manuel, Biggens
 	// and Tex
-	if (UB::IsActive()) UB::OnRPCRecruited(*pNewSoldier);
+	if (UB::IsActive()) UB::GreetRecruitedCharacter(*pNewSoldier);
 
 	OnRPCRecruited(pNewSoldier);
 

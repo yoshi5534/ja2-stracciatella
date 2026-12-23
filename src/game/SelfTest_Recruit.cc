@@ -4,6 +4,9 @@
 #include "SelfTest_World.h"
 
 #include "Dialogue_Control.h"
+#include "Faces.h"
+#include "Handle_UI.h"
+#include "JAScreens.h"
 #include "GameLoop.h"
 #include "Merc_Hiring.h"
 #include "Overhead.h"
@@ -39,7 +42,13 @@ constexpr int HELICOPTER_FRAMES = 2000;
 constexpr UINT16 HIRE_QUOTES[] = { QUOTE_PRECEDENT_TO_REPEATING_ONESELF, QUOTE_REFUSAL_TO_JOIN_LACK_OF_FUNDS, QUOTE_DEATH_RATE_RENEWAL };
 
 
+/** Frames to wait for the greetings, whose lines the test skips */
+constexpr int GREETING_FRAMES = 1000;
+
+
 std::vector<std::pair<UINT8, UINT16>> gQuotes;
+/** The mercs whose faces have talked, in order */
+std::vector<UINT8> gTalked;
 
 void RecordQuote(UINT8 const character, UINT16 const quote)
 {
@@ -117,7 +126,7 @@ void CheckSpeakers(UINT16 const quote, std::vector<UINT8> const& expected, ST::s
 
 bool SelfTest::RecruitStep()
 {
-	static enum { START, LAND, SELECT } phase = START;
+	static enum { START, LAND, SELECT, GREETINGS } phase = START;
 	static int frames = 0;
 	bool const ub = UB::IsActive();
 	switch (phase)
@@ -174,6 +183,9 @@ bool SelfTest::RecruitStep()
 			Check(gaston != nullptr, "Gaston is on the team");
 			Check(AddCharacterToUniqueSquad(gaston) != -1, "Gaston gets a squad of his own");
 			Check(gaston->bAssignment != CurrentSquad(), "Gaston is not in the current squad");
+			// Only Gaston's own sector, which QualifiedMercsInSector() looks
+			// at; his squad and its group stay in the loaded sector, so that
+			// nothing else moves before the sector is put back
 			SGPSector const sector = gaston->sSector;
 			gaston->sSector = SGPSector(1, 1, 0);
 			Recruit(UB::TEX);
@@ -186,6 +198,36 @@ bool SelfTest::RecruitStep()
 			// Gaston is back, the recruited greet the next one
 			Recruit(UB::BIGGENS);
 			CheckSpeakers(QUOTE_REFUSAL_TO_JOIN_LACK_OF_FUNDS, { FIRST_MERC, UB::STOGIE, UB::MANUEL, UB::TEX, UB::GASTON, UB::BIGGENS }, "Biggens");
+			gTalked.clear();
+			frames = 0;
+			phase = GREETINGS;
+			return false;
+		}
+
+		case GREETINGS:
+		{
+			// The greetings play one after the other and leave the game
+			// usable, the test skips each line as a player can
+			Check((gTacticalStatus.uiFlags & ENGAGED_IN_CONV) == 0 && gCurrentUIMode != LOCKUI_MODE,
+				"the greetings do not lock the user interface");
+			if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking)
+			{
+				UINT8 const talking = gpCurrentTalkingFace->ubCharacterNum;
+				if (gTalked.empty() || gTalked.back() != talking) gTalked.push_back(talking);
+				InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+			}
+			if (!DialogueQueueIsEmptyAndNobodyIsTalking())
+			{
+				Check(++frames < GREETING_FRAMES, ST::format("the greetings are over within {} frames, talked so far:{}", GREETING_FRAMES, Describe(gTalked)));
+				return false;
+			}
+			// The greetings to Manuel, Tex and Biggens, as they were queued
+			std::vector<UINT8> const expected = {
+				FIRST_MERC, UB::STOGIE, UB::GASTON, UB::MANUEL,
+				FIRST_MERC, UB::STOGIE, UB::MANUEL, UB::TEX,
+				FIRST_MERC, UB::STOGIE, UB::MANUEL, UB::TEX, UB::GASTON, UB::BIGGENS };
+			Check(gTalked == expected, ST::format("the greetings are spoken by{}, not by{}", Describe(expected), Describe(gTalked)));
+			Check(guiCurrentScreen == GAME_SCREEN, "the tactical screen stays after the greetings");
 			return true;
 		}
 	}
