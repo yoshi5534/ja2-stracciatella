@@ -26,6 +26,12 @@ namespace SelfTest
 	/** The squad leaves the crash site before 7:10: no attack. */
 	bool StartSectorAttackWhileTravellingStep();
 
+	/** The attackers of 7:10 arrive at the crash site while a merc hands
+	 * Raul something. The merc warns of them, the trade screen does not
+	 * open, the merc keeps the thing, and the prebattle interface comes up.
+	 * Only with Unfinished Business. */
+	bool TradeBeforeBattleStep();
+
 	/** Nobody attacks I11 when it is the furthest sector of the player. */
 	bool QuietFrontStep();
 }

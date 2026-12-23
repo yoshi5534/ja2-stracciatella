@@ -95,6 +95,18 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
   Spieler kommt nie so schnell in die taktische Ansicht, die Selbsttests warten deshalb vor dem
   ersten Zeitraffer diese Sekunde ab.
 
+**Fehler von JA2, hier behoben (auch ohne UB)**
+- Absturz beim Handeln vor einem Gefecht: Kommen Gegner in den geladenen Sektor, warnt ein Söldner,
+  danach erscheint die Gefechtsvorschau. Das Spiel ist dann pausiert, die Söldner bewegen sich aber
+  weiter. Hat der Spieler gerade einem Händler etwas zum Geben gereicht, öffnete sich das
+  Handelsfenster, während der Söldner noch sprach. Am Ende des Zitats kam die Gefechtsvorschau aus
+  dem Handelsfenster und das Spiel stürzte ab (`RenderMapScreenInterfaceBottom`). Jetzt öffnet sich
+  das Handelsfenster dann nicht, der Söldner behält den Gegenstand (`SoldierGiveItemFromAnimation`,
+  Bedingung `fDisableMapInterfaceDueToBattle`). Sonst ändert sich in JA2 nichts. Über das
+  Gesprächsmenü ging es nicht, denn ein Gespräch hält die Uhr an. Test: `trade-before-battle`.
+  Offen bleibt ein Bild: Endet das Geben im selben Bild, in dem die Gegner ankommen, öffnet sich das
+  Fenster vor der Warnung. Das ist bisher nicht beobachtet.
+
 ## Etappe 4a: Figuren
 
 Figurendaten ([Plan](../superpowers/plans/2026-12-20-unfinished-business-stage-4a.md), 99213a317,

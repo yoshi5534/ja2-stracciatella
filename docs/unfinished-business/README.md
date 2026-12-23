@@ -340,6 +340,7 @@ tools/selftest.sh $BUILD $JA2 $UB attack-edge
 tools/selftest.sh $BUILD $JA2 $UB attack-i11
 tools/selftest.sh $BUILD $JA2 $UB h7attack
 tools/selftest.sh $BUILD $JA2 $UB h7attack-travelling
+tools/selftest.sh $BUILD $JA2 $UB trade-before-battle
 tools/selftest.sh $BUILD $JA2 $UB strength
 tools/selftest.sh $BUILD $JA2 $UB strength-hard
 tools/selftest.sh $BUILD $JA2 $UB fan
@@ -451,6 +452,7 @@ tools/selftest.sh $BUILD $JA2 - recruit
 | `attack-i11` | Ist I11 der vorderste Sektor des Spielers, greift über Tage niemand an. Nur mit UB. |
 | `h7attack` | Um 7:10 Uhr greifen Gegner aus H8 die Absturzstelle an, H8 hat entsprechend weniger. Ohne UB gibt es diesen Angriff nicht. |
 | `h7attack-travelling` | Hat der Trupp H7 vor 7:10 Uhr verlassen, greift niemand an. Nur mit UB. |
+| `trade-before-battle` | Die Angreifer von 7:10 Uhr kommen in H7 an, ein Söldner warnt vor ihnen. Währenddessen gibt ein Söldner Raul etwas: Das Handelsfenster öffnet sich nicht, der Söldner behält den Gegenstand, die Gefechtsvorschau erscheint für H7. Vorher stürzte das Spiel ab. Nur mit UB, der Schutz gilt auch ohne UB. |
 | `strength` | Der Trupp betritt auf leicht H9 voller Elitesoldaten. Mit UB sind ihre Werte und Erfahrungsstufen die des Originals, ohne UB wie bisher. Nach Verlassen und Rückkehr sind die meisten wie vorher, einer der 20 Elitesoldaten in H9 kann neu sein. |
 | `strength-hard` | Dasselbe auf schwer. |
 | `fan` | Zaun in J13 gibt einen Stromschlag. Ventilator hält im Kampf an, wenn höchstens zwei markierte Gegner leben, nur einmal je Spiel, läuft nach zwei Zügen und am Kampfende wieder an (endet der Kampf, während ein Söldner durch ihn geht, sobald dieser durch ist). Kein Söldner bleibt im Durchgang stehen, Speichern und Laden mitten im Kampf behält den Zustand. Mit `-` (JA2): kein Durchgang, kein Zustand von UB. |

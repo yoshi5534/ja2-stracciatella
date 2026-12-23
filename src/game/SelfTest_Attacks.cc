@@ -1,5 +1,7 @@
 #include "SelfTest_Attacks.h"
+#include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
 #include "Auto_Resolve.h"
@@ -8,6 +10,7 @@
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "Game_Events.h"
+#include "Handle_Items.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "Interface_Panels.h"
@@ -33,6 +36,7 @@
 #include "Strategic_Pathing.h"
 #include "StrategicMap.h"
 #include "UB_Campaign.h"
+#include "UB_Dealers.h"
 #include "UB_GameStart.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
@@ -1036,6 +1040,75 @@ bool SelfTest::StartSectorAttackWhileTravellingStep()
 				return false;
 			}
 			Check(StartSectorAttackTime() == (StartSectorAttackToday() + 24 * 60) * 60, "the event at 7:10 has passed");
+			return true;
+	}
+	return false;
+}
+
+
+bool SelfTest::TradeBeforeBattleStep()
+{
+	static enum { LANDING, WAITING, GIVING, FACING } phase = LANDING;
+	static Landing landing;
+	static SOLDIERTYPE* merc;
+	static INT8 slot;
+	static UINT16 item;
+	static UINT8 count;
+	static int frames;
+	switch (phase)
+	{
+		case LANDING:
+			Check(UB::IsActive(), "Unfinished Business is active");
+			if (!landing.Step()) return false;
+			merc = &FirstMerc();
+			SelectSoldier(merc, SELSOLDIER_FORCE_RESELECT);
+			AddDealer(UB::RAUL);
+			slot = NO_SLOT;
+			for (INT8 i = 0; i != NUM_INV_SLOTS; ++i)
+			{
+				if (merc->inv[i].usItem == NOTHING) continue;
+				slot = i;
+				break;
+			}
+			Check(slot != NO_SLOT, "the merc has something to give");
+			item = merc->inv[slot].usItem;
+			count = merc->inv[slot].ubNumberOfObjects;
+			phase = WAITING;
+			return false;
+
+		case WAITING:
+			// Until the attackers of 7:10 have arrived and a merc is about to
+			// tell the player
+			if (!fDisableMapInterfaceDueToBattle)
+			{
+				Check(GetWorldTotalMin() < StartSectorAttackToday() + 2, "the attackers arrive by 7:12");
+				WarpGameTime(1, WARPTIME_PROCESS_EVENTS_NORMALLY);
+				return false;
+			}
+			Check(guiCurrentScreen == GAME_SCREEN, "the attackers arrive in the tactical screen");
+			// The player has the merc hand something to Raul while the merc
+			// warns of the enemies
+			SoldierGiveItem(merc, FindSoldierByProfileID(UB::RAUL), &merc->inv[slot], slot);
+			frames = 0;
+			phase = GIVING;
+			return false;
+
+		case GIVING:
+			Check(guiCurrentScreen != SHOPKEEPER_SCREEN && guiPendingScreen != SHOPKEEPER_SCREEN,
+				"no trade screen opens while the prebattle interface is coming");
+			if (gfPreBattleInterfaceActive)
+			{
+				phase = FACING;
+				return false;
+			}
+			Check(++frames < 20 * 60, "the prebattle interface comes up");
+			return false;
+
+		case FACING:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			Check(gubPBSector == H7, ST::format("the battle is at the crash site, not in {}", gubPBSector));
+			Check(merc->inv[slot].usItem == item && merc->inv[slot].ubNumberOfObjects == count,
+				"the merc keeps what he was to give");
 			return true;
 	}
 	return false;

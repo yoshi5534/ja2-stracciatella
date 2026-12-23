@@ -36,6 +36,7 @@
 #include "Soldier_Functions.h"
 #include "FOV.h"
 #include "MessageBoxScreen.h"
+#include "PreBattle_Interface.h"
 #include "Explosion_Control.h"
 #include "SkillCheck.h"
 #include "Campaign.h"
@@ -2347,6 +2348,22 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 		if( IsMercADealer( pTSoldier->ubProfile ) )
 		{
 			UnSetEngagedInConvFromPCAction( pSoldier );
+
+			// A merc is about to warn of enemies that have just arrived in the
+			// sector, and the prebattle interface comes up once the quote is
+			// over. It cannot come up from the trade screen: the game would
+			// crash. So no trade, the merc keeps the item, as the trade screen
+			// would give it back to him.
+			if (fDisableMapInterfaceDueToBattle)
+			{
+				if (bInvPos == NO_SLOT)
+				{
+					// Nothing holds it any more
+					AddItemToPool(pSoldier->sGridNo, &TempObject, VISIBLE, pSoldier->bLevel, 0, -1);
+					ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(TacticalStr[ITEM_HAS_BEEN_PLACED_ON_GROUND_STR], GCM->getItem(usItemNum)->getShortName()));
+				}
+				return;
+			}
 
 			//if the dealer is Micky,
 			/*
