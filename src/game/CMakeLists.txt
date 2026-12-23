@@ -68,6 +68,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Recruit.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Sectors.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Strength.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Tex.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Underground.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_UndergroundAttacks.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_World.cc

@@ -5,6 +5,7 @@
 
 #include "Animation_Control.h"
 #include "Animation_Data.h"
+#include "Auto_Resolve.h"
 #include "Campaign_Types.h"
 #include "Dialogue_Control.h"
 #include "Exit_Grids.h"
@@ -131,6 +132,20 @@ bool SelfTest::Entry::Step(SGPSector const& sector, SGPSector const& from)
 			return true;
 	}
 	return false;
+}
+
+
+bool SelfTest::Visit::Step(SGPSector const& sector, SGPSector const& from)
+{
+	if (!started)
+	{
+		EliminateAllEnemies(sector);
+		SectorInfo[sector.AsByte()].bBloodCats = 0;
+		started = true;
+	}
+	if (!entry.Step(sector, from)) return false;
+	started = false;
+	return true;
 }
 
 

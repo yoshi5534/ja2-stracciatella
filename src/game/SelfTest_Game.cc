@@ -381,3 +381,32 @@ void SelfTest::ClickTalkMenu(unsigned const entry)
 	r.MovementCallback(&r, MSYS_CALLBACK_REASON_MOVE);
 	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
 }
+
+
+bool SelfTest::SelectMerc(ProfileID const id, int& frames)
+{
+	// Frames to wait in Jagged Alliance 2 for the helicopter to drop the squad
+	constexpr int HELICOPTER_FRAMES = 2000;
+	SOLDIERTYPE* const merc = FindSoldierByProfileIDOnPlayerTeam(id);
+	Check(merc != nullptr, ST::format("merc {} is on the team", id));
+	SelectSoldier(merc, SELSOLDIER_FORCE_RESELECT);
+	if (GetSelectedMan() == merc) return true;
+	Check(++frames < HELICOPTER_FRAMES, ST::format("merc {} can be selected (in sector {})", id, merc->bInSector));
+	return false;
+}
+
+
+SOLDIERTYPE* SelfTest::CharacterOnMap(UINT8 const profile)
+{
+	SOLDIERTYPE* const s = FindSoldierByProfileID(profile);
+	return s && s->bInSector && s->bLife > 0 && s->bTeam != OUR_TEAM ? s : nullptr;
+}
+
+
+void SelfTest::CheckCharacterOnMap(UINT8 const profile, ST::string const& who)
+{
+	SGPSector const& sector = GetProfile(profile).sSector;
+	Check(sector == gWorldSector, ST::format("{} has {} as his sector, not {}", who, gWorldSector.AsShortString(),
+		sector.IsValid() ? sector.AsShortString() : ST::string("none")));
+	Check(CharacterOnMap(profile) != nullptr, ST::format("{} stands in {}, alive and not on the team", who, gWorldSector.AsShortString()));
+}

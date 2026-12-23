@@ -2,7 +2,10 @@
 
 #include "GameSettings.h"
 #include "Input.h"
+#include "JA2Types.h"
 #include "ScreenIDs.h"
+
+#include <string_theory/string>
 
 /** Steps that several self tests share. See SelfTest.h, only for builds with unit tests. */
 namespace SelfTest
@@ -60,4 +63,16 @@ namespace SelfTest
 	/** Moves the pointer onto the entry of the talk menu and clicks it, as
 	 * the mouse system does */
 	void ClickTalkMenu(unsigned entry);
+
+	/** Select the merc of the profile once he can be, after the helicopter
+	 * of Jagged Alliance 2 has dropped him. Returns true once he is
+	 * selected. */
+	bool SelectMerc(ProfileID, int& frames);
+
+	/** The character, alive in the loaded sector and not on the team */
+	SOLDIERTYPE* CharacterOnMap(UINT8 profile);
+
+	/** The character stands in the loaded sector, which his profile has,
+	 * alive and not on the team */
+	void CheckCharacterOnMap(UINT8 profile, ST::string const& who);
 }

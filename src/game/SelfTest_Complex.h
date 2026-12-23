@@ -23,6 +23,19 @@ namespace SelfTest
 		int frames = 0;
 	};
 
+	/** An Entry into a sector whose enemies and bloodcats are gone first,
+	 * for the tests that are not about them */
+	class Visit
+	{
+	public:
+		/** Returns true once the squad stands in the sector. */
+		bool Step(SGPSector const& sector, SGPSector const& from);
+
+	private:
+		Entry entry;
+		bool started = false;
+	};
+
 	/** The enemies in the complex hear the squad at the tunnel gate in K14-1:
 	 * when a merc kicks the gate, whether it opens or not, and when an
 	 * explosion hits a structure in the tunnel J14-1 or K14-1. Picking the lock
