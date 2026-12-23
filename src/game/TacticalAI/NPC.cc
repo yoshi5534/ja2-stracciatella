@@ -36,6 +36,7 @@
 #include "Tactical_Save.h"
 #include "Text.h"
 #include "Timer_Control.h"
+#include "UB_Companions.h"
 #include "UnfinishedBusiness.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
@@ -1145,6 +1146,8 @@ static UINT8 NPCConsiderQuote(UINT8 const ubNPC, UINT8 const ubMerc, Approach co
 		// skip quotes already said
 		return( FALSE );
 	}
+
+	if (UB::IsActive() && !UB::IsRecordAllowed(ubNPC, ubQuoteNum)) return FALSE;
 
 	/* quest ∈ [0, MAX_QUESTS) : Quest in progress
 	 * quest ∈ [100, MAX_QUESTS + 100) : Quest not started

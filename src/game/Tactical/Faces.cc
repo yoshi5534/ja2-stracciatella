@@ -40,7 +40,9 @@
 #include "SysUtil.h"
 #include "TeamTurns.h"
 #include "Timer_Control.h"
+#include "UB_Companions.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 #include "Video.h"
 #include "VObject.h"
 #include "VSurface.h"
@@ -126,6 +128,8 @@ FACETYPE& InitFace(const ProfileID id, SOLDIERTYPE* const s, const UINT32 uiInit
 			else if (p.bNPCData <  16) face_file = FACESDIR "/b{02d}d.sti";
 			else if (p.bNPCData == 17) face_file = FACESDIR "/b{02d}e.sti";
 		}
+		// Unfinished Business: Tex in camouflage
+		if (UB::IsActive() && UB::HasCamouflagedFace(id)) face_file = UB::TEX_CAMO_FACE;
 	}
 	else
 	{
@@ -272,6 +276,15 @@ static void GetFaceRelativeCoordinates(FACETYPE const& f, UINT16* const pusEyesX
 	*pusEyesY  = p.usEyesY;
 	*pusMouthX = p.usMouthX;
 	*pusMouthY = p.usMouthY;
+
+	// Unfinished Business: the big face of Tex in camouflage
+	if ((f.uiFlags & FACE_BIGFACE) && !(f.uiFlags & FACE_FORCE_SMALL) && UB::IsActive() && UB::HasCamouflagedFace(pid))
+	{
+		*pusEyesX  = UB::TEX_CAMO_EYES.x;
+		*pusEyesY  = UB::TEX_CAMO_EYES.y;
+		*pusMouthX = UB::TEX_CAMO_MOUTH.x;
+		*pusMouthY = UB::TEX_CAMO_MOUTH.y;
+	}
 }
 
 

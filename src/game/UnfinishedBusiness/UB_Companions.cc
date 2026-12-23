@@ -1,10 +1,15 @@
 #include "UB_Companions.h"
 
 #include "Dialogue_Control.h"
+#include "Game_Clock.h"
+#include "Interface_Dialogue.h"
+#include "NPC.h"
+#include "Overhead.h"
 #include "Quests.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
+#include "Sound_Control.h"
 #include "UB_Mercs.h"
 #include "UnfinishedBusiness.h"
 
@@ -16,6 +21,15 @@ namespace
 
 /** The characters who have been put on the map, bits of UB::PLACED_* */
 constexpr char PLACED_KEY[] = "ub.npc.placed";
+/** The second trait of Tex before his camouflage, which he gets back when
+ * he leaves the team */
+constexpr char TEX_TRAIT_KEY[] = "ub.tex.trait2";
+
+constexpr UINT8 BETTY = 73;
+/** Betty's record that brings Tex out of her toilet to introduce himself */
+constexpr UINT8 BETTYS_RECORD_TEX_INTRO = 11;
+/** Tex's record after his camouflage, which recruits him */
+constexpr UINT8 TEXS_RECORD_JOINS = 15;
 
 
 UINT8 Placed()
@@ -32,6 +46,17 @@ UINT8 PlacedBit(UINT8 const profile)
 		case UB::TEX:    return UB::PLACED_TEX;
 		default: throw std::logic_error("only Manuel and Tex are put on the map");
 	}
+}
+
+
+/** Tex wears his camouflage from now on: his profile has it as second trait,
+ * and ub.tex.trait2 the one he had before, the first time */
+void PutCamouflageInTexsProfile()
+{
+	MERCPROFILESTRUCT& p = GetProfile(UB::TEX);
+	if (p.bSkillTrait2 == CAMOUFLAGED) return;
+	if (!g_gameStates.HasKey(TEX_TRAIT_KEY)) g_gameStates.Set(TEX_TRAIT_KEY, static_cast<int32_t>(p.bSkillTrait2));
+	p.bSkillTrait2 = CAMOUFLAGED;
 }
 
 }
@@ -135,6 +160,62 @@ void GreetRecruitedCharacter(SOLDIERTYPE& s)
 			*std::find_if(mercs.begin(), mercs.end(), [profile](SOLDIERTYPE const* const m) { return m->ubProfile == profile; });
 		TacticalCharacterDialogue(merc, *quote);
 	}
+}
+
+
+void FlushTexsToilet()
+{
+	PlayJA2SampleFromFile("sounds/toiletflush.wav", HIGHVOLUME, 1, MIDDLEPAN);
+}
+
+
+void MarkTexIntroduced()
+{
+	GetProfile(TEX).ubLastDateSpokenTo = GetWorldDay();
+}
+
+
+void CamouflageTex()
+{
+	SOLDIERTYPE* const tex = FindSoldierByProfileID(TEX);
+	if (tex)
+	{
+		tex->bCamo = 100;
+		CreateSoldierPalettes(*tex);
+	}
+	// Tex is still a character of the scripts, about to be recruited
+	PutCamouflageInTexsProfile();
+	DeleteTalkingMenu();
+	// His line gives the pause in which he puts it on, as in the original
+	TriggerNPCRecord(TEX, TEXS_RECORD_JOINS);
+}
+
+
+bool IsRecordAllowed(UINT8 const npc, UINT8 const record)
+{
+	if (npc != BETTY || record != BETTYS_RECORD_TEX_INTRO) return true;
+	SOLDIERTYPE const* const tex = FindSoldierByProfileID(TEX);
+	return tex && tex->bInSector && tex->bLife > 0 && tex->bTeam != OUR_TEAM;
+}
+
+
+bool HasCamouflagedFace(UINT8 const profile)
+{
+	return profile == TEX && GetProfile(TEX).bSkillTrait2 == CAMOUFLAGED;
+}
+
+
+void BeforeRPCRecruited(UINT8 const profile)
+{
+	if (profile == TEX) PutCamouflageInTexsProfile();
+}
+
+
+void OnMercRemoved(SOLDIERTYPE const& s)
+{
+	if (s.ubProfile != TEX) return;
+	GetProfile(TEX).bSkillTrait2 = g_gameStates.HasKey(TEX_TRAIT_KEY) ?
+		static_cast<INT8>(g_gameStates.Get<int32_t>(TEX_TRAIT_KEY)) : static_cast<INT8>(NO_SKILLTRAIT);
 }
 
 }

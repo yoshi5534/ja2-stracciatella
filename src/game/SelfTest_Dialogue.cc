@@ -120,11 +120,10 @@ void CheckNewGame()
 }
 
 
-/** Action 304 sets fact 413 in Unfinished Business, the others of 303-310
- * that come in later parts of stage 5 change nothing yet, nor does 306 while
- * Raul is not in the loaded sector (the test raul-suicide). Jerry's actions
- * 301 and 302 are in the test crashscene. Jagged Alliance 2 has no action
- * 304. */
+/** Action 304 sets fact 413 in Unfinished Business, 303 changes nothing,
+ * nor does 306 while Raul is not in the loaded sector (the test
+ * raul-suicide). Jerry's actions 301 and 302 are in the test crashscene,
+ * Tex's 307-309 in recruit. Jagged Alliance 2 has no action 304. */
 void CheckActions()
 {
 	bool const ub = UB::IsActive();
@@ -137,11 +136,11 @@ void CheckActions()
 
 	std::vector<UINT8> const facts(std::begin(gubFact), std::end(gubFact));
 	std::vector<UINT8> const quests(std::begin(gubQuest), std::end(gubQuest));
-	for (UINT16 const action : { 303, 305, 306, 307, 308, 309 })
+	for (UINT16 const action : { 303, 306 })
 	{
 		Check(UB::DoNPCAction(BETTY, action, 0), ST::format("Unfinished Business handles action {}", action));
 		Check(std::equal(facts.begin(), facts.end(), gubFact) && std::equal(quests.begin(), quests.end(), gubQuest),
-			ST::format("action {} changes no fact and no quest yet", action));
+			ST::format("action {} changes no fact and no quest", action));
 	}
 	Check(!UB::WasRaulBlownUp(), "action 306 without Raul in the sector does nothing");
 	// The actions of Jagged Alliance 2 that the scripts of Unfinished

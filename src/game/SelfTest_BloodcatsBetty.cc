@@ -34,11 +34,13 @@
 #include "Soldier_Profile.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
+#include "UB_Dealers.h"
 #include "UB_Mercs.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -229,6 +231,23 @@ void KillBloodcatsOfI10()
 }
 
 
+/** Who says that the bloodcats are dead is one of two mercs with the quotes
+ * of Unfinished Business at random, never Tex, also when he comes first. The
+ * end of the bloodcats comes again and again for it. */
+void CheckTexNeverSaysCatsAreDead()
+{
+	constexpr int TIMES = 20;
+	gQuotes.clear();
+	gOnCharacterDialogue = RecordQuote;
+	for (int i = 0; i != TIMES; ++i) UB::HandleBloodCatDeaths(SectorInfo[I10.AsByte()]);
+	gOnCharacterDialogue = nullptr;
+	EmptyDialogueQueue();
+	std::vector<UINT8> const speakers = CatsDeadSpeakers();
+	Check(speakers.size() == TIMES, ST::format("a merc says that the bloodcats are dead each of the {} times, not {}", TIMES, speakers.size()));
+	Check(std::find(speakers.begin(), speakers.end(), UB::TEX) == speakers.end(), "Tex never says that the bloodcats are dead");
+}
+
+
 /** A day of upkeep, with more kits than other customers can buy */
 void CheckGoodsNextDay()
 {
@@ -310,11 +329,20 @@ bool SelfTest::BloodcatsBettyStep()
 		{
 			if (!EnterI10()) return false;
 			CheckBloodcatsOfI10();
+			// Tex, who has come to Betty's store, joins: with him and the
+			// player's own character two mercs have the quotes of Unfinished
+			// Business
+			Check(RecruitRPC(UB::TEX), "Tex can be recruited in I10");
+			// His greetings, which the test recruit checks
+			EmptyDialogueQueue();
+			Check(UB::QualifiedMercsInSector().size() == 2, ST::format("two mercs with the quotes of Unfinished Business are in I10, not {}",
+				UB::QualifiedMercsInSector().size()));
 			NPCQuoteInfo const& buy_sell = GCM->getScriptRecords(BETTY)[BETTY_BUY_SELL];
 			Check(buy_sell.ubStartQuest == QUEST_GET_RID_BLOODCATS_AT_BETTYS, "Betty's record 14 starts quest 25");
 			// The test dialogue talks to Betty for it
 			StartQuest(QUEST_GET_RID_BLOODCATS_AT_BETTYS, I10);
 			KillBloodcatsOfI10();
+			CheckTexNeverSaysCatsAreDead();
 			CheckGoodsNextDay();
 			Check(gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] == QUESTINPROGRESS, "quest 25 runs until Betty ends it");
 			frames = 0;

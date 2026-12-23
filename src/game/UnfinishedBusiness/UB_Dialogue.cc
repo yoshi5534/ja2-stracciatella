@@ -19,6 +19,7 @@
 #include "Soldier_Macros.h"
 #include "Soldier_Profile.h"
 #include "StrategicMap.h"
+#include "UB_Companions.h"
 #include "UB_Dealers.h"
 #include "UB_GameStart.h"
 #include "UB_Mercs.h"
@@ -146,10 +147,19 @@ bool DoNPCAction(UINT8 const npc, UINT16 const action, UINT8 const quote)
 			return true;
 
 		case NPC_ACTION_BIGGENS_DETONATES_BOMBS:
-		case NPC_ACTION_TEX_FLUSHES_TOILET:
-		case NPC_ACTION_MARK_TEX_AS_ALREADY_INTRODUCED_HIMSELF:
-		case NPC_ACTION_MAKE_TEX_CAMOED:
 			Later(action, "5d");
+			return true;
+
+		case NPC_ACTION_TEX_FLUSHES_TOILET:
+			FlushTexsToilet();
+			return true;
+
+		case NPC_ACTION_MARK_TEX_AS_ALREADY_INTRODUCED_HIMSELF:
+			MarkTexIntroduced();
+			return true;
+
+		case NPC_ACTION_MAKE_TEX_CAMOED:
+			CamouflageTex();
 			return true;
 
 		case NPC_ACTION_RAUL_BLOWS_HIMSELF_UP:

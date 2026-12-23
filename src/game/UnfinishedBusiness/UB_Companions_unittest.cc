@@ -1,6 +1,9 @@
 #include "gtest/gtest.h"
 
 #include "Dialogue_Control.h"
+#include "SaveLoadGameStates.h"
+#include "Soldier_Control.h"
+#include "Soldier_Profile.h"
 #include "UB_Companions.h"
 #include "UnfinishedBusiness.h"
 
@@ -38,4 +41,48 @@ TEST(UBCompanions, manuelAndTexComeToTheSectorsEnteredFirst)
 	EXPECT_EQ(UB::CompanionsToPlace(I10, 0, false), 0);
 	EXPECT_EQ(UB::CompanionsToPlace(I10, UB::PLACED_TEX, true), 0);
 	EXPECT_EQ(UB::CompanionsToPlace(SGPSector(7, 8), 0, true), 0);
+}
+
+
+TEST(UBCompanions, texGetsHisSecondTraitBackWhenHeLeaves)
+{
+	g_gameStates.Clear();
+	MERCPROFILESTRUCT& tex = GetProfile(UB::TEX);
+	INT8 const data_trait = tex.bSkillTrait2;
+	SOLDIERTYPE s{};
+	s.ubProfile = UB::TEX;
+
+	tex.bSkillTrait2 = LOCKPICKING;
+	UB::BeforeRPCRecruited(UB::TEX);
+	EXPECT_EQ(tex.bSkillTrait2, CAMOUFLAGED);
+	EXPECT_TRUE(UB::HasCamouflagedFace(UB::TEX));
+	// The camouflage again keeps the trait from before it
+	UB::BeforeRPCRecruited(UB::TEX);
+	UB::OnMercRemoved(s);
+	EXPECT_EQ(tex.bSkillTrait2, LOCKPICKING);
+	EXPECT_FALSE(UB::HasCamouflagedFace(UB::TEX));
+	// Hired again
+	UB::BeforeRPCRecruited(UB::TEX);
+	UB::OnMercRemoved(s);
+	EXPECT_EQ(tex.bSkillTrait2, LOCKPICKING);
+
+	// Without the state key, the original takes the camouflage away
+	g_gameStates.Clear();
+	tex.bSkillTrait2 = CAMOUFLAGED;
+	UB::OnMercRemoved(s);
+	EXPECT_EQ(tex.bSkillTrait2, NO_SKILLTRAIT);
+
+	// Nobody else wears it
+	MERCPROFILESTRUCT& manuel = GetProfile(UB::MANUEL);
+	INT8 const manuel_trait = manuel.bSkillTrait2;
+	manuel.bSkillTrait2 = CAMOUFLAGED;
+	EXPECT_FALSE(UB::HasCamouflagedFace(UB::MANUEL));
+	UB::BeforeRPCRecruited(UB::MANUEL);
+	s.ubProfile = UB::MANUEL;
+	UB::OnMercRemoved(s);
+	EXPECT_EQ(manuel.bSkillTrait2, CAMOUFLAGED);
+	manuel.bSkillTrait2 = manuel_trait;
+
+	tex.bSkillTrait2 = data_trait;
+	g_gameStates.Clear();
 }

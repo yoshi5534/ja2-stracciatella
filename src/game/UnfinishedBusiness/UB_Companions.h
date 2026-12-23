@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Directories.h"
 #include "Types.h"
 
 #include <optional>
@@ -57,4 +58,45 @@ namespace UB
 	 * mercs of Unfinished Business in the loaded sector and the recruited
 	 * say the quote of HireQuoteOf() in the order of HireQuoteOrder(). */
 	void GreetRecruitedCharacter(SOLDIERTYPE& s);
+
+	/** Action 307: Tex flushes the toilet in Betty's store before he comes
+	 * out to introduce himself (HandleTexFlushingToilet of the original). */
+	void FlushTexsToilet();
+
+	/** Action 308: Tex has introduced himself with Betty, which counts as
+	 * talking to him: if the squad leaves him there, he leaves the map
+	 * (HandleTexMakingHimselfAlreadyBeIntroduced of the original). */
+	void MarkTexIntroduced();
+
+	/** Action 309: Tex, who has agreed to join, puts on his camouflage, the
+	 * talk menu closes and his record 15 recruits him
+	 * (HandleTexBecomingCamoed of the original). */
+	void CamouflageTex();
+
+	/** May the record of the character come? Betty's record 11 brings Tex
+	 * out of her toilet and keeps the user interface off until he has
+	 * introduced himself, so it only comes while Tex is alive in the loaded
+	 * sector and not on the team. Fixed: the original locked the user
+	 * interface for good without him. Every other record may come. */
+	bool IsRecordAllowed(UINT8 npc, UINT8 record);
+
+	/** The big face of Tex once he wears his camouflage (Faces.c of the
+	 * original), with the place of its eyes and mouth */
+	constexpr char TEX_CAMO_FACE[] = FACESDIR "/b64c.sti";
+	struct FacePoint { UINT16 x, y; };
+	constexpr FacePoint TEX_CAMO_EYES{ 13, 34 };
+	constexpr FacePoint TEX_CAMO_MOUTH{ 13, 55 };
+
+	/** Does the character have the face of TEX_CAMO_FACE? Tex, while his
+	 * profile has the camouflage of CamouflageTex() as his second trait. */
+	bool HasCamouflagedFace(UINT8 profile);
+
+	/** RecruitRPC is about to put the character on the team: Tex comes
+	 * with his camouflage, also when he joins without action 309. */
+	void BeforeRPCRecruited(UINT8 profile);
+
+	/** The merc leaves the team for good (StrategicRemoveMerc): Tex takes
+	 * off his camouflage and gets back the second trait he had before it,
+	 * which the state key ub.tex.trait2 keeps. The original set no trait. */
+	void OnMercRemoved(SOLDIERTYPE const&);
 }

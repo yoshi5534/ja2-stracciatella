@@ -5,6 +5,7 @@
 #include "Types.h"
 #include "Merc_Contract.h"
 #include "Soldier_Profile.h"
+#include "UB_Companions.h"
 #include "UB_EMail.h"
 #include "UnfinishedBusiness.h"
 #include "History.h"
@@ -727,6 +728,9 @@ void StrategicRemoveMerc(SOLDIERTYPE& s)
 		//Determine how much of a Medical deposit is going to be refunded to the player
 		CalculateMedicalDepositRefund(s);
 	}
+
+	// Unfinished Business: Tex takes off his camouflage
+	if (UB::IsActive()) UB::OnMercRemoved(s);
 
 	TacticalRemoveSoldier(s);
 

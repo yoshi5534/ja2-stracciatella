@@ -720,6 +720,9 @@ BOOLEAN RecruitRPC( UINT8 ubCharNum )
 	// OK, set recruit flag..
 	gMercProfiles[ ubCharNum ].ubMiscFlags |= PROFILE_MISC_FLAG_RECRUITED;
 
+	// Unfinished Business: Tex joins in camouflage
+	if (UB::IsActive()) UB::BeforeRPCRecruited(ubCharNum);
+
 	// Add this guy to our team!
 	SOLDIERTYPE* const pNewSoldier = ChangeSoldierTeam(pSoldier, OUR_TEAM);
 
