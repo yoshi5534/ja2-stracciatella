@@ -19,6 +19,11 @@ void PrintTo(GoodbyeLine const& l, std::ostream* const os)
 	*os << int(l.profile) << ':' << l.quote;
 }
 
+void PrintTo(MailText const& m, std::ostream* const os)
+{
+	*os << '{' << m.offset << ", " << m.length << '}';
+}
+
 }
 
 namespace
@@ -133,4 +138,39 @@ TEST(UBEndGame, anEscortSaysNoGoodbye)
 	EXPECT_FALSE(UB::CanSayGoodbye(Speaker(face)));
 	p.ubMiscFlags = flags;
 	EXPECT_TRUE(UB::CanSayGoodbye(Speaker(face)));
+}
+
+TEST(UBEndGame, endGameMailFollowsMiguelAndManuelAsInTheOriginal)
+{
+	// Miguel dead, Manuel never recruited, alive or dead (12a)
+	EXPECT_EQ(UB::EndGameMail(false, true, false), UB::MAIL_CONGRATS);
+	EXPECT_EQ(UB::EndGameMail(false, false, false), UB::MAIL_CONGRATS);
+	// Miguel alive, Manuel never recruited, also if he died (12b)
+	EXPECT_EQ(UB::EndGameMail(true, true, false), UB::MAIL_CONGRATS_MIGUEL_SICK);
+	EXPECT_EQ(UB::EndGameMail(true, false, false), UB::MAIL_CONGRATS_MIGUEL_SICK);
+	// Miguel alive, Manuel recruited and dead (12c) or alive (12d)
+	EXPECT_EQ(UB::EndGameMail(true, false, true), UB::MAIL_CONGRATS_MIGUEL_MANUEL_DEAD);
+	EXPECT_EQ(UB::EndGameMail(true, true, true), UB::MAIL_CONGRATS_MIGUEL_MANUEL_ALIVE);
+	// Miguel dead, Manuel recruited and dead (12e) or alive (12f)
+	EXPECT_EQ(UB::EndGameMail(false, false, true), UB::MAIL_CONGRATS_MANUEL_DEAD);
+	EXPECT_EQ(UB::EndGameMail(false, true, true), UB::MAIL_CONGRATS_MANUEL_ALIVE);
+}
+
+TEST(UBEndGame, endGameMailsHaveTheOffsetsAndLengthsOfTheOriginal)
+{
+	EXPECT_EQ(UB::MAIL_CONGRATS.offset, 44);
+	EXPECT_EQ(UB::MAIL_CONGRATS_MIGUEL_SICK.offset, 48);
+	EXPECT_EQ(UB::MAIL_CONGRATS_MIGUEL_MANUEL_DEAD.offset, 53);
+	EXPECT_EQ(UB::MAIL_CONGRATS_MIGUEL_MANUEL_ALIVE.offset, 59);
+	EXPECT_EQ(UB::MAIL_CONGRATS_MANUEL_DEAD.offset, 65);
+	EXPECT_EQ(UB::MAIL_CONGRATS_MANUEL_ALIVE.offset, 70);
+	EXPECT_EQ(UB::MAIL_CONGRATS.length, 4);
+	EXPECT_EQ(UB::MAIL_CONGRATS_MIGUEL_SICK.length, 5);
+	EXPECT_EQ(UB::MAIL_CONGRATS_MIGUEL_MANUEL_DEAD.length, 6);
+	EXPECT_EQ(UB::MAIL_CONGRATS_MIGUEL_MANUEL_ALIVE.length, 6);
+	EXPECT_EQ(UB::MAIL_CONGRATS_MANUEL_DEAD.length, 5);
+	EXPECT_EQ(UB::MAIL_CONGRATS_MANUEL_ALIVE.length, 5);
+	// Each follows the one before, the offer of A.I.M. the last
+	EXPECT_EQ(UB::MAIL_PILOT_FOUND.offset + UB::MAIL_PILOT_FOUND.length, UB::MAIL_CONGRATS.offset);
+	EXPECT_EQ(UB::MAIL_CONGRATS_MANUEL_ALIVE.offset + UB::MAIL_CONGRATS_MANUEL_ALIVE.length, UB::MAIL_AIM_DISCOUNT.offset);
 }

@@ -26,6 +26,10 @@ void EnterTacticalInFinalSector(void);
  * starts anew */
 void FadeOutToUBCredits(void);
 
+/** Unfinished Business: the screen fades out to the laptop, where Enrico's
+ * congratulations wait. Leaving it leads to the credits. */
+void FadeOutToUBEndLaptop(void);
+
 /** Unfinished Business: how often the squad has been put into K16 for the end
  * and how often K16 has faded in since the game started. For the self tests. */
 struct FinalSectorVisits

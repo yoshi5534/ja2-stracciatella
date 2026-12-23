@@ -2,15 +2,21 @@
 
 #include "Assignments.h"
 #include "Dialogue_Control.h"
+#include "EMail.h"
 #include "End_Game.h"
+#include "Game_Clock.h"
 #include "Handle_UI.h"
 #include "Logger.h"
 #include "Overhead.h"
+#include "Quests.h"
 #include "Soldier_Control.h"
 #include "Soldier_Macros.h"
+#include "Soldier_Profile.h"
 #include "StrategicMap.h"
+#include "UB_Laptop.h"
 #include "UB_MainQuest.h"
 #include "UB_Mercs.h"
+#include "UnfinishedBusiness.h"
 
 #include <map>
 
@@ -102,7 +108,40 @@ void OnGoodbyesDone()
 	SLOGI("The goodbyes of Unfinished Business are over");
 	guiPendingOverrideEvent = LU_ENDUILOCK;
 	HandleTacticalUI();
-	FadeOutToUBCredits();
+	if (IsLaptopBroken())
+	{
+		FadeOutToUBCredits();
+	}
+	else
+	{
+		FadeOutToUBEndLaptop();
+	}
+}
+
+
+MailText EndGameMail(bool const miguel_alive, bool const manuel_alive, bool const manuel_hired)
+{
+	// In the order of the original
+	if (!miguel_alive && !manuel_hired) return MAIL_CONGRATS;
+	if (miguel_alive && !manuel_hired) return MAIL_CONGRATS_MIGUEL_SICK;
+	if (miguel_alive && !manuel_alive) return MAIL_CONGRATS_MIGUEL_MANUEL_DEAD;
+	if (miguel_alive) return MAIL_CONGRATS_MIGUEL_MANUEL_ALIVE;
+	if (!manuel_alive) return MAIL_CONGRATS_MANUEL_DEAD;
+	return MAIL_CONGRATS_MANUEL_ALIVE;
+}
+
+
+void AddEndGameMail()
+{
+	// Without the import of a saved game Miguel is always alive
+	bool const miguel_alive = !gubFact[FACT_PLAYER_IMPORTED_SAVE_MIGUEL_DEAD];
+	MERCPROFILESTRUCT const& manuel = GetProfile(MANUEL);
+	bool const manuel_alive = manuel.bMercStatus != MERC_IS_DEAD;
+	bool const manuel_hired = manuel.ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED;
+	MailText const mail = EndGameMail(miguel_alive, manuel_alive, manuel_hired);
+	SLOGI("Enrico congratulates by mail {} (Miguel {}, Manuel {}, {})", mail.offset,
+		miguel_alive ? "alive" : "dead", manuel_alive ? "alive" : "dead", manuel_hired ? "hired" : "never hired");
+	AddEmail(mail.offset, mail.length, MAIL_ENRICO, GetWorldTotalMin());
 }
 
 

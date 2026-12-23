@@ -513,6 +513,21 @@ void FadeOutToUBCredits(void)
 }
 
 
+static void DoneFadeOutToUBEndLaptop(void)
+{
+	// FadeOutToLaptopOnEndGame of the original
+	InternalLeaveTacticalScreen(LAPTOP_SCREEN);
+	UB::AddEndGameMail();
+}
+
+
+void FadeOutToUBEndLaptop(void)
+{
+	gFadeOutDoneCallback = DoneFadeOutToUBEndLaptop;
+	FadeOutGameScreen();
+}
+
+
 static void EndUBEndingInFinalSector(void)
 {
 	// InFinalSectorAfterFadeIn of the original

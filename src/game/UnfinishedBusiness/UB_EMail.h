@@ -13,6 +13,7 @@ namespace UB
 	{
 		INT32 offset;
 		INT32 length;
+		bool operator==(MailText const&) const = default;
 	};
 
 	/** Enrico's call for help at the start of the game */
@@ -36,6 +37,20 @@ namespace UB
 	constexpr MailText MAIL_UNDERSTANDING{ 35, 3 };
 	/** Enrico on the pilot found, when the mercs reach the tunnel J14-1 */
 	constexpr MailText MAIL_PILOT_FOUND{ 42, 2 };
+	/** Enrico's congratulations at the end of the game, one of six by
+	 * Miguel and Manuel (HandleAddingTheEndGameEmails of the original):
+	 * Miguel dead, Manuel never recruited (12a) */
+	constexpr MailText MAIL_CONGRATS{ 44, 4 };
+	/** Miguel alive, Manuel never recruited (12b) */
+	constexpr MailText MAIL_CONGRATS_MIGUEL_SICK{ 48, 5 };
+	/** Miguel alive, Manuel dead (12c) */
+	constexpr MailText MAIL_CONGRATS_MIGUEL_MANUEL_DEAD{ 53, 6 };
+	/** Miguel alive, Manuel recruited and alive (12d) */
+	constexpr MailText MAIL_CONGRATS_MIGUEL_MANUEL_ALIVE{ 59, 6 };
+	/** Miguel dead, Manuel dead (12e) */
+	constexpr MailText MAIL_CONGRATS_MANUEL_DEAD{ 65, 5 };
+	/** Miguel dead, Manuel recruited and alive (12f) */
+	constexpr MailText MAIL_CONGRATS_MANUEL_ALIVE{ 70, 5 };
 	/** The offer of A.I.M. at the start of the game */
 	constexpr MailText MAIL_AIM_DISCOUNT{ 75, 7 };
 	/** The invitation of I.M.P., with the activation code GP97SL */

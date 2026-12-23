@@ -2,6 +2,7 @@
 
 #include "JA2Types.h"
 #include "Types.h"
+#include "UB_EMail.h"
 
 #include <vector>
 
@@ -45,8 +46,17 @@ namespace UB
 	void SayGoodbyes();
 
 	/** HandleEveryoneDoneTheirEndGameQuotes of the original: the goodbyes
-	 * are over, the credits follow */
+	 * are over. The laptop opens with Enrico's congratulations, or the
+	 * credits follow if the laptop is still broken. */
 	void OnGoodbyesDone();
+
+	/** HandleAddingTheEndGameEmails of the original: which of Enrico's six
+	 * congratulations comes at the end. As shipped, a Manuel who died
+	 * without being recruited gets the mail for a Manuel never recruited. */
+	MailText EndGameMail(bool miguel_alive, bool manuel_alive, bool manuel_hired);
+
+	/** Enrico's congratulations come by mail, chosen by EndGameMail() */
+	void AddEndGameMail();
 
 	/** From SayGoodbyes() until OnGoodbyesDone(), the time in which the
 	 * original sets IN_ENDGAME_SEQUENCE in K16 */

@@ -9,6 +9,7 @@
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "Directories.h"
+#include "EMail.h"
 #include "End_Game.h"
 #include "Faces.h"
 #include "Game_Clock.h"
@@ -21,8 +22,11 @@
 #include "Interface_Panels.h"
 #include "Intro.h"
 #include "JAScreens.h"
+#include "Laptop.h"
+#include "LaptopSave.h"
 #include "Logger.h"
 #include "Map_Information.h"
+#include "Map_Screen_Interface.h"
 #include "Map_Screen_Interface_Map.h"
 #include "Overhead.h"
 #include "Queen_Command.h"
@@ -35,7 +39,9 @@
 #include "Strategic_Movement.h"
 #include "StrategicMap.h"
 #include "Timer_Control.h"
+#include "UB_EMail.h"
 #include "UB_EndGame.h"
+#include "UB_Laptop.h"
 #include "UB_MainQuest.h"
 #include "UB_Mercs.h"
 #include "UnfinishedBusiness.h"
@@ -348,6 +354,65 @@ void CheckVideoSeen(VideoSeen const& seen, bool const video, bool const second)
 }
 
 
+/** Frames until ESC has led out of the laptop at the end */
+constexpr int MAX_FRAMES_IN_END_LAPTOP = 600;
+/** Enrico's six congratulations at the end */
+UB::MailText const END_GAME_MAILS[] = {
+	UB::MAIL_CONGRATS, UB::MAIL_CONGRATS_MIGUEL_SICK, UB::MAIL_CONGRATS_MIGUEL_MANUEL_DEAD,
+	UB::MAIL_CONGRATS_MIGUEL_MANUEL_ALIVE, UB::MAIL_CONGRATS_MANUEL_DEAD, UB::MAIL_CONGRATS_MANUEL_ALIVE,
+};
+
+
+/** The subject of the mail at the offset in the mail file of Unfinished
+ * Business, read here and not taken from the game */
+ST::string MailSubject(INT32 const offset)
+{
+	// MAIL_STRING_SIZE in EMail.cc
+	constexpr UINT32 size = 320;
+	return GCM->loadEncryptedString(BINARYDATADIR "/email25.edt", size * offset, size);
+}
+
+
+/** The mail that came last, nullptr if there is none */
+Email const* NewestMail()
+{
+	Email const* newest = pEmailList;
+	while (newest && newest->Next) newest = newest->Next;
+	return newest;
+}
+
+
+/** How many of Enrico's congratulations are in the inbox */
+int CountEndGameMails()
+{
+	int n = 0;
+	for (Email const* m = pEmailList; m; m = m->Next)
+	{
+		for (UB::MailText const& t : END_GAME_MAILS)
+		{
+			if (m->usOffset == t.offset && m->ubSender == MAIL_ENRICO) ++n;
+		}
+	}
+	return n;
+}
+
+
+/** The newest mail is the unread congratulation of Enrico, with its subject
+ * from email25.edt */
+void CheckNewestMail(UB::MailText const& text, ST::string const& when)
+{
+	Email const* const m = NewestMail();
+	Check(m != nullptr, ST::format("a mail has come {}", when));
+	Check(m->usOffset == text.offset && m->usLength == text.length,
+		ST::format("Enrico's congratulation {} is {}, not {}", when, text.offset, m->usOffset));
+	Check(m->ubSender == MAIL_ENRICO, ST::format("Enrico sends the congratulation {}, not {}", when, m->ubSender));
+	Check(!m->fRead, ST::format("the congratulation {} is unread", when));
+	ST::string const subject = MailSubject(text.offset);
+	Check(!subject.empty() && m->pSubject == " " + subject,
+		ST::format("the congratulation has the subject \"{}\" of email25.edt, not \"{}\"", subject, m->pSubject));
+}
+
+
 /** Jagged Alliance 2: the end as Deidranna's death leads to it, after her
  * last quotes */
 bool JA2EndingStep()
@@ -405,7 +470,7 @@ bool JA2EndingStep()
 
 bool SelfTest::EndingStep(EndingVideoData const data)
 {
-	static enum { START, LANDING, JA2, IN_L15_3, LOADED, QUESTION, WAITING, ENDING, IN_K16, MENU } phase = START;
+	static enum { START, LANDING, JA2, IN_L15_3, LOADED, QUESTION, WAITING, ENDING, IN_K16, END_LAPTOP, MENU } phase = START;
 	static Entry entry;
 	static int frames = 0;
 	static std::map<SOLDIERTYPE const*, SGPSector> before;
@@ -426,6 +491,9 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 	static enum { NOT_TAPPED, TAPPED, TAP_DONE } tap = NOT_TAPPED;
 	static UB::GoodbyeLine tapped{};
 	static int tap_frames = 0;
+	// The second time the laptop works at the end, the congratulations in
+	// it have been checked
+	static bool mails_checked = false;
 	// The video of the end plays
 	bool const video = data == EndingVideoData::TestClip;
 	static VideoSeen seen;
@@ -465,6 +533,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 		case IN_L15_3:
 			if (!entry.Step(UB::MISSILE_SECTOR, L15_3_FROM)) return false;
 			Check(!UB::IsEndingUnderway(), "nothing of the end is underway before the switch");
+			Check(UB::IsLaptopBroken(), "the laptop is still broken the first time");
 			OpenControlPanel();
 			Check(SaveGame("ending", "ending"), "the game can be saved before the switch");
 			EnemyInSight();
@@ -488,6 +557,11 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			}
 			Check(hurt != nullptr, "a merc without the quotes of Unfinished Business is in L15-3");
 			Check(hurt->bLife >= CONSCIOUSNESS, ST::format("{} is conscious", hurt->name));
+			// The laptop works at the end, Manuel was recruited and lives
+			gubQuest[QUEST_FIX_LAPTOP] = QUESTDONE;
+			GetProfile(UB::MANUEL).ubMiscFlags |= PROFILE_MISC_FLAG_RECRUITED;
+			Check(GetProfile(UB::MANUEL).bMercStatus != MERC_IS_DEAD, "Manuel is alive");
+			Check(!UB::IsLaptopBroken(), "the laptop works the second time");
 			EnemyInSight();
 			UseMissileSwitch();
 			phase = QUESTION;
@@ -636,7 +710,14 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			{
 				Check(GetJA2Clock() - first_line_at < MAX_MS_FOR_GOODBYES, ST::format("the goodbyes end in time {}", when));
 			}
-			if (guiCurrentScreen != CREDIT_SCREEN)
+			// With the laptop working it opens after the goodbyes, the credits
+			// come only after it
+			if (second)
+			{
+				Check(guiCurrentScreen != CREDIT_SCREEN && guiPendingScreen != CREDIT_SCREEN,
+					ST::format("no credits come before the laptop {}", when));
+			}
+			if (guiCurrentScreen != (second ? LAPTOP_SCREEN : CREDIT_SCREEN))
 			{
 				CheckLockedDuringTheEnd("in K16", false);
 				// Once K16 has faded in, the interface is locked
@@ -660,15 +741,66 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			Check(UB::GoodbyesDone() == goodbyes_done + 1, ST::format("the goodbyes end once {}, not {} times", when, UB::GoodbyesDone() - goodbyes_done));
 			Check(keys == second, "SPACE, ESC and BACKSPACE are pressed in the first goodbye");
 			Check((tap == TAP_DONE) == second, "a finger taps the face in the second goodbye");
-			Check(!UB::AreGoodbyesUnderway(), "the goodbyes are over at the credits");
+			Check(!UB::AreGoodbyesUnderway(), ST::format("the goodbyes are over at the {}", second ? "laptop" : "credits"));
 			// Each goodbye plays until the test skips it, the keys may skip
 			// more than one
 			Check(second || skipped == expected.size(), ST::format("each goodbye is said, {} of {}", skipped, expected.size()));
 			SLOGI("Self test: the test skipped {} of {} goodbyes {}", skipped, expected.size(), when);
+			if (second)
+			{
+				SLOGI("Self test: the laptop opened {} ms after K16 and {} ms after the first goodbye {}",
+					GetJA2Clock() - in_k16_since, GetJA2Clock() - first_line_at, when);
+				mails_checked = false;
+				frames = 0;
+				phase = END_LAPTOP;
+				return false;
+			}
 			Check(CreditsRows() == UB_CREDITS_ROWS, ST::format("the credits of Unfinished Business have {} rows, not {}",
 				UB_CREDITS_ROWS, CreditsRows()));
 			SLOGI("Self test: the credits began {} ms after K16 and {} ms after the first goodbye {}",
 				GetJA2Clock() - in_k16_since, GetJA2Clock() - first_line_at, when);
+			PressKey(SDLK_ESCAPE);
+			phase = MENU;
+			return false;
+
+		case END_LAPTOP:
+			Check(guiCurrentScreen != MAP_SCREEN && guiPendingScreen != MAP_SCREEN, "the map never opens from the laptop at the end");
+			if (guiCurrentScreen == LAPTOP_SCREEN)
+			{
+				if (!mails_checked)
+				{
+					// Miguel lives without an import, Manuel was recruited and lives
+					CheckNewestMail(UB::MAIL_CONGRATS_MIGUEL_MANUEL_ALIVE, "with Manuel recruited and alive");
+					Check(CountEndGameMails() == 1, ST::format("Enrico congratulates once, not {} times", CountEndGameMails()));
+					Check(!CanGameBeSaved(), "the game cannot be saved in the laptop at the end");
+					Check(UB::IsEndingUnderway(), "the end is underway in the laptop");
+					// The other mails Enrico can send without an import
+					MERCPROFILESTRUCT& manuel = GetProfile(UB::MANUEL);
+					manuel.ubMiscFlags &= ~PROFILE_MISC_FLAG_RECRUITED;
+					UB::AddEndGameMail();
+					CheckNewestMail(UB::MAIL_CONGRATS_MIGUEL_SICK, "with Manuel never recruited");
+					manuel.ubMiscFlags |= PROFILE_MISC_FLAG_RECRUITED;
+					manuel.bMercStatus = MERC_IS_DEAD;
+					UB::AddEndGameMail();
+					CheckNewestMail(UB::MAIL_CONGRATS_MIGUEL_MANUEL_DEAD, "with Manuel recruited and dead");
+					// As before the first visit of a new game, which swallows
+					// the first exit
+					Check(gfAtLeastOneMercWasHired, "mercs were hired");
+					LaptopSaveInfo.gfNewGameLaptop = TRUE;
+					mails_checked = true;
+				}
+				Check(++frames < MAX_FRAMES_IN_END_LAPTOP, "ESC leads out of the laptop at the end");
+				// The first ESC may close the notice of the new mail
+				if (IsSettledIn(LAPTOP_SCREEN)) PressKey(SDLK_ESCAPE);
+				return false;
+			}
+			if (guiCurrentScreen != CREDIT_SCREEN) return false;
+			Check(mails_checked, "the laptop opened at the end");
+			Check(!fCurrentlyInLaptop, "the laptop is closed at the credits");
+			Check(pEmailList == nullptr, "the game starts anew after the laptop at the end, without its mails");
+			Check(CreditsRows() == UB_CREDITS_ROWS, ST::format("the credits of Unfinished Business have {} rows, not {}",
+				UB_CREDITS_ROWS, CreditsRows()));
+			SLOGI("Self test: the credits came {} frames after the laptop at the end", frames);
 			PressKey(SDLK_ESCAPE);
 			phase = MENU;
 			return false;

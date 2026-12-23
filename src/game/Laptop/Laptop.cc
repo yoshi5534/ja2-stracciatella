@@ -83,6 +83,7 @@
 #include "UILayout.h"
 #include "UB_EMail.h"
 #include "UB_Laptop.h"
+#include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 
 #include "policy/GamePolicy.h"
@@ -629,6 +630,14 @@ void ExitLaptop(void)
 
 	//pause the game because we dont want time to advance in the laptop
 	UnPauseGame();
+
+	// Unfinished Business: after the laptop at the end the credits come and
+	// the game starts anew (HandleJa25EndGameAndGoToCreditsScreen(FALSE) of
+	// the original)
+	if (UB::IsActive() && UB::IsEndingUnderway())
+	{
+		ReStartingGame();
+	}
 }
 
 
@@ -1346,6 +1355,17 @@ static void LeaveLapTopScreen(void)
 {
 	if (ExitLaptopDone())
 	{
+		// Unfinished Business: the laptop at the end shows Enrico's
+		// congratulations, every way out of it leads to the credits. This
+		// comes before the first visit of a new game (gfNewGameLaptop),
+		// which would swallow the exit.
+		if (UB::IsActive() && UB::IsEndingUnderway())
+		{
+			SetLaptopExitScreen(CREDIT_SCREEN);
+			SetPendingNewScreen(guiExitScreen);
+			return;
+		}
+
 		SetLaptopExitScreen(MAP_SCREEN);
 
 		if (gfAtLeastOneMercWasHired)
