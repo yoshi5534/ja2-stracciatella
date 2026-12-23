@@ -584,8 +584,9 @@ void CheckQuotes(std::vector<std::pair<ProfileID, UINT16>> const& expected, ST::
 
 
 /** The player wants to dismiss the merc in J14-1, where nobody may leave:
- * he says why and stays, nothing appears on the screen. */
-void CheckRefusesToLeave(ProfileID const id, UINT16 const quote)
+ * he says why and stays, nothing appears on the screen. With `again` he has
+ * just said it and doesn't repeat himself: the message says it instead. */
+void CheckRefusesToLeave(ProfileID const id, UINT16 const quote, bool const again = false)
 {
 	SOLDIERTYPE& s = Merc(id);
 	SGPSector const home = s.sSector;
@@ -594,7 +595,16 @@ void CheckRefusesToLeave(ProfileID const id, UINT16 const quote)
 	gMessages.clear();
 	gOnCharacterDialogue = RecordQuote;
 	gOnScreenMsg = RecordMessage;
-	gTacticalStatus.ubLastQuoteProfileNUm = NO_PROFILE;
+	if (again)
+	{
+		// As once his line has played
+		gTacticalStatus.ubLastQuoteProfileNUm = id;
+		gTacticalStatus.ubLastQuoteSaid = quote;
+	}
+	else
+	{
+		gTacticalStatus.ubLastQuoteProfileNUm = NO_PROFILE;
+	}
 	// Without the question whether to dismiss him
 	BOOLEAN const renewing = gfInContractMenuFromRenewSequence;
 	gfInContractMenuFromRenewSequence = TRUE;
@@ -604,6 +614,13 @@ void CheckRefusesToLeave(ProfileID const id, UINT16 const quote)
 	gOnCharacterDialogue = nullptr;
 	s.sSector = home;
 	Check(FindSoldierByProfileIDOnPlayerTeam(id) == &s, ST::format("merc {} stays on the team", id));
+	if (again)
+	{
+		CheckQuotes({}, ST::format("on dismissing merc {} in J14-1 once more", id));
+		Check(gMessages == std::vector<ST::string>{ *GCM->getNewString(NS_MERC_WONT_LEAVE_THIS_FAR_EAST) },
+			ST::format("the message tells why merc {} stays when he doesn't repeat himself", id));
+		return;
+	}
 	CheckQuotes({ { id, quote } }, ST::format("on dismissing merc {} in J14-1", id));
 	Check(gMessages.empty(), ST::format("nothing appears on the screen on dismissing merc {} in J14-1, not {} messages", id, gMessages.size()));
 }
@@ -1113,6 +1130,7 @@ std::vector<std::function<bool()>> UBSteps()
 		[] {
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			CheckRefusesToLeave(UB::GASTON, QUOTE_ANSWERING_MACHINE_MSG);
+			CheckRefusesToLeave(UB::GASTON, QUOTE_ANSWERING_MACHINE_MSG, true);
 			CheckRefusesToLeave(AIM, QUOTE_REFUSING_ORDER);
 			return true;
 		},

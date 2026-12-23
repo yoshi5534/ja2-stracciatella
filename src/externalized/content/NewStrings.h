@@ -16,7 +16,7 @@ enum NewStrings
 	// Unfinished Business: A.I.M. hires for a one-time fee, with the gear
 	NS_AIM_ONE_TIME_FEE,
 	NS_AIM_GEAR_INCLUDED,
-	// Unfinished Business: nobody leaves the team from column 14 on. Unused since stage 5e, where the merc says why (the list goes by place)
+	// Unfinished Business: nobody leaves the team from column 14 on. Since stage 5e only when the merc can't say why himself
 	NS_MERC_WONT_LEAVE_THIS_FAR_EAST,
 	// Unfinished Business: personnel shows the average fee of the team instead of the daily cost
 	NS_PERSONNEL_AVERAGE_COST,

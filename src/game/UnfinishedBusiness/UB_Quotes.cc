@@ -136,7 +136,8 @@ void SayFanQuotes(std::vector<SOLDIERTYPE*> const& mercs, UINT32 const when)
 
 
 /** Manuel waits in the loaded sector to be recruited, which the player is
- * told after a battle there */
+ * told after a battle there. The original first returns for the custom maps
+ * of its editor (SECTORINFO::fCustomSector), which this game doesn't have. */
 bool IsManuelInLoadedSector()
 {
 	MERCPROFILESTRUCT const& manuel = GetProfile(UB::MANUEL);

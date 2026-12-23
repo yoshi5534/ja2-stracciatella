@@ -43,6 +43,7 @@
 #include "Message.h"
 #include "MessageBoxScreen.h"
 #include "MouseSystem.h"
+#include "NewStrings.h"
 #include "NPC.h"
 #include "Overhead.h"
 #include "Overhead_Types.h"
@@ -4405,8 +4406,13 @@ static void BeginRemoveMercFromContract(SOLDIERTYPE* const s)
 	{
 		// He says why he stays (HaveMercSayWhyHeWontLeave of the original).
 		// A line for a merc without a face would never play and lock the
-		// pause of the map.
-		if (s->face) TacticalCharacterDialogue(s, UB::RefusalToLeaveQuote(s->ubProfile, s->ubWhatKindOfMercAmI));
+		// pause of the map. Not in the original: when he can't say it (no
+		// face, too hurt, the line he has just said), the message tells the
+		// player instead.
+		if (!s->face || !TacticalCharacterDialogue(s, UB::RefusalToLeaveQuote(s->ubProfile, s->ubWhatKindOfMercAmI)))
+		{
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, *GCM->getNewString(NS_MERC_WONT_LEAVE_THIS_FAR_EAST));
+		}
 		return;
 	}
 
