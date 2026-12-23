@@ -5,8 +5,10 @@
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
+#include "Button_System.h"
 #include "Campaign_Types.h"
 #include "ContentManager.h"
+#include "Credits.h"
 #include "Dialogue_Control.h"
 #include "Directories.h"
 #include "EMail.h"
@@ -38,6 +40,7 @@
 #include "Squads.h"
 #include "Strategic_Movement.h"
 #include "StrategicMap.h"
+#include "Text.h"
 #include "Timer_Control.h"
 #include "UB_EMail.h"
 #include "UB_EndGame.h"
@@ -73,6 +76,19 @@ constexpr int FRAMES_PER_VIDEO = 30;
 /** Rows of 80 characters in the credits of each game */
 constexpr size_t UB_CREDITS_ROWS = 218;
 constexpr size_t JA2_CREDITS_ROWS = 248;
+/** Rows of 80 characters in NOLAPTOP.EDT, which only Unfinished Business has */
+constexpr UINT32 NOLAPTOP_ROWS = 305;
+/** The first row the credits read: Jagged Alliance 2 skips row 0 as the
+ * fork always did, Unfinished Business reads it as the original */
+constexpr UINT32 JA2_FIRST_CREDITS_ROW = 1;
+constexpr UINT32 UB_FIRST_CREDITS_ROW = 0;
+/** How long the test waits in the credits, in real time */
+constexpr UINT32 MAX_MS_IN_CREDITS = 30000;
+/** How long the test waits for the laptop of a new game to lead to the map,
+ * in real time */
+constexpr UINT32 MAX_MS_IN_NEW_GAME_LAPTOP = 30000;
+/** The row of NOLAPTOP.EDT after which the test presses ESC or taps */
+constexpr UINT32 NOLAPTOP_ROW_FOR_ESC = 2;
 /** The test clip, assets/unittests/video/testclip.mpg: 64x48, 1 s */
 constexpr int TEST_CLIP_WIDTH = 64;
 constexpr int TEST_CLIP_HEIGHT = 48;
@@ -168,12 +184,211 @@ std::vector<UB::GoodbyeLine> LinesOf(std::vector<SOLDIERTYPE*> const& speakers)
 }
 
 
-/** How many rows the credits have that the game reads */
-size_t CreditsRows()
+/** How many rows a file of the credits has */
+size_t CreditsRows(char const* const file = BINARYDATADIR "/credits.edt")
 {
-	AutoSGPFile f(GCM->openGameResForReading(BINARYDATADIR "/credits.edt"));
+	AutoSGPFile f(GCM->openGameResForReading(file));
 	// 80 characters of two bytes
 	return f->size() / 160;
+}
+
+
+/** How long the test waits for a tap to end the credits, in real time */
+constexpr UINT32 MAX_MS_FOR_CREDITS_TAP = 5000;
+
+
+/** A finger taps the credits left of the faces, where their rows scroll */
+void TapCredits()
+{
+	SDL_TouchFingerEvent e{};
+	e.touchID = 1;
+	e.fingerID = 1;
+	e.x = STD_SCREEN_X + 100;
+	e.y = STD_SCREEN_Y + 240;
+	FingerDown(&e);
+	FingerUp(&e);
+}
+
+
+/** How the test leaves the credits */
+enum class CreditsWay
+{
+	/** ESC ends the usual credits */
+	Esc,
+	/** The rows of NOLAPTOP.EDT run out without a key, the credits go on
+	 * with credits.edt, then ESC ends them */
+	RunOut,
+	/** ESC in NOLAPTOP.EDT goes on with credits.edt, ESC once more ends
+	 * them */
+	EscTwice,
+	/** The same with a tap instead of ESC, as on a touch screen */
+	TapTwice,
+};
+
+
+/** Follows the credits from their first frame to the main menu */
+class CreditsWatch
+{
+public:
+	/** Once the credits have opened: the first row they read is that of
+	 * NOLAPTOP.EDT or of credits.edt */
+	void Begin(bool const no_laptop, UINT32 const first_row, CreditsWay const way, ST::string const& when)
+	{
+		no_laptop_ = no_laptop;
+		first_row_ = first_row;
+		way_ = way;
+		when_ = when;
+		since_ = GetJA2Clock();
+		last_row_read_ = false;
+		step_ = FIRST;
+	}
+
+	/** Called once per frame, true once the main menu is back */
+	bool Step()
+	{
+		Check(GetJA2Clock() - since_ < MAX_MS_IN_CREDITS, ST::format("the credits {} end in time", when_));
+		if (step_ == LEAVING)
+		{
+			Check(guiCurrentScreen == CREDIT_SCREEN || guiCurrentScreen == MAINMENU_SCREEN,
+				ST::format("the credits {} lead to the main menu, not to screen {}", when_, guiCurrentScreen));
+			if (guiCurrentScreen != MAINMENU_SCREEN) return false;
+			gfIsUsingTouch = FALSE;
+			return true;
+		}
+		Check(guiCurrentScreen == CREDIT_SCREEN, ST::format("the credits {} go on, not screen {}", when_, guiCurrentScreen));
+		CreditsReading const r = GetCreditsReading();
+		switch (step_)
+		{
+			case FIRST:
+				// A screen that hands over at the end of a frame comes
+				// before the credits have read anything
+				if (r.record == CREDITS_NOTHING_READ) return false;
+				Check(r.no_laptop == no_laptop_ && r.record == first_row_,
+					ST::format("the credits {} begin with row {} of {}, not row {} of {}", when_, first_row_,
+						no_laptop_ ? "NOLAPTOP.EDT" : "credits.edt", r.record, r.no_laptop ? "NOLAPTOP.EDT" : "credits.edt"));
+				if (way_ == CreditsWay::RunOut)
+				{
+					SetNextCreditRecord(NOLAPTOP_ROWS - 1);
+					step_ = LAST_ROW;
+				}
+				else if (way_ == CreditsWay::EscTwice || way_ == CreditsWay::TapTwice)
+				{
+					step_ = BEFORE_ESC;
+				}
+				else
+				{
+					Leave();
+				}
+				return false;
+
+			case LAST_ROW:
+				if (r.no_laptop)
+				{
+					Check(r.record == UB_FIRST_CREDITS_ROW || r.record == NOLAPTOP_ROWS - 1,
+						ST::format("the credits {} read the last row of NOLAPTOP.EDT next, not {}", when_, r.record));
+					last_row_read_ |= r.record == NOLAPTOP_ROWS - 1;
+					return false;
+				}
+				Check(last_row_read_, ST::format("the credits {} read the last row of NOLAPTOP.EDT", when_));
+				Check(r.record == UB_FIRST_CREDITS_ROW,
+					ST::format("after NOLAPTOP.EDT the credits {} go on with row 0 of credits.edt, not {}", when_, r.record));
+				SLOGI("Self test: NOLAPTOP.EDT ran out, the credits {} went on with credits.edt", when_);
+				Leave();
+				return false;
+
+			case BEFORE_ESC:
+				Check(r.no_laptop, ST::format("the credits {} read NOLAPTOP.EDT until {}", when_, Skipping()));
+				if (r.record >= NOLAPTOP_ROW_FOR_ESC)
+				{
+					Skip();
+					step_ = AFTER_ESC;
+				}
+				return false;
+
+			case AFTER_ESC:
+				// The tap comes in the next frame
+				if (r.no_laptop && way_ == CreditsWay::TapTwice) return false;
+				Check(!r.no_laptop, ST::format("{} in NOLAPTOP.EDT goes on with credits.edt {}", Skipping(), when_));
+				// Until credits.edt has read its first row
+				if (r.record != UB_FIRST_CREDITS_ROW) return false;
+				SLOGI("Self test: {} in NOLAPTOP.EDT went on with credits.edt {}", Skipping(), when_);
+				Leave();
+				return false;
+
+			case LEAVING:
+				break;
+		}
+		return false;
+	}
+
+private:
+	/** ESC, or a tap as on a touch screen */
+	void Skip() const
+	{
+		if (way_ == CreditsWay::TapTwice)
+		{
+			TapCredits();
+		}
+		else
+		{
+			PressKey(SDLK_ESCAPE);
+		}
+	}
+
+	char const* Skipping() const
+	{
+		return way_ == CreditsWay::TapTwice ? "a tap" : "ESC";
+	}
+
+	void Leave()
+	{
+		Skip();
+		step_ = LEAVING;
+	}
+
+	enum { FIRST, LAST_ROW, BEFORE_ESC, AFTER_ESC, LEAVING } step_ = FIRST;
+	bool no_laptop_ = false;
+	UINT32 first_row_ = 0;
+	CreditsWay way_ = CreditsWay::Esc;
+	ST::string when_;
+	UINT32 since_ = 0;
+	bool last_row_read_ = false;
+};
+
+
+/** A finger taps the middle of the button, as on a touch screen */
+void TapButton(GUI_BUTTON const& b)
+{
+	SDL_TouchFingerEvent e{};
+	e.touchID = 1;
+	e.fingerID = 1;
+	e.x = b.X() + b.W() / 2;
+	e.y = b.Y() + b.H() / 2;
+	FingerDown(&e);
+	FingerUp(&e);
+}
+
+
+/** The button that shows the text, nullptr if there is none */
+GUI_BUTTON* ButtonWithText(ST::string const& text)
+{
+	for (GUI_BUTTON* const b : ButtonList)
+	{
+		if (b && ST::string::from_utf32(b->codepoints.data(), b->codepoints.size()) == text) return b;
+	}
+	return nullptr;
+}
+
+
+/** The button of the notice of new mail in the laptop, the only one above
+ * the mask of the notice, nullptr if there is none */
+GUI_BUTTON* NewMailNoticeButton()
+{
+	for (GUI_BUTTON* const b : ButtonList)
+	{
+		if (b && b->Area.PriorityLevel == MSYS_PRIORITY_HIGHEST - 2) return b;
+	}
+	return nullptr;
 }
 
 
@@ -413,23 +628,6 @@ void CheckNewestMail(UB::MailText const& text, ST::string const& when)
 }
 
 
-/** How long the test waits for a tap to end the credits, in real time */
-constexpr UINT32 MAX_MS_FOR_CREDITS_TAP = 5000;
-
-
-/** A finger taps the credits left of the faces, where their rows scroll */
-void TapCredits()
-{
-	SDL_TouchFingerEvent e{};
-	e.touchID = 1;
-	e.fingerID = 1;
-	e.x = STD_SCREEN_X + 100;
-	e.y = STD_SCREEN_Y + 240;
-	FingerDown(&e);
-	FingerUp(&e);
-}
-
-
 /** Jagged Alliance 2: the end as Deidranna's death leads to it, after her
  * last quotes. Then the credits once more from the main menu, which a tap
  * ends as on a touch screen. */
@@ -467,18 +665,28 @@ bool JA2EndingStep()
 				}
 				return false;
 			}
-			if (guiCurrentScreen != CREDIT_SCREEN) return false;
+			// The intro screen hands over at the end of a frame, the credits
+			// read their first row in the next one
+			if (guiCurrentScreen != CREDIT_SCREEN || GetCreditsReading().record == CREDITS_NOTHING_READ) return false;
 			Check(videos == std::vector<ST::string>{ INTRODIR "/throne_mig.smk", INTRODIR "/heli_flyby.smk", INTRODIR "/heli_sky.smk" },
 				ST::format("the end plays the three videos of Jagged Alliance 2, not {}", videos.size()));
 			Check(gLines.empty(), ST::format("nobody says goodbye in Jagged Alliance 2, heard{}", LinesHeard(gLines)));
 			gOnCharacterDialogue = nullptr;
 			Check(CreditsRows() == JA2_CREDITS_ROWS, ST::format("the credits of Jagged Alliance 2 have {} rows, not {}",
 				JA2_CREDITS_ROWS, CreditsRows()));
+			{
+				CreditsReading const r = GetCreditsReading();
+				Check(!r.no_laptop && r.record == JA2_FIRST_CREDITS_ROW,
+					ST::format("the credits of Jagged Alliance 2 begin with row {} of credits.edt, not {}", JA2_FIRST_CREDITS_ROW, r.record));
+			}
 			PressKey(SDLK_ESCAPE);
 			phase = MENU;
 			return false;
 
 		case MENU:
+			// ESC ends the credits at once
+			Check(guiCurrentScreen == CREDIT_SCREEN || guiCurrentScreen == MAINMENU_SCREEN,
+				ST::format("ESC leads from the credits to the main menu, not to screen {}", guiCurrentScreen));
 			if (!IsSettledIn(MAINMENU_SCREEN)) return false;
 			PressKey(SDLK_S);
 			phase = MENU_CREDITS;
@@ -505,7 +713,8 @@ bool JA2EndingStep()
 
 bool SelfTest::EndingStep(EndingVideoData const data)
 {
-	static enum { START, LANDING, JA2, IN_L15_3, LOADED, QUESTION, WAITING, ENDING, IN_K16, END_LAPTOP, MENU } phase = START;
+	static enum { START, LANDING, JA2, IN_L15_3, LOADED, QUESTION, WAITING, ENDING, IN_K16, END_LAPTOP, CREDITS, MENU,
+		MENU_CREDITS, NEW_GAME, NEW_GAME_LAPTOP } phase = START;
 	static Entry entry;
 	static int frames = 0;
 	static std::map<SOLDIERTYPE const*, SGPSector> before;
@@ -529,6 +738,14 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 	// The second time the laptop works at the end, the congratulations in
 	// it have been checked
 	static bool mails_checked = false;
+	// The test 'ending' leaves the laptop at the end by its power button, as
+	// on a touch screen, the others by ESC
+	bool const power_button = data == EndingVideoData::Broken;
+	static CreditsWatch credits;
+	// The credits came once from the main menu
+	static bool menu_credits = false;
+	static UINT32 new_game_since = 0;
+	static bool new_game_laptop = false;
 	// The video of the end plays
 	bool const video = data == EndingVideoData::TestClip;
 	static VideoSeen seen;
@@ -792,10 +1009,16 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			}
 			Check(CreditsRows() == UB_CREDITS_ROWS, ST::format("the credits of Unfinished Business have {} rows, not {}",
 				UB_CREDITS_ROWS, CreditsRows()));
+			Check(CreditsRows(BINARYDATADIR "/nolaptop.edt") == NOLAPTOP_ROWS, ST::format("NOLAPTOP.EDT has {} rows, not {}",
+				NOLAPTOP_ROWS, CreditsRows(BINARYDATADIR "/nolaptop.edt")));
 			SLOGI("Self test: the credits began {} ms after K16 and {} ms after the first goodbye {}",
 				GetJA2Clock() - in_k16_since, GetJA2Clock() - first_line_at, when);
-			PressKey(SDLK_ESCAPE);
-			phase = MENU;
+			// With the laptop broken they begin with NOLAPTOP.EDT
+			credits.Begin(true, UB_FIRST_CREDITS_ROW,
+				data == EndingVideoData::Broken ? CreditsWay::RunOut : video ? CreditsWay::EscTwice : CreditsWay::TapTwice,
+				"after the goodbyes with the laptop broken");
+			credits.Step();
+			phase = CREDITS;
 			return false;
 
 		case END_LAPTOP:
@@ -824,32 +1047,107 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 					LaptopSaveInfo.gfNewGameLaptop = TRUE;
 					mails_checked = true;
 				}
-				Check(++frames < MAX_FRAMES_IN_END_LAPTOP, "ESC leads out of the laptop at the end");
-				// The first ESC may close the notice of the new mail
-				if (IsSettledIn(LAPTOP_SCREEN)) PressKey(SDLK_ESCAPE);
+				Check(++frames < MAX_FRAMES_IN_END_LAPTOP, ST::format("{} leads out of the laptop at the end", power_button ? "the power button" : "ESC"));
+				if (!IsSettledIn(LAPTOP_SCREEN)) return false;
+				if (!power_button)
+				{
+					// The first ESC may close the notice of the new mail
+					PressKey(SDLK_ESCAPE);
+				}
+				else if (fNewMailFlag)
+				{
+					// The notice of the new mail covers the laptop, a tap on
+					// its button closes it
+					GUI_BUTTON* const ok = NewMailNoticeButton();
+					Check(ok != nullptr, "the notice of the new mail has a button");
+					TapButton(*ok);
+				}
+				else
+				{
+					GUI_BUTTON* const power = ButtonWithText(pLaptopIcons[6]);
+					Check(power != nullptr, "the laptop has its power button");
+					TapButton(*power);
+				}
 				return false;
 			}
+			gfIsUsingTouch = FALSE;
 			if (guiCurrentScreen != CREDIT_SCREEN) return false;
 			Check(mails_checked, "the laptop opened at the end");
 			Check(!fCurrentlyInLaptop, "the laptop is closed at the credits");
 			Check(pEmailList == nullptr, "the game starts anew after the laptop at the end, without its mails");
 			Check(CreditsRows() == UB_CREDITS_ROWS, ST::format("the credits of Unfinished Business have {} rows, not {}",
 				UB_CREDITS_ROWS, CreditsRows()));
-			SLOGI("Self test: the credits came {} frames after the laptop at the end", frames);
-			PressKey(SDLK_ESCAPE);
-			phase = MENU;
+			SLOGI("Self test: the credits came {} frames after the laptop at the end, left by {}", frames,
+				power_button ? "a tap on its power button" : "ESC");
+			// The usual credits, the laptop worked
+			credits.Begin(false, UB_FIRST_CREDITS_ROW, CreditsWay::Esc, "after the laptop at the end");
+			credits.Step();
+			phase = CREDITS;
+			return false;
+
+		case CREDITS:
+			if (credits.Step()) phase = MENU;
 			return false;
 
 		case MENU:
 			if (guiCurrentScreen != MAINMENU_SCREEN) return false;
-			if (second) return true;
-			// Once more from the save, and the player skips the video or the intro
-			second = true;
-			LoadSavedGame("ending");
-			UnPauseGame();
-			EnterTacticalScreen();
-			phase = LOADED;
+			if (!second)
+			{
+				// Once more from the save, and the player skips the video or the intro
+				second = true;
+				LoadSavedGame("ending");
+				UnPauseGame();
+				EnterTacticalScreen();
+				phase = LOADED;
+				return false;
+			}
+			if (!menu_credits)
+			{
+				// The credits from the main menu are the usual ones
+				if (!IsSettledIn(MAINMENU_SCREEN)) return false;
+				menu_credits = true;
+				PressKey(SDLK_S);
+				phase = MENU_CREDITS;
+				return false;
+			}
+			phase = NEW_GAME;
 			return false;
+
+		case MENU_CREDITS:
+			if (guiCurrentScreen != CREDIT_SCREEN) return false;
+			credits.Begin(false, UB_FIRST_CREDITS_ROW, CreditsWay::Esc, "from the main menu");
+			credits.Step();
+			phase = CREDITS;
+			return false;
+
+		case NEW_GAME:
+			// Nothing of the end is left in a new game
+			StartNewGame();
+			Check(!UB::IsEndingUnderway(), "nothing of the end is underway in a new game");
+			Check(!UB::AreGoodbyesUnderway(), "no goodbyes are underway in a new game");
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(LAPTOP_SCREEN);
+			new_game_since = GetJA2Clock();
+			new_game_laptop = false;
+			phase = NEW_GAME_LAPTOP;
+			return false;
+
+		case NEW_GAME_LAPTOP:
+			Check(guiCurrentScreen != CREDIT_SCREEN && guiPendingScreen != CREDIT_SCREEN,
+				"no credits come from the laptop of a new game");
+			Check(GetJA2Clock() - new_game_since < MAX_MS_IN_NEW_GAME_LAPTOP, "ESC leads out of the laptop of a new game");
+			if (guiCurrentScreen == LAPTOP_SCREEN)
+			{
+				new_game_laptop = true;
+				// The first ESC may close the notice of the new mail
+				if (IsSettledIn(LAPTOP_SCREEN)) PressKey(SDLK_ESCAPE);
+				return false;
+			}
+			if (guiCurrentScreen != MAP_SCREEN) return false;
+			Check(new_game_laptop, "the laptop of the new game opened");
+			Check(!UB::IsEndingUnderway(), "nothing of the end is underway after the laptop of a new game");
+			SLOGI("Self test: the laptop of a new game led to the map");
+			return true;
 	}
 	return false;
 }

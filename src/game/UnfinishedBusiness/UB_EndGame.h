@@ -65,4 +65,19 @@ namespace UB
 	/** How often OnGoodbyesDone() has run since the game started. For the
 	 * self tests. */
 	int GoodbyesDone();
+
+	/** The laptop was still broken at the end, the credits that follow
+	 * begin with NOLAPTOP.EDT (gfPlayersLaptopWasntWorkingAtEndOfGame of the
+	 * original). Not saved: nobody can save from the switch on. */
+	void NoteLaptopBrokenAtEnd();
+
+	/** Do the credits that open now begin with NOLAPTOP.EDT? True only once
+	 * after NoteLaptopBrokenAtEnd(), the credits from the main menu later
+	 * are the usual ones. */
+	bool TakeNoLaptopCredits();
+
+	/** Forgets all of the end that is not saved: the wait after the switch,
+	 * the goodbyes and the credits without the laptop. When a game starts
+	 * anew or is loaded. */
+	void ResetEnding();
 }

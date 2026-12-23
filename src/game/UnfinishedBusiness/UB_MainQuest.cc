@@ -689,6 +689,12 @@ std::optional<UINT32> UB::EndingBeginsAt()
 }
 
 
+void UB::ForgetEndingWait()
+{
+	g_ending_begins_at.reset();
+}
+
+
 void UB::HandleEnding()
 {
 	if (!g_ending_begins_at) return;

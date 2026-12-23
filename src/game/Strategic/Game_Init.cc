@@ -61,6 +61,7 @@
 #include "Tactical_Save.h"
 #include "Timer_Control.h"
 #include "UB_EMail.h"
+#include "UB_EndGame.h"
 #include "UB_GameStart.h"
 #include "UnfinishedBusiness.h"
 #include "Vehicles.h"
@@ -222,6 +223,7 @@ void InitNewGame()
 
 	ResetGameStates();
 	if (UB::IsActive()) UB::InitNewGameState();
+	if (UB::IsActive()) UB::ResetEnding();
 	InitScriptingEngine();
 
 	if (gubScreenCount == 0)

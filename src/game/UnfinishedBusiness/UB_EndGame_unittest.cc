@@ -174,3 +174,18 @@ TEST(UBEndGame, endGameMailsHaveTheOffsetsAndLengthsOfTheOriginal)
 	EXPECT_EQ(UB::MAIL_PILOT_FOUND.offset + UB::MAIL_PILOT_FOUND.length, UB::MAIL_CONGRATS.offset);
 	EXPECT_EQ(UB::MAIL_CONGRATS_MANUEL_ALIVE.offset + UB::MAIL_CONGRATS_MANUEL_ALIVE.length, UB::MAIL_AIM_DISCOUNT.offset);
 }
+
+TEST(UBEndGame, creditsWithoutTheLaptopComeOnceAfterTheNote)
+{
+	EXPECT_FALSE(UB::TakeNoLaptopCredits());
+	UB::NoteLaptopBrokenAtEnd();
+	EXPECT_TRUE(UB::TakeNoLaptopCredits());
+	EXPECT_FALSE(UB::TakeNoLaptopCredits());
+}
+
+TEST(UBEndGame, aNewOrLoadedGameForgetsTheCreditsWithoutTheLaptop)
+{
+	UB::NoteLaptopBrokenAtEnd();
+	UB::ResetEnding();
+	EXPECT_FALSE(UB::TakeNoLaptopCredits());
+}

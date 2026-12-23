@@ -1,3 +1,4 @@
+#include "Credits.h"
 #include "Cursors.h"
 #include "Debug.h"
 #include "Directories.h"
@@ -15,6 +16,8 @@
 #include "Text.h"
 #include "Timer_Control.h"
 #include "Types.h"
+#include "UB_EndGame.h"
+#include "UnfinishedBusiness.h"
 #include "VSurface.h"
 #include "Video.h"
 #include "WordWrap.h"
@@ -156,7 +159,11 @@ static UINT32 guiGapBetweenCreditSections;
 static UINT32 guiGapBetweenCreditNodes;
 static UINT32 guiGapTillReadNextCredit;
 
-static UINT32  guiCurrentCreditRecord;
+static UINT32  guiCurrentCreditRecord; // the next row to read
+static UINT32  guiLastCreditRecord = CREDITS_NOTHING_READ; // the row read last
+// Unfinished Business: the credits read NOLAPTOP.EDT before credits.edt
+// (gfPlayersLaptopWasntWorkingAtEndOfGame of the original)
+static bool    gfNoLaptopCredits;
 static BOOLEAN gfPauseCreditScreen;
 // A finger has tapped the credits since the last frame
 static BOOLEAN gfCreditsTapped;
@@ -203,7 +210,11 @@ try
 	gubCreditScreenTitleColor  = FONT_MCOLOR_RED;
 	guiCrdtNodeScrollSpeed     = CRDT_NODE_DELAY_AMOUNT;
 	gubCrdtJustification       = CENTER_JUSTIFIED;
-	guiCurrentCreditRecord     = 0;
+	// Row 0 holds the codes for colours, gaps, speed and the first section.
+	// Unfinished Business reads it as the original. Jagged Alliance 2 skips
+	// it, as the fork always did.
+	guiCurrentCreditRecord     = UB::IsActive() ? 0 : 1;
+	guiLastCreditRecord        = CREDITS_NOTHING_READ;
 
 	guiCrdtLastTimeUpdatingNode = GetJA2Clock();
 
@@ -211,7 +222,8 @@ try
 	guiGapBetweenCreditNodes    = CRDT_SPACE_BN_NODES;
 	guiGapTillReadNextCredit    = CRDT_SPACE_BN_NODES;
 
-	gCreditsStrings = std::make_optional(EDTFile::CREDITS);
+	gfNoLaptopCredits = UB::IsActive() && UB::TakeNoLaptopCredits();
+	gCreditsStrings = std::make_optional(gfNoLaptopCredits ? EDTFile::NOLAPTOP : EDTFile::CREDITS);
 
 	MSYS_DefineRegion(&gCrdtBackgroundRegion, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_NORMAL, CURSOR_NORMAL, MSYS_NO_CALLBACK, CreditBackgroundRegionCallBack);
 	for (INT32 i = 0; i != lengthof(gCrdtMouseRegions); ++i)
@@ -252,6 +264,8 @@ static void ExitCreditScreen(void)
 	RemoveVObject(guiCreditFaces);
 
 	gCreditsStrings = std::nullopt;
+	gfNoLaptopCredits = false;
+	guiLastCreditRecord = CREDITS_NOTHING_READ;
 
 	while (g_credits_head != NULL) DeleteFirstNode();
 
@@ -301,12 +315,36 @@ static void RenderCreditScreen(void)
 }
 
 
+// Unfinished Business: after NOLAPTOP.EDT the usual credits follow from
+// their first row, the rows on the screen scroll on
+static void GoOnWithUsualCredits(void)
+{
+	gfNoLaptopCredits      = false;
+	gCreditsStrings        = std::make_optional(EDTFile::CREDITS);
+	guiCurrentCreditRecord = 0;
+}
+
+
+// ESC or a tap: from NOLAPTOP.EDT on to the usual credits, out of these
+static void SkipCredits(void)
+{
+	if (gfNoLaptopCredits)
+	{
+		GoOnWithUsualCredits();
+	}
+	else
+	{
+		g_credits_active = FALSE;
+	}
+}
+
+
 static void GetCreditScreenUserInput(void)
 {
 	if (gfCreditsTapped)
 	{
 		gfCreditsTapped = FALSE;
-		g_credits_active = FALSE;
+		SkipCredits();
 	}
 
 	InputAtom Event;
@@ -314,7 +352,7 @@ static void GetCreditScreenUserInput(void)
 	{
 		if (Event.usEvent == KEY_UP && Event.usParam == SDLK_ESCAPE)
 		{
-			g_credits_active = FALSE;
+			SkipCredits();
 			// don't break here, dequeue all keyboard events.
 		}
 	}
@@ -459,26 +497,37 @@ static UINT32 GetNumber(const char* string)
 static void HandleCreditFlags(UINT32 uiFlags);
 
 
+// The next row of the file, nothing past its end
+static std::optional<ST::string> ReadCreditRow(void)
+{
+	try
+	{
+		return gCreditsStrings->at(guiCurrentCreditRecord, 0);
+	}
+	catch (...) // XXX fishy, should check file size beforehand
+	{
+		return std::nullopt;
+	}
+}
+
+
 static BOOLEAN GetNextCreditFromTextFile(void)
 {
 	if (!gCreditsStrings) {
 		return FALSE;
 	}
 
-	guiCurrentCreditRecord++;
-
-	ST::string text;
-	try
+	std::optional<ST::string> text = ReadCreditRow();
+	if (!text && gfNoLaptopCredits)
 	{
-		text = gCreditsStrings->at(guiCurrentCreditRecord, 0);
+		GoOnWithUsualCredits();
+		text = ReadCreditRow();
 	}
-	catch (...) // XXX fishy, should check file size beforehand
-	{
-		return FALSE;
-	}
+	if (!text) return FALSE;
+	guiLastCreditRecord = guiCurrentCreditRecord++;
 
 	UINT32         flags = 0;
-	const char* s = text.c_str();
+	const char* s = text->c_str();
 	if (*s == CRDT_START_CODE)
 	{
 		for (;;)
@@ -592,6 +641,18 @@ static void HandleCreditEyeBlinking()
 
 		gfx += 3;
 	}
+}
+
+
+CreditsReading GetCreditsReading()
+{
+	return { gfNoLaptopCredits, guiLastCreditRecord };
+}
+
+
+void SetNextCreditRecord(UINT32 const record)
+{
+	guiCurrentCreditRecord = record;
 }
 
 

@@ -26,6 +26,8 @@ namespace
 
 int g_goodbyes_done = 0;
 bool g_goodbyes_underway = false;
+/** gfPlayersLaptopWasntWorkingAtEndOfGame of the original */
+bool g_no_laptop_credits = false;
 
 }
 
@@ -110,6 +112,8 @@ void OnGoodbyesDone()
 	HandleTacticalUI();
 	if (IsLaptopBroken())
 	{
+		// Only here: the credits after the laptop at the end are the usual ones
+		NoteLaptopBrokenAtEnd();
 		FadeOutToUBCredits();
 	}
 	else
@@ -156,6 +160,28 @@ bool AreGoodbyesUnderway()
 int GoodbyesDone()
 {
 	return g_goodbyes_done;
+}
+
+
+void NoteLaptopBrokenAtEnd()
+{
+	g_no_laptop_credits = true;
+}
+
+
+bool TakeNoLaptopCredits()
+{
+	bool const no_laptop = g_no_laptop_credits;
+	g_no_laptop_credits = false;
+	return no_laptop;
+}
+
+
+void ResetEnding()
+{
+	ForgetEndingWait();
+	g_goodbyes_underway = false;
+	g_no_laptop_credits = false;
 }
 
 }

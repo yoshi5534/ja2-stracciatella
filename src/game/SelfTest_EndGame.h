@@ -22,15 +22,22 @@ namespace SelfTest
 	 * can save and the map stays closed. The screen fades out, no video of
 	 * Jagged Alliance 2 plays, and every merc in K15 or L15, on any level,
 	 * stands in K16, with K16 loaded and selected on the map. Mercs elsewhere
-	 * stay where they are. After 2 s there the credits of Unfinished Business
-	 * follow, without the laptop, and ESC leads to the main menu. In Jagged
-	 * Alliance 2 the end plays its videos as before, then come its credits
-	 * and the main menu. Called once per frame, returns true at the end.
+	 * stay where they are. After 2 s there the mercs say goodbye. With the
+	 * laptop broken the credits follow, which begin with NOLAPTOP.EDT and go
+	 * on with credits.edt: in 'ending' when its rows run out, in
+	 * 'ending-video' at ESC, in 'ending-missing' at a tap. In Jagged Alliance
+	 * 2 the end plays its videos as before, then come its credits, which ESC
+	 * ends, and the main menu; the credits from there end at a tap. Called
+	 * once per frame, returns true at the end.
 	 *
 	 * The end runs twice, the second time from a save. With the test clip the
 	 * video plays centred: the first time to its end, the second time SPACE
 	 * stops it in its first frame. Without a playable video the end goes on
 	 * without one, and the second time SPACE and ESC come on the first frame
-	 * of the intro screen. */
+	 * of the intro screen. The second time the laptop works: it opens with
+	 * Enrico's congratulations, its power button ('ending') or ESC leads to
+	 * the usual credits. Then the credits from the main menu are the usual
+	 * ones, and in a new game nothing of the end is left: its laptop leads to
+	 * the map. */
 	bool EndingStep(EndingVideoData data);
 }

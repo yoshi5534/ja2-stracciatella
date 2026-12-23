@@ -278,6 +278,10 @@ namespace UB
 	 * waits the interface stays locked, then the end begins. */
 	void HandleEnding();
 
+	/** The end no longer waits after the switch, in a game started anew or
+	 * loaded */
+	void ForgetEndingWait();
+
 	/** The end of the campaign begins, from the switch in L15-3: the screen
 	 * fades out, the mercs in the complex go to FINAL_SECTOR, the video of the
 	 * end plays and after a pause there the credits of Unfinished Business

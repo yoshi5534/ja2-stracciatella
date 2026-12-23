@@ -107,6 +107,7 @@
 #include "Timer_Control.h"
 #include "Types.h"
 #include "UILayout.h"
+#include "UB_EndGame.h"
 #include "UB_GameStart.h"
 #include "UB_JerryMap.h"
 #include "UB_MainQuest.h"
@@ -1237,6 +1238,8 @@ void LoadSavedGame(const ST::string &saveName)
 	if (UB::IsActive()) UB::ResumeCrashSceneAfterLoad();
 	// A quote that Jerry was about to say on the map belongs to the game before
 	if (UB::IsActive()) UB::ForgetJerrysWaitingQuote();
+	// Nothing of an end that was not saved stays
+	if (UB::IsActive()) UB::ResetEnding();
 
 	// fix squads
 	CheckSquadMovementGroups();

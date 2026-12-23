@@ -108,6 +108,12 @@ class EDTFile
 		   See Florist_Gallery.cc to get a rough overview of the row contents.
 		*/
 		{ BINARYDATADIR "/flowerdesc.edt", { 80, 80, 320 } },
+		/* Strings of the credits that begin when the laptop was still broken
+		   at the end, before those of credits.edt; only Unfinished Business
+		   has it.
+		   305 rows, each with one column of 80 characters, as credits.edt.
+		*/
+		{ BINARYDATADIR "/nolaptop.edt", { 80 } },
 	};
 
 	IEDT::uptr mIEDT;
@@ -126,6 +132,7 @@ public:
 		IMP_TEXTS,
 		FLORIST_CARDS,
 		FLORIST_DESCRIPTIONS,
+		NOLAPTOP,
 	};
 
 	EDTFile(EDTFilesList const whichFile)
