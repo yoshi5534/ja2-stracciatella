@@ -73,6 +73,7 @@
 #include "Items.h"
 #include "GameMode.h"
 #include "UnfinishedBusiness.h"
+#include "UB_MainQuest.h"
 
 #include "Logger.h"
 #include "ContentManager.h"
@@ -2192,7 +2193,10 @@ void GetKeyboardInput(UIEventKind* const puiNewEvent)
 			HandleShortCutExitState( );
 		}
 
-		if ((InputEvent.usEvent == KEY_DOWN )&& ( InputEvent.usParam == 'l') && ( InputEvent.usKeyState & CTRL_DOWN ) && gGameOptions.ubGameSaveMode != DIF_DEAD_IS_DEAD)
+		// Not during the end of Unfinished Business, which the original keeps
+		// from the load screen by its locked interface
+		if ((InputEvent.usEvent == KEY_DOWN )&& ( InputEvent.usParam == 'l') && ( InputEvent.usKeyState & CTRL_DOWN ) && gGameOptions.ubGameSaveMode != DIF_DEAD_IS_DEAD &&
+			!(UB::IsActive() && UB::IsEndingUnderway()))
 		{
 			gfSaveGame              = FALSE;
 			gfCameDirectlyFromGame  = TRUE;

@@ -103,6 +103,9 @@ constexpr int VIDEO_FRAMES_BEFORE_SPACE = 1;
 constexpr UINT8 IMP_PROFILE = NUM_HIRED - 1;
 /** How long the test waits for the goodbyes to end, in real time */
 constexpr UINT32 MAX_MS_FOR_GOODBYES = 60000;
+/** Frames a goodbye goes on after Ctrl+L, so that the key is handled
+ * while it is said */
+constexpr int FRAMES_AFTER_LOAD_KEY = 10;
 
 
 /** Frames until a tap on the talking face has ended its line */
@@ -488,6 +491,8 @@ void CheckLockedDuringTheEnd(ST::string const& when, bool const video)
 	Check(!CanGameBeSaved(), ST::format("the game cannot be saved {}", when));
 	Check(guiCurrentScreen != MAP_SCREEN, ST::format("the map stays closed {}", when));
 	Check(guiCurrentScreen != LAPTOP_SCREEN, ST::format("the laptop stays closed {}", when));
+	Check(guiCurrentScreen != SAVE_LOAD_SCREEN && guiPendingScreen != SAVE_LOAD_SCREEN,
+		ST::format("the load screen stays closed {}", when));
 	ST::string const playing = VideoPlaying();
 	Check(playing.empty() || (video && playing == UB::EndingVideo()),
 		ST::format("no video plays {} but that of the end, not {}", when, playing));
@@ -733,6 +738,11 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 	static int goodbyes_done = 0;
 	// The second time SPACE, ESC and BACKSPACE are pressed in the first line
 	static bool keys = false;
+	// Ctrl+L, the load shortcut, is pressed in the wait in K16 and, the
+	// first time, in the first goodbye
+	static bool load_in_wait = false;
+	static bool load_in_line = false;
+	static int load_frames = 0;
 	// How many goodbyes the test has skipped
 	static size_t skipped = 0;
 	// The second time the second goodbye is ended by a tap on the face
@@ -872,6 +882,9 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			expected.clear();
 			goodbyes_done = UB::GoodbyesDone();
 			keys = false;
+			load_in_wait = false;
+			load_in_line = false;
+			load_frames = 0;
 			skipped = 0;
 			tap = NOT_TAPPED;
 			Listen();
@@ -908,6 +921,12 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			if (first_line_at == 0)
 			{
 				Check(!UB::AreGoodbyesUnderway(), ST::format("the goodbyes wait for 2 s in K16 {}", when));
+				// Once K16 has faded in, the load shortcut does nothing
+				if (!load_in_wait && gfDisableRegionActive)
+				{
+					PressKey(SDLK_L, SDL_KMOD_CTRL);
+					load_in_wait = true;
+				}
 			}
 			else if (UB::GoodbyesDone() == goodbyes_done)
 			{
@@ -956,6 +975,17 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 						tap = TAPPED;
 					}
 				}
+				else if (!second && !load_in_line)
+				{
+					// The load shortcut does nothing during a goodbye
+					PressKey(SDLK_L, SDL_KMOD_CTRL);
+					load_in_line = true;
+					load_frames = 0;
+				}
+				else if (!second && ++load_frames < FRAMES_AFTER_LOAD_KEY)
+				{
+					// The first goodbye goes on while the key is handled
+				}
 				else
 				{
 					InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
@@ -996,6 +1026,8 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			Check(gLines == expected, ST::format("the goodbyes are{}, not{}", LinesHeard(expected), LinesHeard(gLines)));
 			Check(UB::GoodbyesDone() == goodbyes_done + 1, ST::format("the goodbyes end once {}, not {} times", when, UB::GoodbyesDone() - goodbyes_done));
 			Check(keys == second, "SPACE, ESC and BACKSPACE are pressed in the first goodbye");
+			Check(load_in_wait, ST::format("Ctrl+L is pressed in the wait in K16 {}", when));
+			Check(load_in_line == !second, "Ctrl+L is pressed in the first goodbye");
 			Check((tap == TAP_DONE) == second, "a finger taps the face in the second goodbye");
 			Check(!UB::AreGoodbyesUnderway(), ST::format("the goodbyes are over at the {}", second ? "laptop" : "credits"));
 			// Each goodbye plays until the test skips it, the keys may skip

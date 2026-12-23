@@ -457,9 +457,14 @@ Ende. `migration` liest weiter die Versionen 11 bis 15.
   offen als Frage an den Nutzer ([naechste-schritte.md](naechste-schritte.md)).
 - Nur headless geprüft, nicht im Bild: die Gesichter der Söldner in anderen Sektoren im Popup und
   der Wechsel von `nolaptop.edt` zu `credits.edt` (Farben, Abstände ab der Steuerzeile 0).
-- Ein Laden mitten in den Abschieden oder in der Wartezeit ist bei gesperrter Oberfläche nicht
-  erreichbar; `ResetEnding()` sichert es trotzdem ab, und der Selbsttest prüft das mit einem
-  absichtlich stehen gelassenen Merker vor dem neuen Spiel und vor dem Laden.
+- Laden während des Endes: Der Fork behandelt Strg+L unter den Tasten „überall“, vor der Sperre der
+  Oberfläche, die es im Original abfängt. Ein abgebrochener Ladebildschirm in K16 hätte den Zeitgeber
+  der Abschiede verworfen und das Ende stehen lassen. Deshalb tut Strg+L in der Taktikansicht nichts,
+  solange mit UB das Ende läuft (`UB::IsEndingUnderway()`); der Selbsttest `ending` drückt es in der
+  Wartezeit in K16 und in der ersten Zeile der Abschiede. Die übrigen Wege zum Laden (Strg+L und O
+  weiter unten, der Optionsknopf, die Touch-Leiste ohne Laden-Knopf) liegen hinter der Sperre.
+  `ResetEnding()` sichert ein Laden trotzdem ab, und der Selbsttest prüft das mit einem absichtlich
+  stehen gelassenen Merker vor dem neuen Spiel und vor dem Laden.
 - Kommen ein Tippen und ESC (oder zwei ESC) im selben Bild während `nolaptop.edt`, endet der Abspann
   ganz, wie zwei ESC im Original.
 - Den Rückfall ohne `nolaptop.edt` prüft kein Selbsttest (alle bekannten UB-Daten haben die Datei);
