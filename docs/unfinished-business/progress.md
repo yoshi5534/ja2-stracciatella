@@ -440,8 +440,10 @@ weil Profilsektoren und Fakt 421 außerhalb von `ub.*` liegen:
   dem nächsten Betreten. Hat Betty dort Eintrag 11 schon gesagt und Tex danach angesprochen, kommt
   keine Vorstellung mehr.
 - **Biggens' Eintrag 15 in alten Spielständen:** Lief er in 5a bis 5c (Aktion 305 tat nichts), gingen
-  die Bomben nie hoch, und der Eintrag kommt nicht wieder. Die Ausgänge in I13 bleiben dann gesperrt,
-  solange Biggens nicht im Team ist. Der Schritt auf 14 holt die Sprengung nicht nach: Beim Laden
+  die Bomben nie hoch, und der Eintrag kommt nicht wieder. Die Ausgänge in I13 sind dann gesperrt wie
+  nach einem echten Einsturz, aber es liegt kein Schutt auf 12745, der Ausgang 12897 von I13-1 nach
+  oben bleibt, und die Bomben bleiben scharf, ohne dass der Zünder des Spielers sie erreicht. Ein Trupp
+  aus I13-1 verlässt I13 über die Kartenränder. Der Schritt auf 14 holt die Sprengung nicht nach: Beim Laden
   schreibt das Spiel keine Temp-Dateien der Karten (`LOADING_SAVED_GAME`), und die Welt von I13 ist
   meist nicht geladen. Der Weg ist optional (siehe oben).
 - Fakt 423 kommt nicht nachträglich für einen Ventilator, der in 5d ohne Biggens anhielt, auch nicht,

@@ -231,7 +231,8 @@ Offene Punkte aus 5d:
   Original entfernt ihn dann (zusammen mit „Jemand ist noch im Sektor“, siehe unten).
 - **Biggens' Eintrag 15 in Spielständen von 5a bis 5c:** Die Bomben gingen nie hoch, die Ausgänge in
   I13 bleiben gesperrt, solange Biggens nicht im Team ist (progress.md, „Etappe 5d“, Grenzen). Falls
-  ein Spieler das trifft: die Sprengung beim nächsten Betreten von I13 nachholen.
+  ein Spieler das trifft: nicht beim nächsten Betreten nachholen, eine nachgeholte Sprengung träfe
+  einen Trupp, der aus I13-1 heraufkommt. Es fehlen nur Schutt und der Ausgang nach oben (progress.md).
 - **Biggens' Gebühr:** Der Weg über Eintrag 12 nach 9 und Aktion 211 mit UB hat keinen Selbsttest.
 - **Handeln vor einem Gefecht** (Schutz seit 5d, progress.md unter „Fehler von JA2, hier behoben“):
   Ein Gang zu einer Figur, der während der Warnung endet, ist nicht geprüft; die Bedingung

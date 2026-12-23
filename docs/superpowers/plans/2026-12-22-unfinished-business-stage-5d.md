@@ -66,12 +66,12 @@
   - `std::vector<UINT8> UB::HireQuoteOrder(std::vector<UINT8> const& qualified_in_team_order, UINT8 hired)` – reine Funktion, Reihenfolge aus Entscheidung 14 (der Angeworbene zuletzt, auch wenn er nicht in der Liste steht).
   - `void UB::GreetRecruitedCharacter(SOLDIERTYPE& s)` – stellt die Zitate in die Warteschlange (`TacticalCharacterDialogue`). Nur mit UB aufrufen.
 
-- [ ] **Step 1: Failing Unit-Tests** `UBCompanions.*`: `HireQuoteOf(MANUEL) == QUOTE_PRECEDENT_TO_REPEATING_ONESELF`, `BIGGENS` → `QUOTE_REFUSAL_TO_JOIN_LACK_OF_FUNDS`, `TEX` → `QUOTE_DEATH_RATE_RENEWAL`, `62` und `GASTON` → leer; `HireQuoteOrder({51, GASTON, STOGIE, MANUEL}, MANUEL) == {51, STOGIE, GASTON, MANUEL}`; ohne Gaston `{STOGIE}` → `{STOGIE, MANUEL}`; leer → `{MANUEL}`.
-- [ ] **Step 2: Failing Selbsttest `recruit`, Teil 1** (Weg wie `SelfTest::AddDealer` in `laptopquest`): Trupp mit I.M.P.-Charakter, Gaston, Stogie und einem A.I.M.-Söldner im geladenen Sektor; Manuel per `RecruitRPC`: Warteschlange I.M.P., Stogie, Gaston, Manuel, alle mit Manuels Zitat, der A.I.M.-Söldner sagt nichts. Gaston nicht im Sektor → er fehlt. Mit `-` (JA2): Dimitri anwerben bringt keines dieser Zitate.
-- [ ] **Step 3: Lauf bestätigt das Fehlschlagen.**
-- [ ] **Step 4: Umsetzen** (Entscheidung 14).
-- [ ] **Step 5: Unit-Tests, `recruit`, `hiring`, `characters` mit und ohne UB grün.**
-- [ ] **Step 6: Commit** `Let the mercs of Unfinished Business greet a hired character`.
+- [x] **Step 1: Failing Unit-Tests** `UBCompanions.*`: `HireQuoteOf(MANUEL) == QUOTE_PRECEDENT_TO_REPEATING_ONESELF`, `BIGGENS` → `QUOTE_REFUSAL_TO_JOIN_LACK_OF_FUNDS`, `TEX` → `QUOTE_DEATH_RATE_RENEWAL`, `62` und `GASTON` → leer; `HireQuoteOrder({51, GASTON, STOGIE, MANUEL}, MANUEL) == {51, STOGIE, GASTON, MANUEL}`; ohne Gaston `{STOGIE}` → `{STOGIE, MANUEL}`; leer → `{MANUEL}`.
+- [x] **Step 2: Failing Selbsttest `recruit`, Teil 1** (Weg wie `SelfTest::AddDealer` in `laptopquest`): Trupp mit I.M.P.-Charakter, Gaston, Stogie und einem A.I.M.-Söldner im geladenen Sektor; Manuel per `RecruitRPC`: Warteschlange I.M.P., Stogie, Gaston, Manuel, alle mit Manuels Zitat, der A.I.M.-Söldner sagt nichts. Gaston nicht im Sektor → er fehlt. Mit `-` (JA2): Dimitri anwerben bringt keines dieser Zitate.
+- [x] **Step 3: Lauf bestätigt das Fehlschlagen.**
+- [x] **Step 4: Umsetzen** (Entscheidung 14).
+- [x] **Step 5: Unit-Tests, `recruit`, `hiring`, `characters` mit und ohne UB grün.**
+- [x] **Step 6: Commit** `Let the mercs of Unfinished Business greet a hired character`.
 
 ### Task 2: Manuel und Tex auf der Karte
 
@@ -87,12 +87,12 @@
   - `void UB::OnQuestCodeSectorExit(SGPSector const& old)` – Entscheidung 4.
   - `void UB::PlaceCompanion(UINT8 profile, SGPSector const& sector)` – auch für Task 6.
 
-- [ ] **Step 1: Failing Unit-Tests:** `CompanionsToPlace(H10, 0, true) == PLACED_MANUEL`; `I9` → `PLACED_MANUEL`; `I9` mit `placed = PLACED_MANUEL` → 0; `H10-1` (z = 1) → 0; `I10, 0, true` → `PLACED_TEX`; `I10, 0, false` → 0; `I10, PLACED_TEX, true` → 0; `H7` → 0.
-- [ ] **Step 2: Failing Selbsttest `recruit`, Teil 2:** Neues UB-Spiel, H10 zuerst taktisch betreten: Manuels Profilsektor H10, sein Soldat steht dort, Bit gesetzt; danach I9: kein Manuel. Neues Spiel mit I9 zuerst: Manuel in I9, H10 später ohne Manuel. Spielstand in H10 vor dem ersten Betreten anlegen, in H10 laden (`LOADING_SAVED_GAME`): niemand wird gesetzt. Manuel ansprechen (Gespräch mit `APPROACH_FRIENDLY`, nicht anwerben), Sektor verlassen: Profilsektor leer, erneutes Betreten ohne Manuel. I10 betreten: Tex steht in I10 (Soldat lebt, nicht im Team). Stellt sich heraus, dass H10 oder I10 keinen Platz für das Profil haben, gilt die Karte, melden. Mit `-` (JA2): H10/I9/I10 betreten ändert die Profile 60 und 64 nicht.
-- [ ] **Step 3: Lauf bestätigt das Fehlschlagen.**
-- [ ] **Step 4: Umsetzen** (Entscheidungen 3, 4).
-- [ ] **Step 5: Unit-Tests, `recruit`, `bloodcats-betty`, `dealers` mit und ohne UB grün.**
-- [ ] **Step 6: Commit** `Place Manuel and Tex on the sectors entered first`.
+- [x] **Step 1: Failing Unit-Tests:** `CompanionsToPlace(H10, 0, true) == PLACED_MANUEL`; `I9` → `PLACED_MANUEL`; `I9` mit `placed = PLACED_MANUEL` → 0; `H10-1` (z = 1) → 0; `I10, 0, true` → `PLACED_TEX`; `I10, 0, false` → 0; `I10, PLACED_TEX, true` → 0; `H7` → 0.
+- [x] **Step 2: Failing Selbsttest `recruit`, Teil 2:** Neues UB-Spiel, H10 zuerst taktisch betreten: Manuels Profilsektor H10, sein Soldat steht dort, Bit gesetzt; danach I9: kein Manuel. Neues Spiel mit I9 zuerst: Manuel in I9, H10 später ohne Manuel. Spielstand in H10 vor dem ersten Betreten anlegen, in H10 laden (`LOADING_SAVED_GAME`): niemand wird gesetzt. Manuel ansprechen (Gespräch mit `APPROACH_FRIENDLY`, nicht anwerben), Sektor verlassen: Profilsektor leer, erneutes Betreten ohne Manuel. I10 betreten: Tex steht in I10 (Soldat lebt, nicht im Team). Stellt sich heraus, dass H10 oder I10 keinen Platz für das Profil haben, gilt die Karte, melden. Mit `-` (JA2): H10/I9/I10 betreten ändert die Profile 60 und 64 nicht.
+- [x] **Step 3: Lauf bestätigt das Fehlschlagen.**
+- [x] **Step 4: Umsetzen** (Entscheidungen 3, 4).
+- [x] **Step 5: Unit-Tests, `recruit`, `bloodcats-betty`, `dealers` mit und ohne UB grün.**
+- [x] **Step 6: Commit** `Place Manuel and Tex on the sectors entered first`.
 
 ### Task 3: Tex – Vorstellung, Aktionen 307-309, Tarnung
 
@@ -107,13 +107,13 @@
   - `bool UB::HasCamouflagedFace(UINT8 profile)`; `constexpr char UB::TEX_CAMO_FACE[] = FACESDIR "/b64c.sti"`; Augen `{13, 34}`, Mund `{13, 55}`.
   - `void UB::BeforeRPCRecruited(UINT8 profile)`, `void UB::OnMercRemoved(SOLDIERTYPE const&)` – Tex' Fähigkeit (Entscheidung 6, Schlüssel `ub.tex.trait2`).
 
-- [ ] **Step 1: Failing Selbsttest `recruit`, Teil 3:** In I10 Betty ansprechen: Sprüche in dieser Reihenfolge Betty 35, Tex 13, Betty 36, Tex 14, Betty 37; Tex hat 13374 erreicht; danach `ENGAGED_IN_CONV` aus und Tex' `ubLastDateSpokenTo` = heutiger Tag. Ein Tex-Video bei Betty kaufen (Fakt 404), Tex mit `APPROACH_RECRUIT` ansprechen: Tex genau einmal im Team, `bCamo == 100`, Profil `bSkillTrait2 == CAMOUFLAGED`, `HasCamouflagedFace(TEX)`, Gesicht mit `FACE_BIGFACE` lädt `b64c.sti` mit Augen 13/34 und Mund 13/55, Zitate aus Task 1 mit Tex zuletzt. Tex entlassen (`StrategicRemoveMerc`): Fähigkeit 2 wie vor der Tarnung (Test schreibt den Datenwert ins Protokoll). Zweites Spiel: Tex vor dem ersten Gespräch mit Betty töten, Betty ansprechen: kein Spruch 35, `ENGAGED_IN_CONV` aus, Oberfläche bedienbar. Drittes Spiel: Tex anwerben, ohne mit Betty gesprochen zu haben, dann Betty: dasselbe.
-- [ ] **Step 2: `bloodcats-betty` erweitert** (offener Punkt aus 5c): Trupp mit Tex und einem zweiten qualifizierten Söldner; nach der letzten Katze sagt nie Tex den Spruch.
-- [ ] **Step 3: Mit `-` (JA2):** Slay anwerben: Fähigkeit 2 unverändert, Gesicht `b64.sti`; Devins Eintrag 11 unbeeinflusst von `IsRecordAllowed` (nicht aufgerufen).
-- [ ] **Step 4: Lauf bestätigt das Fehlschlagen.**
-- [ ] **Step 5: Umsetzen** (Entscheidungen 2, 4-7).
-- [ ] **Step 6: `recruit`, `bloodcats-betty`, `dialogue`, `dealers`, `hiring` mit und ohne UB grün.**
-- [ ] **Step 7: Commit** `Let Tex introduce himself with Betty and put on his camouflage`.
+- [x] **Step 1: Failing Selbsttest `recruit`, Teil 3:** In I10 Betty ansprechen: Sprüche in dieser Reihenfolge Betty 35, Tex 13, Betty 36, Tex 14, Betty 37; Tex hat 13374 erreicht; danach `ENGAGED_IN_CONV` aus und Tex' `ubLastDateSpokenTo` = heutiger Tag. Ein Tex-Video bei Betty kaufen (Fakt 404), Tex mit `APPROACH_RECRUIT` ansprechen: Tex genau einmal im Team, `bCamo == 100`, Profil `bSkillTrait2 == CAMOUFLAGED`, `HasCamouflagedFace(TEX)`, Gesicht mit `FACE_BIGFACE` lädt `b64c.sti` mit Augen 13/34 und Mund 13/55, Zitate aus Task 1 mit Tex zuletzt. Tex entlassen (`StrategicRemoveMerc`): Fähigkeit 2 wie vor der Tarnung (Test schreibt den Datenwert ins Protokoll). Zweites Spiel: Tex vor dem ersten Gespräch mit Betty töten, Betty ansprechen: kein Spruch 35, `ENGAGED_IN_CONV` aus, Oberfläche bedienbar. Drittes Spiel: Tex anwerben, ohne mit Betty gesprochen zu haben, dann Betty: dasselbe.
+- [x] **Step 2: `bloodcats-betty` erweitert** (offener Punkt aus 5c): Trupp mit Tex und einem zweiten qualifizierten Söldner; nach der letzten Katze sagt nie Tex den Spruch.
+- [x] **Step 3: Mit `-` (JA2):** Slay anwerben: Fähigkeit 2 unverändert, Gesicht `b64.sti`; Devins Eintrag 11 unbeeinflusst von `IsRecordAllowed` (nicht aufgerufen).
+- [x] **Step 4: Lauf bestätigt das Fehlschlagen.**
+- [x] **Step 5: Umsetzen** (Entscheidungen 2, 4-7).
+- [x] **Step 6: `recruit`, `bloodcats-betty`, `dialogue`, `dealers`, `hiring` mit und ohne UB grün.**
+- [x] **Step 7: Commit** `Let Tex introduce himself with Betty and put on his camouflage`.
 
 ### Task 4: Biggens' Gebühr, Fakten 421 und 423
 
@@ -128,13 +128,13 @@
   - `void UB::OnPayingRPCAnswered(UINT8 profile, bool yes)` – Entscheidung 8.
   - `void UB::ShowPendingCannotAffordBox()` – jedes Bild der Spielansicht, nur mit UB.
 
-- [ ] **Step 1: Failing Selbsttest `recruit`, Teil 4:** Biggens in seinem Sektor mit `APPROACH_RECRUIT` (Einträge 12/18, dann 9 bzw. 19): Frage zeigt `NS_UB_HIRE_FOR_ONE_TIME_FEE` mit seinem Betrag. „Ja“ mit genug Geld: Konto genau um `sSalary` kleiner, genau ein `PAYMENT_TO_NPC` für Profil 61, Fakt 421, Biggens im Team, Zitate aus Task 1; erneut ansprechen, speichern, laden: keine zweite Buchung. Neues Spiel, Konto unter `sSalary`, „Ja“: nichts gebucht, OK-Fenster mit `NS_UB_CANNOT_AFFORD_NPC` und Biggens' Namen, nach OK hat Biggens Eintrag 0 gesagt (Fakt 427, er wird laut Skript feindlich). „Nein“: Eintrag 0, nichts gebucht. Fakt 421 gesetzt → Rudys Eintrag 5 erfüllt (Fakt-Bedingung). `hiring` (Biggens ohne Tagessatz) bleibt.
-- [ ] **Step 2: `fan` erweitert:** Biggens im Team, Ventilator stoppt → Fakt 423; ohne Biggens → nicht.
-- [ ] **Step 3: Mit `-` (JA2):** Frage mit `HIRE_PROMPT`, „Ja“ bucht nichts und löst Eintrag 1 aus, kein Fakt 421.
-- [ ] **Step 4: Lauf bestätigt das Fehlschlagen.**
-- [ ] **Step 5: Umsetzen** (Entscheidungen 8, 9, 15).
-- [ ] **Step 6: `recruit`, `fan`, `hiring`, `dialogue` mit und ohne UB grün.**
-- [ ] **Step 7: Commit** `Let Biggens take his fee once`.
+- [x] **Step 1: Failing Selbsttest `recruit`, Teil 4:** Biggens in seinem Sektor mit `APPROACH_RECRUIT` (Einträge 12/18, dann 9 bzw. 19): Frage zeigt `NS_UB_HIRE_FOR_ONE_TIME_FEE` mit seinem Betrag. „Ja“ mit genug Geld: Konto genau um `sSalary` kleiner, genau ein `PAYMENT_TO_NPC` für Profil 61, Fakt 421, Biggens im Team, Zitate aus Task 1; erneut ansprechen, speichern, laden: keine zweite Buchung. Neues Spiel, Konto unter `sSalary`, „Ja“: nichts gebucht, OK-Fenster mit `NS_UB_CANNOT_AFFORD_NPC` und Biggens' Namen, nach OK hat Biggens Eintrag 0 gesagt (Fakt 427, er wird laut Skript feindlich). „Nein“: Eintrag 0, nichts gebucht. Fakt 421 gesetzt → Rudys Eintrag 5 erfüllt (Fakt-Bedingung). `hiring` (Biggens ohne Tagessatz) bleibt.
+- [x] **Step 2: `fan` erweitert:** Biggens im Team, Ventilator stoppt → Fakt 423; ohne Biggens → nicht.
+- [x] **Step 3: Mit `-` (JA2):** Frage mit `HIRE_PROMPT`, „Ja“ bucht nichts und löst Eintrag 1 aus, kein Fakt 421.
+- [x] **Step 4: Lauf bestätigt das Fehlschlagen.**
+- [x] **Step 5: Umsetzen** (Entscheidungen 8, 9, 15).
+- [x] **Step 6: `recruit`, `fan`, `hiring`, `dialogue` mit und ohne UB grün.**
+- [x] **Step 7: Commit** `Let Biggens take his fee once`.
 
 ### Task 5: Biggens' Bomben und der Mineneingang in I13
 
@@ -151,12 +151,12 @@
   - `void UB::OnMineEntranceExplosion(GridNo, SOLDIERTYPE const* owner)`; `void UB::CollapseMineEntrance()`; `bool UB::IsMineEntranceCollapsed()` (`ub.biggens.detonated`).
   - `void AddRemoveExitGridToUnloadedMapTempFile(GridNo, SGPSector const&)` (`SaveLoadMap.h`).
 
-- [ ] **Step 1: Failing Unit-Tests:** `IsMineExitBlocked(I13, 12422, false, false)` und `12423` → true; mit `biggens_on_team` oder `collapsed` → false; `12424` → false; `I13-1` → false; anderer Sektor → false. `SLM_REMOVE_EXIT_GRID == 22`.
-- [ ] **Step 2: Failing Selbsttest `biggens-bombs`:** UB, I13 betreten. Vorher: Ausgänge auf 12422 und 12423 führen nach I13-1; es gibt Fernzünder-Bomben mit Frequenz 51; `OKForSectorExit(-1, g, …)` für beide `FALSE`. Ein Söldner auf dem Feld des Aktionsgegenstands 26 (im Test aus den Weltgegenständen gesucht): er hält, Biggens sagt Eintrag 16; noch einmal: nichts. Biggens auf 15621 setzen, `TriggerNPCRecord(BIGGENS, 15)`, Explosionen abwarten: `IsMineEntranceCollapsed()`, keine Ausgänge auf 12422/12423, Struktur auf 12745. I13 verlassen und wieder betreten sowie speichern und laden: unverändert. Trupp nach I13-1 setzen: kein Ausgang auf 12897, Dekorationen 5 auf 13057 und 6 auf 12897. Zweite Explosion auf 12421 ändert nichts. Neues Spiel: Söldner-Granate auf 12421 → Eingang steht; Biggens per Gebühr im Team → `OKForSectorExit` für beide wieder erlaubt. Mit `-` (JA2): I13 von JA2 ohne Sperre, Aktionsgegenstände 25/26 tun nichts, Temp-Dateien ohne Typ 22.
-- [ ] **Step 3: Lauf bestätigt das Fehlschlagen.**
-- [ ] **Step 4: Umsetzen** (Entscheidungen 10-13).
-- [ ] **Step 5: Unit-Tests, `biggens-bombs`, `fanblast`, `saveload`, `world` mit und ohne UB grün.**
-- [ ] **Step 6: Commit** `Let Biggens blow up the mine entrance in I13`.
+- [x] **Step 1: Failing Unit-Tests:** `IsMineExitBlocked(I13, 12422, false, false)` und `12423` → true; mit `biggens_on_team` oder `collapsed` → false; `12424` → false; `I13-1` → false; anderer Sektor → false. `SLM_REMOVE_EXIT_GRID == 22`.
+- [x] **Step 2: Failing Selbsttest `biggens-bombs`:** UB, I13 betreten. Vorher: Ausgänge auf 12422 und 12423 führen nach I13-1; es gibt Fernzünder-Bomben mit Frequenz 51; `OKForSectorExit(-1, g, …)` für beide `FALSE`. Ein Söldner auf dem Feld des Aktionsgegenstands 26 (im Test aus den Weltgegenständen gesucht): er hält, Biggens sagt Eintrag 16; noch einmal: nichts. Biggens auf 15621 setzen, `TriggerNPCRecord(BIGGENS, 15)`, Explosionen abwarten: `IsMineEntranceCollapsed()`, keine Ausgänge auf 12422/12423, Struktur auf 12745. I13 verlassen und wieder betreten sowie speichern und laden: unverändert. Trupp nach I13-1 setzen: kein Ausgang auf 12897, Dekorationen 5 auf 13057 und 6 auf 12897. Zweite Explosion auf 12421 ändert nichts. Neues Spiel: Söldner-Granate auf 12421 → Eingang steht; Biggens per Gebühr im Team → `OKForSectorExit` für beide wieder erlaubt. Mit `-` (JA2): I13 von JA2 ohne Sperre, Aktionsgegenstände 25/26 tun nichts, Temp-Dateien ohne Typ 22.
+- [x] **Step 3: Lauf bestätigt das Fehlschlagen.**
+- [x] **Step 4: Umsetzen** (Entscheidungen 10-13).
+- [x] **Step 5: Unit-Tests, `biggens-bombs`, `fanblast`, `saveload`, `world` mit und ohne UB grün.**
+- [x] **Step 6: Commit** `Let Biggens blow up the mine entrance in I13`.
 
 ### Task 6: Spielstände, Dokumentation, Abnahme
 
@@ -167,8 +167,8 @@
 - Consumes: `UB::PlaceCompanion`, `PLACED_*`, `ub.npc.placed` (Task 2).
 - `static void MigrateTo14()`, nur mit Spielständen < 14: (a) Manuel-Bit fehlt: I9 oder H10 mit `SF_HAS_ENTERED_TACTICAL` → Bit setzen; nur H10 betreten, Manuel lebt, nie angeworben, Profilsektor I9 → Manuel nach H10. (b) Tex-Bit fehlt, Fakt 402, I10 betreten, Tex lebt und nie angeworben → `PlaceCompanion(TEX, I10)`, Bit. (c) Biggens angeworben (`PROFILE_MISC_FLAG_RECRUITED`) → Fakt 421 ohne Buchung; dazu im Team und Fakt 422 → Fakt 423. `ub.biggens.detonated` und `ub.tex.trait2` brauchen keinen Schritt (vor 5d taten 305/309 nichts).
 
-- [ ] **Step 1: Failing Tests:** Unit-Test `STATE_VERSION == 14`, 11 bis 14 lesbar. `migration`: Spielstand Version 13 nach Betreten von I10 → Tex in I10 nach dem nächsten Betreten, Bit gesetzt; erneut speichern und laden ändert nichts. Version 13 mit nur H10 betreten → Manuel in H10; mit I9 betreten → Manuel bleibt in I9. Version 13 mit angeworbenem Biggens → Fakt 421, Konto unverändert. Version 13, geladen in I10: Betty ansprechen sperrt die Oberfläche nicht (Review Focus 1).
-- [ ] **Step 2: Umsetzen** (Entscheidung 16).
-- [ ] **Step 3: Dokumentation:** `progress.md` neuer Abschnitt „Etappe 5d“ über 5c (Ablauf, Entscheidungen, behobene Fehler: Bettys Eintrag 11 ohne Tex, Ausgang 12423, Tex' Fähigkeit beim Ende des Vertrags (falls abweichend), Fenster „zu wenig Geld“ für die Figur des Gesprächs; berichtigt: 35-37 sind Skriptsprüche; neue Schlüssel und Schritt 13→14; Grenzen: Tex erscheint in einem in I10 geladenen alten Spielstand erst beim nächsten Betreten, hat Betty Eintrag 11 dort schon gesagt, kommt keine Vorstellung; blockierter Weg nach 13374 lässt die Oberfläche wie im Original gesperrt; erneutes Anwerben von Biggens kostet erneut); Patch-Tabelle: PATCH142, PATCH143, PATCH187, PATCH194 (59c7c187) erledigt, PATCH186 weggelassen (Nutzerentscheidung, kein Import), PATCH194 (c5401c2b) bleibt für 5e. `README.md`: Selbsttests `recruit`, `biggens-bombs` in Befehlsliste und Tabelle, `fan`, `bloodcats-betty`, `dialogue`, `migration` ergänzt; Sichtprüfung (Tex' Toilette und Gang, getarntes Gesicht, Biggens' Frage und Fenster DE/EN, Explosion und eingestürzter Eingang in I13 und I13-1). `naechste-schritte.md`: 5d fertig, weiter mit 5e, offene Punkte aus 5d.
-- [ ] **Step 4: Gesamtabnahme:** voller Build ohne neue Warnungen und mit `-Werror=narrowing`, `cargo test --workspace`, alle Unit-Tests, alle Selbsttests mit und ohne UB (README-Liste), ein JA2-Spielstand lädt.
-- [ ] **Step 5: Commit** `Document Manuel, Biggens and Tex of Unfinished Business`.
+- [x] **Step 1: Failing Tests:** Unit-Test `STATE_VERSION == 14`, 11 bis 14 lesbar. `migration`: Spielstand Version 13 nach Betreten von I10 → Tex in I10 nach dem nächsten Betreten, Bit gesetzt; erneut speichern und laden ändert nichts. Version 13 mit nur H10 betreten → Manuel in H10; mit I9 betreten → Manuel bleibt in I9. Version 13 mit angeworbenem Biggens → Fakt 421, Konto unverändert. Version 13, geladen in I10: Betty ansprechen sperrt die Oberfläche nicht (Review Focus 1).
+- [x] **Step 2: Umsetzen** (Entscheidung 16).
+- [x] **Step 3: Dokumentation:** `progress.md` neuer Abschnitt „Etappe 5d“ über 5c (Ablauf, Entscheidungen, behobene Fehler: Bettys Eintrag 11 ohne Tex, Ausgang 12423, Tex' Fähigkeit beim Ende des Vertrags (falls abweichend), Fenster „zu wenig Geld“ für die Figur des Gesprächs; berichtigt: 35-37 sind Skriptsprüche; neue Schlüssel und Schritt 13→14; Grenzen: Tex erscheint in einem in I10 geladenen alten Spielstand erst beim nächsten Betreten, hat Betty Eintrag 11 dort schon gesagt, kommt keine Vorstellung; blockierter Weg nach 13374 lässt die Oberfläche wie im Original gesperrt; erneutes Anwerben von Biggens kostet erneut); Patch-Tabelle: PATCH142, PATCH143, PATCH187, PATCH194 (59c7c187) erledigt, PATCH186 weggelassen (Nutzerentscheidung, kein Import), PATCH194 (c5401c2b) bleibt für 5e. `README.md`: Selbsttests `recruit`, `biggens-bombs` in Befehlsliste und Tabelle, `fan`, `bloodcats-betty`, `dialogue`, `migration` ergänzt; Sichtprüfung (Tex' Toilette und Gang, getarntes Gesicht, Biggens' Frage und Fenster DE/EN, Explosion und eingestürzter Eingang in I13 und I13-1). `naechste-schritte.md`: 5d fertig, weiter mit 5e, offene Punkte aus 5d.
+- [x] **Step 4: Gesamtabnahme:** voller Build ohne neue Warnungen und mit `-Werror=narrowing`, `cargo test --workspace`, alle Unit-Tests, alle Selbsttests mit und ohne UB (README-Liste), ein JA2-Spielstand lädt.
+- [x] **Step 5: Commit** `Document Manuel, Biggens and Tex of Unfinished Business`.
