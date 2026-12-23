@@ -50,6 +50,8 @@
 #include "Items.h"
 #include "GameRes.h"
 #include "MercProfile.h"
+#include "UB_MainQuest.h"
+#include "UB_Morris.h"
 #include "UB_Quotes.h"
 #include "UnfinishedBusiness.h"
 
@@ -1727,6 +1729,11 @@ static void ManSeesMan(SOLDIERTYPE& s, SOLDIERTYPE& opponent, UINT8 const caller
 					}
 				}
 			}
+		}
+		else if (s.bTeam == OUR_TEAM && UB::IsActive())
+		{
+			// Morris instead of Mike and Joey, as in the original
+			if (opponent.ubProfile == UB::MORRIS_PROFILE) UB::OnMercSeesMorris(s);
 		}
 		else if (s.bTeam == OUR_TEAM)
 		{

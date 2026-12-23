@@ -35,6 +35,8 @@
 #include "Civ_Quotes.h"
 #include "Quests.h"
 #include "Queen_Command.h"
+#include "UB_MainQuest.h"
+#include "UB_Morris.h"
 #include "UnfinishedBusiness.h"
 
 
@@ -623,6 +625,9 @@ void StartNPCAI(SOLDIERTYPE& s)
 	// Locate to soldier, if we are not in an interrupt situation.
 	if ((ts.uiFlags & INCOMBAT) && gubOutOfTurnPersons == 0)
 	{
+		// In Unfinished Business Morris threatens a merc he has hurt
+		if (UB::IsActive() && s.ubProfile == UB::MORRIS_PROFILE) UB::OnMorrisTurn();
+
 		if ((!(s.uiStatusFlags & SOLDIER_VEHICLE) || GetNumberInVehicle(GetVehicle(s.bVehicleID)) != 0) &&
 				((s.bVisible != -1 && s.bLife != 0) || ts.uiFlags & SHOW_ALL_MERCS))
 		{

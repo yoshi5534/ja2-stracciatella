@@ -67,8 +67,23 @@ namespace UB
 
 	enum class FanState { Running, Stopped, BlownUp };
 
-	/** Has a merc picked up Morris' note? */
-	enum class MorrisNote { NotPickedUp, PickedUp };
+	/** Where Morris' note is, the values of ubMorrisNoteState in the
+	 * original. Finished is 1, the value a note picked up had in stage 3c. */
+	enum class MorrisNote : int32_t
+	{
+		NotPickedUp = 0,
+		/** The note has been shown, or a game of stage 3c had it picked up */
+		Finished = 1,
+		/** A merc without the quotes of Unfinished Business has it, and one
+		 * with them has asked for it */
+		OldMercSaidQuote = 2,
+		/** A merc with those quotes has taken it and reads it out */
+		NewMerc = 3,
+	};
+
+	/** May the control panel in L15-3 open? Once a merc with the quotes of
+	 * Unfinished Business has taken the note or it has been shown. */
+	bool MayRevealControlPanel(MorrisNote note);
 
 	/** How the squad got through the fan */
 	enum class FanPassage { NotYet, BlewUp, Stopped };
@@ -223,17 +238,18 @@ namespace UB
 	 * free one. */
 	void GiveMorrisHisNote(SOLDIERTYPE& s, SGPSector const& sector);
 
-	/** An item has been placed into the inventory of a soldier. Is it Morris'
-	 * note, which a merc of the player takes up for the first time? Then it
-	 * is noted as picked up. */
-	bool TakeUpMorrisNote(MainQuestState& state, UINT16 item, bool by_player_merc);
-
-	/** An object has been placed into the inventory of a soldier. When a merc
-	 * of the player takes up Morris' note for the first time, a message tells
-	 * what it says, and once it is closed the control panel opens. */
+	/** An object has been placed into the inventory of a soldier. When it is
+	 * Morris' note and the soldier a merc of the player, see
+	 * OnMorrisNoteTaken(). */
 	void OnItemPlacedInInventory(SOLDIERTYPE const& s, OBJECTTYPE const& o);
 
-	/** Once a merc has picked up Morris' note, the switch behind the control
+	/** The player knows what Morris' note says: the control panel opens, and
+	 * locators show where it is and, out of combat and 3 s later, the door
+	 * the switch opens. HandleShowingRadioLocatorsInMorrisArea() of the
+	 * original. */
+	void OnMorrisNoteRead();
+
+	/** Once MayRevealControlPanel(), the switch behind the control
 	 * panel in L15-3 shows, without its trap, and the panel is open. The open
 	 * panel is not kept in the map temp file, so this is done again whenever
 	 * L15-3 is entered or loaded, as in the original. Once the panel is open

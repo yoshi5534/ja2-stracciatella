@@ -1,11 +1,9 @@
 #include "UB_MainQuest.h"
 
 #include "Animation_Control.h"
-#include "ContentManager.h"
 #include "Directories.h"
 #include "End_Game.h"
 #include "Exit_Grids.h"
-#include "GameInstance.h"
 #include "GameSettings.h"
 #include "Handle_Items.h"
 #include "Handle_UI.h"
@@ -14,8 +12,6 @@
 #include "Keys.h"
 #include "Logger.h"
 #include "Map_Information.h"
-#include "MessageBoxScreen.h"
-#include "NewStrings.h"
 #include "Facts.h"
 #include "Overhead.h"
 #include "Quests.h"
@@ -34,6 +30,7 @@
 #include "TileDef.h"
 #include "Timer_Control.h"
 #include "UB_Companions.h"
+#include "UB_Morris.h"
 #include "UB_Quotes.h"
 #include "UB_StrategicAI.h"
 #include "WorldDef.h"
@@ -82,7 +79,8 @@ UB::MainQuestState UB::LoadMainQuestState()
 	state.turns            = get(TURNS_KEY);
 	state.flags            = UINT32(get(FLAGS_KEY));
 	state.fortified_door_open = g_gameStates.HasKey(FORTIFIED_DOOR_KEY) && g_gameStates.Get<bool>(FORTIFIED_DOOR_KEY);
-	if (get(NOTE_KEY) == int32_t(MorrisNote::PickedUp)) state.note = MorrisNote::PickedUp;
+	int32_t const note = get(NOTE_KEY);
+	if (0 <= note && note <= int32_t(MorrisNote::NewMerc)) state.note = MorrisNote(note);
 	if (get(ENDING_KEY) == int32_t(Ending::Running)) state.ending = Ending::Running;
 	return state;
 }
@@ -580,11 +578,9 @@ void UB::GiveMorrisHisNote(SOLDIERTYPE& s, SGPSector const& sector)
 }
 
 
-bool UB::TakeUpMorrisNote(MainQuestState& state, UINT16 const item, bool const by_player_merc)
+bool UB::MayRevealControlPanel(MorrisNote const note)
 {
-	if (item != MORRIS_NOTE_ITEM || !by_player_merc || state.note != MorrisNote::NotPickedUp) return false;
-	state.note = MorrisNote::PickedUp;
-	return true;
+	return note == MorrisNote::NewMerc || note == MorrisNote::Finished;
 }
 
 
@@ -601,12 +597,9 @@ static void ShowDoorLocator()
 }
 
 
-/** The player has read Morris' note: the control panel opens, and locators
- * show where it is and, out of combat and a little later, the door the
- * switch opens. HandleShowingRadioLocatorsInMorrisArea() in the original. */
-static void MorrisNoteRead(MessageBoxReturnValue)
+void UB::OnMorrisNoteRead()
 {
-	UB::RevealControlPanel();
+	RevealControlPanel();
 	if (!IsMissileSectorLoaded()) return;
 	BeginMultiPurposeLocator(UB::PANEL_LOCATOR_GRIDNO, 0);
 	if (!(gTacticalStatus.uiFlags & INCOMBAT))
@@ -618,15 +611,8 @@ static void MorrisNoteRead(MessageBoxReturnValue)
 
 void UB::OnItemPlacedInInventory(SOLDIERTYPE const& s, OBJECTTYPE const& o)
 {
-	if (o.usItem != MORRIS_NOTE_ITEM) return;
-	MainQuestState state = LoadMainQuestState();
-	if (!TakeUpMorrisNote(state, o.usItem, s.bTeam == OUR_TEAM)) return;
-	SaveMainQuestState(state);
-
-	// One message of our own instead of the two of the original (plan decision 3)
-	DoScreenIndependantMessageBox(*GCM->getNewString(NS_MORRIS_NOTE), MSG_BOX_FLAG_OK, MorrisNoteRead);
-	// Without a message, as when another one is open, the panel opens at once
-	if (gMsgBox.ExitCallback != MorrisNoteRead) MorrisNoteRead(MSG_BOX_RETURN_OK);
+	if (o.usItem != MORRIS_NOTE_ITEM || s.bTeam != OUR_TEAM) return;
+	OnMorrisNoteTaken(s);
 }
 
 
@@ -634,7 +620,7 @@ void UB::RevealControlPanel()
 {
 	// HandleOpenControlPanelToRevealSwitchInMorrisArea() in the original, which
 	// doesn't look at the sector
-	if (!IsMissileSectorLoaded() || LoadMainQuestState().note != MorrisNote::PickedUp) return;
+	if (!IsMissileSectorLoaded() || !MayRevealControlPanel(LoadMainQuestState().note)) return;
 
 	// Open on this map already. The open panel has no partner, it would only
 	// fail to swap again.

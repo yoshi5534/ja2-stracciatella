@@ -76,6 +76,7 @@
 #include "Utilities.h"
 #include "UB_GameStart.h"
 #include "UB_MainQuest.h"
+#include "UB_Morris.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
 #include "Vehicles.h"
@@ -5856,6 +5857,12 @@ UINT8 SoldierTakeDamage(SOLDIERTYPE* const pSoldier, INT16 sLifeDeduct, INT16 sB
 	}
 
 	HandleTakeDamageDeath( pSoldier, bOldLife, ubReason );
+
+	// In Unfinished Business Morris threatens a merc he has hurt
+	if (UB::IsActive() && attacker != NULL && pSoldier->bLife < bOldLife)
+	{
+		UB::OnSoldierHurtBy(*pSoldier, *attacker);
+	}
 
 	// Check if we are < unconscious, and shutup if so! also wipe sight
 	if (pSoldier->bLife < CONSCIOUSNESS) ShutupaYoFace(pSoldier->face);

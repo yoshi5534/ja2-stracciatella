@@ -52,6 +52,7 @@
 #include "Squads.h"
 #include "StrategicMap.h"
 #include "UILayout.h"
+#include "UB_Morris.h"
 #include "UnfinishedBusiness.h"
 #include "Video.h"
 #include "VSurface.h"
@@ -433,7 +434,12 @@ void HandleDialogue()
 
 	if (empty)
 	{
-		if (gfMikeShouldSayHi == TRUE)
+		// Morris instead of Mike, as in the original
+		if (UB::IsActive())
+		{
+			UB::HandleMorrisHi();
+		}
+		else if (gfMikeShouldSayHi == TRUE)
 		{
 			SOLDIERTYPE* const pMike = FindSoldierByProfileID(MIKE);
 			if (pMike)

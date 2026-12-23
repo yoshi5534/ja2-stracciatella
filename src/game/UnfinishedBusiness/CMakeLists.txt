@@ -11,6 +11,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Laptop.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_MainQuest.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Mercs.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/UB_Morris.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_QuestMails.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Quotes.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_StrategicAI.cc
@@ -28,6 +29,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_JerryMap_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_MainQuest_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_Mercs_unittest.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/UB_Morris_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_QuestMails_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_Quotes_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_StrategicAI_unittest.cc

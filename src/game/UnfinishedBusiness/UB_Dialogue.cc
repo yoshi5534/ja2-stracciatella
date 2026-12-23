@@ -23,6 +23,7 @@
 #include "UB_Dealers.h"
 #include "UB_GameStart.h"
 #include "UB_Mercs.h"
+#include "UB_Morris.h"
 
 #include <vector>
 
@@ -236,10 +237,15 @@ void SayDelayedMercQuote(UINT32 const event_param)
 			break;
 
 		case DQ_MORRIS_NOTE_NEW_MERC_DELAY:
+			AskForNoteAgain();
+			break;
+
 		case DQ_MORRIS_NOTE_DISPLAY_NOTE_1:
-		case DQ_MORRIS_NOTE_DISPLAY_NOTE_2:
+			ShowMorrisNote();
+			break;
+
 		case DQ_NEW_MERC_SAY_NOTE_QUOTES:
-			LaterEvent(quote, "5e");
+			SayNoteQuotes(static_cast<UINT8>(profile));
 			break;
 
 		case DQ_START_EVERYONE_TALKING_AT_END_OF_GAME:
@@ -247,9 +253,11 @@ void SayDelayedMercQuote(UINT32 const event_param)
 			break;
 
 		case DQ_SHOW_RADIO_LOCATOR:
+		case DQ_MORRIS_NOTE_DISPLAY_NOTE_2:
 		case DQ_FADE_OUT_TO_END_GAME_CINEMATIC:
 			// Stage 3c shows the locator of the door and fades out to the
-			// ending without this event
+			// ending without this event. The note shows in one message,
+			// not in two (plan decision 2 of stage 5e).
 			SLOGD("Delayed quote {#x} of Unfinished Business is not used", quote);
 			break;
 

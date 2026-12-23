@@ -671,7 +671,7 @@ bool SaveLoadStep()
 				quest.fan_was_stopped = true;
 				quest.turns = 3;
 				quest.flags = UB::MQF_MONEY_IN_H9_PLACED | UB::MQF_MOVED_ENEMIES_IN_COMPLEX;
-				quest.note = UB::MorrisNote::PickedUp;
+				quest.note = UB::MorrisNote::Finished;
 				UB::SaveMainQuestState(quest);
 				// Taken and lost again, it stays liberated. I13 has no enemies.
 				UB::SetSectorOwned(I13, true);
@@ -1286,7 +1286,7 @@ bool MigrationStep()
 			SGPSector const I13(13, 9);
 			UB::MainQuestState quest;
 			quest.turns = 3;
-			quest.note = UB::MorrisNote::PickedUp;
+			quest.note = UB::MorrisNote::Finished;
 			UB::SaveMainQuestState(quest);
 			UB::SetSectorOwned(I13, true);
 			SetQuoteRecordAsUsed(BETTY, SAID);
@@ -2002,8 +2002,8 @@ constexpr Test TESTS[] = {
 	{ "attack-l15-2", AttackL15_2Step },
 	{ "attack-underground-empty", AttackUndergroundEmptyStep },
 	{ "attack-underground-saveload", AttackUndergroundSaveLoadStep },
-	{ "morris", MorrisStep },
-	{ "controlpanel", ControlPanelStep },
+	{ "morris", MorrisStep, 4 * MAX_FRAMES },
+	{ "controlpanel", ControlPanelStep, 4 * MAX_FRAMES },
 	{ "missileswitch", MissileSwitchStep, 2 * MAX_FRAMES },
 	{ "ending", [] { return EndingStep(EndingVideoData::Broken); }, 2 * MAX_FRAMES },
 	{ "ending-missing", [] { return EndingStep(EndingVideoData::Missing); }, 2 * MAX_FRAMES },

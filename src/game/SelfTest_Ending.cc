@@ -7,15 +7,21 @@
 #include "Action_Items.h"
 #include "Campaign_Types.h"
 #include "ContentManager.h"
+#include "Dialogue_Control.h"
 #include "Explosion_Control.h"
+#include "Faces.h"
 #include "FileMan.h"
 #include "Game_Clock.h"
+#include "Game_Event_Hook.h"
+#include "Game_Events.h"
+#include "Game_Init.h"
 #include "GameInstance.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "Handle_Items.h"
 #include "Handle_UI.h"
 #include "History.h"
+#include "Interface_Dialogue.h"
 #include "Interface_Items.h"
 #include "ItemModel.h"
 #include "Items.h"
@@ -23,6 +29,7 @@
 #include "LOS.h"
 #include "Logger.h"
 #include "MessageBoxScreen.h"
+#include "NPC.h"
 #include "OppList.h"
 #include "Overhead.h"
 #include "Queen_Command.h"
@@ -38,10 +45,13 @@
 #include "StrategicMap.h"
 #include "Structure.h"
 #include "Structure_Internals.h"
+#include "TeamTurns.h"
 #include "TileDat.h"
 #include "TileDef.h"
 #include "Timer_Control.h"
+#include "UB_Dialogue.h"
 #include "UB_MainQuest.h"
+#include "UB_Morris.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
 #include "WorldMan.h"
@@ -51,6 +61,8 @@
 
 #include <algorithm>
 #include <map>
+#include <optional>
+#include <utility>
 #include <vector>
 
 using namespace SelfTest;
@@ -180,17 +192,24 @@ std::map<SOLDIERTYPE const*, INT8> MoraleOfMercs()
 /** A merc kills Morris, the way the game lets everybody die who has no life
  * left. The merc stands next to him, as a merc who shoots him sees him: what
  * Morris carries shows only where the squad sees it, as in the original. */
+void GoNextToMorris(SOLDIERTYPE& merc)
+{
+	SOLDIERTYPE const& s = Morris();
+	bool there = false;
+	for (GridNo g = 0; g < WORLD_MAX && !there; ++g)
+	{
+		if (PythSpacesAway(s.sGridNo, g) > 1 || !NewOKDestination(&merc, g, TRUE, 0)) continue;
+		there = TeleportSoldier(merc, g, false);
+	}
+	Check(there, ST::format("{} goes next to Morris", merc.name));
+}
+
+
 void KillMorris()
 {
 	SOLDIERTYPE& s = Morris();
 	SOLDIERTYPE& killer = FirstMerc();
-	bool there = false;
-	for (GridNo g = 0; g < WORLD_MAX && !there; ++g)
-	{
-		if (PythSpacesAway(s.sGridNo, g) > 1 || !NewOKDestination(&killer, g, TRUE, 0)) continue;
-		there = TeleportSoldier(killer, g, false);
-	}
-	Check(there, "a merc goes next to Morris");
+	GoNextToMorris(killer);
 	s.attacker = &killer;
 	s.bLife = 0;
 	BOOLEAN made_corpse;
@@ -318,12 +337,272 @@ void PassTheNoteOn()
 }
 
 
+namespace
+{
+
+/** The player's own character of HireMercs(), who has the quotes of
+ * Unfinished Business. He stands in for Gaston, for whom the same rules
+ * hold here. Not in the first squad unless swapped in. */
+constexpr ProfileID IMP = NUM_HIRED - 1;
+/** A merc of A.I.M. in the first squad, who is not FirstMerc() */
+constexpr ProfileID AIM = 1;
+/** How long the test waits for the mercs to finish talking or for a turn,
+ * in real time. A skipped line still lasts 300 ms. */
+constexpr UINT32 MAX_MS_WAITING = 60000;
+char const SAY_HI_KEY[]    = "ub.morris.say_hi";
+char const HURT_KEY[]      = "ub.morris.hurt";
+char const NOTE_MERC_KEY[] = "ub.morris.note_merc";
+char const NOTE_KEY[]      = "ub.quest.note";
+
+/** The quotes since the test began to listen */
+std::vector<std::pair<ProfileID, UINT16>> gQuotes;
+
+void RecordQuote(UINT8 const character, UINT16 const quote)
+{
+	gQuotes.emplace_back(character, quote);
+}
+
+
+void Listen()
+{
+	gQuotes.clear();
+	gOnCharacterDialogue = RecordQuote;
+}
+
+
+/** Who has said the quote */
+std::vector<ProfileID> SaidBy(UINT16 const quote)
+{
+	std::vector<ProfileID> who;
+	for (auto const& [merc, q] : gQuotes)
+	{
+		if (q == quote) who.push_back(merc);
+	}
+	return who;
+}
+
+
+/** How many lines the character has said */
+size_t LinesOf(ProfileID const character)
+{
+	return std::count_if(gQuotes.begin(), gQuotes.end(), [=](auto const& q) { return q.first == character; });
+}
+
+
+ST::string Heard()
+{
+	ST::string s;
+	for (auto const& [merc, q] : gQuotes) s += ST::format(" {}:{}", merc, q);
+	return s.empty() ? ST::string(" none") : s;
+}
+
+
+SOLDIERTYPE& Merc(ProfileID const id)
+{
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(id);
+	Check(s != nullptr, ST::format("merc {} is on the team", id));
+	return *s;
+}
+
+
+bool SaysHi()
+{
+	return g_gameStates.HasKey(SAY_HI_KEY) && g_gameStates.Get<bool>(SAY_HI_KEY);
+}
+
+
+ProfileID ProfileIn(char const* const key)
+{
+	return g_gameStates.HasKey(key) ? static_cast<ProfileID>(g_gameStates.Get<int32_t>(key)) : NO_PROFILE;
+}
+
+
+bool MorrisHasGreeted()
+{
+	return GetProfile(UB::MORRIS_PROFILE).ubMiscFlags2 & PROFILE_MISC_FLAG2_SAID_FIRSTSEEN_QUOTE;
+}
+
+
+/** The seconds until the delayed quote of event 80 comes, if it waits */
+std::optional<UINT32> DelayedIn(UINT16 const quote)
+{
+	for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+	{
+		if (e->ubCallbackID == EVENT_UB_DELAYED_MERC_QUOTE && e->uiParam >> 16 == quote) return e->uiTimeStamp - GetWorldTotalSeconds();
+	}
+	return std::nullopt;
+}
+
+
+/** Fails once a wait that began at since (0 until it begins) has lasted
+ * MAX_MS_WAITING */
+void CheckInTime(UINT32& since, ST::string const& what)
+{
+	UINT32 const now = GetJA2Clock();
+	if (since == 0) since = std::max(now, 1u);
+	Check(now - since < MAX_MS_WAITING, what);
+}
+
+
+/** Returns true once nobody talks anymore and no talk menu is open or about
+ * to open. Lines are skipped and a talk menu that waits is closed, as the
+ * player can. */
+bool Quiet(UINT32& since, ST::string const& what)
+{
+	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+	if (TalkMenuWaits()) DeleteTalkingMenu();
+	if (!DialogueQueueIsEmptyAndNobodyIsTalking() || gfInTalkPanel || gfWaitingForTriggerTimer || gTacticalStatus.uiFlags & ENGAGED_IN_CONV)
+	{
+		CheckInTime(since, what);
+		return false;
+	}
+	since = 0;
+	return true;
+}
+
+
+/** The merc turns to the tile, so that he sees what is there */
+void Face(SOLDIERTYPE& merc, GridNo const gridno)
+{
+	UINT8 const dir = static_cast<UINT8>(GetDirectionFromGridNo(gridno, &merc));
+	EVENT_SetSoldierDirection(&merc, dir);
+	merc.bDesiredDirection = dir;
+}
+
+
+/** A soldier of the profile stands next to the merc, who turns to him and
+ * sees him, on the civilians' team */
+SOLDIERTYPE& CreateCharacterInSightOf(ProfileID const profile, SOLDIERTYPE& merc)
+{
+	GridNo tile = NOWHERE;
+	for (GridNo g = 0; g < WORLD_MAX && tile == NOWHERE; ++g)
+	{
+		INT16 const d = PythSpacesAway(merc.sGridNo, g);
+		if (d < 1 || d > 2 || !GridNoOnVisibleWorldTile(g) || !IsLocationSittableExcludingPeople(g, FALSE) || WhoIsThere2(g, 0)) continue;
+		if (SoldierTo3DLocationLineOfSightTest(&merc, g, 0, 3, 6, TRUE)) tile = g;
+	}
+	Check(tile != NOWHERE, ST::format("there is a tile in the sight of {}", merc.name));
+	SOLDIERCREATE_STRUCT c{};
+	c.bTeam            = CIV_TEAM;
+	c.ubProfile        = profile;
+	c.sSector          = gWorldSector;
+	SOLDIERTYPE* const s = TacticalCreateSoldier(c);
+	Check(s != nullptr, ST::format("profile {} can be created", profile));
+	s->sInsertionGridNo = tile;
+	s->bOrders = STATIONARY;
+	AddSoldierToSector(s);
+	Face(merc, s->sGridNo);
+	AllTeamsLookForAll(FALSE);
+	return *s;
+}
+
+
+/** Morris carries nothing but his note, so that he can hurt nobody badly in
+ * his turns */
+void DisarmMorris()
+{
+	for (OBJECTTYPE& o : Morris().inv)
+	{
+		if (o.usItem != NOTHING && o.usItem != UB::MORRIS_NOTE_ITEM) DeleteObj(&o);
+	}
+}
+
+
+/** Morris hurts the merc, as a hit does */
+void MorrisHurts(SOLDIERTYPE& merc, INT16 const damage)
+{
+	SoldierTakeDamage(&merc, damage, 0, TAKE_DAMAGE_HANDTOHAND, &Morris());
+}
+
+
+/** The turns of turn-based combat so far */
+INT32 Turns()
+{
+	return UB::LoadMainQuestState().turns;
+}
+
+
+/** The squad ends its turn, as with the button. Returns the turn. The mercs
+ * who are alive are healed first, Morris' fists would kill them in the end. */
+INT32 EndSquadTurn()
+{
+	Check(gTacticalStatus.uiFlags & INCOMBAT && gTacticalStatus.ubCurrentTeam == OUR_TEAM, "it is the turn of the squad");
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (!s->bInSector || s->bLife == 0) continue;
+		s->bLife     = s->bLifeMax;
+		s->bBleeding = 0;
+	}
+	INT32 const turn = Turns();
+	EndTurn(OUR_TEAM + 1);
+	return turn;
+}
+
+
+/** The other teams have had their turn after the given one. Returns true
+ * once it is the squad's turn again and nobody talks anymore. */
+bool SquadsTurnAgain(INT32 const turn, UINT32& since)
+{
+	bool const quiet = Quiet(since, "the other teams end their turn");
+	if (!quiet || Turns() == turn || gTacticalStatus.ubCurrentTeam != OUR_TEAM)
+	{
+		CheckInTime(since, "the other teams end their turn");
+		return false;
+	}
+	since = 0;
+	return true;
+}
+
+
+std::map<ProfileID, INT8> LifeOfMercs()
+{
+	std::map<ProfileID, INT8> life;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->bInSector) life[s->ubProfile] = s->bLife;
+	}
+	return life;
+}
+
+
+/** Morris has forgotten whom he had hurt before his turn. Unless he has hurt
+ * a merc in it, with his fists. */
+void CheckHurtInHisTurn(std::map<ProfileID, INT8> const& before)
+{
+	ProfileID const hurt = ProfileIn(HURT_KEY);
+	if (hurt == NO_PROFILE) return;
+	auto const i = before.find(hurt);
+	Check(i != before.end() && Merc(hurt).bLife < i->second,
+		ST::format("Morris forgets whom he has hurt in his turn, unless he hurts him again, not {}", hurt));
+	SLOGI("Self test: Morris has hurt merc {} in his turn", hurt);
+}
+
+
+/** The merc goes next to Morris and sees him */
+void LookAtMorris(SOLDIERTYPE& merc)
+{
+	GoNextToMorris(merc);
+	Face(merc, Morris().sGridNo);
+	AllTeamsLookForAll(FALSE);
+	Check(merc.bOppList[Morris().ubID] == SEEN_CURRENTLY, ST::format("{} sees Morris", merc.name));
+}
+
+}
+
+
 bool SelfTest::MorrisStep()
 {
-	static enum { START, LANDING, IN_L15_3, LOADED_ALIVE, AGAIN_IN_L15_3, DEAD, LOADED_DEAD, BACK_IN_L15_3 } phase = START;
+	static enum { START, LANDING, IN_L15_3, LOADED_ALIVE, AGAIN_IN_L15_3, DEAD, LOADED_DEAD, BACK_IN_L15_3,
+		JA2_DROPPED, JA2_QUEEN, JA2_MIKE,
+		START_QUALIFIED, LANDING_QUALIFIED, GREETED, GREETING, ANSWERED, HURT_LOADED, FIRST_TURN, SECOND_TURN, THIRD_TURN, MORRIS_DIED } phase = START;
 	static Entry entry;
 	static int frames = 0;
+	static UINT32 since = 0;
 	static std::map<SOLDIERTYPE const*, INT8> morale;
+	static size_t morris_lines = 0;
+	static INT32 turn = 0;
+	static SOLDIERTYPE* character = nullptr;
+	static std::map<ProfileID, INT8> life;
 	switch (phase)
 	{
 		case START:
@@ -335,12 +614,14 @@ bool SelfTest::MorrisStep()
 
 		case LANDING:
 			if (!Land()) return false;
+			Listen();
 			if (!UB::IsActive())
 			{
 				Check(!GCM->getItem(UB::MORRIS_NOTE_ITEM, ItemSystem::nothrow), "Jagged Alliance 2 has no item 336");
 				Check(GetProfile(UB::MORRIS_PROFILE).sSector != UB::MISSILE_SECTOR, "profile 75 is not in L15-3");
-				Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
-				return true;
+				frames = 0;
+				phase = JA2_DROPPED;
+				return false;
 			}
 			CheckNoteItem();
 			RemoveEnemiesInL15_3();
@@ -348,10 +629,51 @@ bool SelfTest::MorrisStep()
 			phase = IN_L15_3;
 			return false;
 
+		case JA2_DROPPED:
+			if (!SelectMerc(0, frames)) return false;
+			// Deidranna, profile 75
+			character = &CreateCharacterInSightOf(QUEEN, FirstMerc());
+			since = 0;
+			phase = JA2_QUEEN;
+			return false;
+
+		case JA2_QUEEN:
+			if (FirstMerc().bOppList[character->ubID] != SEEN_CURRENTLY)
+			{
+				CheckInTime(since, "a merc sees profile 75");
+				return false;
+			}
+			// She is seen and hurts a merc
+			SoldierTakeDamage(&FirstMerc(), 2, 0, TAKE_DAMAGE_HANDTOHAND, character);
+			Check(gQuotes.empty(), ST::format("nobody says anything about profile 75, heard:{}", Heard()));
+			Check(!gfInTalkPanel, "profile 75 doesn't talk to the squad");
+			// Mike as ever
+			CreateCharacterInSightOf(MIKE, FirstMerc());
+			since = 0;
+			phase = JA2_MIKE;
+			return false;
+
+		case JA2_MIKE:
+			if (!TalkMenuWaits())
+			{
+				CheckInTime(since, "Mike greets the squad");
+				return false;
+			}
+			Check(!SaidBy(QUOTE_AIM_SEEN_MIKE).empty(), ST::format("a merc of A.I.M. says that he sees Mike, heard:{}", Heard()));
+			Check(gTalkPanel.ubCharNum == MIKE, "Mike greets the squad in the talk menu");
+			Check(GetProfile(MIKE).ubMiscFlags2 & PROFILE_MISC_FLAG2_SAID_FIRSTSEEN_QUOTE, "Mike has greeted the squad");
+			DeleteTalkingMenu();
+			Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
+			gOnCharacterDialogue = nullptr;
+			return true;
+
 		case IN_L15_3:
 			if (!entry.Step(UB::MISSILE_SECTOR, FROM)) return false;
 			CheckMorris("when the squad comes");
 			Check(UB::LoadMainQuestState().note == UB::MorrisNote::NotPickedUp, "nobody has picked up the note");
+			// Only mercs of A.I.M.: Morris doesn't greet them
+			LookAtMorris(FirstMerc());
+			Check(!SaysHi() && !gfInTalkPanel && !MorrisHasGreeted(), "Morris doesn't greet a squad of mercs of A.I.M.");
 			Save("alive");
 			Load("alive");
 			phase = LOADED_ALIVE;
@@ -367,6 +689,8 @@ bool SelfTest::MorrisStep()
 		case AGAIN_IN_L15_3:
 			if (!entry.Step(UB::MISSILE_SECTOR, FROM)) return false;
 			CheckMorris("when the squad comes again");
+			LookAtMorris(FirstMerc());
+			Check(!SaysHi() && !gfInTalkPanel, "Morris doesn't greet a squad of mercs of A.I.M. the second time");
 			morale = MoraleOfMercs();
 			KillMorris();
 			CheckNoteOnTheGround("when Morris has died");
@@ -380,6 +704,7 @@ bool SelfTest::MorrisStep()
 			Check(guiCurrentScreen == GAME_SCREEN, "the game stays in the tactical view");
 			if (++frames < FRAMES_AFTER_DEATH) return false;
 			Check(MoraleOfMercs() == morale, "the death of Morris doesn't change the morale of the mercs");
+			Check(gQuotes.empty(), ST::format("mercs of A.I.M. say nothing about Morris, heard:{}", Heard()));
 			CheckNoteOnTheGround("a while after Morris has died");
 			Save("dead");
 			Load("dead");
@@ -397,17 +722,178 @@ bool SelfTest::MorrisStep()
 			if (!entry.Step(UB::MISSILE_SECTOR, FROM)) return false;
 			Check(!FindSoldierByProfileID(UB::MORRIS_PROFILE), "Morris doesn't come back");
 			CheckNoteOnTheGround("when the squad comes back");
+			phase = START_QUALIFIED;
+			return false;
+
+		// A new game, with a merc with the quotes of Unfinished Business
+		case START_QUALIFIED:
+			// As the main menu starts a new game from a game in progress
+			ReStartingGame();
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING_QUALIFIED;
+			return false;
+
+		case LANDING_QUALIFIED:
+			if (!Land()) return false;
+			Check(!MorrisHasGreeted(), "Morris hasn't greeted anybody in the new game");
+			RemoveEnemiesInL15_3();
+			SwapIntoFirstSquad(IMP);
+			entry.Leave();
+			since = 0;
+			phase = GREETED;
+			return false;
+
+		case GREETED:
+			if (!entry.Step(UB::MISSILE_SECTOR, FROM)) return false;
+			SLOGI("Self test: on entering L15-3 Morris is to greet the squad: {}, has greeted it: {}", SaysHi(), MorrisHasGreeted());
+			// Unless the squad has seen him on entering
+			if (!SaysHi() && !MorrisHasGreeted()) LookAtMorris(Merc(IMP));
+			phase = GREETING;
+			return false;
+
+		case GREETING:
+			if (!TalkMenuWaits())
+			{
+				CheckInTime(since, "Morris greets the squad in the talk menu");
+				return false;
+			}
+			Check(gTalkPanel.ubCharNum == UB::MORRIS_PROFILE, "Morris greets the squad in the talk menu");
+			Check(MorrisHasGreeted(), "Morris has greeted the squad");
+			Check(SaysHi(), "the mercs are still to answer");
+			Check(SaidBy(QUOTE_JOINING_CAUSE_LEARNED_TO_LIKE_BUDDY_ON_TEAM).empty(), "nobody answers Morris while the talk menu is open");
+			DeleteTalkingMenu();
+			Listen();
+			since = 0;
+			phase = ANSWERED;
+			return false;
+
+		case ANSWERED:
+		{
+			if (!Quiet(since, "the mercs answer Morris")) return false;
+			Check(SaidBy(QUOTE_JOINING_CAUSE_LEARNED_TO_LIKE_BUDDY_ON_TEAM) == std::vector<ProfileID>{ IMP },
+				ST::format("the merc with the quotes of Unfinished Business answers Morris, the others don't, heard:{}", Heard()));
+			Check(Merc(IMP).usQuoteSaidExtFlags & UB::SOLDIER_QUOTE_SAID_EXT_MORRIS, "the merc who answered Morris is marked");
+			Check(!(Merc(AIM).usQuoteSaidExtFlags & UB::SOLDIER_QUOTE_SAID_EXT_MORRIS), "the merc of A.I.M. is not marked");
+			// Record 2 is not one that is said once, the profile remembers it as the last one
+			Check(GetProfile(UB::MORRIS_PROFILE).ubLastQuoteSaid == 2, ST::format("Morris has said his record 2, not {}, heard:{}", GetProfile(UB::MORRIS_PROFILE).ubLastQuoteSaid, Heard()));
+			Check(!Morris().bNeutral, "Morris is hostile");
+			Check(!SaysHi(), "Morris has nothing more to say to the squad");
+			// Seeing him again brings nothing
+			UB::OnMercSeesMorris(Merc(AIM));
+			Check(!SaysHi(), "Morris doesn't greet the squad again");
+
+			// He hurts the merc in turn-based combat
+			if (!(gTacticalStatus.uiFlags & INCOMBAT)) EnterCombatMode(OUR_TEAM);
+			Check(gTacticalStatus.uiFlags & INCOMBAT && gTacticalStatus.ubCurrentTeam == OUR_TEAM, "it is the squad's turn in turn-based combat");
+			DisarmMorris();
+			MorrisHurts(Merc(IMP), 2);
+			Check(ProfileIn(HURT_KEY) == IMP, ST::format("Morris is to threaten the merc he has hurt, not {}", ProfileIn(HURT_KEY)));
+			Save("hurt");
+			Load("hurt");
+			phase = HURT_LOADED;
+			return false;
+		}
+
+		case HURT_LOADED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(gTacticalStatus.uiFlags & INCOMBAT, "the battle goes on after loading");
+			Check(ProfileIn(HURT_KEY) == IMP, "Morris is to threaten the merc after loading");
+			Listen();
+			turn = EndSquadTurn();
+			life = LifeOfMercs();
+			since = 0;
+			phase = FIRST_TURN;
+			return false;
+
+		case FIRST_TURN:
+			if (!SquadsTurnAgain(turn, since)) return false;
+			Check(HasNpcSaidQuoteBefore(UB::MORRIS_PROFILE, 6) && GetProfile(UB::MORRIS_PROFILE).ubLastQuoteSaid == 6, "Morris has said his record 6 in his turn");
+			CheckHurtInHisTurn(life);
+			morris_lines = LinesOf(UB::MORRIS_PROFILE);
+			Check(morris_lines > 0, ST::format("Morris threatens the merc, heard:{}", Heard()));
+			// Hurt again: the record is said once
+			MorrisHurts(Merc(IMP), 2);
+			Check(ProfileIn(HURT_KEY) == IMP, "Morris is to threaten the merc he has hurt again");
+			turn = EndSquadTurn();
+			life = LifeOfMercs();
+			phase = SECOND_TURN;
+			return false;
+
+		case SECOND_TURN:
+			if (!SquadsTurnAgain(turn, since)) return false;
+			Check(LinesOf(UB::MORRIS_PROFILE) == morris_lines, ST::format("Morris doesn't threaten a merc a second time, heard:{}", Heard()));
+			CheckHurtInHisTurn(life);
+			// He hurts a merc and kills him before his turn
+			MorrisHurts(Merc(AIM), 2);
+			Check(ProfileIn(HURT_KEY) == AIM, "Morris is to threaten the merc of A.I.M.");
+			MorrisHurts(Merc(AIM), 100);
+			Check(ProfileIn(HURT_KEY) == NO_PROFILE, "Morris doesn't threaten the merc he has killed");
+			turn = EndSquadTurn();
+			phase = THIRD_TURN;
+			return false;
+
+		case THIRD_TURN:
+			if (!SquadsTurnAgain(turn, since)) return false;
+			Check(LinesOf(UB::MORRIS_PROFILE) == morris_lines, ST::format("Morris says nothing to a merc he has killed, heard:{}", Heard()));
+			Listen();
+			KillMorris();
+			phase = MORRIS_DIED;
+			return false;
+
+		case MORRIS_DIED:
+			if (!Quiet(since, "the mercs talk about Morris' death")) return false;
+			Check(SaidBy(QUOTE_LEARNED_TO_HATE_MERC_1_ON_TEAM_WONT_RENEW) == std::vector<ProfileID>{ IMP },
+				ST::format("the merc with the quotes of Unfinished Business says something about Morris' death, heard:{} (his life {}, in sector {})", Heard(), Merc(IMP).bLife, Merc(IMP).bInSector));
+			gOnCharacterDialogue = nullptr;
 			return true;
 	}
 	return false;
 }
 
 
+namespace
+{
+
+bool IsPanelOpen(ClosedPanel const& closed)
+{
+	return ControlPanel()->pDBStructureRef == closed.structure + closed.partner_delta;
+}
+
+
+/** The merc who carries the note drops it and picks it up again */
+void DropAndPickUpNote(SOLDIERTYPE& s)
+{
+	INT8 const slot = FindObj(&s, UB::MORRIS_NOTE_ITEM);
+	Check(slot != NO_SLOT, ST::format("{} carries the note", s.name));
+	OBJECTTYPE note = s.inv[slot];
+	DeleteObj(&s.inv[slot]);
+	AddItemToPool(s.sGridNo, &note, VISIBLE, 0, 0, 0);
+	PickUpNote(s, s.sGridNo);
+}
+
+
+/** The merc who carries the note gives it to the other one */
+void GiveNote(SOLDIERTYPE& from, SOLDIERTYPE& to)
+{
+	INT8 const slot = FindObj(&from, UB::MORRIS_NOTE_ITEM);
+	Check(slot != NO_SLOT, ST::format("{} carries the note", from.name));
+	OBJECTTYPE note = from.inv[slot];
+	DeleteObj(&from.inv[slot]);
+	Check(AutoPlaceObject(&to, &note, FALSE), ST::format("{} takes the note", to.name));
+}
+
+}
+
+
 bool SelfTest::ControlPanelStep()
 {
-	static enum { START, LANDING, JA2_POCKET, IN_L15_3, NOTE_MESSAGE, PANEL_OPEN, PASSED_ON, LOADED, AGAIN_IN_L15_3 } phase = START;
+	static enum { START, LANDING, JA2_POCKET, IN_L15_3, NOTE_MESSAGE, PANEL_OPEN, PASSED_ON, LOADED, AGAIN_IN_L15_3,
+		START_QUALIFIED, LANDING_QUALIFIED, IN_L15_3_QUALIFIED, ASKED, ASKED_LOADED, READING, NOTE_LOADED } phase = START;
 	static Entry entry;
 	static int frames = 0;
+	static UINT32 since = 0;
 	static ClosedPanel closed;
 	switch (phase)
 	{
@@ -440,6 +926,7 @@ bool SelfTest::ControlPanelStep()
 			Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
 			return true;
 
+		// Only mercs of A.I.M. in L15-3: the message tells what the note says
 		case IN_L15_3:
 			if (!entry.Step(UB::MISSILE_SECTOR, FROM)) return false;
 			closed = LookAtClosedPanel();
@@ -448,7 +935,11 @@ bool SelfTest::ControlPanelStep()
 			CheckNoteOnTheGround("when Morris has died");
 			Check(UB::LoadMainQuestState().note == UB::MorrisNote::NotPickedUp, "nobody has picked up the note");
 			PickUpNote(FirstMerc(), UB::MORRIS_GRIDNO);
-			Check(UB::LoadMainQuestState().note == UB::MorrisNote::PickedUp, "the note is picked up");
+			Check(UB::LoadMainQuestState().note == UB::MorrisNote::Finished, "the note counts as shown");
+			Check(DelayedIn(UB::DQ_MORRIS_NOTE_DISPLAY_NOTE_1) == 1u, "the message comes in 1 s");
+			Check(guiCurrentScreen != MSG_BOX_SCREEN, "the message doesn't come at once");
+			// The world clock of the test stands still in the tactical view
+			WarpGameTime(1, WARPTIME_PROCESS_EVENTS_NORMALLY);
 			phase = NOTE_MESSAGE;
 			return false;
 
@@ -474,7 +965,9 @@ bool SelfTest::ControlPanelStep()
 			Check(guiCurrentScreen != MSG_BOX_SCREEN, "the note shows no other message");
 			if (++frames < FRAMES_WITHOUT_MESSAGE) return false;
 			CheckPanelOpen(closed, "after the note has gone to other mercs");
-			Check(UB::LoadMainQuestState().note == UB::MorrisNote::PickedUp, "the note stays picked up");
+			Check(UB::LoadMainQuestState().note == UB::MorrisNote::Finished, "the note stays shown");
+			// The value a game of stage 3c has for a note picked up
+			Check(g_gameStates.Get<int32_t>(NOTE_KEY) == 1, "the state of the note is 1, as in stage 3c");
 			Save("open");
 			Load("open");
 			phase = LOADED;
@@ -491,6 +984,101 @@ bool SelfTest::ControlPanelStep()
 			if (!entry.Step(UB::MISSILE_SECTOR, FROM)) return false;
 			CheckPanelOpen(closed, "when the squad comes again");
 			Check(guiCurrentScreen != MSG_BOX_SCREEN, "entering L15-3 again shows no message");
+			phase = START_QUALIFIED;
+			return false;
+
+		// A new game, with a merc with the quotes of Unfinished Business
+		case START_QUALIFIED:
+			// As the main menu starts a new game from a game in progress
+			ReStartingGame();
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING_QUALIFIED;
+			return false;
+
+		case LANDING_QUALIFIED:
+			if (!Land()) return false;
+			RemoveEnemiesInL15_3();
+			SwapIntoFirstSquad(IMP);
+			// Not about the greeting, see the test morris
+			GetProfile(UB::MORRIS_PROFILE).ubMiscFlags2 |= PROFILE_MISC_FLAG2_SAID_FIRSTSEEN_QUOTE;
+			entry.Leave();
+			phase = IN_L15_3_QUALIFIED;
+			return false;
+
+		case IN_L15_3_QUALIFIED:
+			if (!entry.Step(UB::MISSILE_SECTOR, FROM)) return false;
+			closed = LookAtClosedPanel();
+			KillMorris();
+			Save("note");
+			Listen();
+			// A merc of A.I.M. picks it up, the other one asks for it
+			PickUpNote(FirstMerc(), UB::MORRIS_GRIDNO);
+			Check(UB::LoadMainQuestState().note == UB::MorrisNote::OldMercSaidQuote, "a merc of A.I.M. has the note");
+			Check(SaidBy(QUOTE_RENEWING_CAUSE_BUDDY_1_ON_TEAM) == std::vector<ProfileID>{ IMP },
+				ST::format("the merc with the quotes of Unfinished Business asks for the note, heard:{}", Heard()));
+			Check(ProfileIn(NOTE_MERC_KEY) == IMP, "the merc who asked for the note is remembered by his profile");
+			Check(DelayedIn(UB::DQ_MORRIS_NOTE_NEW_MERC_DELAY) == 10u, "he asks again in 10 s");
+			WarpGameTime(10, WARPTIME_PROCESS_EVENTS_NORMALLY);
+			since = 0;
+			phase = ASKED;
+			return false;
+
+		case ASKED:
+			if (!Quiet(since, "the merc asks for the note")) return false;
+			Check(SaidBy(QUOTE_RENEWING_CAUSE_BUDDY_1_ON_TEAM) == std::vector<ProfileID>{ IMP, IMP },
+				ST::format("the merc asks again for the note, heard:{}", Heard()));
+			CheckPanelClosed(closed, "while a merc of A.I.M. has the note");
+			Check(guiCurrentScreen != MSG_BOX_SCREEN, "no message tells what the note says");
+			Save("asked");
+			Load("asked");
+			phase = ASKED_LOADED;
+			return false;
+
+		case ASKED_LOADED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(UB::LoadMainQuestState().note == UB::MorrisNote::OldMercSaidQuote, "a merc of A.I.M. has the note after loading");
+			Check(ProfileIn(NOTE_MERC_KEY) == IMP, "the merc who asked for the note is remembered after loading");
+			Listen();
+			DropAndPickUpNote(FirstMerc());
+			Check(gQuotes.empty() && !DelayedIn(UB::DQ_MORRIS_NOTE_NEW_MERC_DELAY), ST::format("taking it up again brings nothing, heard:{}", Heard()));
+			// He gives it to the merc who reads it out
+			GiveNote(FirstMerc(), Merc(IMP));
+			Check(UB::LoadMainQuestState().note == UB::MorrisNote::NewMerc, "the merc with the quotes of Unfinished Business has the note");
+			Check(DelayedIn(UB::DQ_NEW_MERC_SAY_NOTE_QUOTES) == 1u, "he reads it out in 1 s");
+			CheckPanelClosed(closed, "before he reads it out");
+			WarpGameTime(1, WARPTIME_PROCESS_EVENTS_NORMALLY);
+			since = 0;
+			phase = READING;
+			return false;
+
+		case READING:
+			if (!IsPanelOpen(closed))
+			{
+				CheckInTime(since, "the control panel opens once the note has been read out");
+				if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+				return false;
+			}
+			Check(SaidBy(QUOTE_MERC_LEAVING_ALSUCO_SOON) == std::vector<ProfileID>{ IMP } && SaidBy(QUOTE_MERC_GONE_UP_IN_PRICE) == std::vector<ProfileID>{ IMP },
+				ST::format("the merc reads out the note before the panel opens, heard:{}", Heard()));
+			Check(DialogueQueueIsEmpty(), "the panel opens after the lines");
+			CheckPanelOpen(closed, "once the note has been read out");
+			Check(guiCurrentScreen != MSG_BOX_SCREEN, "no message tells what the note says when it is read out");
+			// In turn-based combat he asks again sooner
+			Load("note");
+			phase = NOTE_LOADED;
+			return false;
+
+		case NOTE_LOADED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			EnemyInSight();
+			Listen();
+			PickUpNote(FirstMerc(), UB::MORRIS_GRIDNO);
+			Check(SaidBy(QUOTE_RENEWING_CAUSE_BUDDY_1_ON_TEAM) == std::vector<ProfileID>{ IMP },
+				ST::format("the merc asks for the note in turn-based combat, heard:{}", Heard()));
+			Check(DelayedIn(UB::DQ_MORRIS_NOTE_NEW_MERC_DELAY) == 3u, "in turn-based combat he asks again in 3 s");
+			gOnCharacterDialogue = nullptr;
 			return true;
 	}
 	return false;
@@ -645,7 +1233,7 @@ void StepOnMineCorridorSwitch()
 void SelfTest::OpenControlPanel()
 {
 	UB::MainQuestState state = UB::LoadMainQuestState();
-	state.note = UB::MorrisNote::PickedUp;
+	state.note = UB::MorrisNote::Finished;
 	UB::SaveMainQuestState(state);
 	UB::RevealControlPanel();
 	Check(MissileSwitch().bVisible == VISIBLE && MissileSwitch().o.bTrap == 0, "the switch shows");
@@ -721,6 +1309,10 @@ SOLDIERTYPE& SelfTest::EnemyInSight()
 		break;
 	}
 	Check(tile != NOWHERE, "there is a tile near the squad in its sight");
+	// The first merc looks there and the enemy away from him, so that the
+	// squad sees the enemy first and the battle begins with its turn
+	Face(FirstMerc(), tile);
+	enemy->ubInsertionDirection = static_cast<UINT8>(100 + GetDirectionFromGridNo(tile, &FirstMerc()));
 	enemy->sInsertionGridNo = tile;
 	enemy->bOrders = STATIONARY;
 	AddSoldierToSector(enemy);

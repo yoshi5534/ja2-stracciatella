@@ -103,6 +103,7 @@
 #include "UB_Dealers.h"
 #include "UB_Laptop.h"
 #include "UB_MainQuest.h"
+#include "UB_Morris.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
@@ -2533,6 +2534,8 @@ void HandleNPCTeamMemberDeath(SOLDIERTYPE* const pSoldierOld)
 
 	// In Unfinished Business deaths in the power plant may stop the fan
 	if (UB::IsActive()) UB::OnSoldierDied(*pSoldierOld);
+	// A merc says something about the death of Morris
+	if (UB::IsActive() && pSoldierOld->ubProfile == UB::MORRIS_PROFILE) UB::OnMorrisDied();
 
 	//The queen AI layer must process the event by subtracting forces, etc.
 	ProcessQueenCmdImplicationsOfDeath(pSoldierOld);

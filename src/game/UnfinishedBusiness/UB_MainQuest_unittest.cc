@@ -67,7 +67,7 @@ TEST(UBMainQuest, stateSurvivesSaveAndLoad)
 	state.turns = 12;
 	state.flags = UB::MQF_NOISE_AT_TUNNEL_GATE | UB::MQF_ENEMIES_ADDED_TO_TUNNEL_2;
 	state.fortified_door_open = true;
-	state.note = MorrisNote::PickedUp;
+	state.note = MorrisNote::Finished;
 	state.ending = Ending::Running;
 
 	g_gameStates.Clear();
@@ -261,24 +261,8 @@ TEST(UBMainQuest, morrisGetsHisNoteInL15_3Only)
 	}
 	// Once a merc has picked it up, Morris doesn't get another one
 	MainQuestState picked_up;
-	picked_up.note = MorrisNote::PickedUp;
+	picked_up.note = MorrisNote::Finished;
 	EXPECT_FALSE(UB::ShouldGetMorrisNote(picked_up, UB::MORRIS_PROFILE, UB::MISSILE_SECTOR, false));
-}
-
-TEST(UBMainQuest, aMercTakesUpMorrisNoteOnce)
-{
-	MainQuestState state;
-	// Other items and soldiers of other teams change nothing
-	EXPECT_FALSE(UB::TakeUpMorrisNote(state, UB::MORRIS_NOTE_ITEM + 1, true));
-	EXPECT_FALSE(UB::TakeUpMorrisNote(state, UB::MORRIS_NOTE_ITEM, false));
-	EXPECT_EQ(state.note, MorrisNote::NotPickedUp);
-
-	EXPECT_TRUE(UB::TakeUpMorrisNote(state, UB::MORRIS_NOTE_ITEM, true));
-	EXPECT_EQ(state.note, MorrisNote::PickedUp);
-
-	// Given on or picked up again: only once
-	EXPECT_FALSE(UB::TakeUpMorrisNote(state, UB::MORRIS_NOTE_ITEM, true));
-	EXPECT_EQ(state.note, MorrisNote::PickedUp);
 }
 
 namespace
