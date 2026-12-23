@@ -14,6 +14,8 @@
 #include "Dialogue_Control.h"
 #include "Finances.h"
 #include "Game_Clock.h"
+#include "Game_Event_Hook.h"
+#include "Game_Events.h"
 #include "GameInstance.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
@@ -37,6 +39,7 @@
 #include "Text.h"
 #include "UB_Dealers.h"
 #include "UB_Items.h"
+#include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
@@ -365,10 +368,16 @@ namespace
 
 
 /** One day later, then the upkeep of the dealers, so that the rules which
- * depend on the day (orders, arrival) see distinct days */
+ * depend on the day (orders, arrival) see distinct days. Nothing else of the
+ * day happens: the events move on with the clock. Otherwise all of them would
+ * come due at once at the next tick of the clock, in a frame the test does not
+ * know, such as between filling the stock of a dealer and his trade screen:
+ * the upkeep of the dealers once for each day, and the attacks. */
 void NextUpkeepDay()
 {
-	WarpGameTime(24 * 60 * 60, WARPTIME_NO_PROCESSING_OF_EVENTS);
+	UINT32 const day = 24 * 60 * 60;
+	WarpGameTime(day, WARPTIME_NO_PROCESSING_OF_EVENTS);
+	for (STRATEGICEVENT* e = gpEventList; e; e = e->next) e->uiTimeStamp += day;
 	DailyUpdateOfArmsDealersInventory();
 }
 
@@ -427,9 +436,24 @@ void CheckUBChances()
 }
 
 
+/** No enemies come to the squad during the given days and for a while after.
+ * The strategic AI goes by the clock and would decide on a counterattack in
+ * the first frame after the days, the attack on the crash site comes at 7:10.
+ * Either brings up the prebattle interface between the trades. The attacks
+ * have tests of their own. */
+void KeepEnemiesAway(int const days)
+{
+	DeleteAllStrategicEventsOfType(EVENT_UB_ATTACK_START_SECTOR);
+	UB::AttackState state = UB::LoadAttackState();
+	state.last_battle = GetWorldTotalMin() + (days + 1) * 24 * 60;
+	UB::SaveAttackState(state);
+}
+
+
 /** Days of upkeep for Betty and Raul with the rules of the original */
 void CheckUBUpkeep(int const days)
 {
+	KeepEnemiesAway(days);
 	bool const sold = RaulHasSoldBarrett();
 	bool const cats_dead = CheckFact(FACT_PLAYER_KILLED_ALL_BETTYS_BLOODCATS, 0);
 	UINT16 const barrett = Item("BARRETT");
