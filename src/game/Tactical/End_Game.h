@@ -19,8 +19,12 @@ void BeginHandleQueenBitchDeath( SOLDIERTYPE *pKillerSoldier, INT16 sGridNo, INT
 void FadeOutToUBEnding(void);
 
 /** Unfinished Business: the video of the end is over. K16 fades in, and after
- * a pause there the credits follow. */
+ * a pause there the mercs say goodbye. */
 void EnterTacticalInFinalSector(void);
+
+/** Unfinished Business: the screen fades out to the credits, then the game
+ * starts anew */
+void FadeOutToUBCredits(void);
 
 /** Unfinished Business: how often the squad has been put into K16 for the end
  * and how often K16 has faded in since the game started. For the self tests. */

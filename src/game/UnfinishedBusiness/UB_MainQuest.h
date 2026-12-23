@@ -59,8 +59,10 @@ namespace UB
 	 * of K15, before the credits */
 	constexpr SGPSector FINAL_SECTOR{16, 11, 0};
 	/** How long after the end the squad stands in FINAL_SECTOR before the
-	 * credits, 2 s as in the original */
-	constexpr UINT32 CREDITS_DELAY_MS = 2000;
+	 * mercs say goodbye, 2 s as in the original. The original counts them in
+	 * world time (DQ_START_EVERYONE_TALKING_AT_END_OF_GAME), which stands
+	 * still while the interface is locked; here they are game time. */
+	constexpr UINT32 GOODBYES_DELAY_MS = 2000;
 	/** The pressure switch in the door to the mine corridor of L15-3. It
 	 * arms the 16 mines there, only once. */
 	constexpr GridNo MINE_CORRIDOR_SWITCH_GRIDNO = 12068;

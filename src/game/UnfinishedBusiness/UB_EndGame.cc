@@ -1,0 +1,106 @@
+#include "UB_EndGame.h"
+
+#include "Assignments.h"
+#include "Dialogue_Control.h"
+#include "End_Game.h"
+#include "Handle_UI.h"
+#include "Logger.h"
+#include "Overhead.h"
+#include "Soldier_Control.h"
+#include "Soldier_Macros.h"
+#include "UB_Mercs.h"
+
+
+namespace
+{
+
+int g_goodbyes_done = 0;
+
+
+bool CanSayGoodbye(SOLDIERTYPE const& s)
+{
+	if (s.bLife < OKLIFE) return false;
+	if (AM_AN_EPC(&s) || s.uiStatusFlags & (SOLDIER_VEHICLE | SOLDIER_ROBOT)) return false;
+	if (!s.face) return false;
+	switch (s.bAssignment)
+	{
+		case IN_TRANSIT:
+		case ASSIGNMENT_POW:
+		case ASSIGNMENT_DEAD:
+			return false;
+		default:
+			return true;
+	}
+}
+
+}
+
+
+namespace UB
+{
+
+std::vector<GoodbyeLine> GoodbyeLines(std::vector<GoodbyeSpeaker> const& team_in_order)
+{
+	std::vector<GoodbyeLine> lines;
+	for (GoodbyeSpeaker const& s : team_in_order)
+	{
+		if (IsQualifiedMerc(s.profile, s.merc_type)) lines.push_back({ s.profile, QUOTE_RENEWING_CAUSE_BUDDY_2_ON_TEAM });
+	}
+	for (GoodbyeSpeaker const& s : team_in_order)
+	{
+		lines.push_back({ s.profile, QUOTE_END_GAME_COMMENT });
+	}
+	return lines;
+}
+
+
+std::vector<SOLDIERTYPE*> GoodbyeSpeakers()
+{
+	std::vector<SOLDIERTYPE*> speakers;
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (CanSayGoodbye(*s)) speakers.push_back(s);
+	}
+	return speakers;
+}
+
+
+void SayGoodbyes()
+{
+	std::vector<SOLDIERTYPE*> const speakers = GoodbyeSpeakers();
+	std::vector<GoodbyeSpeaker> team;
+	for (SOLDIERTYPE const* const s : speakers) team.push_back({ s->ubProfile, s->ubWhatKindOfMercAmI });
+
+	std::vector<GoodbyeLine> const lines = GoodbyeLines(team);
+	SLOGI("The {} mercs of Unfinished Business say {} goodbyes", speakers.size(), lines.size());
+	for (GoodbyeLine const& l : lines)
+	{
+		for (SOLDIERTYPE const* const s : speakers)
+		{
+			// What TacticalCharacterDialogue turns down, such as a gassed
+			// merc, is left out; the end goes on anyway
+			if (s->ubProfile == l.profile) TacticalCharacterDialogue(s, l.quote);
+		}
+	}
+
+	// MULTIPURPOSE_SPECIAL_EVENT_TEAM_MEMBERS_DONE_TALKING of the original
+	DialogueEvent::Add(new DialogueEventCallback<OnGoodbyesDone>());
+}
+
+
+void OnGoodbyesDone()
+{
+	++g_goodbyes_done;
+	SLOGI("The goodbyes of Unfinished Business are over");
+	guiPendingOverrideEvent = LU_ENDUILOCK;
+	HandleTacticalUI();
+	FadeOutToUBCredits();
+}
+
+
+int GoodbyesDone()
+{
+	return g_goodbyes_done;
+}
+
+}

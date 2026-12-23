@@ -5,6 +5,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Companions.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Dealers.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Dialogue.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/UB_EndGame.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_EnemyStrength.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_GameStart.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_JerryMap.cc
@@ -24,6 +25,7 @@ if (WITH_UNITTESTS)
         ${LOCAL_JA2_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_Campaign_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_Companions_unittest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/UB_EndGame_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_EnemyStrength_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_GameStart_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_JerryMap_unittest.cc

@@ -1576,7 +1576,9 @@ bool SelfTest::MissileSwitchStep()
 			return false;
 
 		case TO_MAIN_MENU:
-			// The test ending follows the end to the credits
+			// The test ending follows the end to the credits, past the
+			// goodbyes in K16
+			if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
 			if (guiCurrentScreen == CREDIT_SCREEN) PressKey(SDLK_ESCAPE);
 			if (guiCurrentScreen != MAINMENU_SCREEN) return false;
 			Load("before");

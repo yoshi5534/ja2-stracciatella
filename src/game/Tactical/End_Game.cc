@@ -37,6 +37,7 @@
 #include "Handle_UI.h"
 #include "Map_Screen_Interface_Map.h"
 #include "Strategic_Movement.h"
+#include "UB_EndGame.h"
 #include "UB_MainQuest.h"
 
 
@@ -505,14 +506,17 @@ static void DoneFadeOutToUBCredits(void)
 }
 
 
-static void EndUBEndingInFinalSector(void)
+void FadeOutToUBCredits(void)
 {
-	// Stage 5: here the original goes on with the goodbye quotes of the mercs
-	// (EndGameEveryoneSayTheirGoodByQuotes), then the laptop shows Enrico's
-	// e-mail, or with the laptop still broken the credits from NOLAPTOP.EDT
-	// follow. Until then the credits come right away.
 	gFadeOutDoneCallback = DoneFadeOutToUBCredits;
 	FadeOutGameScreen();
+}
+
+
+static void EndUBEndingInFinalSector(void)
+{
+	// InFinalSectorAfterFadeIn of the original
+	UB::SayGoodbyes();
 }
 
 
@@ -531,7 +535,7 @@ static void DoneFadeInFinalSector(void)
 	// Nobody moves anymore until the credits
 	guiPendingOverrideEvent = LU_BEGINUILOCK;
 	HandleTacticalUI();
-	SetCustomizableTimerCallbackAndDelay(std::chrono::milliseconds(UB::CREDITS_DELAY_MS), EndUBEndingInFinalSector, false);
+	SetCustomizableTimerCallbackAndDelay(std::chrono::milliseconds(UB::GOODBYES_DELAY_MS), EndUBEndingInFinalSector, false);
 }
 
 

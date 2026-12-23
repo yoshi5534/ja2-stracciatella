@@ -291,7 +291,7 @@ bool SelfTest::DialogueStep()
 			Check(!CheckFact(FACT_MERC_SAY_QUOTE_WHEN_TALK_MENU_CLOSES, 0), "the quote about Betty clears fact 413");
 
 			UB::DelayedMercQuote(PLAYER_CHARACTER, DELAYED_QUOTE, GetWorldTotalSeconds() + QUOTE_DELAY);
-			// One that comes in a later part, which must do no harm
+			// One that is not used, which must do no harm
 			UB::DelayedMercQuote(NO_PROFILE, UB::DQ_START_EVERYONE_TALKING_AT_END_OF_GAME, GetWorldTotalSeconds() + QUOTE_DELAY);
 			Check(SaveGame("dialogue", "dialogue"), "the game can be saved");
 			LoadSavedGame("dialogue");

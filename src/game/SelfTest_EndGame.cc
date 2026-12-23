@@ -7,8 +7,10 @@
 
 #include "Campaign_Types.h"
 #include "ContentManager.h"
+#include "Dialogue_Control.h"
 #include "Directories.h"
 #include "End_Game.h"
+#include "Faces.h"
 #include "Game_Clock.h"
 #include "GameInstance.h"
 #include "GameLoop.h"
@@ -32,7 +34,9 @@
 #include "Strategic_Movement.h"
 #include "StrategicMap.h"
 #include "Timer_Control.h"
+#include "UB_EndGame.h"
 #include "UB_MainQuest.h"
+#include "UB_Mercs.h"
 #include "UnfinishedBusiness.h"
 #include "UILayout.h"
 #include "VSurface.h"
@@ -41,6 +45,7 @@
 
 #include <string_theory/format>
 
+#include <algorithm>
 #include <map>
 #include <vector>
 
@@ -68,6 +73,59 @@ constexpr int TEST_CLIP_HEIGHT = 48;
 constexpr UINT32 TEST_CLIP_MIN_MS = 700;
 /** The frame in which the test presses SPACE during the video */
 constexpr int VIDEO_FRAMES_BEFORE_SPACE = 1;
+
+
+/** The player's own character of HireMercs(), who has the quotes of
+ * Unfinished Business */
+constexpr UINT8 IMP_PROFILE = NUM_HIRED - 1;
+/** How long the test waits for the goodbyes to end, in real time */
+constexpr UINT32 MAX_MS_FOR_GOODBYES = 60000;
+
+
+/** The lines queued since the test began to listen */
+std::vector<UB::GoodbyeLine> gLines;
+
+void RecordLine(UINT8 const character, UINT16 const quote)
+{
+	gLines.push_back({ character, quote });
+}
+
+
+void Listen()
+{
+	gLines.clear();
+	gOnCharacterDialogue = RecordLine;
+}
+
+
+ST::string LinesHeard(std::vector<UB::GoodbyeLine> const& lines)
+{
+	ST::string s;
+	for (UB::GoodbyeLine const& l : lines) s += ST::format(" {}:{}", l.profile, l.quote);
+	return s.empty() ? ST::string(" none") : s;
+}
+
+
+/** Who of the team can say goodbye in this test, which has no escort,
+ * vehicle, robot or merc on the way: everybody conscious with a face */
+std::vector<SOLDIERTYPE*> ExpectedSpeakers()
+{
+	std::vector<SOLDIERTYPE*> speakers;
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->face && s->bLife >= OKLIFE) speakers.push_back(s);
+	}
+	return speakers;
+}
+
+
+/** The lines of the goodbyes of the speakers */
+std::vector<UB::GoodbyeLine> LinesOf(std::vector<SOLDIERTYPE*> const& speakers)
+{
+	std::vector<UB::GoodbyeSpeaker> team;
+	for (SOLDIERTYPE const* const s : speakers) team.push_back({ s->ubProfile, s->ubWhatKindOfMercAmI });
+	return UB::GoodbyeLines(team);
+}
 
 
 /** How many rows the credits have that the game reads */
@@ -268,6 +326,7 @@ bool JA2EndingStep()
 		case START:
 			Check(GetProfile(MIGUEL).bMercStatus != MERC_IS_DEAD, "Miguel is alive");
 			Check(GetProfile(SKYRIDER).bMercStatus != MERC_IS_DEAD, "Skyrider is alive");
+			Listen();
 			InternalLeaveTacticalScreen(INTRO_SCREEN);
 			SetIntroType(INTRO_ENDING);
 			phase = VIDEOS;
@@ -293,6 +352,8 @@ bool JA2EndingStep()
 			if (guiCurrentScreen != CREDIT_SCREEN) return false;
 			Check(videos == std::vector<ST::string>{ INTRODIR "/throne_mig.smk", INTRODIR "/heli_flyby.smk", INTRODIR "/heli_sky.smk" },
 				ST::format("the end plays the three videos of Jagged Alliance 2, not {}", videos.size()));
+			Check(gLines.empty(), ST::format("nobody says goodbye in Jagged Alliance 2, heard{}", LinesHeard(gLines)));
+			gOnCharacterDialogue = nullptr;
 			Check(CreditsRows() == JA2_CREDITS_ROWS, ST::format("the credits of Jagged Alliance 2 have {} rows, not {}",
 				JA2_CREDITS_ROWS, CreditsRows()));
 			PressKey(SDLK_ESCAPE);
@@ -317,6 +378,16 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 	static FinalSectorVisits visits;
 	static UINT32 in_k16_since = 0;
 	static bool tried_map = false;
+	// The second time this merc is hurt below OKLIFE before the switch
+	static SOLDIERTYPE const* hurt = nullptr;
+	// When the goodbyes began, 0 until then
+	static UINT32 first_line_at = 0;
+	static std::vector<UB::GoodbyeLine> expected;
+	static int goodbyes_done = 0;
+	// The second time SPACE, ESC and BACKSPACE are pressed in the first line
+	static bool keys = false;
+	// How many goodbyes the test has skipped
+	static size_t skipped = 0;
 	// The video of the end plays
 	bool const video = data == EndingVideoData::TestClip;
 	static VideoSeen seen;
@@ -365,6 +436,20 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 
 		case LOADED:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
+			// A merc who is conscious but cannot talk says no goodbye
+			hurt = nullptr;
+			FOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				// Not the first merc, who has to see the enemy
+				if (s->sSector == UB::MISSILE_SECTOR && !UB::IsQualifiedMerc(*s) && s != &FirstMerc())
+				{
+					s->bLife = OKLIFE - 1;
+					hurt = s;
+					break;
+				}
+			}
+			Check(hurt != nullptr, "a merc without the quotes of Unfinished Business is in L15-3");
+			Check(hurt->bLife >= CONSCIOUSNESS, ST::format("{} is conscious", hurt->name));
 			EnemyInSight();
 			UseMissileSwitch();
 			phase = QUESTION;
@@ -415,10 +500,63 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			CheckMercsAfterTheEnd(before);
 			in_k16_since = GetJA2Clock();
 			tried_map = false;
+			first_line_at = 0;
+			expected.clear();
+			goodbyes_done = UB::GoodbyesDone();
+			keys = false;
+			skipped = 0;
+			Listen();
 			phase = IN_K16;
 			return false;
 
 		case IN_K16:
+			Check(guiPendingScreen != MAP_SCREEN, ST::format("the map does not open {}", when));
+			if (!gLines.empty() && first_line_at == 0)
+			{
+				// The goodbyes have begun in this frame: who says them
+				first_line_at = std::max(GetJA2Clock(), 1u);
+				Check(first_line_at - in_k16_since >= UB::GOODBYES_DELAY_MS,
+					ST::format("the goodbyes begin 2 s after K16, not {} ms", first_line_at - in_k16_since));
+				std::vector<SOLDIERTYPE*> const speakers = ExpectedSpeakers();
+				Check(UB::GoodbyeSpeakers() == speakers, ST::format("everybody conscious with a face says goodbye, {} mercs", speakers.size()));
+				expected = LinesOf(speakers);
+				CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+				{
+					if (s->sSector != UB::FINAL_SECTOR)
+					{
+						SLOGI("Self test: {} in {} {} a face", s->name, s->sSector.AsShortString(), s->face ? "has" : "has no");
+					}
+				}
+				Check(gLines.front() == UB::GoodbyeLine{ IMP_PROFILE, QUOTE_RENEWING_CAUSE_BUDDY_2_ON_TEAM },
+					ST::format("the player's own character says goodbye first, heard{}", LinesHeard(gLines)));
+				if (hurt)
+				{
+					Check(std::none_of(gLines.begin(), gLines.end(), [](UB::GoodbyeLine const& l) { return l.profile == hurt->ubProfile; }),
+						ST::format("{}, hurt below OKLIFE, says nothing", hurt->name));
+				}
+				SLOGI("Self test: {} goodbyes from {} mercs {}", gLines.size(), speakers.size(), when);
+			}
+			if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking && first_line_at != 0)
+			{
+				if (second && !keys)
+				{
+					// BACKSPACE stops a line in tactical, SPACE and ESC do
+					// nothing while the interface is locked
+					PressKey(SDLK_SPACE);
+					PressKey(SDLK_ESCAPE);
+					PressKey(SDLK_BACKSPACE);
+					keys = true;
+				}
+				else
+				{
+					InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+					++skipped;
+				}
+			}
+			if (first_line_at != 0)
+			{
+				Check(GetJA2Clock() - first_line_at < MAX_MS_FOR_GOODBYES, ST::format("the goodbyes end in time {}", when));
+			}
 			if (guiCurrentScreen != CREDIT_SCREEN)
 			{
 				CheckLockedDuringTheEnd("in K16", false);
@@ -428,15 +566,28 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 					GoToMapScreenFromTactical();
 					tried_map = true;
 				}
+				// Until the goodbyes are over
+				if (UB::GoodbyesDone() == goodbyes_done)
+				{
+					Check(first_line_at == 0 || gfDisableRegionActive, ST::format("the interface stays locked during the goodbyes {}", when));
+				}
 				return false;
 			}
+			gOnCharacterDialogue = nullptr;
 			Check(tried_map, "the interface is locked in K16");
 			CheckFinalSectorVisitedOnce(visits, when);
-			Check(GetJA2Clock() - in_k16_since >= UB::CREDITS_DELAY_MS,
-				ST::format("the credits follow 2 s after K16, not {} ms", GetJA2Clock() - in_k16_since));
+			Check(first_line_at != 0, ST::format("the mercs say goodbye {}", when));
+			Check(gLines == expected, ST::format("the goodbyes are{}, not{}", LinesHeard(expected), LinesHeard(gLines)));
+			Check(UB::GoodbyesDone() == goodbyes_done + 1, ST::format("the goodbyes end once {}, not {} times", when, UB::GoodbyesDone() - goodbyes_done));
+			Check(keys == second, "SPACE, ESC and BACKSPACE are pressed in the first goodbye");
+			// Each goodbye plays until the test skips it, the keys may skip
+			// more than one
+			Check(second || skipped == expected.size(), ST::format("each goodbye is said, {} of {}", skipped, expected.size()));
+			SLOGI("Self test: the test skipped {} of {} goodbyes {}", skipped, expected.size(), when);
 			Check(CreditsRows() == UB_CREDITS_ROWS, ST::format("the credits of Unfinished Business have {} rows, not {}",
 				UB_CREDITS_ROWS, CreditsRows()));
-			SLOGI("Self test: the credits began {} ms after K16 {}", GetJA2Clock() - in_k16_since, when);
+			SLOGI("Self test: the credits began {} ms after K16 and {} ms after the first goodbye {}",
+				GetJA2Clock() - in_k16_since, GetJA2Clock() - first_line_at, when);
 			PressKey(SDLK_ESCAPE);
 			phase = MENU;
 			return false;

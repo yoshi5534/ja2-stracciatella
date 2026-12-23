@@ -105,12 +105,6 @@ void TalkAboutTheCrash()
 }
 
 
-/** A delayed event that comes in a later part of stage 5 */
-void LaterEvent(UINT16 const quote, char const* const part)
-{
-	SLOGI("Delayed quote {#x} of Unfinished Business comes in stage {}", quote, part);
-}
-
 }
 
 
@@ -248,16 +242,15 @@ void SayDelayedMercQuote(UINT32 const event_param)
 			SayNoteQuotes(static_cast<UINT8>(profile));
 			break;
 
-		case DQ_START_EVERYONE_TALKING_AT_END_OF_GAME:
-			LaterEvent(quote, "5f");
-			break;
-
 		case DQ_SHOW_RADIO_LOCATOR:
 		case DQ_MORRIS_NOTE_DISPLAY_NOTE_2:
 		case DQ_FADE_OUT_TO_END_GAME_CINEMATIC:
+		case DQ_START_EVERYONE_TALKING_AT_END_OF_GAME:
 			// Stage 3c shows the locator of the door and fades out to the
 			// ending without this event. The note shows in one message,
-			// not in two (plan decision 2 of stage 5e).
+			// not in two (plan decision 2 of stage 5e). Both pauses of 2 s
+			// at the end run on the game clock, which goes on while the
+			// interface is locked (plan decision 1 of stage 5f).
 			SLOGD("Delayed quote {#x} of Unfinished Business is not used", quote);
 			break;
 
