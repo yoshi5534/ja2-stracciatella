@@ -2142,14 +2142,23 @@ static void SetItemPoolLocator(ITEM_POOL* pItemPool, ITEM_POOL_LOCATOR_HOOK Call
 	{
 		if (i->pItemPool == pItemPool) l = i;
 	}
-	if (l == NULL) l = GetFreeFlashItemSlot();
-	if (l == NULL) return;
+	if (l == NULL)
+	{
+		l = GetFreeFlashItemSlot();
+		if (l == NULL) return;
+		l->Callback = Callback;
+	}
+	else if (Callback != NULL)
+	{
+		// Keep the callback of the first reveal unless a new one comes, the
+		// callback of a spotted mine ends a UI lock
+		l->Callback = Callback;
+	}
 
 	l->pItemPool         = pItemPool;
 	l->bFlashColor       = 59;
 	l->bRadioFrame       = 0;
 	l->uiLastFrameUpdate = GetJA2Clock();
-	l->Callback          = Callback;
 	l->ubFlags           = ITEM_LOCATOR_LOCKED;
 }
 
