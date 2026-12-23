@@ -1915,8 +1915,9 @@ constexpr Test TESTS[] = {
 	{ "trade-before-battle", TradeBeforeBattleStep, 2 * MAX_FRAMES },
 	{ "strength", [] { return StrengthStep(DIF_LEVEL_EASY); } },
 	{ "strength-hard", [] { return StrengthStep(DIF_LEVEL_HARD); } },
-	{ "fan", [] { return FanStep(DIF_LEVEL_EASY); } },
-	{ "fan-hard", [] { return FanStep(DIF_LEVEL_HARD); } },
+	// The alarm of the fan rings for some seconds of real time
+	{ "fan", [] { return FanStep(DIF_LEVEL_EASY); }, 4 * MAX_FRAMES },
+	{ "fan-hard", [] { return FanStep(DIF_LEVEL_HARD); }, 4 * MAX_FRAMES },
 	// Waits for the squad to get up after the crash, then for the enemies in
 	// the tunnels
 	{ "fanblast", [] { return FanBlastStep(DIF_LEVEL_MEDIUM); }, 2 * MAX_FRAMES },

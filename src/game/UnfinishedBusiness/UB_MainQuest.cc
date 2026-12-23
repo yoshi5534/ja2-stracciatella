@@ -34,6 +34,7 @@
 #include "TileDef.h"
 #include "Timer_Control.h"
 #include "UB_Companions.h"
+#include "UB_Quotes.h"
 #include "UB_StrategicAI.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
@@ -253,6 +254,7 @@ static bool IsAliveFrom(GridNo const start)
 
 void UB::OnSoldierDied(SOLDIERTYPE const& s)
 {
+	OnComplexTopDeath();
 	if (!IsPowerPlantLoaded()) return;
 
 	int const alive = std::count_if(std::begin(FAN_GUARD_GRIDNOS), std::end(FAN_GUARD_GRIDNOS), IsAliveFrom);
@@ -400,6 +402,7 @@ void UB::OnExplosionDamage(GridNo const gridno, INT8 const level)
 	if (!BlowUpFan(state)) return;
 	SaveMainQuestState(state);
 	AddTunnelEnemies();
+	SayFanBlownUp();
 
 	// The way through stays open for good. A stopped fan has the exit already.
 	{
@@ -442,6 +445,7 @@ void UB::OnFortifiedDoorSwitch()
 	if (state.fortified_door_open) return;
 	state.fortified_door_open = true;
 	SaveMainQuestState(state);
+	SayFortifiedDoorOpened();
 }
 
 

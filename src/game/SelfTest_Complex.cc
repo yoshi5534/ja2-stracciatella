@@ -3,18 +3,25 @@
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
+#include "Action_Items.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
 #include "Auto_Resolve.h"
+#include "Button_System.h"
 #include "Campaign_Types.h"
 #include "Dialogue_Control.h"
 #include "Exit_Grids.h"
 #include "Explosion_Control.h"
+#include "Faces.h"
 #include "Game_Clock.h"
+#include "Game_Event_Hook.h"
+#include "Game_Events.h"
 #include "GridSquare.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "Handle_Doors.h"
+#include "Handle_UI.h"
+#include "Interface.h"
 #include "Isometric_Utils.h"
 #include "Item_Types.h"
 #include "Items.h"
@@ -29,18 +36,22 @@
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Add.h"
+#include "Soldier_Ani.h"
 #include "Soldier_Control.h"
 #include "Soldier_Create.h"
+#include "Soldier_Profile.h"
 #include "Soldier_Tile.h"
 #include "Strategic_Movement.h"
 #include "Structure.h"
 #include "StrategicMap.h"
 #include "UB_Campaign.h"
 #include "UB_MainQuest.h"
+#include "UB_Quotes.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
+#include "World_Items.h"
 
 #include <string_theory/format>
 
@@ -48,6 +59,8 @@
 #include <map>
 #include <span>
 #include <stdexcept>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 using namespace SelfTest;
@@ -97,6 +110,9 @@ bool SelfTest::Entry::Step(SGPSector const& sector, SGPSector const& from)
 	switch (phase)
 	{
 		case QUIET:
+			// Without sound a line lasts 60 ms of real time per character. Skip
+			// it, as the player can.
+			if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
 			if (!DialogueQueueIsEmptyAndNobodyIsTalking())
 			{
 				Check(++frames < MAX_FRAMES_TALKING, ST::format("the mercs stop talking in {}", gWorldSector.AsLongString()));
@@ -563,6 +579,338 @@ void LiberateComplex()
 	Check(UB::WasSectorLiberated(UB::COMPLEX_SECTOR), "K15-1 has been liberated");
 }
 
+
+/** The player's own character of HireMercs(), who has the quotes of
+ * Unfinished Business. He stands in for Gaston, for whom the same rules
+ * hold here. */
+constexpr ProfileID IMP = NUM_HIRED - 1;
+/** Buttons of the door menu, by where they are from cancel in its middle:
+ * the menu is a square of three by three buttons, 20 pixels apart
+ * (PopupDoorOpenMenu in Interface.cc) */
+struct DoorMenuPlace { INT16 x; INT16 y; };
+constexpr DoorMenuPlace CANCEL_DOOR{ 0, 0 };
+constexpr DoorMenuPlace BOOT_DOOR{ -20, 20 };
+constexpr INT16 DOOR_MENU_STEP = 20;
+
+
+/** The quotes since the test began to listen */
+std::vector<std::pair<ProfileID, UINT16>> gQuotes;
+
+void RecordQuote(UINT8 const character, UINT16 const quote)
+{
+	gQuotes.emplace_back(character, quote);
+}
+
+
+/** Who has said the quote */
+std::vector<ProfileID> SaidBy(UINT16 const quote)
+{
+	std::vector<ProfileID> who;
+	for (auto const& [merc, q] : gQuotes)
+	{
+		if (q == quote) who.push_back(merc);
+	}
+	return who;
+}
+
+
+ST::string Heard()
+{
+	ST::string s;
+	for (auto const& [merc, q] : gQuotes) s += ST::format(" {}:{}", merc, q);
+	return s.empty() ? ST::string(" none") : s;
+}
+
+
+void Listen()
+{
+	gQuotes.clear();
+	gOnCharacterDialogue = RecordQuote;
+}
+
+
+SOLDIERTYPE& Merc(ProfileID const id)
+{
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(id);
+	Check(s != nullptr, ST::format("merc {} is on the team", id));
+	return *s;
+}
+
+
+bool HasQuestFlag(UINT32 const flag)
+{
+	return UB::LoadMainQuestState().flags & flag;
+}
+
+
+/** The quotes of DelayedMercQuote() still to come, as merc, quote and
+ * seconds from now. They are taken out of the events, so that none comes
+ * later. */
+std::vector<std::tuple<ProfileID, UINT16, UINT32>> TakeDelayedQuotes()
+{
+	UINT32 const now = GetWorldTotalSeconds();
+	std::vector<std::tuple<ProfileID, UINT16, UINT32>> quotes;
+	for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+	{
+		if (e->ubCallbackID != EVENT_UB_DELAYED_MERC_QUOTE) continue;
+		quotes.emplace_back(static_cast<ProfileID>(e->uiParam & 0xFFFF), static_cast<UINT16>(e->uiParam >> 16), e->uiTimeStamp - now);
+	}
+	DeleteAllStrategicEventsOfType(EVENT_UB_DELAYED_MERC_QUOTE);
+	return quotes;
+}
+
+
+/** The tile of the action item with this action on the loaded map */
+GridNo ActionItemTile(INT8 const action)
+{
+	CFOR_EACH_WORLD_BOMB(wb)
+	{
+		WORLDITEM const& w = GetWorldItem(wb.iItemIndex);
+		if (w.o.usItem == ACTION_ITEM && w.o.bActionValue == action) return w.sGridNo;
+	}
+	Check(false, ST::format("{} has an action item {}", gWorldSector.AsLongString(), action));
+	return NOWHERE;
+}
+
+
+/** An action item for the test under the merc, as on the maps */
+void PlaceActionItem(GridNo const tile, INT8 const action)
+{
+	OBJECTTYPE o;
+	CreateItem(ACTION_ITEM, 100, &o);
+	o.bActionValue   = action;
+	o.bDetonatorType = BOMB_PRESSURE;
+	o.fFlags        |= OBJECT_ARMED_BOMB;
+	o.bTrap          = INT8_MAX;
+	AddItemToPool(tile, &o, INVISIBLE, 0, WORLD_ITEM_ARMED_BOMB, 0);
+}
+
+
+/** The merc steps on the tile and the action items there go off with the
+ * next frames */
+void StepOn(SOLDIERTYPE& s, GridNo const tile)
+{
+	Check(TeleportSoldier(s, tile, true), ST::format("{} can go to tile {}", s.name, tile));
+	gQuotes.clear();
+	SetOffBombsInGridNo(&s, tile, FALSE, 0);
+}
+
+
+/** Returns true once the action items that went off have done what they do */
+bool ActionItemsDone(int& frames)
+{
+	if (gubElementsOnExplosionQueue == 0) return true;
+	Check(++frames < MAX_FRAMES_EXPLODING, "the action item goes off");
+	return false;
+}
+
+
+/** Takes the wire cutters from the mercs in the sector, the one given
+ * gets a pair if any */
+void HandWireCuttersTo(SOLDIERTYPE* const to)
+{
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (!s->bInSector) continue;
+		for (INT8 slot = FindObj(s, WIRECUTTERS); slot != NO_SLOT; slot = FindObj(s, WIRECUTTERS))
+		{
+			DeleteObj(&s->inv[slot]);
+		}
+	}
+	if (to) CreateItem(WIRECUTTERS, 100, &to->inv[BIGPOCK1POS]);
+}
+
+
+/** A merc in the sector other than this one and the player's character */
+SOLDIERTYPE& OtherMercThan(SOLDIERTYPE const& s)
+{
+	FOR_EACH_IN_TEAM(o, OUR_TEAM)
+	{
+		if (o->bInSector && o != &s && o->ubProfile != IMP) return *o;
+	}
+	throw std::runtime_error("expected: another merc in the sector");
+}
+
+
+/** The first merc stands next to the gate, facing it straight, so that the
+ * door menu lets him kick it */
+void FirstMercAtGate()
+{
+	SOLDIERTYPE& s = FirstMerc();
+	for (UINT8 d = 0; d != NUM_WORLD_DIRECTIONS; d += 2)
+	{
+		GridNo const g = NewGridNo(UB::TUNNEL_GATE_GRIDNO, DirectionInc(OppositeDirection(d)));
+		if (g == UB::TUNNEL_GATE_GRIDNO || !IsLocationSittableExcludingPeople(g, 0)) continue;
+		Check(TeleportSoldier(s, g, true), ST::format("{} can go to tile {}", s.name, g));
+		EVENT_SetSoldierDirection(&s, d);
+		EVENT_SetSoldierDesiredDirection(&s, d);
+		return;
+	}
+	Check(false, "a merc can stand straight in front of the gate");
+}
+
+
+GUI_BUTTON* ButtonAt(INT16 const x, INT16 const y)
+{
+	for (GUI_BUTTON* const b : ButtonList)
+	{
+		if (b && b->X() == x && b->Y() == y) return b;
+	}
+	return nullptr;
+}
+
+
+/** The button of the open door menu at the place */
+GUI_BUTTON* DoorMenuButton(DoorMenuPlace const place)
+{
+	for (GUI_BUTTON* const centre : ButtonList)
+	{
+		if (!centre) continue;
+		bool square = true;
+		for (INT16 dx = -DOOR_MENU_STEP; dx <= DOOR_MENU_STEP; dx += DOOR_MENU_STEP)
+		{
+			for (INT16 dy = -DOOR_MENU_STEP; dy <= DOOR_MENU_STEP; dy += DOOR_MENU_STEP)
+			{
+				if (!ButtonAt(centre->X() + dx, centre->Y() + dy)) square = false;
+			}
+		}
+		if (square) return ButtonAt(centre->X() + place.x, centre->Y() + place.y);
+	}
+	return nullptr;
+}
+
+
+/** The first merc chooses in the door menu of the gate, as the player does */
+void ChooseAtGate(DoorMenuPlace const place)
+{
+	SOLDIERTYPE& s = FirstMerc();
+	DOOR* const gate = FindDoorInfoAtGridNo(UB::TUNNEL_GATE_GRIDNO);
+	Check(gate != nullptr, "the gate is locked");
+	s.ubDoorHandleCode = HANDLE_DOOR_OPEN;
+	InitDoorOpenMenu(&s, gate, FALSE);
+	Check(gfInOpenDoorMenu, "the door menu is open");
+	GUI_BUTTON* const b = DoorMenuButton(place);
+	Check(b != nullptr && b->Enabled(), ST::format("the door menu has an enabled button at {} {} from cancel", place.x, place.y));
+	b->ClickCallback(b, MSYS_CALLBACK_REASON_POINTER_DWN);
+	b->ClickCallback(b, MSYS_CALLBACK_REASON_POINTER_UP);
+	Check(!gfInOpenDoorMenu, "the door menu is closed");
+}
+
+
+/** The hint at the gate in K14-1: a merc with the quotes of Unfinished
+ * Business says to look for another way when the squad has no wire
+ * cutters, with every failure until a kick, a blast or the crowbar gives
+ * up on the gate once. */
+void CheckGateHint()
+{
+	SOLDIERTYPE& s = FirstMerc();
+	FirstMercAtGate();
+	LockGate();
+	Listen();
+	HandWireCuttersTo(nullptr);
+
+	// With only mercs of A.I.M. nobody says anything, and the merc kicks
+	SOLDIERTYPE& imp = Merc(IMP);
+	Check(imp.bInSector, "the player's character is at the gate");
+	UINT8 const imp_type = imp.ubWhatKindOfMercAmI;
+	imp.ubWhatKindOfMercAmI = MERC_TYPE__AIM_MERC;
+	UseDoor(UB::TUNNEL_GATE_GRIDNO, HANDLE_DOOR_FORCE);
+	Check(HasHeardNoise() && gQuotes.empty(), ST::format("with only mercs of A.I.M. the merc kicks the gate, heard:{}", Heard()));
+	imp.ubWhatKindOfMercAmI = imp_type;
+	ForgetNoise();
+
+	// With wire cutters in the squad neither
+	SOLDIERTYPE& other = OtherMercThan(s);
+	HandWireCuttersTo(&other);
+	UseDoor(UB::TUNNEL_GATE_GRIDNO, HANDLE_DOOR_FORCE);
+	Check(HasHeardNoise() && gQuotes.empty(), ST::format("with wire cutters the merc kicks the gate, heard:{}", Heard()));
+	HandWireCuttersTo(nullptr);
+	ForgetNoise();
+	Check(!HasQuestFlag(UB::MQF_GATE_QUOTE_SAID), "the gate quote has not been said yet");
+
+	// Cancel in the door menu: the quote, not yet for good
+	FirstMercAtGate();
+	ChooseAtGate(CANCEL_DOOR);
+	Check(SaidBy(QUOTE_IMPATIENT_QUOTE) == std::vector<ProfileID>{ IMP },
+		ST::format("on cancel at the gate merc {} says quote {}, heard:{}", IMP, QUOTE_IMPATIENT_QUOTE, Heard()));
+	Check(!HasQuestFlag(UB::MQF_GATE_QUOTE_SAID), "cancel does not use the gate quote up");
+
+	// The first kick: the quote, and the merc gives up
+	gQuotes.clear();
+	UINT16 const anim = s.usAnimState;
+	ChooseAtGate(BOOT_DOOR);
+	Check(SaidBy(QUOTE_IMPATIENT_QUOTE) == std::vector<ProfileID>{ IMP },
+		ST::format("on the first kick at the gate merc {} says quote {}, heard:{}", IMP, QUOTE_IMPATIENT_QUOTE, Heard()));
+	Check(HasQuestFlag(UB::MQF_GATE_QUOTE_SAID), "the gate quote has been said");
+	Check(s.usAnimState == anim && s.usAnimState != KICK_DOOR, ST::format("{} does not kick the gate", s.name));
+	Check(FindDoorInfoAtGridNo(UB::TUNNEL_GATE_GRIDNO) != nullptr && !IsDoorOpen(UB::TUNNEL_GATE_GRIDNO), "the gate stays closed");
+	Check(!HasHeardNoise(), "giving up on the gate makes no noise");
+
+	// The second kick goes as before
+	gQuotes.clear();
+	ChooseAtGate(BOOT_DOOR);
+	Check(s.usAnimState == KICK_DOOR, ST::format("{} kicks the gate the second time", s.name));
+	Check(gQuotes.empty(), ST::format("nobody says anything on the second kick, heard:{}", Heard()));
+	// Without waiting for the kick, which CheckGate() does by itself
+	ChangeSoldierState(&s, STANDING, 0, TRUE);
+	UnSetUIBusy(&s);
+	gOnCharacterDialogue = nullptr;
+}
+
+
+/** An enemy turns up in K15, without anything to drop when he dies: items
+ * that flash on the ground when the squad leaves would outlast the map. */
+SOLDIERTYPE& EnemyInSector()
+{
+	SECTORINFO& info = SectorInfo[gWorldSector.AsByte()];
+	++info.ubNumTroops;
+	++info.ubTroopsInBattle;
+	SOLDIERTYPE* const enemy = TacticalCreateEnemySoldier(SOLDIER_CLASS_ARMY);
+	Check(enemy != nullptr, "an enemy can be created");
+	for (OBJECTTYPE& o : enemy->inv) DeleteObj(&o);
+	enemy->sInsertionGridNo = FindGridNoFromSweetSpot(&FirstMerc(), FirstMerc().sGridNo, 10);
+	enemy->bOrders = STATIONARY;
+	AddSoldierToSector(enemy);
+	Check(enemy->bInSector, "the enemy is in the sector");
+	return *enemy;
+}
+
+
+/** The soldier dies the way the game lets everybody die who has no life left. */
+void Kill(SOLDIERTYPE& s)
+{
+	s.bLife = 0;
+	BOOLEAN made_corpse;
+	HandleSoldierDeath(&s, &made_corpse);
+	Check(s.uiStatusFlags & SOLDIER_DEAD, ST::format("{} is dead", s.name));
+}
+
+
+/** When the last enemy in K15 dies, a merc with the quotes of Unfinished
+ * Business says so 5 s later, once in a game */
+void CheckComplexTopCleared()
+{
+	TakeDelayedQuotes();
+	Check(!HasQuestFlag(UB::MQF_COMPLEX_TOP_CLEARED), "the enemies in K15 have not all died yet");
+	SOLDIERTYPE& first = EnemyInSector();
+	SOLDIERTYPE& second = EnemyInSector();
+	Kill(first);
+	auto quotes = TakeDelayedQuotes();
+	Check(quotes.empty() && !HasQuestFlag(UB::MQF_COMPLEX_TOP_CLEARED), "nobody says anything when the first of two enemies dies");
+	Kill(second);
+	quotes = TakeDelayedQuotes();
+	Check(quotes.size() == 1 && std::get<0>(quotes[0]) == IMP && std::get<1>(quotes[0]) == QUOTE_WONT_RENEW_CONTRACT_LAME_REFUSAL &&
+		std::get<2>(quotes[0]) == UB::COMPLEX_TOP_QUOTE_DELAY,
+		ST::format("when the last enemy in K15 dies merc {} says quote {} in {} s, {} quotes", IMP, QUOTE_WONT_RENEW_CONTRACT_LAME_REFUSAL,
+		UB::COMPLEX_TOP_QUOTE_DELAY, quotes.size()));
+	Check(HasQuestFlag(UB::MQF_COMPLEX_TOP_CLEARED), "the enemies in K15 count as all dead");
+	// Once in a game
+	Kill(EnemyInSector());
+	quotes = TakeDelayedQuotes();
+	Check(quotes.empty(), "nobody says anything when the next enemy dies");
+	CheckForEndOfBattle(FALSE);
+}
+
 }
 
 
@@ -582,6 +930,8 @@ bool SelfTest::GateStep()
 
 		case LANDING:
 			if (!Land()) return false;
+			// A merc with the quotes of Unfinished Business goes along
+			if (UB::IsActive()) SwapIntoFirstSquad(IMP);
 			entry.Leave();
 			phase = IN_J13;
 			return false;
@@ -618,6 +968,7 @@ bool SelfTest::GateStep()
 		case IN_K14:
 			if (!entry.Step(UB::SECOND_TUNNEL_SECTOR, SGPSector(13, 11, 1))) return false;
 			Check(!HasHeardNoise(), "the enemies in the complex have heard nothing yet");
+			CheckGateHint();
 			CheckGate();
 			BlowUpStructure();
 			frames = 0;
@@ -651,8 +1002,8 @@ bool SelfTest::GateStep()
 
 bool SelfTest::FortifiedDoorStep()
 {
-	static enum { START, LANDING, IN_COMPLEX_CLOSED, IN_TOWN, IN_K15, SWITCHING, LOADED_SWITCHED, IN_COMPLEX_OPEN,
-		LOADED_OPEN, JA2_IN_K15, JA2_SWITCHING } phase = START;
+	static enum { START, LANDING, IN_COMPLEX_CLOSED, SEEING_DOOR, SEEING_DOOR_AGAIN, IN_TOWN, IN_K15, SWITCHING,
+		SWITCHING_AGAIN, LOADED_SWITCHED, IN_COMPLEX_OPEN, LOADED_OPEN, JA2_IN_K15, JA2_SWITCHING } phase = START;
 	static Entry entry;
 	static int frames = 0;
 	SGPSector const from_tunnel = UB::SECOND_TUNNEL_SECTOR;
@@ -668,6 +1019,8 @@ bool SelfTest::FortifiedDoorStep()
 
 		case LANDING:
 			if (!Land()) return false;
+			// A merc with the quotes of Unfinished Business goes along
+			if (UB::IsActive()) SwapIntoFirstSquad(IMP);
 			entry.Leave();
 			phase = UB::IsActive() ? IN_COMPLEX_CLOSED : JA2_IN_K15;
 			return false;
@@ -676,6 +1029,27 @@ bool SelfTest::FortifiedDoorStep()
 			if (!entry.Step(UB::COMPLEX_SECTOR, from_tunnel)) return false;
 			CheckFortifiedDoor(false, "before the switch is used");
 			CheckDoorPaths(FORTIFIED_DOORS);
+			// A merc of A.I.M. sees the door: another one says something about it
+			Check(!HasQuestFlag(UB::MQF_FORTIFIED_DOOR_SEEN), "nobody has seen the fortified door yet");
+			Listen();
+			StepOn(FirstMerc(), ActionItemTile(ACTION_ITEM_SEE_FORTIFIED_DOOR));
+			frames = 0;
+			phase = SEEING_DOOR;
+			return false;
+
+		case SEEING_DOOR:
+			if (!ActionItemsDone(frames)) return false;
+			Check(SaidBy(QUOTE_LENGTH_OF_CONTRACT) == std::vector<ProfileID>{ IMP },
+				ST::format("at the fortified door merc {} says quote {}, heard:{}", IMP, QUOTE_LENGTH_OF_CONTRACT, Heard()));
+			Check(HasQuestFlag(UB::MQF_FORTIFIED_DOOR_SEEN), "the fortified door counts as seen");
+			StepOn(Merc(IMP), ActionItemTile(ACTION_ITEM_SEE_FORTIFIED_DOOR));
+			frames = 0;
+			phase = SEEING_DOOR_AGAIN;
+			return false;
+
+		case SEEING_DOOR_AGAIN:
+			if (!ActionItemsDone(frames)) return false;
+			Check(gQuotes.empty(), ST::format("nobody says anything at the fortified door the second time, heard:{}", Heard()));
 			entry.Leave();
 			phase = IN_TOWN;
 			return false;
@@ -691,6 +1065,7 @@ bool SelfTest::FortifiedDoorStep()
 			if (!entry.Step(K15, K14)) return false;
 			CheckDoorPaths(COMPLEX_DOORS);
 			Check(!UB::LoadMainQuestState().fortified_door_open, "the switch has not been used yet");
+			gQuotes.clear();
 			ActivateSwitchInGridNo(&FirstMerc(), FORTIFIED_DOOR_SWITCH_GRIDNO);
 			frames = 0;
 			phase = SWITCHING;
@@ -701,6 +1076,19 @@ bool SelfTest::FortifiedDoorStep()
 			Check(UB::LoadMainQuestState().fortified_door_open, "the switch in K15 has opened the fortified door");
 			// Not the door of K15
 			Check(!IsDoorOpen(COMPLEX_DOORS[1]), ST::format("the door on tile {} in K15 stays closed", COMPLEX_DOORS[1]));
+			Check(SaidBy(QUOTE_COMMENT_BEFORE_HANG_UP) == std::vector<ProfileID>{ IMP },
+				ST::format("on opening the fortified door merc {} says quote {}, heard:{}", IMP, QUOTE_COMMENT_BEFORE_HANG_UP, Heard()));
+			// Only the first time
+			gQuotes.clear();
+			ActivateSwitchInGridNo(&FirstMerc(), FORTIFIED_DOOR_SWITCH_GRIDNO);
+			frames = 0;
+			phase = SWITCHING_AGAIN;
+			return false;
+
+		case SWITCHING_AGAIN:
+			if (!WaitForExplosion(frames)) return false;
+			Check(gQuotes.empty(), ST::format("nobody says anything when the switch is used again, heard:{}", Heard()));
+			gOnCharacterDialogue = nullptr;
 			Save("switched");
 			Load("switched");
 			phase = LOADED_SWITCHED;
@@ -737,12 +1125,19 @@ bool SelfTest::FortifiedDoorStep()
 					FindStructure(g, STRUCTURE_ANYDOOR) ? "a" : "no", g);
 			}
 			SetOffBombsByFrequency(&FirstMerc(), FORTIFIED_DOOR_FREQUENCY);
+			// The action items of the fortified door and the fan do nothing
+			Listen();
+			PlaceActionItem(FirstMerc().sGridNo, ACTION_ITEM_SEE_FORTIFIED_DOOR);
+			PlaceActionItem(FirstMerc().sGridNo, ACTION_ITEM_SEE_POWER_GEN_FAN);
+			SetOffBombsInGridNo(&FirstMerc(), FirstMerc().sGridNo, FALSE, 0);
 			frames = 0;
 			phase = JA2_SWITCHING;
 			return false;
 
 		case JA2_SWITCHING:
 			if (!WaitForExplosion(frames)) return false;
+			Check(gQuotes.empty(), ST::format("in Jagged Alliance 2 nobody says anything, heard:{}", Heard()));
+			gOnCharacterDialogue = nullptr;
 			CheckNoUBState();
 			return true;
 	}
@@ -1090,6 +1485,8 @@ bool SelfTest::ComplexWalkStep()
 
 		case LANDING:
 			if (!Land()) return false;
+			// A merc with the quotes of Unfinished Business goes along
+			SwapIntoFirstSquad(IMP);
 			RemoveEnemiesOnTheWay();
 			entry.Leave();
 			phase = IN_J14;
@@ -1115,6 +1512,7 @@ bool SelfTest::ComplexWalkStep()
 			OpenDoors(UB::TUNNEL_GATE_GRIDNO);
 			Check(!IsExitReachable(UB::COMPLEX_SECTOR), "the closed gate keeps the squad from the way to K15-1");
 			SquadTo(Squad(), WayTo(UB::TUNNEL_GATE_GRIDNO, "the gate"), 3);
+			Listen();
 			kicks = 0;
 			phase = KICKING;
 			return false;
@@ -1125,8 +1523,16 @@ bool SelfTest::ComplexWalkStep()
 			{
 				Check(++kicks <= MAX_KICKS, ST::format("the gate gives in after at most {} kicks", MAX_KICKS));
 				UseDoor(UB::TUNNEL_GATE_GRIDNO, HANDLE_DOOR_FORCE);
+				if (kicks == 1)
+				{
+					// The squad has no wire cutters: with the first kick a merc says to look for another way, and the merc gives up
+					Check(SaidBy(QUOTE_IMPATIENT_QUOTE) == std::vector<ProfileID>{ IMP } && HasQuestFlag(UB::MQF_GATE_QUOTE_SAID),
+						ST::format("on the first kick at the gate merc {} says quote {}, heard:{}", IMP, QUOTE_IMPATIENT_QUOTE, Heard()));
+					Check(FindDoorInfoAtGridNo(UB::TUNNEL_GATE_GRIDNO) != nullptr, "the first kick does not break the lock");
+				}
 				return false;
 			}
+			Check(SaidBy(QUOTE_IMPATIENT_QUOTE).size() == 1, ST::format("the gate quote comes once, heard:{}", Heard()));
 			if (!IsDoorOpen(UB::TUNNEL_GATE_GRIDNO))
 			{
 				Check(++frames < MAX_FRAMES_EXPLODING, "the gate opens");
@@ -1153,6 +1559,7 @@ bool SelfTest::ComplexWalkStep()
 
 		case TO_K15:
 			if (!HasArrived(K15, frames)) return false;
+			CheckComplexTopCleared();
 			OpenDoors();
 			SquadTo(Squad(), WayTo(FORTIFIED_DOOR_SWITCH_GRIDNO, "the switch of the fortified door"), 3);
 			ActivateSwitchInGridNo(&FirstMerc(), FORTIFIED_DOOR_SWITCH_GRIDNO);

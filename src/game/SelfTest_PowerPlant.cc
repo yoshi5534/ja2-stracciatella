@@ -4,20 +4,25 @@
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
+#include "Action_Items.h"
 #include "Animation_Control.h"
 #include "Campaign_Types.h"
 #include "Dialogue_Control.h"
 #include "Exit_Grids.h"
 #include "Explosion_Control.h"
+#include "Faces.h"
 #include "Facts.h"
 #include "GameScreen.h"
 #include "Game_Clock.h"
+#include "Game_Event_Hook.h"
+#include "Game_Events.h"
 #include "GameLoop.h"
 #include "Item_Types.h"
 #include "Logger.h"
 #include "Map_Screen_Interface_Bottom.h"
 #include "Overhead.h"
 #include "Queen_Command.h"
+#include "Render_Fun.h"
 #include "Quests.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
@@ -25,18 +30,25 @@
 #include "Soldier_Ani.h"
 #include "Soldier_Profile.h"
 #include "Soldier_Control.h"
+#include "Soldier_Create.h"
 #include "Soldier_Init_List.h"
 #include "Soldier_Tile.h"
+#include "Sound_Control.h"
+#include "Squads.h"
 #include "Structure.h"
 #include "Structure_Wrap.h"
 #include "Strategic.h"
 #include "StrategicMap.h"
 #include "TileDat.h"
 #include "TileDef.h"
+#include "Timer_Control.h"
 #include "UB_MainQuest.h"
+#include "UB_Mercs.h"
+#include "UB_Quotes.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "WorldDef.h"
+#include "World_Items.h"
 
 #include <string_theory/format>
 
@@ -44,6 +56,8 @@
 #include <iterator>
 #include <span>
 #include <stdexcept>
+#include <utility>
+#include <vector>
 
 using namespace SelfTest;
 
@@ -309,6 +323,169 @@ void Save(ST::string const& name)
 /** Frames until the explosion is over */
 constexpr int MAX_FRAMES_EXPLODING = 600;
 
+/** The player's own character of HireMercs(), who has the quotes of
+ * Unfinished Business, without those about the running fan. He stands in
+ * for Gaston, for whom the same rules hold. */
+constexpr ProfileID IMP = NUM_HIRED - 1;
+/** How long the alarm may take for two rings, in ms of GetJA2Clock() */
+constexpr UINT32 MAX_MS_TWO_RINGS = 2 * UB::ALARM_INTERVAL_MS + 4000;
+
+
+/** The quotes since the test began to listen */
+std::vector<std::pair<ProfileID, UINT16>> gQuotes;
+
+void RecordQuote(UINT8 const character, UINT16 const quote)
+{
+	gQuotes.emplace_back(character, quote);
+}
+
+
+/** Who has said the quote */
+std::vector<ProfileID> SaidBy(UINT16 const quote)
+{
+	std::vector<ProfileID> who;
+	for (auto const& [merc, q] : gQuotes)
+	{
+		if (q == quote) who.push_back(merc);
+	}
+	return who;
+}
+
+
+ST::string Heard()
+{
+	ST::string s;
+	for (auto const& [merc, q] : gQuotes) s += ST::format(" {}:{}", merc, q);
+	return s.empty() ? ST::string(" none") : s;
+}
+
+
+/** The rings of the alarm since the test began to count them */
+int gRings = 0;
+
+void RecordSample(char const* const file)
+{
+	if (ST::string(file).to_lower() == UB::ALARM_SOUND) ++gRings;
+}
+
+
+SOLDIERTYPE& Merc(ProfileID const id)
+{
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(id);
+	Check(s != nullptr, ST::format("merc {} is on the team", id));
+	return *s;
+}
+
+
+bool IsFlagSet(UINT32 const flag)
+{
+	return UB::LoadMainQuestState().flags & flag;
+}
+
+
+void SetFlag(UINT32 const flag, bool const on)
+{
+	UB::MainQuestState state = UB::LoadMainQuestState();
+	if (on) state.flags |= flag; else state.flags &= ~flag;
+	UB::SaveMainQuestState(state);
+}
+
+
+/** Skip the line of the talking face, as the player can: without sound a
+ * line lasts 60 ms of real time per character */
+void SkipTalk()
+{
+	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+}
+
+
+/** The merc steps on the action item of the fan in J13, which goes off with
+ * the next frames */
+void SeeFan(SOLDIERTYPE& s)
+{
+	GridNo tile = NOWHERE;
+	CFOR_EACH_WORLD_BOMB(wb)
+	{
+		WORLDITEM const& w = GetWorldItem(wb.iItemIndex);
+		if (w.o.usItem == ACTION_ITEM && w.o.bActionValue == ACTION_ITEM_SEE_POWER_GEN_FAN) tile = w.sGridNo;
+	}
+	Check(tile != NOWHERE, "J13 has the action item of the fan");
+	Check(TeleportSoldier(s, tile, true), ST::format("{} can go to tile {}", s.name, tile));
+	gQuotes.clear();
+	SetOffBombsInGridNo(&s, tile, FALSE, 0);
+}
+
+
+/** Returns true once the action items that went off have done what they do */
+bool ActionItemsDone(int& frames)
+{
+	if (gubElementsOnExplosionQueue == 0) return true;
+	Check(++frames < MAX_FRAMES_EXPLODING, "the action item goes off");
+	return false;
+}
+
+
+/** Manuel joins the team and stands 3 tiles from the merc, in the open */
+SOLDIERTYPE& ManuelNear(SOLDIERTYPE const& s)
+{
+	GridNo near = NOWHERE;
+	for (GridNo g = 0; g != WORLD_MAX && near == NOWHERE; ++g)
+	{
+		if (PythSpacesAway(s.sGridNo, g) == 3 && GetRoom(g) == NO_ROOM && IsLocationSittableExcludingPeople(g, 0)) near = g;
+	}
+	Check(near != NOWHERE, ST::format("there is a tile in the open 3 tiles from {}", s.name));
+	SOLDIERCREATE_STRUCT c{};
+	c.bTeam            = CIV_TEAM;
+	c.ubProfile        = UB::MANUEL;
+	c.sSector          = gWorldSector;
+	c.sInsertionGridNo = near;
+	SOLDIERTYPE* const manuel = TacticalCreateSoldier(c);
+	Check(manuel != nullptr, "Manuel can be created");
+	AddSoldierToSector(manuel);
+	Check(RecruitRPC(UB::MANUEL), "Manuel can be recruited");
+	SOLDIERTYPE& m = Merc(UB::MANUEL);
+	Check(TeleportSoldier(m, near, true), ST::format("Manuel can go to tile {}", near));
+	return m;
+}
+
+
+/** A merc with the quotes of Unfinished Business says the quote about the
+ * blown up fan 2 s after the explosion, which began at the given time of
+ * the game and is over now: the event of DelayedMercQuote() waits, or it
+ * has come already. The event is taken out, so that it does not come
+ * later. */
+void CheckFanBlownUpQuote(UINT32 const blast_began, ST::string const& when)
+{
+	UINT32 const now = GetWorldTotalSeconds();
+	int events = 0;
+	for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+	{
+		if (e->ubCallbackID != EVENT_UB_DELAYED_MERC_QUOTE) continue;
+		++events;
+		ProfileID const merc = static_cast<ProfileID>(e->uiParam & 0xFFFF);
+		UINT16 const quote = static_cast<UINT16>(e->uiParam >> 16);
+		Check(merc == IMP && quote == QUOTE_ACCEPT_CONTRACT_RENEWAL &&
+			blast_began + UB::FAN_BLOWN_UP_QUOTE_DELAY <= e->uiTimeStamp && e->uiTimeStamp <= now + UB::FAN_BLOWN_UP_QUOTE_DELAY,
+			ST::format("merc {} says quote {} 2 s after the explosion {}, not {}:{} at {} (explosion at {}, now {})",
+			IMP, QUOTE_ACCEPT_CONTRACT_RENEWAL, when, merc, quote, e->uiTimeStamp, blast_began, now));
+	}
+	DeleteAllStrategicEventsOfType(EVENT_UB_DELAYED_MERC_QUOTE);
+	if (events == 0)
+	{
+		Check(SaidBy(QUOTE_ACCEPT_CONTRACT_RENEWAL) == std::vector<ProfileID>{ IMP },
+			ST::format("merc {} has said quote {} {}, heard:{}", IMP, QUOTE_ACCEPT_CONTRACT_RENEWAL, when, Heard()));
+	}
+	else
+	{
+		Check(events == 1, ST::format("one quote comes after the explosion {}, not {}", when, events));
+	}
+}
+
+
+/** What the alarm should bring with the second ring */
+enum class AlarmCase { NoFact424, Fact424, BiggensExplained, Done };
+
+
 /** Where the enemies wait in J14-1 when they came while mercs were there, as
  * in the original */
 constexpr GridNo TUNNEL_ENTRANCE_GRIDNOS[] = {
@@ -448,10 +625,13 @@ int EnemiesNear(std::span<GridNo const> const gridnos)
 bool SelfTest::FanStep(int const difficulty)
 {
 	static enum { START, LANDING, MAP, PLACED, ENTERING, SHOCKED, ARRIVED, PASSING, LOADED_BEFORE_STOP,
-		LOADED_STOPPED, LOADED_AFTER_STOP, LOADED_TO_END_BATTLE, PASSING_AFTER_BATTLE, LOADED_TO_GO_THROUGH, IN_TUNNEL,
-		BACK_MAP, BACK_PLACED, BACK } phase = START;
+		LOADED_STOPPED, SEEING_STOPPED, SEEING_STOPPED_AGAIN, ALARM_RESET, ALARM, AFTER_ALARM, LOADED_AFTER_STOP,
+		LOADED_TO_END_BATTLE, PASSING_AFTER_BATTLE, LOADED_TO_GO_THROUGH, IN_TUNNEL, BACK_MAP, BACK_PLACED, BACK,
+		SEEING_RUNNING, SEEING_WITH_MANUEL, SEEING_AGAIN } phase = START;
 	static int frames = 0;
 	static SOLDIERTYPE* passer = nullptr;
+	static AlarmCase alarm = AlarmCase::NoFact424;
+	static UINT32 alarm_since = 0;
 	SGPSector const j13 = UB::POWER_PLANT_SECTOR;
 	// Turns the stopped fan stands still, as in the original
 	int const turns = difficulty == DIF_LEVEL_HARD ? 1 : 2;
@@ -466,6 +646,8 @@ bool SelfTest::FanStep(int const difficulty)
 
 		case LANDING:
 			if (!Land()) return false;
+			// A merc with the quotes of Unfinished Business goes along
+			if (UB::IsActive()) SwapIntoFirstSquad(IMP);
 			LeaveSector();
 			phase = MAP;
 			return false;
@@ -596,6 +778,101 @@ bool SelfTest::FanStep(int const difficulty)
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(gTacticalStatus.uiFlags & INCOMBAT, "the battle goes on after loading");
 			CheckFanStopped("after loading");
+			// At the stopped fan a merc with the quotes of Unfinished Business says something
+			Check(!IsFlagSet(UB::MQF_FAN_SEEN), "nobody has seen the fan yet");
+			gOnCharacterDialogue = RecordQuote;
+			SeeFan(Merc(IMP));
+			frames = 0;
+			phase = SEEING_STOPPED;
+			return false;
+
+		case SEEING_STOPPED:
+			if (!ActionItemsDone(frames)) return false;
+			Check(SaidBy(QUOTE_HATE_MERC_2_ON_TEAM_WONT_RENEW) == std::vector<ProfileID>{ IMP },
+				ST::format("on the action item at the stopped fan merc {} says quote {}, heard:{}", IMP, QUOTE_HATE_MERC_2_ON_TEAM_WONT_RENEW, Heard()));
+			Check(IsFlagSet(UB::MQF_FAN_SEEN), "the fan counts as seen");
+			SeeFan(Merc(IMP));
+			frames = 0;
+			phase = SEEING_STOPPED_AGAIN;
+			return false;
+
+		case SEEING_STOPPED_AGAIN:
+			if (!ActionItemsDone(frames)) return false;
+			Check(gQuotes.empty(), ST::format("nobody says anything at the fan the second time, heard:{}", Heard()));
+			// The alarm, with Biggens and the player's character on the team
+			Check(!CheckFact(FACT_PLAYER_KNOWS_ABOUT_FAN_STOPPING, 0), "the squad knows nothing about the fan yet (fact 424)");
+			Check(!IsFlagSet(UB::MQF_BIGGENS_EXPLAINED_FAN), "Biggens has not explained the fan");
+			gOnSampleFromFile = RecordSample;
+			alarm = AlarmCase::NoFact424;
+			phase = ALARM_RESET;
+			return false;
+
+		case ALARM_RESET:
+		{
+			// The count of rings starts again once the fan does not stand still
+			UB::MainQuestState state = UB::LoadMainQuestState();
+			if (state.fan == UB::FanState::Stopped)
+			{
+				state.fan = UB::FanState::Running;
+				UB::SaveMainQuestState(state);
+				return false;
+			}
+			state.fan = UB::FanState::Stopped;
+			UB::SaveMainQuestState(state);
+			if (alarm == AlarmCase::Fact424) SetFactTrue(FACT_PLAYER_KNOWS_ABOUT_FAN_STOPPING);
+			if (alarm == AlarmCase::BiggensExplained)
+			{
+				SetFactFalse(FACT_PLAYER_KNOWS_ABOUT_FAN_STOPPING);
+				SetFlag(UB::MQF_BIGGENS_EXPLAINED_FAN, true);
+			}
+			gQuotes.clear();
+			gRings = 0;
+			alarm_since = GetJA2Clock();
+			phase = ALARM;
+			return false;
+		}
+
+		case ALARM:
+		{
+			SkipTalk();
+			if (gRings < 2)
+			{
+				Check(GetJA2Clock() - alarm_since < MAX_MS_TWO_RINGS, ST::format("the alarm rings twice in {} ms, not {} times", MAX_MS_TWO_RINGS, gRings));
+				return false;
+			}
+			std::vector<ProfileID> const first = SaidBy(QUOTE_PERSONALITY_BIAS_WITH_MERC_1);
+			std::vector<ProfileID> const second = SaidBy(QUOTE_PERSONALITY_BIAS_WITH_MERC_2);
+			switch (alarm)
+			{
+				case AlarmCase::NoFact424:
+					Check(first == std::vector<ProfileID>{ IMP } && second.empty(),
+						ST::format("with the second ring merc {} says quote {}, never Biggens, heard:{}", IMP, QUOTE_PERSONALITY_BIAS_WITH_MERC_1, Heard()));
+					alarm = AlarmCase::Fact424;
+					break;
+				case AlarmCase::Fact424:
+					Check(first.empty() && second.size() == 1 && (second[0] == IMP || second[0] == UB::BIGGENS),
+						ST::format("with fact 424 a merc says quote {} with the second ring, heard:{}", QUOTE_PERSONALITY_BIAS_WITH_MERC_2, Heard()));
+					alarm = AlarmCase::BiggensExplained;
+					break;
+				default:
+					Check(first.empty() && second.empty(),
+						ST::format("once Biggens has explained the fan nobody says anything with the alarm, heard:{}", Heard()));
+					alarm = AlarmCase::Done;
+					break;
+			}
+			if (alarm != AlarmCase::Done)
+			{
+				phase = ALARM_RESET;
+				return false;
+			}
+			gOnSampleFromFile = nullptr;
+			SetFlag(UB::MQF_BIGGENS_EXPLAINED_FAN, false);
+			alarm_since = 0;
+			phase = AFTER_ALARM;
+			return false;
+		}
+
+		case AFTER_ALARM:
 			// The battle ends
 			ExitCombatMode();
 			CheckFanRuns("after the battle");
@@ -686,6 +963,39 @@ bool SelfTest::FanStep(int const difficulty)
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckSquadIn(j13);
 			CheckFanRuns("when the squad comes back");
+			// At the running fan the player's character of this test says nothing
+			SetFlag(UB::MQF_FAN_SEEN, false);
+			gOnCharacterDialogue = RecordQuote;
+			SeeFan(Merc(IMP));
+			frames = 0;
+			phase = SEEING_RUNNING;
+			return false;
+
+		case SEEING_RUNNING:
+			if (!ActionItemsDone(frames)) return false;
+			Check(gQuotes.empty(), ST::format("merc {} says nothing at the running fan, heard:{}", IMP, Heard()));
+			Check(!IsFlagSet(UB::MQF_FAN_SEEN), "the fan does not count as seen");
+			// Manuel near him does
+			ManuelNear(Merc(IMP));
+			SeeFan(Merc(IMP));
+			frames = 0;
+			phase = SEEING_WITH_MANUEL;
+			return false;
+
+		case SEEING_WITH_MANUEL:
+			if (!ActionItemsDone(frames)) return false;
+			Check(SaidBy(QUOTE_HATE_MERC_2_ON_TEAM_WONT_RENEW) == std::vector<ProfileID>{ UB::MANUEL },
+				ST::format("Manuel 3 tiles away says quote {} at the running fan, heard:{}", QUOTE_HATE_MERC_2_ON_TEAM_WONT_RENEW, Heard()));
+			Check(IsFlagSet(UB::MQF_FAN_SEEN), "the fan counts as seen");
+			SeeFan(Merc(IMP));
+			frames = 0;
+			phase = SEEING_AGAIN;
+			return false;
+
+		case SEEING_AGAIN:
+			if (!ActionItemsDone(frames)) return false;
+			Check(gQuotes.empty(), ST::format("nobody says anything at the fan the second time, heard:{}", Heard()));
+			gOnCharacterDialogue = nullptr;
 			return true;
 	}
 	return false;
@@ -701,6 +1011,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 	static SOLDIERTYPE* passer = nullptr;
 	// The enemies came into K14-1 while mercs were there (plan decision 5)
 	static bool added_to_second = false;
+	static UINT32 blast_began = 0;
 	SGPSector const j13 = UB::POWER_PLANT_SECTOR;
 	UB::EnemyCounts const first = FirstTunnelEnemies(difficulty);
 	switch (phase)
@@ -714,6 +1025,8 @@ bool SelfTest::FanBlastStep(int const difficulty)
 
 		case LANDING:
 			if (!Land()) return false;
+			// A merc with the quotes of Unfinished Business goes along
+			if (UB::IsActive()) SwapIntoFirstSquad(IMP);
 			LeaveSector();
 			phase = MAP;
 			return false;
@@ -744,6 +1057,9 @@ bool SelfTest::FanBlastStep(int const difficulty)
 				Check(EnemiesIn(UB::SECOND_TUNNEL_SECTOR) == UB::EnemyCounts{}, "K14-1 has no enemies yet");
 				Save("beforeblast");
 			}
+			gOnCharacterDialogue = RecordQuote;
+			gQuotes.clear();
+			blast_began = GetWorldTotalSeconds();
 			BlowUpFan();
 			frames = 0;
 			phase = BLASTING;
@@ -759,10 +1075,14 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			{
 				Check(!ExitGridAtGridNo(UB::FAN_EXIT_GRIDNO), ST::format("there is no exit on tile {}", UB::FAN_EXIT_GRIDNO));
 				Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
+				Check(SaidBy(QUOTE_ACCEPT_CONTRACT_RENEWAL).empty(), "in Jagged Alliance 2 nobody says anything about the fan");
+				gOnCharacterDialogue = nullptr;
 				return true;
 			}
 			CheckFanBlownUp("after the explosion");
 			CheckFanWreck("after the explosion");
+			CheckFanBlownUpQuote(blast_began, "on blowing up the fan");
+			gOnCharacterDialogue = nullptr;
 			Check(EnemiesIn(UB::TUNNEL_SECTOR) == first, ST::format("J14-1 has the enemies of the original, not {}", ToString(EnemiesIn(UB::TUNNEL_SECTOR))));
 			CheckSecondTunnelEnemies(difficulty, "");
 			Check(!(UB::LoadMainQuestState().flags & (UB::MQF_ENEMIES_ADDED_TO_TUNNEL_1 | UB::MQF_ENEMIES_ADDED_TO_TUNNEL_2)),

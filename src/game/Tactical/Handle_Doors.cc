@@ -33,6 +33,7 @@
 #include "Tile_Animation.h"
 #include "TileDat.h"
 #include "UB_MainQuest.h"
+#include "UB_Quotes.h"
 #include "UnfinishedBusiness.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
@@ -452,6 +453,9 @@ BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *p
 								// it's locked....
 								ChangeSoldierState(pSoldier, GetAnimStateForInteraction(*pSoldier, fDoor, END_OPEN_LOCKED_DOOR), 0, FALSE);
 
+								// Unfinished Business: at the tunnel gate a merc says to look for another way
+								if (UB::IsActive()) UB::SayGateHint(*pSoldier, false);
+
 								// Do we have a quote for locked stuff?
 								// Now just show on message bar
 								if ( !AM_AN_EPC( pSoldier ) )
@@ -486,6 +490,11 @@ BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *p
 
 							ScreenMsg( MSG_FONT_YELLOW, MSG_INTERFACE, TacticalStr[ DOOR_THERE_IS_NO_LOCK_STR ] );
 						}
+						else if (UB::IsActive() && UB::SayGateHint(*pSoldier, true))
+						{
+							// Unfinished Business: at the tunnel gate a merc says to
+							// look for another way, and the merc gives up
+						}
 						else
 						{
 							// Attempt to force door
@@ -501,7 +510,8 @@ BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *p
 							ProcessImplicationsOfPCMessingWithDoor( pSoldier );
 						}
 
-						// Unfinished Business: the enemies in the complex hear the boots at the tunnel gate
+						// Unfinished Business: the enemies in the complex hear the boots at the tunnel gate.
+						// As in the original also when the merc has given up after the hint.
 						if (UB::IsActive()) UB::OnDoorForced(sGridNo);
 						break;
 
@@ -597,6 +607,11 @@ BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *p
 									fHandleDoor = TRUE;
 								}
 							}
+							else if (UB::IsActive())
+							{
+								// Unfinished Business: at the tunnel gate a merc says to look for another way
+								UB::SayGateHint(*pSoldier, false);
+							}
 							ProcessImplicationsOfPCMessingWithDoor( pSoldier );
 						}
 						break;
@@ -618,6 +633,9 @@ BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *p
 						}
 						else
 						{
+							// Unfinished Business: at the tunnel gate a merc says to look for another way
+							if (UB::IsActive()) UB::SayGateHint(*pSoldier, false);
+
 							if ( ExamineDoorForTraps( pSoldier, pDoor ) )
 							{
 								// We have a trap. Use door pointer to determine what type, etc
@@ -680,6 +698,12 @@ BOOLEAN HandleOpenableStruct( SOLDIERTYPE *pSoldier, INT16 sGridNo, STRUCTURE *p
 							else
 							{
 								ChangeSoldierState(pSoldier, GetAnimStateForInteraction(*pSoldier, fDoor, END_OPEN_LOCKED_DOOR), 0, FALSE);
+
+								// Unfinished Business: at the tunnel gate a merc says to look for
+								// another way. The original cursed only then, which silenced the
+								// curse at every other door.
+								if (UB::IsActive()) UB::SayGateHint(*pSoldier, false);
+
 								// Do we have a quote for locked stuff?
 								// Now just show on message bar
 								//ScreenMsg( MSG_FONT_YELLOW, MSG_INTERFACE, TacticalStr[ DOOR_NOT_PROPER_KEY_STR ], pSoldier->name );

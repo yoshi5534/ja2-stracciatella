@@ -9,6 +9,12 @@ namespace SelfTest
 	/** The merc with the first profile, who leads the squad */
 	SOLDIERTYPE& FirstMerc();
 
+	/** The merc of the profile goes into the squad of FirstMerc(), in the
+	 * same sector, and the last one of that squad into his. With
+	 * HireMercs(0, NUM_HIRED) the player's own character, who has the quotes
+	 * of Unfinished Business, is not in the first squad. */
+	void SwapIntoFirstSquad(ProfileID id);
+
 	/** Back to the map. A battle in the sector would keep the squad from entering
 	 * any other one, so it ends here, as if the squad had slipped away. */
 	void LeaveSector();

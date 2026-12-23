@@ -40,16 +40,22 @@ namespace SelfTest
 	 * when a merc kicks the gate, whether it opens or not, and when an
 	 * explosion hits a structure in the tunnel J14-1 or K14-1. Picking the lock
 	 * and the crowbar are silent, and so is an explosion in J13 away from the
-	 * fan. In Jagged Alliance 2 nothing of this happens. Called once per frame,
-	 * returns true at the end. */
+	 * fan. Without wire cutters in the squad, a merc with the quotes of
+	 * Unfinished Business says to look for another way on cancel in the door
+	 * menu, and on the first kick, which is given up and makes no noise; the
+	 * second kick goes as before. With wire cutters or only mercs of A.I.M.
+	 * nobody says anything and the merc kicks. In Jagged Alliance 2 nothing of
+	 * this happens. Called once per frame, returns true at the end. */
 	bool GateStep();
 
 	/** The switch in K15 opens the fortified door in K15-1 the next time the
 	 * squad enters K15-1, and the door stays open after saving and loading.
 	 * Enemies and civilians find no way through the closed doors of the
-	 * original in I10, K15 and K15-1, but through the open fortified door. In
-	 * Jagged Alliance 2 nothing of this happens. Called once per frame,
-	 * returns true at the end. */
+	 * original in I10, K15 and K15-1, but through the open fortified door. On
+	 * the action item of the door a merc says something about it once, and
+	 * so does one on the first use of the switch. In Jagged Alliance 2
+	 * nothing of this happens, also not on these action items. Called once
+	 * per frame, returns true at the end. */
 	bool FortifiedDoorStep();
 
 	/** When the squad enters K15-1 after the enemies heard it at the tunnel
@@ -69,8 +75,9 @@ namespace SelfTest
 	 * door keeps it from the way down, so it goes up to K15, uses the switch
 	 * there and comes back to K15-1. Then the exit to K15-2, the south edge to
 	 * L15-2 (two levels down a merc may go alone) and the exit to L15-3. On
-	 * the way the mercs open every door they can, by hand or by force. Only
-	 * with Unfinished Business. Called once per frame, returns true at the
-	 * end. */
+	 * the way the mercs open every door they can, by hand or by force. The
+	 * first kick at the gate brings the hint of a merc and is given up. When
+	 * the last enemy in K15 dies, a merc says so 5 s later, once. Only with
+	 * Unfinished Business. Called once per frame, returns true at the end. */
 	bool ComplexWalkStep();
 }

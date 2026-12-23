@@ -99,3 +99,38 @@ TEST(UBQuotes, theMusketHasAQuoteOfItsOwn)
 	EXPECT_EQ(UB::NewGunQuote(UB::TAR21), QUOTE_HATE_MERC_1_ON_TEAM_WONT_RENEW);
 	EXPECT_EQ(UB::NewGunQuote(UB::CALICO_900), QUOTE_HATE_MERC_1_ON_TEAM_WONT_RENEW);
 }
+
+
+TEST(UBQuotes, fanHintComesFromQualifiedMercsAtTheStoppedFanAndFromSomeAlways)
+{
+	for (bool const stopped : { false, true })
+	{
+		EXPECT_TRUE(UB::SaysFanHint(UB::MANUEL, MERC_TYPE__NPC, stopped));
+		// The I.M.P. voices 53, 55 and 57
+		EXPECT_TRUE(UB::SaysFanHint(53, MERC_TYPE__PLAYER_CHARACTER, stopped));
+		EXPECT_TRUE(UB::SaysFanHint(UB::IMP_VOICE_4, MERC_TYPE__PLAYER_CHARACTER, stopped));
+		EXPECT_FALSE(UB::SaysFanHint(4, MERC_TYPE__AIM_MERC, stopped));
+	}
+	EXPECT_TRUE(UB::SaysFanHint(UB::GASTON, MERC_TYPE__MERC, true));
+	EXPECT_FALSE(UB::SaysFanHint(UB::GASTON, MERC_TYPE__MERC, false));
+	EXPECT_TRUE(UB::SaysFanHint(UB::BIGGENS, MERC_TYPE__NPC, true));
+	EXPECT_FALSE(UB::SaysFanHint(UB::BIGGENS, MERC_TYPE__NPC, false));
+	// Another voice of I.M.P.
+	EXPECT_TRUE(UB::SaysFanHint(54, MERC_TYPE__PLAYER_CHARACTER, true));
+	EXPECT_FALSE(UB::SaysFanHint(54, MERC_TYPE__PLAYER_CHARACTER, false));
+}
+
+
+TEST(UBQuotes, enemiesCountAsAllDeadAsTheOriginalCountsThem)
+{
+	// The last of four dies, he is still in the sector and already among the killed
+	EXPECT_TRUE(UB::AreAllEnemiesDead(1, 4));
+	EXPECT_FALSE(UB::AreAllEnemiesDead(2, 3));
+	// The first of two, before the other one has left the sector
+	EXPECT_FALSE(UB::AreAllEnemiesDead(2, 1));
+	// A civilian dies after all enemies: the formula of the original says yes
+	EXPECT_TRUE(UB::AreAllEnemiesDead(0, 4));
+	// No enemies at all
+	EXPECT_FALSE(UB::AreAllEnemiesDead(0, 0));
+	EXPECT_FALSE(UB::AreAllEnemiesDead(3, 0));
+}

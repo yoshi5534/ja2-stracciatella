@@ -100,6 +100,76 @@ namespace UB
 	 * that quote and picks the gun up from the ground. */
 	void OnGunTaken(SOLDIERTYPE& s, UINT16 item, bool from_ground);
 
+	/** Does the merc say something on seeing the fan in J13? A merc with the
+	 * quotes of Unfinished Business does while it stands still, Manuel and
+	 * some voices of I.M.P. also while it runs (HandleSeeingPowerGenFan of
+	 * the original). */
+	bool SaysFanHint(UINT8 profile, UINT8 merc_type, bool fan_stopped);
+
+	/** How far from the soldier on the tile of the fan's action item another
+	 * merc may stand to say it for him, in tiles */
+	constexpr INT16 FAN_HINT_DISTANCE = 5;
+
+	/** A soldier has stepped on the action item ACTION_ITEM_SEE_POWER_GEN_FAN
+	 * in J13: he or a merc near him who may say something about the fan says
+	 * it, once in a game. Until one has said it, it comes again. */
+	void OnSeeingFan(GridNo gridno);
+
+	/** The alarm of the stopped fan in J13 rings so often, in ms of
+	 * GetJA2Clock() */
+	constexpr UINT32 ALARM_INTERVAL_MS = 4000;
+	/** In SOUNDS.SLF of Unfinished Business */
+	constexpr char ALARM_SOUND[] = "sounds/alarmfan.wav";
+
+	/** Once per frame in the tactical view (HandlePowerGenAlarm of the
+	 * original): while J13 is loaded and the fan stands still the alarm
+	 * rings, and with the second ring a merc says that it is the fan, unless
+	 * Biggens has explained it on entering J13. Neither the count of rings nor
+	 * their time is saved; the count starts again once the fan does not
+	 * stand still. */
+	void HandleFanAlarm();
+
+	/** The fan has been blown up: a merc says something about it later */
+	void SayFanBlownUp();
+
+	/** The merc s fails to open a door in K14-1, the sector of the tunnel
+	 * gate, or gives up on it (HandlePlayerSayingQuoteWhenFailingToOpenGateInTunnel
+	 * of the original, which doesn't look at s either): unless the squad in
+	 * the sector has wire cutters, a merc with the quotes of Unfinished
+	 * Business says that it should look for another way, with every failure
+	 * until an attempt with once. Returns whether he does, and with once
+	 * that the attempt is given up. Fixed: without a merc to say it the
+	 * original gave up the attempt all the same and read soldier 255. */
+	bool SayGateHint(SOLDIERTYPE const& s, bool once);
+
+	/** A soldier has stepped on the action item ACTION_ITEM_SEE_FORTIFIED_DOOR
+	 * in K15-1: he or another merc says something about the door, once in a
+	 * game, also when nobody can. */
+	void OnSeeingFortifiedDoor(GridNo gridno);
+
+	/** The switch in K15 has opened the fortified door: a merc says something
+	 * about it. */
+	void SayFortifiedDoorOpened();
+
+	/** The surface of the complex, where a merc says that the enemies are all dead */
+	constexpr SGPSector COMPLEX_TOP_SECTOR{15, 11, 0};
+
+	/** Are all enemies in the sector dead, as the original counts it
+	 * (HandleWhenCertainPercentageOfEnemiesDie)? men are those of the enemy
+	 * team in the sector, the dead one still among them, killed the enemies
+	 * killed there so far, him already among them. Never without enemies. */
+	bool AreAllEnemiesDead(UINT32 men, UINT32 killed);
+
+	/** A soldier who is not one of the player's has died. In K15 the last
+	 * enemy brings a quote of a merc, once in a game, later through
+	 * DelayedMercQuote(). */
+	void OnComplexTopDeath();
+
+	/** The quote about the dead enemies in K15 comes so long after the death, in seconds */
+	constexpr UINT32 COMPLEX_TOP_QUOTE_DELAY = 5;
+	/** The quote about the blown up fan comes so long after the explosion, in seconds */
+	constexpr UINT32 FAN_BLOWN_UP_QUOTE_DELAY = 2;
+
 	/** MainQuestFlag bits of MainQuestState::flags */
 	void SetQuoteFlag(UINT32 flag);
 	bool HasQuoteFlag(UINT32 flag);

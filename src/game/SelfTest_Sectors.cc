@@ -18,6 +18,7 @@
 #include "Queen_Command.h"
 #include "Soldier_Init_List.h"
 #include "Soldier_Profile.h"
+#include "Squads.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
 #include "Strategic_Pathing.h"
@@ -142,6 +143,21 @@ SOLDIERTYPE& SelfTest::FirstMerc()
 	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(static_cast<ProfileID>(0));
 	Check(s != nullptr, "the merc is on the team");
 	return *s;
+}
+
+
+void SelfTest::SwapIntoFirstSquad(ProfileID const id)
+{
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(id);
+	Check(s != nullptr, ST::format("merc {} is on the team", id));
+	INT8 const first = FirstMerc().bAssignment;
+	INT8 const other = s->bAssignment;
+	if (other == first) return;
+	SOLDIERTYPE* out = nullptr;
+	FOR_EACH_IN_SQUAD(i, first) out = *i;
+	Check(out != nullptr && out != &FirstMerc(), "the first squad has another merc");
+	Check(AddCharacterToSquad(out, other), ST::format("{} can go into squad {}", out->name, other));
+	Check(AddCharacterToSquad(s, first), ST::format("{} can go into squad {}", s->name, first));
 }
 
 

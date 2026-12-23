@@ -2,22 +2,29 @@
 
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
+#include "Items.h"
 #include "JAScreens.h"
+#include "Map_Information.h"
 #include "Overhead.h"
 #include "QArray.h"
 #include "Quests.h"
 #include "Queen_Command.h"
 #include "Random.h"
+#include "Render_Fun.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
 #include "Soldier_Macros.h"
+#include "Sound_Control.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
+#include "Timer_Control.h"
 #include "UB_Campaign.h"
 #include "UB_Dialogue.h"
 #include "UB_Items.h"
 #include "UB_Mercs.h"
+#include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
+#include "WorldMan.h"
 
 #include <algorithm>
 #include <iterator>
@@ -39,6 +46,11 @@ SGPSector const H9(9, 8);
 SGPSector const H10(10, 8);
 SGPSector const I9(9, 9);
 SGPSector const I10(10, 9);
+
+/** HandleFanAlarm(): how often the alarm has rung since the fan stopped, and
+ * when it rang last, by GetJA2Clock(). Not saved, as in the original. */
+UINT32 g_alarm_rings = 0;
+UINT32 g_alarm_last_ring = 0;
 
 struct SectorEntry
 {
@@ -301,6 +313,144 @@ void OnGunTaken(SOLDIERTYPE& s, UINT16 const item, bool const from_ground)
 
 	TacticalCharacterDialogue(&s, NewGunQuote(item));
 	NoteGunCommentedOn(*gun);
+}
+
+
+bool SaysFanHint(UINT8 const profile, UINT8 const merc_type, bool const fan_stopped)
+{
+	return (fan_stopped && IsQualifiedMerc(profile, merc_type)) || IsQualifiedForSeeingPowerGenFan(profile);
+}
+
+
+void OnSeeingFan(GridNo const gridno)
+{
+	// HandleSeeingPowerGenFan of the original
+	if (gWorldSector != POWER_PLANT_SECTOR || HasQuoteFlag(MQF_FAN_SEEN)) return;
+	// Only the player's mercs set off action items. Not in the original,
+	// which would also have let others say it.
+	SOLDIERTYPE* const seer = WhoIsThere2(gridno, 0);
+	if (!seer || seer->bTeam != OUR_TEAM) return;
+
+	bool const stopped = LoadMainQuestState().fan == FanState::Stopped;
+	SOLDIERTYPE* speaker = SaysFanHint(seer->ubProfile, seer->ubWhatKindOfMercAmI, stopped) ? seer : nullptr;
+	if (!speaker)
+	{
+		// The first one near him who may say it, out in the open or on a roof
+		FOR_EACH_IN_TEAM(s, OUR_TEAM)
+		{
+			if (!s->bInSector || s->bLife < CONSCIOUSNESS) continue;
+			if (PythSpacesAway(seer->sGridNo, s->sGridNo) > FAN_HINT_DISTANCE) continue;
+			if (GetRoom(s->sGridNo) != NO_ROOM && s->bLevel == 0) continue;
+			if (!SaysFanHint(s->ubProfile, s->ubWhatKindOfMercAmI, stopped)) continue;
+			speaker = s;
+			break;
+		}
+	}
+	// Until somebody has said it
+	if (!speaker) return;
+	TacticalCharacterDialogue(speaker, QUOTE_HATE_MERC_2_ON_TEAM_WONT_RENEW);
+	SetQuoteFlag(MQF_FAN_SEEN);
+}
+
+
+void HandleFanAlarm()
+{
+	// HandlePowerGenAlarm of the original
+	if (!gfWorldLoaded || gWorldSector != POWER_PLANT_SECTOR) return;
+	if (LoadMainQuestState().fan != FanState::Stopped)
+	{
+		g_alarm_rings = 0;
+		return;
+	}
+
+	UINT32 const now = GetJA2Clock();
+	if (now - g_alarm_last_ring < ALARM_INTERVAL_MS) return;
+	++g_alarm_rings;
+	g_alarm_last_ring = now;
+	PlayJA2SampleFromFile(ALARM_SOUND, MIDVOLUME, 1, MIDDLEPAN);
+
+	if (g_alarm_rings != 2 || HasQuoteFlag(MQF_BIGGENS_EXPLAINED_FAN)) return;
+	if (CheckFact(FACT_PLAYER_KNOWS_ABOUT_FAN_STOPPING, 0))
+	{
+		if (SOLDIERTYPE const* const s = RandomQualifiedMerc()) TacticalCharacterDialogue(s, QUOTE_PERSONALITY_BIAS_WITH_MERC_2);
+		return;
+	}
+	// The squad doesn't know about the fan: one who is not Biggens wonders
+	ThreeSpeakers<SOLDIERTYPE*> const three = ThreeRandomQualifiedMercs(true);
+	for (SOLDIERTYPE const* const s : { three.first, three.second, three.third })
+	{
+		if (!s || s->ubProfile == BIGGENS) continue;
+		TacticalCharacterDialogue(s, QUOTE_PERSONALITY_BIAS_WITH_MERC_1);
+		return;
+	}
+}
+
+
+void SayFanBlownUp()
+{
+	// HandleDestructionOfPowerGenFan of the original
+	if (SOLDIERTYPE const* const s = RandomQualifiedMerc())
+	{
+		DelayedMercQuote(s->ubProfile, QUOTE_ACCEPT_CONTRACT_RENEWAL, GetWorldTotalSeconds() + FAN_BLOWN_UP_QUOTE_DELAY);
+	}
+}
+
+
+bool SayGateHint(SOLDIERTYPE const&, bool const once)
+{
+	// As in the original, any door of K14-1 counts
+	if (gWorldSector != SECOND_TUNNEL_SECTOR || HasQuoteFlag(MQF_GATE_QUOTE_SAID)) return false;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (!s->bInSector || s->bLife < CONSCIOUSNESS || IsMechanical(*s)) continue;
+		// The squad can cut through the fence
+		if (FindObj(s, WIRECUTTERS) != NO_SLOT) return false;
+	}
+	SOLDIERTYPE const* const speaker = RandomQualifiedMerc();
+	if (!speaker) return false;
+	TacticalCharacterDialogue(speaker, QUOTE_IMPATIENT_QUOTE);
+	if (once) SetQuoteFlag(MQF_GATE_QUOTE_SAID);
+	return true;
+}
+
+
+void OnSeeingFortifiedDoor(GridNo const gridno)
+{
+	// HandleSeeingFortifiedDoor of the original: once, even without a speaker
+	if (gWorldSector != COMPLEX_SECTOR || HasQuoteFlag(MQF_FORTIFIED_DOOR_SEEN)) return;
+	SetQuoteFlag(MQF_FORTIFIED_DOOR_SEEN);
+	SOLDIERTYPE* speaker = WhoIsThere2(gridno, 0);
+	if (!speaker || speaker->bTeam != OUR_TEAM || !IsQualifiedMerc(*speaker)) speaker = RandomQualifiedMerc();
+	if (speaker) TacticalCharacterDialogue(speaker, QUOTE_LENGTH_OF_CONTRACT);
+}
+
+
+void SayFortifiedDoorOpened()
+{
+	// HandleSwitchToOpenFortifiedDoor of the original
+	if (SOLDIERTYPE const* const s = RandomQualifiedMerc()) TacticalCharacterDialogue(s, QUOTE_COMMENT_BEFORE_HANG_UP);
+}
+
+
+bool AreAllEnemiesDead(UINT32 const men, UINT32 const killed)
+{
+	if (men + killed == 0) return false;
+	return 100 * (killed + 1) / (men + killed) >= 100;
+}
+
+
+void OnComplexTopDeath()
+{
+	// HandleWhenCertainPercentageOfEnemiesDie of the original
+	if (gWorldSector != COMPLEX_TOP_SECTOR || HasQuoteFlag(MQF_COMPLEX_TOP_CLEARED)) return;
+	UINT32 const men = static_cast<UINT32>(std::max<INT8>(gTacticalStatus.Team[ENEMY_TEAM].bMenInSector, 0));
+	if (!AreAllEnemiesDead(men, gTacticalStatus.ubArmyGuysKilled)) return;
+	if (SOLDIERTYPE const* const s = RandomQualifiedMerc())
+	{
+		DelayedMercQuote(s->ubProfile, QUOTE_WONT_RENEW_CONTRACT_LAME_REFUSAL, GetWorldTotalSeconds() + COMPLEX_TOP_QUOTE_DELAY);
+	}
+	// Also when nobody could say it
+	SetQuoteFlag(MQF_COMPLEX_TOP_CLEARED);
 }
 
 

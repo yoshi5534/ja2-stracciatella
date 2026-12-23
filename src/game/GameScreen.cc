@@ -50,6 +50,7 @@
 #include "UB_Companions.h"
 #include "UB_GameStart.h"
 #include "UB_MainQuest.h"
+#include "UB_Quotes.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include <SDL3/SDL_pixels.h>
@@ -439,6 +440,7 @@ ScreenID MainGameScreenHandle(void)
 			UB::HandleCrashScene();
 			UB::HandleEnding();
 			UB::ShowPendingCannotAffordBox();
+			UB::HandleFanAlarm();
 		}
 	}
 

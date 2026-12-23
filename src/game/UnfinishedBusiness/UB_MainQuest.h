@@ -148,7 +148,7 @@ namespace UB
 	void NotePassage(MainQuestState& state);
 
 	/** An explosion has damaged a structure on the tile. On the fan it blows it
-	 * up and enemies come into the tunnels. */
+	 * up, enemies come into the tunnels and a merc says something about it. */
 	void OnExplosionDamage(GridNo gridno, INT8 level);
 
 	/** An explosion reaches a structure on the tile. In the tunnel J14-1 and
@@ -160,7 +160,7 @@ namespace UB
 	void OnDoorForced(GridNo gridno);
 
 	/** The switch in K15 is used: the fortified door in K15-1 opens, the next
-	 * time the squad enters K15-1. */
+	 * time the squad enters K15-1, and a merc says something about it. */
 	void OnFortifiedDoorSwitch();
 
 	/** K15-1 has been entered: open the fortified door if the switch was used.
@@ -180,7 +180,7 @@ namespace UB
 	void OnLeavingSector(SGPSector const& to);
 
 	/** A soldier of another team than the player's has died. In the power plant
-	 * the fan may stop. */
+	 * the fan may stop, in K15 a merc may say that the enemies are all dead. */
 	void OnSoldierDied(SOLDIERTYPE const& s);
 
 	/** A turn of turn-based combat has ended. The stopped fan may run again,

@@ -53,6 +53,7 @@
 #include "Timer_Control.h"
 #include "UB_Companions.h"
 #include "UB_MainQuest.h"
+#include "UB_Quotes.h"
 #include "UnfinishedBusiness.h"
 #include "Weapons.h"
 #include "WorldDat.h"
@@ -1938,13 +1939,18 @@ static void PerformItemAction(INT16 sGridNo, OBJECTTYPE* pObj)
 			if (UB::IsActive()) UB::OnBiggensActionItem(sGridNo, UB::BIGGENS_RECORD_WARNING);
 			break;
 		case ACTION_ITEM_SEE_FORTIFIED_DOOR:
-			// Only the maps of Unfinished Business use it, seeing the door only
-			// makes a merc talk
+			// Only the maps of Unfinished Business use it, seeing the door in
+			// K15-1 only makes a merc talk
+			if (UB::IsActive()) UB::OnSeeingFortifiedDoor(sGridNo);
 			break;
 		case ACTION_ITEM_SEE_POWER_GEN_FAN:
-			// In L15-3 of Unfinished Business the switch destroys the missiles.
-			// In J13 seeing the fan only makes a merc talk (stage 5).
-			if (UB::IsActive()) UB::OnMissileSwitch();
+			// In J13 of Unfinished Business seeing the fan makes a merc talk,
+			// in L15-3 the switch destroys the missiles
+			if (UB::IsActive())
+			{
+				UB::OnSeeingFan(sGridNo);
+				UB::OnMissileSwitch();
+			}
 			break;
 		case ACTION_ITEM_OPEN_FORTIFED_DOOR:
 			// The switch in K15 of Unfinished Business opens the fortified door in K15-1

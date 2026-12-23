@@ -49,7 +49,9 @@
 #include "Text.h"
 #include "TileDef.h"
 #include "Timer_Control.h"
+#include "UB_Quotes.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 #include "Vehicles.h"
 #include "Video.h"
 #include "VObject.h"
@@ -1523,6 +1525,20 @@ static void DoorAction(INT16 const ap, INT16 const bp, HandleDoor const action)
 }
 
 
+/** Kick, blow up or crowbar the door, unless at the tunnel gate of
+ * Unfinished Business a merc says to look for another way: then the attempt
+ * is given up, as with cancel. */
+static void DoorActionUnlessGateHint(INT16 const ap, INT16 const bp, HandleDoor const action)
+{
+	if (UB::IsActive() && UB::SayGateHint(*gOpenDoorMenu.pSoldier, true))
+	{
+		gOpenDoorMenu.fMenuHandled = 2;
+		return;
+	}
+	DoorAction(ap, bp, action);
+}
+
+
 static void BtnDoorMenuCallback(GUI_BUTTON* btn, UINT32 reason)
 {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP)
@@ -1536,6 +1552,9 @@ static void BtnDoorMenuCallback(GUI_BUTTON* btn, UINT32 reason)
 		{
 			// OK, set cancle code!
 			gOpenDoorMenu.fMenuHandled = 2;
+
+			// Unfinished Business: at the tunnel gate a merc says to look for another way
+			if (UB::IsActive()) UB::SayGateHint(*gOpenDoorMenu.pSoldier, false);
 		}
 		else if (btn == iActionIcons[OPEN_DOOR_ICON])
 		{
@@ -1556,7 +1575,7 @@ static void BtnDoorMenuCallback(GUI_BUTTON* btn, UINT32 reason)
 		}
 		else if (btn == iActionIcons[BOOT_DOOR_ICON])
 		{
-			DoorAction(AP_BOOT_DOOR, BP_BOOT_DOOR, HANDLE_DOOR_FORCE);
+			DoorActionUnlessGateHint(AP_BOOT_DOOR, BP_BOOT_DOOR, HANDLE_DOOR_FORCE);
 		}
 		else if (btn == iActionIcons[USE_KEYRING_ICON])
 		{
@@ -1572,7 +1591,7 @@ static void BtnDoorMenuCallback(GUI_BUTTON* btn, UINT32 reason)
 		}
 		else if (btn == iActionIcons[EXPLOSIVE_DOOR_ICON])
 		{
-			DoorAction(AP_EXPLODE_DOOR, BP_EXPLODE_DOOR, HANDLE_DOOR_EXPLODE);
+			DoorActionUnlessGateHint(AP_EXPLODE_DOOR, BP_EXPLODE_DOOR, HANDLE_DOOR_EXPLODE);
 		}
 		else if (btn == iActionIcons[UNTRAP_DOOR_ICON])
 		{
@@ -1580,7 +1599,7 @@ static void BtnDoorMenuCallback(GUI_BUTTON* btn, UINT32 reason)
 		}
 		else if (btn == iActionIcons[USE_CROWBAR_ICON])
 		{
-			DoorAction(AP_USE_CROWBAR, BP_USE_CROWBAR, HANDLE_DOOR_CROWBAR);
+			DoorActionUnlessGateHint(AP_USE_CROWBAR, BP_USE_CROWBAR, HANDLE_DOOR_CROWBAR);
 		}
 
 		HandleOpenDoorMenu();
