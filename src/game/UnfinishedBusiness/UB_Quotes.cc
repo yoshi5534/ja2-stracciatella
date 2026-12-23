@@ -24,7 +24,6 @@ namespace
 
 char const SECTORS_KEY[] = "ub.quotes.sectors";
 
-SGPSector const H8(8, 8);
 SGPSector const H9(9, 8);
 SGPSector const H10(10, 8);
 SGPSector const I9(9, 9);
@@ -44,8 +43,8 @@ constexpr SectorEntry SECTOR_QUOTES[] = {
 	{ {  9,  9    }, { 0x02, QUOTE_LEARNED_TO_HATE_MERC_ON_TEAM } },
 	{ { 10,  8    }, { 0x02, QUOTE_LEARNED_TO_HATE_MERC_ON_TEAM } },
 	{ { 10,  9    }, { 0x04, QUOTE_HATE_MERC_2_ON_TEAM } },
-	{ { 13, 10    }, { 0x08, UB::QUOTE_ENTER_SECTOR_WITH_FAN_1 } },
-	{ { 14, 10, 1 }, { 0x10, 0 } },
+	{ UB::POWER_PLANT_SECTOR, { 0x08, UB::QUOTE_ENTER_SECTOR_WITH_FAN_1 } },
+	{ UB::TUNNEL_SECTOR,      { 0x10, 0 } },
 };
 
 
@@ -175,8 +174,8 @@ void SaySeeEnemyQuote(SOLDIERTYPE& seer)
 {
 	// Fixed: the parenthesis of the original tested the flag
 	// JA_GF__QUOTE_105_HAS_BEEN_SAID && fCampaignSector, that is bit 0x01,
-	// which is never set, so the quote came again with every first enemy
-	// until the fan had stopped.
+	// JA_GF__POWER_GEN_FAN_HAS_BEEN_STOPPED, so the quote came again with
+	// every first enemy until the fan had stopped.
 	if (!IsSeeEnemyQuoteSector(gWorldSector) || HasQuoteFlag(MQF_SAID_QUOTE_105))
 	{
 		TacticalCharacterDialogue(&seer, QUOTE_SEE_ENEMY_VARIATION);
@@ -213,7 +212,7 @@ void SayH8Warning()
 	// HandleSayingDontStayToLongWarningInSectorH8 of the original
 	std::vector<SGPSector> const owned = OwnedSectors();
 	if (std::find(owned.begin(), owned.end(), H9) != owned.end()) return;
-	if (NumEnemiesInSector(H8) > 0) return;
+	if (NumEnemiesInSector(UB::H8_SECTOR) > 0) return;
 
 	bool all_travelling = true;
 	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
@@ -221,13 +220,13 @@ void SayH8Warning()
 		if (!s->fBetweenSectors) all_travelling = false;
 	}
 	if (all_travelling) return;
-	if (PlayerMercsInSector(H8) == 0) return;
+	if (PlayerMercsInSector(UB::H8_SECTOR) == 0) return;
 
 	// Fixed: the original kept the speakers in an array of three
 	std::vector<SOLDIERTYPE const*> speakers;
 	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
 	{
-		if (s->sSector != H8 || s->bLife < OKLIFE || s->fBetweenSectors) continue;
+		if (s->sSector != H8_SECTOR || s->bLife < OKLIFE || s->fBetweenSectors) continue;
 		if (IsH8WarningSpeaker(s->ubProfile, s->ubWhatKindOfMercAmI)) speakers.push_back(s);
 	}
 	if (speakers.empty()) return;

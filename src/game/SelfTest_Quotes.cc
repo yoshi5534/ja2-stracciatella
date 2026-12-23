@@ -6,6 +6,7 @@
 #include "Auto_Resolve.h"
 #include "Campaign_Types.h"
 #include "Dialogue_Control.h"
+#include "Faces.h"
 #include "Facts.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
@@ -64,13 +65,13 @@ constexpr int MAX_FRAMES_TALKING = 600;
 constexpr char SECTORS_KEY[] = "ub.quotes.sectors";
 
 SGPSector const H7(7, 8);
-SGPSector const H8(8, 8);
+SGPSector const H8 = UB::H8_SECTOR;
 SGPSector const H9(9, 8);
 SGPSector const H10(10, 8);
 SGPSector const I9(9, 9);
 SGPSector const I10(10, 9);
 SGPSector const J12(12, 10);
-SGPSector const J13(13, 10);
+SGPSector const J13 = UB::POWER_PLANT_SECTOR;
 SGPSector const J13_1(13, 10, 1);
 
 
@@ -176,6 +177,9 @@ void SplitSquad()
 bool ToMap(int& frames)
 {
 	if (guiCurrentScreen == MAP_SCREEN) return true;
+	// Without sound a line lasts 60 ms of real time per character, much
+	// longer than the frames count. Skip it, as the player can.
+	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
 	if (!DialogueQueueIsEmptyAndNobodyIsTalking())
 	{
 		Check(++frames < MAX_FRAMES_TALKING, ST::format("the mercs stop talking in {} (talk menu {}, conversation {}, last quote {}:{})",
@@ -347,7 +351,6 @@ void EndBattle(SOLDIERTYPE& enemy)
 	info.ubNumTroops = 0;
 	info.ubTroopsInBattle = 0;
 	Check(CheckForEndOfBattle(FALSE), "the battle is over");
-	if (UB::IsActive()) EmptyDialogueQueue();
 }
 
 
@@ -496,7 +499,8 @@ std::vector<std::function<bool()>> UBSteps()
 			}
 			Check(expected.size() == 3, "three mercs with the quotes of Unfinished Business");
 			std::vector<Delayed> got = gEnter.quotes;
-			// Found a second after the entry at the most
+			// The world clock may have ticked a second between loading the
+			// map and the first frame of the tactical view
 			bool const late = !got.empty() && got[0].in + 1 == UB::SECTOR_QUOTE_DELAY;
 			if (late) for (Delayed& d : got) ++d.in;
 			Check(got == expected, ST::format("in I10 the mercs say quote {}:{}, not{}", QUOTE_HATE_MERC_2_ON_TEAM, Describe(expected), Describe(got)));
@@ -560,8 +564,6 @@ std::vector<std::function<bool()>> UBSteps()
 			AddSoldierToSector(manuel);
 			Check(RecruitRPC(UB::MANUEL), "Manuel can be recruited");
 			AddCharacterToUniqueSquad(&Merc(UB::MANUEL));
-			// What the mercs say about him is not part of the test
-			EmptyDialogueQueue();
 			return true;
 		},
 		[] {
@@ -583,6 +585,7 @@ std::vector<std::function<bool()>> UBSteps()
 		[] {
 			if (!gEnter.Step({ UB::MANUEL, UB::GASTON }, J13, J12)) return false;
 			std::vector<Delayed> got = gEnter.quotes;
+			// A second may have passed since the map was loaded, as in I10
 			if (got.size() == 2 && got[0].in + 1 == UB::SECTOR_QUOTE_DELAY) for (Delayed& d : got) ++d.in;
 			std::vector<Delayed> const expected{
 				{ UB::MANUEL, UB::QUOTE_ENTER_SECTOR_WITH_FAN_1, UB::SECTOR_QUOTE_DELAY },
@@ -601,8 +604,6 @@ std::vector<std::function<bool()>> UBSteps()
 			AddSoldierToSector(biggens);
 			Check(RecruitRPC(UB::BIGGENS), "Biggens can be recruited");
 			AddCharacterToUniqueSquad(&Merc(UB::BIGGENS));
-			// What the mercs say about him is not part of the test
-			EmptyDialogueQueue();
 			return true;
 		},
 		[] {
@@ -669,6 +670,12 @@ std::vector<std::function<bool()>> UBSteps()
 			UB::SetSectorOwned(H9, false);
 			DeleteAllStrategicEventsOfType(EVENT_UB_SECTOR_H8_DONT_WAIT_IN_SECTOR);
 
+			// Not while enemies are left there
+			SectorInfo[H8.AsByte()].ubNumTroops = 1;
+			UB::SetSectorOwned(H8, true);
+			Check(H8WarningEvent() == nullptr, "taking H8 with enemies left brings no warning");
+			SectorInfo[H8.AsByte()].ubNumTroops = 0;
+
 			UINT32 const now = GetWorldTotalMin();
 			UB::SetSectorOwned(H8, true);
 			STRATEGICEVENT const* const e = H8WarningEvent();
@@ -680,7 +687,6 @@ std::vector<std::function<bool()>> UBSteps()
 			gQuotes.clear();
 			WarpGameTime(1, WARPTIME_PROCESS_EVENTS_NORMALLY);
 			Check(SaidBy(QUOTE_LAME_REFUSAL) == std::vector<ProfileID>{ UB::GASTON }, "Gaston warns not to wait long in H8");
-			if (UB::IsActive()) EmptyDialogueQueue();
 
 			SectorInfo[H8.AsByte()].ubNumTroops = 1;
 			CheckNoH8Warning("with enemies in H8");

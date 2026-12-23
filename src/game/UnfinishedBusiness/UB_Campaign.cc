@@ -114,7 +114,7 @@ void UB::SetSectorOwned(SGPSector const& sector, bool const owned)
 
 	// A merc warns not to wait in H8 after each change of its owner, as in
 	// SetJa25SectorOwnedStatus() of the original
-	if (sector == SGPSector(8, 8)) ScheduleH8Warning();
+	if (sector == H8_SECTOR) ScheduleH8Warning();
 
 	std::vector<SGPSector> const before = OwnedSectors();
 	std::vector<ST::string> names;

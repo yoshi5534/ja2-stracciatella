@@ -9,12 +9,12 @@
 namespace
 {
 
-SGPSector const H8(8, 8);
+SGPSector const H8 = UB::H8_SECTOR;
 SGPSector const H9(9, 8);
 SGPSector const H10(10, 8);
 SGPSector const I9(9, 9);
 SGPSector const I10(10, 9);
-SGPSector const J13(13, 10);
+SGPSector const J13 = UB::POWER_PLANT_SECTOR;
 SGPSector const J14(14, 10);
 
 }
@@ -63,7 +63,8 @@ TEST(UBQuotes, h8WarningComesFromGastonStogieAndThePlayersCharacters)
 {
 	EXPECT_TRUE(UB::IsH8WarningSpeaker(UB::GASTON, MERC_TYPE__MERC));
 	EXPECT_TRUE(UB::IsH8WarningSpeaker(UB::STOGIE, MERC_TYPE__MERC));
-	EXPECT_TRUE(UB::IsH8WarningSpeaker(51, MERC_TYPE__PLAYER_CHARACTER));
+	// Whatever profile the player's own character has
+	EXPECT_TRUE(UB::IsH8WarningSpeaker(UB::IMP_VOICE_4, MERC_TYPE__PLAYER_CHARACTER));
 	EXPECT_FALSE(UB::IsH8WarningSpeaker(UB::MANUEL, MERC_TYPE__NPC));
 	EXPECT_FALSE(UB::IsH8WarningSpeaker(UB::BIGGENS, MERC_TYPE__MERC));
 	EXPECT_FALSE(UB::IsH8WarningSpeaker(UB::TEX, MERC_TYPE__NPC));

@@ -56,6 +56,9 @@ namespace UB
 	 * 105 instead of QUOTE_SEE_ENEMY_VARIATION, once in a game. */
 	void SaySeeEnemyQuote(SOLDIERTYPE& seer);
 
+	/** The sector behind the crash site, where a merc warns not to wait long */
+	constexpr SGPSector H8_SECTOR{8, 8, 0};
+
 	/** Who warns not to wait long in H8: Gaston, Stogie and the player's own
 	 * characters */
 	bool IsH8WarningSpeaker(UINT8 profile, UINT8 merc_type);
