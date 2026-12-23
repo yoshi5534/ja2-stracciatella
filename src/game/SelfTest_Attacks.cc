@@ -13,6 +13,7 @@
 #include "Game_Event_Hook.h"
 #include "Game_Events.h"
 #include "Handle_Items.h"
+#include "Handle_UI.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "Interface_Dialogue.h"
@@ -21,6 +22,7 @@
 #include "Item_Types.h"
 #include "JAScreens.h"
 #include "Logger.h"
+#include "LOS.h"
 #include "Map_Edgepoints.h"
 #include "Map_Information.h"
 #include "Map_Screen_Interface_Bottom.h"
@@ -1077,18 +1079,23 @@ namespace
 
 /** Betty, the dealer of I10 */
 constexpr ProfileID BETTY = 73;
+/** Betty's answer to Buy/Sell on the first visit */
+constexpr UINT8 BETTY_BUY_SELL = 14;
 /** The entry Buy/Sell of the talk menu */
 constexpr unsigned TALK_MENU_BUY_SELL = 4;
 
 /** A tile for Betty, so far from the merc that he walks up to talk to her,
- * as when the player clicks her with the talk pointer */
+ * as when the player clicks her with the talk pointer, and near enough that
+ * he gets there during the warning */
 GridNo TileToWalkTo(SOLDIERTYPE const& merc)
 {
 	for (GridNo g = 0; g < WORLD_MAX; ++g)
 	{
 		INT16 const d = PythSpacesAway(merc.sGridNo, g);
-		if (d < NPC_TALK_RADIUS + 2 || d > NPC_TALK_RADIUS + 4) continue;
+		if (d < NPC_TALK_RADIUS + 1 || d > NPC_TALK_RADIUS + 2) continue;
 		if (!GridNoOnVisibleWorldTile(g) || !IsLocationSittableExcludingPeople(g, FALSE)) continue;
+		// In a straight line, so that he gets there before the warning ends
+		if (!SoldierTo3DLocationLineOfSightTest(&merc, g, 0, 3, NPC_TALK_RADIUS + 3, TRUE)) continue;
 		return g;
 	}
 	Check(false, "there is a tile a few steps from the merc");
@@ -1159,6 +1166,10 @@ bool SelfTest::TradeBeforeBattleStep()
 			betty = FindSoldierByProfileID(BETTY);
 			Check(betty != nullptr, "Betty is there");
 			TeleportSoldier(*betty, TileToWalkTo(*talker), true);
+			// A later visit: she has answered Buy/Sell before (record 14), so
+			// the menu goes straight to her trade screen
+			SetQuoteRecordAsUsed(BETTY, BETTY_BUY_SELL);
+			Check(!NPCHasUnusedRecordWithGivenApproach(BETTY, APPROACH_BUYSELL), "Betty has no answer to Buy/Sell left");
 			SelectSoldier(merc, SELSOLDIER_FORCE_RESELECT);
 			talk_menu_seen = false;
 			buy_sell_clicked = false;
@@ -1227,11 +1238,13 @@ bool SelfTest::TradeBeforeBattleStep()
 			Check(guiCurrentScreen != SHOPKEEPER_SCREEN && guiPendingScreen != SHOPKEEPER_SCREEN,
 				"no trade screen opens over the prebattle interface");
 			if (!IsSettledIn(MAP_SCREEN)) return false;
-			SLOGI("Self test: the prebattle interface is up, talk menu {}, conversation {}, Betty's record 14 said {}, quest 25 {}",
-				gfInTalkPanel, (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) != 0, HasNpcSaidQuoteBefore(BETTY, 14), gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS]);
+			SLOGI("Self test: the prebattle interface is up, talk menu {}, Buy/Sell clicked {}", gfInTalkPanel, buy_sell_clicked);
 			Check(gubPBSector == H7, ST::format("the battle is at the crash site, not in {}", gubPBSector));
 			Check(talk_menu_seen, "the merc has reached Betty during the warning and her talk menu has opened");
 			Check(!gfInTalkPanel, "the prebattle interface has closed the talk menu");
+			Check(!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV), "no conversation goes on behind the prebattle interface");
+			Check(gCurrentUIMode != LOCKUI_MODE, "the interface is not locked");
+			Check(talker->ubPendingAction == NO_PENDING_ACTION, "the merc who talked to Betty has nothing left to do");
 			Check(merc->inv[slot].usItem == item && merc->inv[slot].ubNumberOfObjects == count,
 				"the merc keeps what he was to give");
 			{

@@ -1092,6 +1092,22 @@ bool SelfTest::ControlPanelStep()
 			Check(SaidBy(QUOTE_RENEWING_CAUSE_BUDDY_1_ON_TEAM) == std::vector<ProfileID>{ IMP },
 				ST::format("the merc asks for the note in turn-based combat, heard:{}", Heard()));
 			Check(DelayedIn(UB::DQ_MORRIS_NOTE_NEW_MERC_DELAY) == 3u, "in turn-based combat he asks again in 3 s");
+
+			// The merc who was to read out the note has left L15-3 when the
+			// event comes: he doesn't, and the panel opens
+			{
+				UB::MainQuestState state = UB::LoadMainQuestState();
+				state.note = UB::MorrisNote::NewMerc;
+				UB::SaveMainQuestState(state);
+				SOLDIERTYPE& reader = Merc(IMP);
+				Listen();
+				reader.bInSector = FALSE;
+				UB::SayNoteQuotes(IMP);
+				reader.bInSector = TRUE;
+				Check(SaidBy(QUOTE_MERC_LEAVING_ALSUCO_SOON).empty() && SaidBy(QUOTE_MERC_GONE_UP_IN_PRICE).empty(),
+					ST::format("a merc outside the sector doesn't read out the note, heard:{}", Heard()));
+				CheckPanelOpen(closed, "when the merc who was to read out the note has left");
+			}
 			gOnCharacterDialogue = nullptr;
 			return true;
 	}
