@@ -1241,6 +1241,7 @@ bool SelfTest::TradeBeforeBattleStep()
 			SLOGI("Self test: the prebattle interface is up, talk menu {}, Buy/Sell clicked {}", gfInTalkPanel, buy_sell_clicked);
 			Check(gubPBSector == H7, ST::format("the battle is at the crash site, not in {}", gubPBSector));
 			Check(talk_menu_seen, "the merc has reached Betty during the warning and her talk menu has opened");
+			Check(buy_sell_clicked, "the player has asked Betty to trade during the warning");
 			Check(!gfInTalkPanel, "the prebattle interface has closed the talk menu");
 			Check(!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV), "no conversation goes on behind the prebattle interface");
 			Check(gCurrentUIMode != LOCKUI_MODE, "the interface is not locked");

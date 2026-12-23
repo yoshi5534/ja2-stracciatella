@@ -24,6 +24,7 @@
 #include "Sound_Control.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
+#include "Tactical_Save.h"
 #include "Timer_Control.h"
 #include "UB_Campaign.h"
 #include "UB_Dialogue.h"
@@ -521,6 +522,45 @@ void ShowPendingSomeoneInSectorBox()
 	g_gameStates.Set(SOMEONE_BOX_KEY, false);
 	if (!IsManuelInLoadedSector()) return;
 	DoMessageBox(MSG_BOX_BASIC_STYLE, *GCM->getNewString(NS_SOMEONE_ELSE_IN_SECTOR), GAME_SCREEN, MSG_BOX_FLAG_OK);
+}
+
+
+void NoteQuotesOfOldSave()
+{
+	auto const entered = [](SGPSector const& sector) { return GetSectorFlagStatus(sector, SF_HAS_ENTERED_TACTICAL) != 0; };
+	std::vector<SGPSector> const owned = OwnedSectors();
+	auto const is_owned = [&](SGPSector const& sector) { return std::find(owned.begin(), owned.end(), sector) != owned.end(); };
+
+	for (SectorEntry const& e : SECTOR_QUOTES)
+	{
+		if (entered(e.sector)) NoteSectorQuoteSaid(e.quote.bit);
+	}
+
+	MainQuestState state = LoadMainQuestState();
+	if (entered(I9) || entered(H10)) state.flags |= MQF_SAID_QUOTE_105;
+	if (entered(POWER_PLANT_SECTOR) || CheckFact(FACT_PLAYER_KNOWS_ABOUT_FAN_STOPPING, 0))
+	{
+		state.flags |= MQF_BIGGENS_EXPLAINED_FAN;
+	}
+	if (state.fan != FanState::Running || state.fan_was_stopped || state.passage != FanPassage::NotYet ||
+		is_owned(POWER_PLANT_SECTOR))
+	{
+		state.flags |= MQF_FAN_SEEN;
+	}
+	bool const in_complex = entered(COMPLEX_SECTOR) || is_owned(COMPLEX_SECTOR);
+	if (in_complex) state.flags |= MQF_GATE_QUOTE_SAID;
+	if (in_complex || state.fortified_door_open) state.flags |= MQF_FORTIFIED_DOOR_SEEN;
+	if (WasSectorLiberated(COMPLEX_TOP_SECTOR) || is_owned(COMPLEX_TOP_SECTOR)) state.flags |= MQF_COMPLEX_TOP_CLEARED;
+	SaveMainQuestState(state);
+
+	// The original only forgot them (guiSaveGameVersion < 1005)
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		CFOR_EACH_SOLDIER_INV_SLOT(o, *s)
+		{
+			if (std::optional<UINT8> const index = NewGunIndex(o->usItem)) NoteGunCommentedOn(*index);
+		}
+	}
 }
 
 

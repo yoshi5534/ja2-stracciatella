@@ -1,5 +1,6 @@
 #include "UB_Companions.h"
 
+#include "Assignments.h"
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "Exit_Grids.h"
@@ -283,6 +284,18 @@ void NoteBiggensOfOldSave()
 	{
 		SetFactTrue(FACT_BIGGENS_ON_TEAM_AND_FAN_STOPPED);
 	}
+}
+
+
+void LetJerryLeaveCrashSiteOfOldSave()
+{
+	MERCPROFILESTRUCT& jerry = GetProfile(JERRY);
+	if (jerry.sSector != CRASH_SITE_SECTOR || !HasEntered(CRASH_SITE_SECTOR)) return;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->sSector == CRASH_SITE_SECTOR && s->bLife > 0 && !s->fBetweenSectors && s->bAssignment != IN_TRANSIT) return;
+	}
+	jerry.sSector = SGPSector();
 }
 
 

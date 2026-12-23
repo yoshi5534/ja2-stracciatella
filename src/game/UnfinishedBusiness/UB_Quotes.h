@@ -201,6 +201,17 @@ namespace UB
 	 * if Manuel is still to be found in the loaded sector. */
 	void ShowPendingSomeoneInSectorBox();
 
+	/** A game saved by a version without the quotes of the mercs (before
+	 * version 15): what the squad is past counts as said. The quotes of the
+	 * sectors entered, quote 105 if I9 or H10 has been entered, Biggens'
+	 * explanation of the fan if J13 has been entered or the squad knows about
+	 * the fan (fact 424), the fan seen if it has stood still, the squad has
+	 * gone through it or owns J13, the gate if K15-1 has been entered or is
+	 * owned, the fortified door also if it is open, the dead enemies in K15
+	 * if it has been liberated, and every new gun that a merc of the team
+	 * carries. */
+	void NoteQuotesOfOldSave();
+
 	/** MainQuestFlag bits of MainQuestState::flags */
 	void SetQuoteFlag(UINT32 flag);
 	bool HasQuoteFlag(UINT32 flag);

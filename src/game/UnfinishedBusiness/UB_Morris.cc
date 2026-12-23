@@ -15,6 +15,7 @@
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
+#include "Tactical_Save.h"
 #include "UB_Dialogue.h"
 #include "UB_Mercs.h"
 #include "WorldMan.h"
@@ -265,6 +266,17 @@ void OnMorrisTurn()
 void OnMorrisDied()
 {
 	if (SOLDIERTYPE* const s = RandomSpeaker()) TacticalCharacterDialogue(s, QUOTE_LEARNED_TO_HATE_MERC_1_ON_TEAM_WONT_RENEW);
+}
+
+
+void NoteMorrisOfOldSave()
+{
+	MERCPROFILESTRUCT& morris = GetProfile(MORRIS_PROFILE);
+	if (morris.bMercStatus == MERC_IS_DEAD || GetSectorFlagStatus(MISSILE_SECTOR, SF_HAS_ENTERED_TACTICAL) ||
+		LoadMainQuestState().note != MorrisNote::NotPickedUp)
+	{
+		morris.ubMiscFlags2 |= PROFILE_MISC_FLAG2_SAID_FIRSTSEEN_QUOTE;
+	}
 }
 
 }

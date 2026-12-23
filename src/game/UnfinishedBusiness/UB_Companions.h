@@ -83,6 +83,13 @@ namespace UB
 	 * him on the team and the fan in J13 stopped (fact 422) fact 423. */
 	void NoteBiggensOfOldSave();
 
+	/** A game saved by a version in which Jerry stayed in H7 when the squad
+	 * left (before version 15): if the squad has been in H7 and no merc of
+	 * the player is there now, alive and not on his way, Jerry is gone as if
+	 * it had left after this version. With the squad in H7 he stays, and
+	 * goes when it leaves. */
+	void LetJerryLeaveCrashSiteOfOldSave();
+
 	/** The sound of action 307 in the data of Unfinished Business */
 	constexpr char TEX_TOILET_SOUND[] = "sounds/toiletflush.wav";
 

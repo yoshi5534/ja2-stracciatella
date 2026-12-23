@@ -97,7 +97,6 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 	}
 	EXPECT_EQ(UB::AgeOfSave(SavedGameStates{}, stage5b, stage5c), SaveAge::READABLE);
 	// Saves of stages 5a to 5c load in stage 5d
-	EXPECT_EQ(UB::STATE_VERSION, 14);
 	UB::ModList const stage5d{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.14.0"}};
 	for (int32_t const version : { 11, 12, 13, 14 })
 	{
@@ -106,6 +105,16 @@ TEST(UnfinishedBusiness, savesOfOtherVersionsAreRecognized)
 		EXPECT_EQ(UB::AgeOfSave(states, saved, stage5d), SaveAge::READABLE) << version;
 	}
 	EXPECT_EQ(UB::AgeOfSave(SavedGameStates{}, stage5c, stage5d), SaveAge::READABLE);
+	// Saves of stages 5a to 5d load in stage 5e
+	EXPECT_EQ(UB::STATE_VERSION, 15);
+	UB::ModList const stage5e{{"generous-rebels", "1.0.0"}, {"unfinished-business", "0.15.0"}};
+	for (int32_t const version : { 11, 12, 13, 14, 15 })
+	{
+		UB::ModList const& saved = version < 12 ? stage5a : version < 13 ? stage5b : version < 14 ? stage5c : version < 15 ? stage5d : stage5e;
+		states.Set(UB::STATE_VERSION_KEY, version);
+		EXPECT_EQ(UB::AgeOfSave(states, saved, stage5e), SaveAge::READABLE) << version;
+	}
+	EXPECT_EQ(UB::AgeOfSave(SavedGameStates{}, stage5d, stage5e), SaveAge::READABLE);
 	// Saves of stage 3 have the profiles and items of Jagged Alliance 2
 	states.Set(UB::STATE_VERSION_KEY, 7);
 	EXPECT_EQ(UB::AgeOfSave(states, stage3, stage5a), SaveAge::OLDER);

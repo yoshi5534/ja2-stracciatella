@@ -1,6 +1,6 @@
 # Unfinished Business: Fortschritt
 
-Stand: Etappe 5d (Manuel, Biggens, Tex), Dezember 2026. Die Etappen 3 und 4
+Stand: Etappe 5e (Söldner-Zitate und Morris), Dezember 2026. Die Etappen 3 und 4
 sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
@@ -8,7 +8,7 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
 **Strategie und Sektoren**
 - Seit Etappe 3b greifen die Gegner auch im Untergrund an (K15-1, K15-2, L15-2). Was dort anders
   ist als im Original, steht unter „Etappe 3b“.
-- Die Warnung in H8 (ein Söldner rät, nicht zu lange zu bleiben) fehlt (Etappe 5). John Kulba fehlt
+- Die Warnung in H8 (ein Söldner rät, nicht zu lange zu bleiben) kommt seit 5e. John Kulba fehlt
   ganz: er kommt im Original nur mit dem Import eines JA2-Spielstands, den es hier nicht gibt
   (Nutzerentscheidung vom 20. Dezember 2026).
 - Ob Söldner in automatisch berechneten Gefechten gefangen genommen werden können, prüft kein Test.
@@ -37,8 +37,8 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
 - Verschiebt man die Landezone in einen Sektor, der dem Spieler nicht gehört, erscheint noch die
   Meldung von JA2, der Luftraum sei nicht gesichert.
 - `QUEST_DESTROY_MISSLES` läuft ab Spielstart und endet am Raketenschalter in L15-3. Was am Ende
-  noch fehlt, steht unter „Etappe 3c“. Der Ausgang des Ventilators ist ohne Zitate und
-  Textfenster nicht erklärt, siehe unten.
+  noch fehlt, steht unter „Etappe 3c“. Den Ausgang des Ventilators erklären seit 5e die Söldner
+  mit den Sprüchen von UB, siehe „Etappe 5e“.
 - `I10A.DAT` wird im Spiel nie geladen. Nur der Selbsttest prüft die Karte.
 
 **Laptop**
@@ -98,6 +98,11 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
   ersten Zeitraffer diese Sekunde ab.
 
 **Fehler von JA2, hier behoben (auch ohne UB)**
+- Absturz durch blinkende Gegenstände (seit 5e, 17a7ff471 und 127e83217, auch in `ios-port`): Wurde
+  ein Haufen, der noch blinkte, erneut sichtbar, belegte er einen zweiten Platz der Zeiger, den das
+  Aufräumen nicht freigab. Das Spiel las danach freigegebenen Speicher (`RenderTopmostFlashingItems`,
+  Assert in `GetWorldItem`), auch einen Sektor später. Jetzt ein Platz je Haufen, sein Rückruf bleibt.
+  Test: `flashitems`.
 - Absturz beim Handeln vor einem Gefecht: Kommen Gegner in den geladenen Sektor, warnt ein Söldner,
   danach erscheint die Gefechtsvorschau. Das Spiel ist dann pausiert, die Söldner bewegen sich aber
   weiter. Hat der Spieler gerade einem Händler etwas zum Geben gereicht, öffnete sich das
@@ -113,10 +118,11 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
   Test: `trade-before-battle`. Offene Stellen:
   - Endet das Geben im selben Bild, in dem die Gegner ankommen, öffnet sich das Fenster vor der
     Warnung. Das ist bisher nicht beobachtet.
-  - Geht ein Söldner während der Warnung zu einer Figur, um mit ihr zu reden, wartet das Gespräch,
-    bis die Warnung vorbei ist (`gfConversationPending`). Dann ist die Gefechtsvorschau schon da.
-    Ob sich das Gesprächsmenü darüber öffnet und ob man von dort ins Handelsfenster kommt, ist
-    nicht geprüft.
+  - Geht ein Söldner während der Warnung zu einer Figur, um mit ihr zu reden, öffnet sich das
+    Gesprächsmenü noch während der Warnung und schließt mit der Gefechtsvorschau (seit 5e geprüft).
+    Kaufen/Verkaufen öffnet dann kein Handelsfenster: Seit 5e prüft `EnterShopKeeperInterfaceScreen()`
+    selbst `fDisableMapInterfaceDueToBattle` (90a20c472), für alle Wege dorthin. Geprüft nur für einen
+    späteren Besuch und nur mit UB.
   - Die Bedingung kann hängen bleiben (Fehler von JA2, hier nicht behoben): Spielt der Söldner beim
     Ausführen der Warnung gerade einen Kampfsound, fällt die Warnung weg (`MayExecute()`,
     `Strategic_Movement.cc` um Zeile 580, `Dialogue_Control.cc` um Zeile 484). Die Gefechtsvorschau
@@ -332,6 +338,164 @@ Bekannte Grenzen:
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
 
+## Etappe 5e: Söldner-Zitate und Morris
+
+Die Sprüche der Söldner von UB und Morris
+([Plan](../superpowers/plans/2026-12-23-unfinished-business-stage-5e.md), 5b7fc4cb3..617013243 und
+der Commit mit diesem Absatz). Zwei neue Module, `UB_Quotes` und `UB_Morris`; die Dateien von JA2
+bekommen nur Aufrufe hinter `UB::IsActive()`. Ohne UB bleibt JA2 unverändert:
+`QUOTE_SEE_ENEMY_VARIATION`, Mike und Joey, Türmenü und Türen, die Zitate beim Aufheben, Entlassen,
+das Fenster nach dem Gefecht, Profil 76 und die Aktionsgegenstände 27 bis 29. „Qualifiziert“ heißt
+wie seit 5a: ein Söldner mit den Sprüchen von UB (`UB_Mercs.h`, Gaston, Stogie, Tex, Biggens, Manuel
+und die eigenen Charaktere, je nach Spruch weniger). Keine neuen Strings.
+
+**Ablauf.**
+
+1. **Sektorzitate** (PATCH185): Beim Laden einer Taktikkarte, nicht eines Spielstands, sagt beim
+   ersten Betreten ein qualifizierter Söldner im Sektor nach 2 s (Ereignis 80) den Spruch des Sektors:
+   H9, I9 und H10 (ein Bit für beide), I10 (jeder qualifizierte, eine Sekunde nacheinander), J13
+   (Manuel oder sonst Biggens erklären den Ventilator, dann Fakt 424) und J14-1 (nur nach dem
+   Anhalten des Ventilators: ob alle durchgekommen sind). Ohne qualifizierten Söldner bleibt das Bit
+   offen für einen späteren Trupp.
+2. **Zitat 105** (PATCH194, c5401c2b): Der erste Feind in einem frischen Sektor in I9 oder H10 bringt
+   einmal je Spiel statt `QUOTE_SEE_ENEMY_VARIATION` den Spruch eines Söldners der ersten Anwerbung.
+3. **H8:** Nimmt der Spieler H8 ein, warnt 5 Stunden später (Ereignis 82, jedes Mal) Gaston, Stogie
+   oder ein eigener Charakter in H8, nicht zu lange zu bleiben, außer H9 gehört dem Spieler, Gegner
+   stehen in H8 oder niemand ist dort.
+4. **Neue Waffen** (PATCH168, beide): Die zehn neuen Waffen von UB (`NEW_GUNS`) kommentiert ein
+   qualifizierter Söldner einmal je Spiel, wenn er sie ins Gepäck nimmt, die Muskete mit eigenem
+   Spruch. Außerhalb von Spiel- und Kartenansicht (Handel, Laptop) und ohne Gesicht zählt sie nur als
+   kommentiert. Ein anderer Söldner sagt beim Aufheben vom Boden „etwas Besonderes“, wenn er den
+   Spruch hat.
+5. **Hinweise** (PATCH123, Zitat zu Aktion 27): am Ventilator in J13 (Aktionsgegenstand), der Alarm
+   des stehenden Ventilators alle 4 s (`sounds/alarmfan.wav`) mit einem Spruch beim zweiten Läuten,
+   der gesprengte Ventilator, das verschlossene Tor in K14-1 (Türmenü und Versuche, siehe unten), die
+   befestigte Tür in K15-1 und ihr Schalter, und die geräumte K15.
+6. **Morris** (PATCH059, PATCH140): Sieht ein Söldner Morris, während ein qualifizierter im Sektor ist,
+   spricht Morris bei leerer Warteschlange den nächsten an (Spruch 0). Ist das Gesprächsmenü zu,
+   antworten die qualifizierten Söldner, und Morris wird feindlich (Eintrag 2). Hat er einen Söldner
+   verletzt, ohne ihn zu töten, droht er ihm am Beginn seines nächsten Zugs (Eintrag 6). Stirbt er,
+   sagt ein qualifizierter Söldner etwas dazu.
+7. **Notiz** (PATCH140): `ub.quest.note` hat vier Werte (0 nicht aufgehoben, 1 fertig, 2 ein anderer
+   hat danach gefragt, 3 ein qualifizierter liest vor). Nimmt ein qualifizierter Söldner die Notiz,
+   liest er sie nach 1 s vor, danach öffnet sich das Pult. Nimmt sie ein anderer, fragt ein
+   qualifizierter danach, nach 10 s (im Rundenkampf 3 s) einmal erneut. Ohne qualifizierten Söldner
+   kommt das Fenster von 3c.
+8. **Entlassungssperre:** Ab Spalte 14 sagt der Söldner, warum er bleibt; kann er es nicht sagen,
+   kommt die Meldung von bisher.
+9. **„Jemand ist noch im Sektor“:** Mit UB nur in Manuels Sektor, solange er nicht angeworben ist,
+   10 s nach dem gewonnenen Gefecht (Ereignis 81), sobald nichts anderes läuft.
+10. **Jerry verlässt H7** mit dem Trupp (Profilsektor beim Verlassen geleert, wie im Original).
+
+**Entscheidungen.**
+
+1. Die Merker liegen in `ub.quest.flags` mit den Bits von `uiJa25GeneralFlags` des Originals und in
+   neuen Schlüsseln `ub.quotes.*` und `ub.morris.*`, nicht in einem neuen Sektorkennzeichen.
+2. Wo das Original `RandomSoldierIdFromNewMercsOnPlayerTeam` nimmt, nimmt der Fork
+   `UB::RandomQualifiedMerc()`.
+3. Die Hinweise kommen als Zitate. Das Notizfenster bleibt der Weg ohne qualifizierten Söldner (ein
+   Fenster statt zwei, eigener Wortlaut wie 3c).
+4. Der Ton des Alarms gehört zu 5e, das Geräusch des laufenden Ventilators (PATCH006) zu 5g.
+5. `DQ_SHOW_RADIO_LOCATOR` und `DQ_MORRIS_NOTE_DISPLAY_NOTE_2` bleiben ohne Wirkung (offener Punkt
+   aus 5a): Die 3 s des Originals bis zum zweiten Zeiger hat schon `MorrisNoteRead` aus 3c.
+6. Die neuen Waffen zählen nur für `OUR_TEAM`: Im Original läuft der Aufruf beim Aufheben für jedes
+   Team, für einen Gegner läse es hinter dem Ende der Tabelle `QuoteExp_GotGunOrUsedGun`.
+
+**Fehler des Originals, hier behoben** (im Code vermerkt):
+
+- **Zitat 105:** Eine Klammer in `HandleSayingSeeEnemyQuote` prüfte Bit 0x01
+  (`JA_GF__POWER_GEN_FAN_HAS_BEEN_STOPPED`) statt des Merkers von 105, das Zitat kam bis zum Anhalten
+  des Ventilators immer wieder.
+- **`UINT8` gegen -1** am Tor, in J14-1 und in `Get3RandomQualifiedMercs`: Ohne qualifizierten Söldner
+  las das Original Soldat 255 (`Menptr[255]`) und brach den Versuch am Tor trotzdem ab. Jetzt kein
+  Zitat und kein Abbruch.
+- **Notiz:** `bNewMercProfileIDForSayingMorrisNote` mischte Soldaten- und Profilnummer, jetzt immer
+  das Profil (`ub.morris.note_merc`).
+- **H8:** ein festes Feld für drei Sprecher, jetzt eine Liste.
+- **Ereignis 81** kam zum absoluten Zeitpunkt 10 statt „in 10 s“.
+- **Morris' Treffer:** Das Original löscht den Merker nie und prüft `SOLDIER_QUOTE_SAID_THOUGHT_KILLED_YOU`,
+  das nie gesetzt wird. Jetzt wird er nach Eintrag 6 gelöscht; der Eintrag ist ohnehin „einmal sagen“.
+- **Manuels Zitat in J13** kam im Original auch, wenn er woanders im Team war, jetzt nur im Sektor.
+- **Fakt 424** setzt J13 nur, wenn Manuel oder Biggens den Ventilator wirklich erklären. Im Original
+  galt er immer, die Sprüche `…BIAS_WITH_MERC_1` des Alarms waren damit unerreichbar. Das ist die
+  unsicherste Berichtigung.
+- **Neue Waffen nur für `OUR_TEAM`** (Entscheidung 6).
+- „Brr, ist das kalt“ ist seit 5a behoben (geprüft).
+
+**Fehler von JA2, hier behoben (auch ohne UB)**, nach `ios-port` übernommen: Ein blinkender
+Gegenstandshaufen, der noch einmal sichtbar wird, belegt nur noch einen Platz der Zeiger (17a7ff471)
+und behält seinen Rückruf (127e83217); vorher las das Spiel nach dem Aufräumen eines Sektors
+freigegebenen Speicher (Absturz in `RenderTopmostFlashingItems`). Kein Handelsfenster, solange ein
+Gefecht naht (90a20c472), erweitert den Schutz von 5d auf Kaufen/Verkaufen im Gesprächsmenü, JA2s
+Aktion zum Handeln und UB-Aktion 310 (siehe oben unter „Fehler von JA2, hier behoben“). Nur mit UB:
+Ein auf der Karte angeheuerter Söldner kommentiert die neue Waffe seiner Ausrüstung nicht, er hat
+noch kein Gesicht (aa1e8a351); vorher sperrte ein Spruch ohne Gesicht die Pause.
+
+**Abweichungen und wie ausgeliefert:**
+
+- **Tor:** Das Zitat mit `once = false` kommt bei jedem Fehlversuch (Schloss knacken, aufschließen,
+  untersuchen, Abbrechen im Türmenü), bis Treten, Sprengen oder Brecheisen es einmal gezeigt und den
+  Versuch abgebrochen haben, wie ausgeliefert. Der Abbruch kostet wie im Original. Der Fluch von JA2
+  nach einem misslungenen Aufschließen bleibt an jeder Tür (das Original fluchte nur, wenn der Hinweis
+  kam). Der Lärm beim Gewaltversuch bleibt vermerkt.
+- **Aktionsgegenstände** (Ventilator, befestigte Tür) zählen nur für das Team des Spielers.
+- **Joey** wird mit UB wie Mike übersprungen (wie 9f098ee0).
+- **Entlassungssperre:** Kann der Söldner den Spruch nicht sagen (kein Gesicht, `CanSayQuote` falsch,
+  derselbe Spruch gerade gesagt), kommt die Meldung `NS_MERC_WONT_LEAVE_THIS_FAR_EAST` (Abweichung, das
+  Original schweigt).
+- **„Jemand ist noch im Sektor“** wartet auf die ganze Warteschlange, nicht nur auf ein sprechendes
+  Gesicht (strenger als das Original). Das Fenster kommt nur in Manuels Sektor, wie ausgeliefert.
+- **Morris' Antworten** warten, bis das Gesprächsmenü zu ist.
+- Kein `fCustomSector`: Die eigenen Karten des Editors des Originals gibt es hier nicht.
+- **Verzögerte Zitate** (Sektor, Notiz, K15) warten im Rundenkampf, wie im Original: Die Weltuhr steht.
+- **Eine statt zwei Notiz-Fenster** (wie 3c).
+- Mit UB kommt nie ein Spruch für einen Söldner ohne Gesicht in die Warteschlange (Morris' Tod, Notiz,
+  Antworten an Morris).
+
+**Spielstände.** `UB::STATE_VERSION` ist 15, die Mod 0.15.0. Neue Schlüssel mit Standardwerten:
+`ub.quotes.sectors` (0), `ub.quotes.guns` (0), `ub.quotes.someone_box` (false), `ub.morris.say_hi`
+(false), `ub.morris.hurt` und `ub.morris.note_merc` (fehlt: `NO_PROFILE`); dazu die Bits 0x02, 0x08,
+0x10, 0x400, 0x4000 und 0x8000 in `ub.quest.flags`. `ub.quest.note` braucht keinen Schritt (1 bleibt
+„Pult offen“). Der Schritt von 14 auf 15 (`MigrateTo15`), nötig nach Regel 2, weil Jerrys Profilsektor
+und Morris' Profilkennzeichen außerhalb von `ub.*` liegen und „noch nicht gesagt“ für Orte falsch ist,
+die ein Spielstand schon hinter sich hat:
+
+- **Jerry:** Steht er im Profil in H7, hat der Trupp H7 betreten und ist kein lebender Söldner des
+  Spielers in H7 (nicht unterwegs), ist er fort. Ist der Trupp in H7, bleibt er und geht beim Verlassen.
+- **Sektorzitate:** das Bit jedes betretenen Sektors der Tabelle (H9; I9 oder H10; I10; J13; J14-1).
+- **Merker:** 105, wenn I9 oder H10 betreten ist; Biggens' Erklärung, wenn J13 betreten ist oder Fakt
+  424 gilt; der Ventilator gesehen, wenn er nicht läuft, je angehalten wurde, der Trupp durch ist oder
+  J13 dem Spieler gehört; das Tor, wenn K15-1 betreten ist oder dem Spieler gehört; die befestigte Tür
+  ebenso oder wenn sie offen ist; K15 geräumt, wenn K15 je befreit ist oder dem Spieler gehört.
+- **Morris:** tot, L15-3 betreten oder die Notiz aufgehoben → `PROFILE_MISC_FLAG2_SAID_FIRSTSEEN_QUOTE`.
+- **Neue Waffen:** das Bit jeder neuen Waffe, die ein Söldner des Teams trägt (nur das Gepäck, ohne
+  Waffen in Sektoren und Rauls verkaufte Barrett). Das Original setzte die Liste beim Laden nur zurück.
+
+**Grenzen.**
+
+- Die Warteschlange der Dialoge ist nicht gespeichert: Ein Spielstand nach
+  `DQ_NEW_MERC_SAY_NOTE_QUOTES` öffnet das Pult beim Betreten (`NewMerc`), ohne dass die Notiz
+  vorgelesen wird. Verzögerte Zitate (Ereignis 80), `ub.morris.hurt`, die Notiz in
+  `OldMercSaidQuote` und ein ausstehendes Fenster „jemand im Sektor“ überstehen Speichern und Laden.
+- **Gang zu einer Figur während der Warnung vor einem Gefecht** (offener Punkt aus 5d): Das
+  Gesprächsmenü öffnet sich noch während der Warnung, nicht über der Gefechtsvorschau, und schließt mit
+  ihr. Kaufen/Verkaufen öffnet seit 90a20c472 kein Handelsfenster. Geprüft nur für den späteren Besuch
+  (Bettys Eintrag 14 schon gesagt) und nur mit UB (`trade-before-battle` braucht den Angriff um 7:10).
+- Ein Spruch für einen Söldner ohne Gesicht sperrt in JA2 die Pause (Motor von JA2, mit UB ruft das
+  niemand mehr auf).
+- Ein auf dem Laptop angeheuerter Söldner kommentiert eine neue Waffe seiner Ausrüstung nie.
+- **Morris:** Verlässt der Trupp L15-3 nach dem Gruß, bevor die Söldner antworten (etwa ein Bild nach
+  dem Schließen des Menüs), wird Eintrag 2 nicht ausgelöst.
+- Ein alter Spielstand, der in H7 mit dem Trupp geladen wird, behält Jerry bis zum Verlassen; ob der
+  Trupp schon einmal fort war, lässt sich nicht sagen.
+- `flashitems` muss der letzte Test bleiben, falls Selbsttests je in einem Prozess hintereinander laufen.
+
+Prüfung: Unit-Tests `UBQuotes.*`, `UBMorris.*`, `UnfinishedBusiness.*`; die Selbsttests `quotes`,
+`morris`, `controlpanel`, `fan`, `fanblast`, `gate`, `fortifieddoor`, `complexwalk`,
+`trade-before-battle`, `flashitems`, `saveload-prelanding` und `migration` (README) und die
+Sichtprüfung (Ton der Zitate und Untertitel, Alarm in J13, Morris' Gespräch, die vorgelesene Notiz, das
+Fenster „jemand im Sektor“ nur bei Manuel).
+
 ## Etappe 5d: Manuel, Biggens, Tex
 
 Die drei Begleiter von UB ([Plan](../superpowers/plans/2026-12-22-unfinished-business-stage-5d.md),
@@ -449,7 +613,7 @@ weil Profilsektoren und Fakt 421 außerhalb von `ub.*` liegen:
 - Fakt 423 kommt nicht nachträglich für einen Ventilator, der in 5d ohne Biggens anhielt, auch nicht,
   wenn Biggens später dazukommt (wie im Original). Nur der Schritt auf 14 setzt ihn für alte
   Spielstände, wenn der Ventilator steht und Biggens im Team ist.
-- Jerry verlässt H7 beim Verlassen nicht (das Original entfernt ihn), siehe 5e.
+- Jerry verlässt H7 beim Verlassen nicht (das Original entfernt ihn). Erledigt in 5e.
 - Den Weg über Biggens' Eintrag 12 nach 9 und Aktion 211 mit UB prüft kein Selbsttest, nur der über
   die Einträge 18, 19 und Aktion 212; der Code behandelt 211 wie 212.
 - **Fakt 405 und die Barrett** (zu „Nie zwei Barretts“ in 5c): Fällt Rauls Bestellung der Barrett weg,
@@ -763,7 +927,7 @@ Ereignisse, Zitate, die Zufallsfolge und die Spielstände sind wie vorher.
 |---|---|---|
 | Kennzeichen (Fakten) | 400 bis 431 wie im Original; 400-407 und 412-424 mit den Namen des Originals, 425-431 haben dort keine Namen (nur Skripte benutzen sie) | `Facts.h` |
 | Quest | 26 `QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL` | `Quests.h` |
-| Strategieereignisse | 80 verzögertes Söldnerzitat, 81 „jemand im Sektor“, 82 Warnung H8, 83 Enricos Mail „Verstanden“ (81-83 vorerst ohne Wirkung) | `Game_Event_Hook.h` |
+| Strategieereignisse | 80 verzögertes Söldnerzitat, 81 „jemand im Sektor“, 82 Warnung H8, 83 Enricos Mail „Verstanden“ (83 seit 5c, 81 und 82 seit 5e) | `Game_Event_Hook.h` |
 | Pseudo-Zitate | `DQ_*` mit den Werten der `DQ__*` des Originals (0xff00 und 0xfff0 bis 0xffff) | `UB_Dialogue.h` |
 | NPC-Aktionen | 301, 302, 304 bis 310 wie im Original, 303 gibt es dort nicht | `UB_Dialogue.h` |
 
@@ -1376,15 +1540,16 @@ Bei der Umsetzung entschieden:
 Bekannte Grenzen:
 
 - **Eigener Text für die Notiz** bis Etappe 5, ein schlichtes Meldungsfenster statt des
-  Textfensters eines Söldners, ohne die Verzögerung des Originals. Dann kommen die Texte und Zitate
-  von UB.
+  Textfensters eines Söldners, ohne die Verzögerung des Originals. Seit 5e liest ein Söldner mit den
+  Sprüchen von UB sie vor, das Fenster bleibt der Weg ohne ihn (nach 1 s).
 - **Kein Laptop und keine Abschiedszitate** am Ende (Etappe 5). Nach K16 folgt immer gleich der
   Abspann.
 - **Kein Video des Endes** bis Etappe 3d. Der Bildschirm blendet aus und K16 wieder ein. Seit 3d
   spielt dazwischen das Video, wenn es umgewandelt ist.
 - **Die Zeiger auf Schaltpult und Feld 14744** nach dem Lesen der Notiz: Der zweite kommt nach
   3 Sekunden Echtzeit, nicht Spielzeit.
-- **Morris** sagt nichts, wenn er die Söldner sieht, verletzt oder stirbt (Etappe 5).
+- **Morris** sagt nichts, wenn er die Söldner sieht, verletzt oder stirbt (Etappe 5). Seit 5e
+  spricht er den Trupp an und droht, siehe „Etappe 5e“.
 - `ub.quest.ending` bleibt nach dem Abspann gesetzt, bis ein neues Spiel beginnt oder ein Spielstand
   geladen wird. Im Hauptmenü schadet das nicht.
 - Im Rundenkampf laufen die Söldner nur so weit, wie ihre Aktionspunkte reichen. Das Ende beginnt
@@ -1418,8 +1583,10 @@ Entscheidungen des Plans:
    keiner mehr übrig ist. Wie im Original geschieht das bei jedem Betreten, nicht nur aus K14-1, aber
    nur einmal je Spiel.
 5. **Tor ohne Zitat:** Im Original bricht das Spiel den ersten Versuch ab, das Tor zu treten, zu
-   hebeln oder zu sprengen, damit ein Söldner einen Hinweis sagen kann. Das entfällt bis Etappe 5.
-6. **Keine Zitate** am Tor, an der befestigten Tür, am Schalter, in der geräumten K15 und in J14-1.
+   hebeln oder zu sprengen, damit ein Söldner einen Hinweis sagen kann. Das entfällt bis Etappe 5,
+   seit 5e ist es da.
+6. **Keine Zitate** am Tor, an der befestigten Tür, am Schalter, in der geräumten K15 und in J14-1
+   (seit 5e da, mit Aktion 27 und den Kennzeichen 0x08, 0x10 und 0x8000, siehe „Etappe 5e“).
    Aktion 27 (Tür gesehen) und die Kennzeichen 0x08, 0x10 und 0x8000 entfallen deshalb. Die Aktionen
    25, 26 und 29 kennt das Spiel, sie tun bis Etappe 3c und 4 nichts und erzeugen keine Warnung mehr.
 7. **„Je befreit“** steht im Spielstand (`ub.liberated`). Es ersetzt in `HaveMercsBeenInComplex` die
@@ -1478,7 +1645,8 @@ Was der Selbsttest `complexwalk` über den Weg zeigt:
 Bekannte Grenzen:
 
 - **Keine Zitate und Hinweise.** Niemand sagt dem Spieler, dass Lärm am Tor die Gegner im Komplex
-  warnt, dass das Tor verschlossen ist oder dass der Schalter in K15 die Tür in K15-1 öffnet.
+  warnt, dass das Tor verschlossen ist oder dass der Schalter in K15 die Tür in K15-1 öffnet. Seit 5e
+  sagen die Söldner mit den Sprüchen von UB das Tor, die Tür und den Schalter an.
 - **Detail-Platzierungen** in zurückeroberten Sektoren werden nicht entfernt (`Ja25 Strategic
   Ai.c:2609-2622`). Kehren Gegner in einen Sektor zurück, den der Spieler schon einmal befreit hat,
   stehen sie wieder auf den Plätzen der Karte, mit deren Ausrüstung. Im Original kommen sie dann
@@ -1530,7 +1698,8 @@ Weitere Abweichungen vom Original:
 Bekannte Grenzen:
 
 - **Kein Hinweis für den Spieler.** Ohne Zitate und Textfenster erfährt niemand, dass der
-  Ventilator anhält oder gesprengt werden kann.
+  Ventilator anhält oder gesprengt werden kann. Seit 5e geben die Söldner mit den Sprüchen von UB den
+  Hinweis, der Alarm läutet; das Geräusch des laufenden Ventilators bleibt 5g.
 - **Bedingung zum Anhalten:** Die Zufallsbedingung des Originals („ein zufällig gewählter markierter
   Platz ist belegt und sein Gegner ist der Sterbende“) kann nie zutreffen, denn der Sterbende ist
   schon nicht mehr am Leben. Sie ist 1:1 übernommen. Praktisch hält der Ventilator an, wenn höchstens
@@ -1599,8 +1768,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
-| 1 | 17 | 5 | 9 | 0 |
-| 2 | 73 | 2 | 25 | 2 |
+| 1 | 19 | 5 | 7 | 0 |
+| 2 | 78 | 2 | 20 | 2 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -1623,14 +1792,14 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH119 | a9d2a98a | TileEngine/Tileset | MAP - handling of JA25 new tilesets | schon vorhanden | `WorldDef.cc` |
 | PATCH120 | e3baf3c7 | TileEngine/Tileset | TILESET - handle new default tileset | schon vorhanden | `WorldDef.cc`, `GetDefaultTileset` |
 | PATCH121 | 8fb81ae1 | Campaign/StartSeq | special handling for sector H7 | erledigt | e2485020f, 8da0f4132 |
-| PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | offen | Teilweise: Sprengen des Ventilators (a86b311ce), Lärm durch Explosionen in J14-1 und K14-1, Schalter der befestigten Tür (Aktion 28), Aktionen 25 bis 29 bekannt (66654390b, e49959194), Raketenschalter (Aktion 29 in L15-3) und einmaliger Druckschalter 12068 (ed4726654), Biggens' Aktionsgegenstände 25 und 26 und Einsturz des Mineneingangs in I13 (6cf79d22c). Zitat zu Aktion 27 Etappe 5 |
+| PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | erledigt | Sprengen des Ventilators (a86b311ce), Lärm durch Explosionen in J14-1 und K14-1, Schalter der befestigten Tür (Aktion 28), Aktionen 25 bis 29 bekannt (66654390b, e49959194), Raketenschalter (Aktion 29 in L15-3) und einmaliger Druckschalter 12068 (ed4726654), Biggens' Aktionsgegenstände 25 und 26 und Einsturz des Mineneingangs in I13 (6cf79d22c). Zitat zu Aktion 27 und die Hinweise der Söldner (c8e564037) |
 | PATCH127 | 06b484eb | StrategicAI | SAI - update sector status | erledigt | Besitz unter `ub.owned_sectors` (39d57ad39). Jeder Besitzwechsel setzt die Zeiten und Wahrscheinlichkeiten der Angriffe zurück (c715a297f) |
 | PATCH127 | 802bb5cc | StrategicAI | SAI - Strategic AI 2.5 | offen | Teilweise: Gegner zu Beginn (39d57ad39), Angriffsregeln (c715a297f), Angriffe an der Oberfläche (9b30d2846), erster Angriff auf H7 (12c2de161), „je befreit“ (21947dbb8), Gruppen im Untergrund (06e60d977), Angriffe im Untergrund mit Wahl der Ebene und sofortiger Kampfvorschau (951341580). Es fehlt das Entfernen der Detail-Platzierungen in zurückeroberten Sektoren (Etappe 3b, Entscheidung 7) |
 | PATCH127 | 838de8af | StrategicAI | SAI - Strategic AI 2.5 | erledigt | Ereignis 79, täglich um 7:10 Uhr (12c2de161) |
 | PATCH127 | 88f97d74 | StrategicAI | handle update SAI | erledigt | Prüfung in jedem Bild auf der taktischen und der Kartenansicht (9b30d2846), Zustand beim Spielstart (c715a297f) |
 | PATCH128 | 62538090 | Campaign/Sectors | no omerta | erledigt | Omerta hat in UB keine Sektoren (92e840de2), die Abfrage in `Player_Command.cc` greift nie |
 | PATCH128 | d903dcc0 | Campaign/Sectors | no omerta | erledigt | Wie oben, die Abfrage in `Keys.cc` greift nie |
-| PATCH140 | 9380b39c | Campaign/NPC | Logic related to NPC Morris | offen | Teilweise: Morris in L15-3 mit seiner Notiz (3e15f824f), Notiz öffnet das Schaltpult (b373443f3). Seine Zitate Etappe 5 |
+| PATCH140 | 9380b39c | Campaign/NPC | Logic related to NPC Morris | erledigt | Morris in L15-3 mit seiner Notiz (3e15f824f), Notiz öffnet das Schaltpult (b373443f3). Gespräch, Drohung, Tod und die vorgelesene Notiz (c7ced9ef1, b8f028eb3) |
 | PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | offen | Teilweise: Start, Zustand im Spielstand, Geld in H9 und I10 (9a19a460f), Schalter und Ende bis zum Abspann (ed4726654, 646a5bd0c). Das Video des Endes (97d5423cd). Laptop und Abschiedszitate Etappe 5 |
 | PATCH141 | 608bdd8c | Campaign/Sectors | CAMPAIGN - more power generator fan logic | erledigt | Anhalten, Anlaufen, Sprengen, Durchgang (6065835ce, a86b311ce). Ohne Zitate und Töne, Grafik nur getauscht |
 | PATCH141 | 63ddc4f2 | Campaign/Sectors | PowerGen sector logic | erledigt | Wie oben, dazu Gegner im Tunnel (a86b311ce) |
@@ -1666,7 +1835,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH058 | 9e543a98 | Campaign/StartSeq | more NPC Jerry and game start heli-crash seq stuff | erledigt | Jerry in H7, Antenne, Aktionen 301 und 302, Gespräch auf der Karte (dad206be1, c0a876ca8) |
 | PATCH058 | a29e16d4 | Campaign/StartSeq | no intro video after main menu | erledigt | e2485020f |
 | PATCH058 | 5e74e99a | Engine | Option to exit from strategic to intro screen | erledigt | `MAP_EXIT_TO_INTRO` für das Video des Absturzes (8d02bec95) |
-| PATCH059 | 9f098ee0 | Campaign/NPC | no mike, no iggy, add morris | offen | Etappe 5 |
+| PATCH059 | 9f098ee0 | Campaign/NPC | no mike, no iggy, add morris | erledigt | Mit UB kein Mike und kein Joey, Morris spricht den Trupp an (c7ced9ef1). Der Gruß von Profil 68 (in JA2 Iggy, Eintrag 9) beim ersten Sehen bleibt, nicht geprüft |
 | PATCH060 | 06150414 | Items/Weapons | pros of VAL_SILENT | offen | Der Text steht im Original im Programm, nicht in den UB-Daten. Der Fork hat keine Datenstelle dafür |
 | PATCH060 | 1b971a8a | Items/Weapons | CHE_GUEVARA_CANTEEN can be used as a Canteen | erledigt | 2dceb458c |
 | PATCH060 | 2fcceea5 | Items/Weapons | adding GL_FLARE | erledigt | Gegenstand 154, passt in beide Granatwerfer (ecdcd10b6, 2dceb458c) |
@@ -1730,19 +1899,19 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH163 | 42c9279a | Engine | camo decay rate | offen | Etappe 5. Abnahme ist 2 statt 3 pro Stunde |
 | PATCH164 | 49e3df81 | Engine | Must take into account the UNDERGROUND sectors | erledigt | Die Karte zeigt Gegner im Untergrund (7e115da31). Was der Spieler weiß, kommt noch aus den Merkern der Oberfläche |
 | PATCH167 | 925bbc3c | TacticalAI | CAMPAIGN - handling SetEnemiesToFindThePlayerMercs | erledigt | 9b30d2846. Nach einem Angriff suchen die Gegner den Trupp, sobald er den Sektor betritt |
-| PATCH168 | 8dd03c89 | Merc/Quotes | part of new gun quote implementation | offen | Etappe 5 |
-| PATCH168 | dfa05d08 | Merc/Quotes | merc quotes for new weapons | offen | Etappe 5 |
-| PATCH169 | 3048cc13 | Merc/Quotes | QUOTE - implement DelayedMercQuote | offen | Teilweise: `DelayedMercQuote` mit Ereignis 80, übersteht Speichern und Laden (bfb3f963a). `DQ_JERRY_BROKE_TRANSMITTER` und „Brr“ seit 5b (dad206be1). Die übrigen `DQ_*`-Fälle füllen 5e und 5f |
+| PATCH168 | 8dd03c89 | Merc/Quotes | part of new gun quote implementation | erledigt | Beide Aufrufe, beim Ablegen und nach dem Aufheben (769006099) |
+| PATCH168 | dfa05d08 | Merc/Quotes | merc quotes for new weapons | erledigt | 769006099, 845ae0eae; ohne Gesicht nur gemerkt (aa1e8a351) |
+| PATCH169 | 3048cc13 | Merc/Quotes | QUOTE - implement DelayedMercQuote | offen | Teilweise: `DelayedMercQuote` mit Ereignis 80, übersteht Speichern und Laden (bfb3f963a). `DQ_JERRY_BROKE_TRANSMITTER` und „Brr“ seit 5b (dad206be1). Notiz und Morris seit 5e (c7ced9ef1). Die übrigen `DQ_*`-Fälle füllt 5f |
 | PATCH171 | 319959a9 | TacticalAI | CAMPAIGN prevents NPC / enemies entering certain doors | erledigt | e49959194. Türen in I10, K15 und K15-1 |
 | PATCH174 | 80c2e413 | TacticalAI | AI can't use under-glauncher's | erledigt | 2dceb458c |
 | PATCH177 | b3579f1f | Items/Weapons | VAL_SILENT is silenced without a silencer | erledigt | 2dceb458c |
 | PATCH178 | 2202e65f | Items/Weapons | Ja25 no flame throuwer | erledigt | ccbca1367 |
 | PATCH179 | 876fafb7 | TacticalAI | enemy soldiers have no misc items or knives | erledigt | 2dceb458c |
-| PATCH185 | e58b6472 | Merc/Quotes | QUOTE - sector quotes | offen | Etappe 5 |
+| PATCH185 | e58b6472 | Merc/Quotes | QUOTE - sector quotes | erledigt | 5b7fc4cb3, H8-Warnung (b1ec61c95) |
 | PATCH186 | 72759c86 | Campaign/RPC | RPC John Kulba | weggelassen | John Kulba kommt nur mit dem Import eines JA2-Spielstands, den es nicht gibt (Nutzerentscheidung vom 20. Dezember 2026) |
 | PATCH187 | 3b52b454 | Campaign/RPC | RPC Manuel | erledigt | Platz in H10 oder I9, Verlassen der Karte (5bba1cc17) |
 | PATCH194 | 59c7c187 | Merc/Quotes | play quote on NPC hired | erledigt | 6e51b7057, ohne John Kulba |
-| PATCH194 | c5401c2b | Merc/Quotes | handling merc new quotes | offen | Etappe 5e |
+| PATCH194 | c5401c2b | Merc/Quotes | handling merc new quotes | erledigt | Zitat 105 in I9 und H10 (5b7fc4cb3), Entlassungssperre (b1ec61c95, dd9e1e45a) |
 | PATCH199 | 5dbe3c16 | Merc/IMP/NewVoice | randomly use new and old IMP merc battle sounds | erledigt | `UB::PlaysOldBattleSound` (bb4ff6212) |
 | PATCH202 | 64b84903 | Campaign/Sectors | CAMPAIGN - the fences at the power plant are electrified | erledigt | 6065835ce. Mit dem Ton der elektrischen Tür, wie im Original |
 

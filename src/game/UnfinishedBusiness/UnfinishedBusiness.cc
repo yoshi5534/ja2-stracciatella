@@ -16,7 +16,9 @@
 #include "UB_GameStart.h"
 #include "UB_Laptop.h"
 #include "UB_MainQuest.h"
+#include "UB_Morris.h"
 #include "UB_QuestMails.h"
+#include "UB_Quotes.h"
 
 #include <array>
 #include <optional>
@@ -164,12 +166,27 @@ static void MigrateTo14()
 }
 
 
+/** Version 15 has the quotes of the mercs, Morris' talk and Jerry gone
+ * from H7 once the squad has left. A save that has gone past a place
+ * where a merc says something once has it as said, a save past Morris has
+ * his greeting as said, and a save made after the squad left H7 has Jerry
+ * gone. The other new keys of ub.quotes and ub.morris need no step: their
+ * defaults are right, and ub.quest.note keeps 1 for the panel open. */
+static void MigrateTo15()
+{
+	UB::LetJerryLeaveCrashSiteOfOldSave();
+	UB::NoteQuotesOfOldSave();
+	UB::NoteMorrisOfOldSave();
+}
+
+
 void UB::MigrateLoadedState(int32_t const save_version)
 {
 	// The steps for later versions, oldest first
 	if (save_version < 12) MigrateTo12();
 	if (save_version < 13) MigrateTo13();
 	if (save_version < 14) MigrateTo14();
+	if (save_version < 15) MigrateTo15();
 
 	if (save_version < STATE_VERSION)
 	{

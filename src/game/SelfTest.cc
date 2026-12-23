@@ -100,7 +100,10 @@
 #include "UB_JerryMap.h"
 #include "UB_Laptop.h"
 #include "UB_MainQuest.h"
+#include "UB_Mercs.h"
+#include "UB_Morris.h"
 #include "UB_QuestMails.h"
+#include "UB_Quotes.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "World_Items.h"
@@ -115,8 +118,10 @@
 #include <exception>
 #include <iostream>
 #include <iterator>
+#include <optional>
 #include <set>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 extern BOOLEAN gfDoneWithSplashScreen;
@@ -320,18 +325,18 @@ bool NewGameStep()
  * what an enemy has dropped: the pile flashes */
 GridNo FlashingPile()
 {
-	GridNo const near = FirstMerc().sGridNo;
+	GridNo const from = FirstMerc().sGridNo;
 	GridNo tile = NOWHERE;
 	for (INT16 d = 1; d <= 5 && tile == NOWHERE; ++d)
 	{
-		for (GridNo const t : { near + d, near - d, near + d * WORLD_COLS, near - d * WORLD_COLS })
+		for (GridNo const t : { from + d, from - d, from + d * WORLD_COLS, from - d * WORLD_COLS })
 		{
 			if (t < 0 || t >= WORLD_MAX || GetItemPool(t, 0)) continue;
 			tile = t;
 			break;
 		}
 	}
-	Check(tile != NOWHERE, ST::format("there is a tile without items near the first merc on {}", near));
+	Check(tile != NOWHERE, ST::format("there is a tile without items near the first merc on {}", from));
 	OBJECTTYPE o;
 	CreateItem(FIRSTAIDKIT, 100, &o);
 	tile = GetWorldItem(AddItemToPool(tile, &o, INVISIBLE, 0, 0, -1)).sGridNo;
@@ -1222,6 +1227,273 @@ static void CheckTexOfVersion13Migrated(SGPSector const& sector, ST::string cons
 }
 
 
+/** The delayed quotes of event 80 still to come */
+static int DelayedQuotesToCome()
+{
+	int n = 0;
+	for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+	{
+		if (e->ubCallbackID == EVENT_UB_DELAYED_MERC_QUOTE) ++n;
+	}
+	return n;
+}
+
+
+static UINT32 StateBits(char const* const key)
+{
+	return g_gameStates.HasKey(key) ? static_cast<UINT32>(g_gameStates.Get<int32_t>(key)) : 0;
+}
+
+
+static constexpr char QUOTE_SECTORS_KEY[] = "ub.quotes.sectors";
+static constexpr char QUOTE_GUNS_KEY[] = "ub.quotes.guns";
+static constexpr char MORRIS_SAY_HI_KEY[] = "ub.morris.say_hi";
+/** The flags of the quotes that MigrateTo15 may set */
+static constexpr UINT32 QUOTE_FLAGS = UB::MQF_BIGGENS_EXPLAINED_FAN | UB::MQF_FORTIFIED_DOOR_SEEN |
+	UB::MQF_COMPLEX_TOP_CLEARED | UB::MQF_SAID_QUOTE_105 | UB::MQF_FAN_SEEN | UB::MQF_GATE_QUOTE_SAID;
+
+static bool HasMorrisMetTheSquad()
+{
+	return GetProfile(UB::MORRIS_PROFILE).ubMiscFlags2 & PROFILE_MISC_FLAG2_SAID_FIRSTSEEN_QUOTE;
+}
+
+
+/** The quotes the mercs have said since the test began to listen */
+static std::vector<std::pair<UINT8, UINT16>> gMigrationQuotes;
+
+static void RecordMigrationQuote(UINT8 const character, UINT16 const quote)
+{
+	gMigrationQuotes.emplace_back(character, quote);
+}
+
+
+/** A save of version 14 (stage 5d) has what the squad is past as said,
+ * also after saving and loading it again and after another step to
+ * version 15: the quotes of the sectors entered, which an entry doesn't
+ * bring again, quote 105, the fan, the gate, the fortified door, the dead
+ * enemies in K15, Morris' greeting and the new guns a merc carries. One
+ * that is past none of it has all of it to come. */
+static void CheckQuotesOfVersion14Migrated()
+{
+	SGPSector const H9(9, MAP_ROW_H);
+	SGPSector const H10(10, MAP_ROW_H);
+	SGPSector const I9(9, MAP_ROW_I);
+	SGPSector const J13 = UB::POWER_PLANT_SECTOR;
+	SGPSector const J14_1 = UB::TUNNEL_SECTOR;
+	SGPSector const K15_1 = UB::COMPLEX_SECTOR;
+	SGPSector const K15 = UB::COMPLEX_TOP_SECTOR;
+	SGPSector const L15_3 = UB::MISSILE_SECTOR;
+	StateTable const states = g_gameStates.GetAll();
+	MERCPROFILESTRUCT& morris = GetProfile(UB::MORRIS_PROFILE);
+	INT8 const morris_status = morris.bMercStatus;
+
+	// As a save of version 14 has it, past nothing
+	auto const forget = [&] {
+		for (SGPSector const& sector : { H9, H10, I9, J13, J14_1, K15_1, L15_3 }) ReSetSectorFlag(sector, SF_HAS_ENTERED_TACTICAL);
+		for (char const* const key : { QUOTE_SECTORS_KEY, QUOTE_GUNS_KEY, MORRIS_SAY_HI_KEY, "ub.liberated", "ub.owned_sectors" }) ForgetUBKey(key);
+		UB::SaveMainQuestState(UB::MainQuestState{});
+		SetFactFalse(FACT_PLAYER_KNOWS_ABOUT_FAN_STOPPING);
+		morris.ubMiscFlags2 &= ~PROFILE_MISC_FLAG2_SAID_FIRSTSEEN_QUOTE;
+		morris.bMercStatus = morris_status;
+	};
+	auto const migrate = [](ST::string const& name) {
+		SaveWithVersion(name, 14);
+		LoadSavedGame(name);
+	};
+	auto const flags = [] { return UB::LoadMainQuestState().flags & QUOTE_FLAGS; };
+
+	// Past nothing
+	forget();
+	migrate("migration-quotes");
+	Check(StateBits(QUOTE_SECTORS_KEY) == 0 && flags() == 0 && !HasMorrisMetTheSquad(),
+		ST::format("a save of version 14 past nothing has all quotes to come, not sectors {#x}, flags {#x}", StateBits(QUOTE_SECTORS_KEY), flags()));
+	SOLDIERTYPE const& seer = FirstMerc();
+	UB::OnMercSeesMorris(seer);
+	Check(g_gameStates.HasKey(MORRIS_SAY_HI_KEY) && g_gameStates.Get<bool>(MORRIS_SAY_HI_KEY),
+		"Morris is to greet the squad in a save of version 14 that hasn't been in L15-3");
+	g_gameStates.Set(MORRIS_SAY_HI_KEY, false);
+
+	// Past H9 and J13, Biggens has explained the fan
+	SetSectorFlag(H9, SF_HAS_ENTERED_TACTICAL);
+	SetSectorFlag(J13, SF_HAS_ENTERED_TACTICAL);
+	migrate("migration-quotes");
+	UINT32 const sectors = StateBits(QUOTE_SECTORS_KEY);
+	Check(sectors == (0x01 | 0x08) && flags() == UB::MQF_BIGGENS_EXPLAINED_FAN,
+		ST::format("a save of version 14 past H9 and J13 has their quotes and Biggens' explanation as said, not sectors {#x}, flags {#x}", sectors, flags()));
+	DeleteAllStrategicEventsOfType(EVENT_UB_DELAYED_MERC_QUOTE);
+	UB::SayQuotesOnEnteringSector(H9);
+	UB::SayQuotesOnEnteringSector(J13);
+	Check(DelayedQuotesToCome() == 0, ST::format("entering H9 and J13 again brings no quote, {} come", DelayedQuotesToCome()));
+	UB::SayQuotesOnEnteringSector(H10);
+	Check(DelayedQuotesToCome() == 1, ST::format("entering H10 for the first time brings its quote, {} come", DelayedQuotesToCome()));
+	DeleteAllStrategicEventsOfType(EVENT_UB_DELAYED_MERC_QUOTE);
+	g_gameStates.Set(QUOTE_SECTORS_KEY, static_cast<int32_t>(sectors));
+
+	Check(SaveGame("migration-quotes-again", "migration-quotes-again"), "the game can be saved");
+	LoadSavedGame("migration-quotes-again");
+	Check(StateBits(QUOTE_SECTORS_KEY) == sectors && flags() == UB::MQF_BIGGENS_EXPLAINED_FAN, "loading the game again changes nothing");
+	migrate("migration-quotes-again");
+	Check(StateBits(QUOTE_SECTORS_KEY) == sectors && flags() == UB::MQF_BIGGENS_EXPLAINED_FAN, "the step to version 15 again changes nothing");
+
+	// Past I9, the fan, the tunnel, the gate and K15
+	forget();
+	SetSectorFlag(I9, SF_HAS_ENTERED_TACTICAL);
+	SetSectorFlag(J14_1, SF_HAS_ENTERED_TACTICAL);
+	SetSectorFlag(K15_1, SF_HAS_ENTERED_TACTICAL);
+	UB::MainQuestState quest;
+	quest.passage = UB::FanPassage::Stopped;
+	UB::SaveMainQuestState(quest);
+	g_gameStates.SetVector("ub.liberated", std::vector<ST::string>{ ST::format("{}", K15) });
+	migrate("migration-quotes");
+	Check(StateBits(QUOTE_SECTORS_KEY) == (0x02 | 0x10),
+		ST::format("a save of version 14 past I9 and J14-1 has the quotes of I9, H10 and J14-1 as said, not {#x}", StateBits(QUOTE_SECTORS_KEY)));
+	UINT32 const past = UB::MQF_SAID_QUOTE_105 | UB::MQF_FAN_SEEN | UB::MQF_GATE_QUOTE_SAID | UB::MQF_FORTIFIED_DOOR_SEEN | UB::MQF_COMPLEX_TOP_CLEARED;
+	Check(flags() == past, ST::format("a save of version 14 past the fan, the gate and K15 has their quotes as said, not {#x}", flags()));
+	Check(!HasMorrisMetTheSquad(), "Morris is still to greet the squad");
+
+	// The fan stands still, the fortified door is open, the squad knows about the fan, owns J13
+	for (int i = 0; i != 4; ++i)
+	{
+		forget();
+		quest = UB::MainQuestState{};
+		UINT32 expected = 0;
+		switch (i)
+		{
+			case 0: quest.fan = UB::FanState::Stopped; quest.fan_was_stopped = true; expected = UB::MQF_FAN_SEEN; break;
+			case 1: quest.fortified_door_open = true; expected = UB::MQF_FORTIFIED_DOOR_SEEN; break;
+			case 2: SetFactTrue(FACT_PLAYER_KNOWS_ABOUT_FAN_STOPPING); expected = UB::MQF_BIGGENS_EXPLAINED_FAN; break;
+			case 3: g_gameStates.SetVector("ub.owned_sectors", std::vector<ST::string>{ ST::format("{}", J13) }); expected = UB::MQF_FAN_SEEN; break;
+		}
+		UB::SaveMainQuestState(quest);
+		migrate("migration-quotes");
+		Check(flags() == expected, ST::format("case {} of a save of version 14 has the flags {#x}, not {#x}", i, expected, flags()));
+	}
+
+	// Past Morris
+	for (int i = 0; i != 3; ++i)
+	{
+		forget();
+		switch (i)
+		{
+			case 0: SetSectorFlag(L15_3, SF_HAS_ENTERED_TACTICAL); break;
+			case 1: morris.bMercStatus = MERC_IS_DEAD; break;
+			case 2: quest = UB::MainQuestState{}; quest.note = UB::MorrisNote::Finished; UB::SaveMainQuestState(quest); break;
+		}
+		migrate("migration-morris");
+		Check(HasMorrisMetTheSquad(), ST::format("case {} of a save of version 14 past Morris has his greeting as said", i));
+	}
+	UB::OnMercSeesMorris(FirstMerc());
+	Check(!g_gameStates.HasKey(MORRIS_SAY_HI_KEY) || !g_gameStates.Get<bool>(MORRIS_SAY_HI_KEY),
+		"Morris doesn't greet the squad of a save of version 14 past him");
+
+	// A merc who comments on the new guns carries a Barrett
+	forget();
+	SOLDIERTYPE* commenter = nullptr;
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (UB::IsQualifiedGunCommenter(s->ubProfile, s->ubWhatKindOfMercAmI)) commenter = s;
+	}
+	Check(commenter != nullptr, "a merc of the squad comments on the new guns");
+	ProfileID const id = commenter->ubProfile;
+	OBJECTTYPE o;
+	// Too worn for the quote about something cool
+	CreateItem(UB::BARRETT, 50, &o);
+	Check(AutoPlaceObject(commenter, &o, FALSE), "the merc can carry a Barrett");
+	// The squad may have brought other new guns along
+	UINT32 carried = 0;
+	CFOR_EACH_IN_TEAM(m, OUR_TEAM)
+	{
+		CFOR_EACH_SOLDIER_INV_SLOT(i, *m)
+		{
+			if (std::optional<UINT8> const index = UB::NewGunIndex(i->usItem)) carried |= 1u << *index;
+		}
+	}
+	Check(carried & 1u << *UB::NewGunIndex(UB::BARRETT), "the Barrett is among the new guns of the squad");
+	migrate("migration-guns");
+	Check(StateBits(QUOTE_GUNS_KEY) == carried, ST::format("a save of version 14 has the new guns the squad carries as commented on, {#x}, not {#x}",
+		carried, StateBits(QUOTE_GUNS_KEY)));
+	// One that nobody carries, with the quote for all but the musket
+	UINT16 uncarried = NOTHING;
+	for (UINT16 const gun : UB::NEW_GUNS)
+	{
+		if (gun != UB::HAND_CANNON && !(carried & 1u << *UB::NewGunIndex(gun))) uncarried = gun;
+	}
+	Check(uncarried != NOTHING, "the squad doesn't carry every new gun");
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(id);
+	Check(s != nullptr, "the merc is on the team");
+	INT8 const slot = FindObj(s, UB::BARRETT);
+	Check(slot != NO_SLOT, "the merc still carries the Barrett");
+	// He puts it down and picks it up again
+	OBJECTTYPE barrett_gun = s->inv[slot];
+	DeleteObj(&s->inv[slot]);
+	gMigrationQuotes.clear();
+	gOnCharacterDialogue = RecordMigrationQuote;
+	INT32 const index = AddItemToPool(s->sGridNo, &barrett_gun, VISIBLE, s->bLevel, 0, -1);
+	SoldierGetItemFromWorld(s, index, s->sGridNo, 0, nullptr);
+	Check(FindObj(s, UB::BARRETT) != NO_SLOT, "the merc has picked up the Barrett");
+	Check(gMigrationQuotes.empty(), ST::format("the merc says nothing about the Barrett, {} lines", gMigrationQuotes.size()));
+	// The control: a gun nobody carries
+	UB::OnGunTaken(*s, uncarried, false);
+	Check(gMigrationQuotes == std::vector<std::pair<UINT8, UINT16>>{ { id, QUOTE_HATE_MERC_1_ON_TEAM_WONT_RENEW } },
+		ST::format("the merc comments on item {} that nobody carries, {} lines", uncarried, gMigrationQuotes.size()));
+	gOnCharacterDialogue = nullptr;
+	EmptyDialogueQueue();
+	DeleteObj(&s->inv[FindObj(s, UB::BARRETT)]);
+
+	forget();
+	g_gameStates.Clear();
+	for (auto const& [key, value] : states) g_gameStates.Set(key, value);
+}
+
+
+/** A save of version 14 (stage 5d) in H7 with the squad there keeps Jerry,
+ * who leaves with the squad. */
+static void CheckJerryOfVersion14MigratedInH7()
+{
+	MERCPROFILESTRUCT const& jerry = GetProfile(UB::JERRY);
+	Check(jerry.sSector == UB::CRASH_SITE_SECTOR, ST::format("Jerry is in H7, not {}", jerry.sSector.AsShortString()));
+	SaveWithVersion("migration-jerry", 14);
+	LoadSavedGame("migration-jerry");
+	Check(GetProfile(UB::JERRY).sSector == UB::CRASH_SITE_SECTOR, "a save of version 14 with the squad in H7 keeps Jerry there");
+}
+
+
+/** A save of version 14 (stage 5d) made after the squad left H7, which
+ * left Jerry there, keeps him while a merc of the team is still in H7, as
+ * the mercs of the second squad, whom the visit of I10 leaves behind. Once
+ * they are on their way too, he is gone. */
+static void CheckJerryOfVersion14MigratedAfterH7()
+{
+	MERCPROFILESTRUCT& jerry = GetProfile(UB::JERRY);
+	Check(jerry.sSector == SGPSector(), ST::format("Jerry has left H7 with the squad, he is in {}", jerry.sSector.AsShortString()));
+	bool in_h7 = false;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->sSector == UB::CRASH_SITE_SECTOR) in_h7 = true;
+	}
+	Check(in_h7, "the second squad has stayed in H7");
+
+	jerry.sSector = UB::CRASH_SITE_SECTOR;
+	SaveWithVersion("migration-jerry", 14);
+	LoadSavedGame("migration-jerry");
+	Check(GetProfile(UB::JERRY).sSector == UB::CRASH_SITE_SECTOR, "a save of version 14 with mercs left in H7 keeps Jerry there");
+
+	// The mercs left in H7 are on their way out: nobody of the team is in
+	// H7 any more. The step itself, without a save, which would keep them
+	// on a way without a group.
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->sSector == UB::CRASH_SITE_SECTOR) s->fBetweenSectors = TRUE;
+	}
+	UB::MigrateLoadedState(14);
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->sSector == UB::CRASH_SITE_SECTOR) s->fBetweenSectors = FALSE;
+	}
+	Check(GetProfile(UB::JERRY).sSector == SGPSector(), "a save of version 14 after leaving H7 has Jerry gone");
+}
+
+
 /** A save of the oldest readable version of Unfinished Business loads.
  * The state it doesn't have yet takes its defaults. Refreshing the NPC scripts,
  * as a later version does for this save, keeps what was said and the own
@@ -1232,7 +1504,10 @@ static void CheckTexOfVersion13Migrated(SGPSector const& sector, ST::string cons
  * their time has come. A save of version 13 gets Manuel in H10 if the squad
  * has only been there, Tex in I10 if it has been there, with Betty's
  * introduction of him to come again and the user interface it locked
- * usable, and fact 421 for a recruited Biggens without his fee. */
+ * usable, and fact 421 for a recruited Biggens without his fee. A save of
+ * version 14 has the quotes of the places it is past as said, Morris'
+ * greeting past him and the new guns the team carries, and Jerry gone from
+ * H7 once no merc of the team is there. */
 bool MigrationStep()
 {
 	static constexpr ProfileID BETTY = 73;
@@ -1336,6 +1611,8 @@ bool MigrationStep()
 			CheckRecruitedScriptsRefreshed();
 			CheckManuelOfVersion13Migrated();
 			CheckBiggensOfVersion13Migrated();
+			CheckQuotesOfVersion14Migrated();
+			CheckJerryOfVersion14MigratedInH7();
 			UnPauseGame();
 			EnterTacticalScreen();
 			// As a save of version 13 has it, which never puts Tex in I10
@@ -1352,6 +1629,7 @@ bool MigrationStep()
 		case IN_I10:
 			if (!visit.Step(I10, I9)) return false;
 			Check(SelfTest::CharacterOnMap(UB::TEX) == nullptr, "Tex is not in I10 of a game of version 13");
+			CheckJerryOfVersion14MigratedAfterH7();
 			// Betty has introduced Tex without him, which locked the user interface
 			ForgetUBKey(PLACED_KEY);
 			GetProfile(UB::TEX).sSector = tex_sector;

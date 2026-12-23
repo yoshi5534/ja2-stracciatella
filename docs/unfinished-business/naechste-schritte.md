@@ -4,8 +4,8 @@ Stand: 23. Dezember 2026. Etappe 3 (3a bis 3d) und Etappe 4 (4a bis 4f: Figuren,
 Anheuern, I.M.P., Händler, E-Mails und Speck) sind abgeschlossen. Etappe 5 (Gespräche, Begleiter,
 Nebenquests und die Reste der Priorität 2) ist mit dem Nutzer abgestimmt und läuft: Die Teile 5a
 (Grundlagen für Dialoge, lesbare Spielstände), 5b (Absturz, Jerry, kaputter Laptop), 5c (Betty,
-Raul, Quests 24 bis 26, Quest-Mails) und 5d (Manuel, Biggens, Tex) sind fertig, als Nächstes kommt
-5e. Siehe „Etappe 5“ unten.
+Raul, Quests 24 bis 26, Quest-Mails), 5d (Manuel, Biggens, Tex) und 5e (Söldner-Zitate und Morris)
+sind fertig, als Nächstes kommt 5f. Siehe „Etappe 5“ unten.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -17,7 +17,7 @@ eine der beiden Richtungen.
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
 | 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler, E-Mails | Claude | fertig (4a bis 4f) |
-| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a bis 5d fertig, als Nächstes 5e |
+| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a bis 5e fertig, als Nächstes 5f |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -75,7 +75,7 @@ bleiben, steht in [progress.md](progress.md) unter „Etappe 4a“, „Etappe 4b
 Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b seit 4c nicht mehr, die
 von 4c bis 4e seit 4f nicht mehr (Zustand 10, Mod 0.10.0).
 
-Als Nächstes: Etappe 5, Teil 5e (siehe unten).
+Als Nächstes: Etappe 5, Teil 5f (siehe unten).
 
 Offene Punkte aus 4f:
 
@@ -202,8 +202,8 @@ Linux durchgespielt hat. Sie hat acht Teile, je mit eigenem Plan (Überblick im
 | 5b | Absturzszene in H7, Jerry, kaputter Laptop, später angeheuerte Söldner ohne Hubschrauber | fertig, bdab55347..d3f4be06c, der Commit für spätere Söldner und Spielstände und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-5b.md)) |
 | 5c | Betty, Raul, Quests 24 bis 26, Quest-Mails, Geschenke von A.I.M. und M.E.R.C. | fertig, 9871667a3..8276b0f3b und der Commit für Spielstände und Dokumentation danach ([Plan](../superpowers/plans/2026-12-22-unfinished-business-stage-5c.md)) |
 | 5d | Manuel, Biggens (Bomben, Bezahlung), Tex | fertig, 6e51b7057..6cf79d22c und der Commit für Spielstände und Dokumentation danach ([Plan](../superpowers/plans/2026-12-22-unfinished-business-stage-5d.md)) |
-| 5e | Söldner-Zitate und Hinweise (Ventilator, Tor, Tür, Notiz), Morris | als Nächstes |
-| 5f | Abschiedszitate und Laptop am Ende | offen |
+| 5e | Söldner-Zitate und Hinweise (Ventilator, Tor, Tür, Notiz), Morris | fertig, 5b7fc4cb3..617013243 und der Commit für Spielstände und Dokumentation danach ([Plan](../superpowers/plans/2026-12-23-unfinished-business-stage-5e.md)) |
+| 5f | Abschiedszitate und Laptop am Ende | als Nächstes |
 | 5g | Restliche Einträge der Priorität 2 | offen |
 | 5h | Durchspielen durch den Nutzer, Fehlerbehebung | offen |
 
@@ -222,21 +222,41 @@ Linux durchgespielt hat. Sie hat acht Teile, je mit eigenem Plan (Überblick im
 der Migration mit, und neue Schlüssel unter `ub.` haben Standardwerte. Die Regeln stehen in
 [progress.md](progress.md) unter „Etappe 5a“.
 
+Offene Punkte aus 5e:
+
+- **Sichtprüfung** (siehe [README](README.md)): Ton und Untertitel der Zitate, der Alarm in J13,
+  Morris' Gespräch, die vorgelesene Notiz, das Fenster „jemand im Sektor“ nur bei Manuel.
+- **Spruch ohne Gesicht** (Motor von JA2): Ein Spruch für einen Söldner ohne Gesicht sperrt die
+  Pause, `ExecuteCharacterDialogue` gibt sie dann nicht frei. Mit UB ruft das niemand mehr auf.
+- **flashitems** muss der letzte Test bleiben, falls Selbsttests je in einem Prozess hintereinander
+  laufen.
+- **Neue Waffe beim Anheuern im Laptop:** Ein so angeheuerter Söldner kommentiert eine neue Waffe
+  seiner Ausrüstung nie (sie zählt als kommentiert, wie im Original).
+- **Morris:** Verlässt der Trupp L15-3 nach dem Gruß, bevor die Söldner antworten (etwa ein Bild),
+  wird sein feindlicher Eintrag 2 nicht ausgelöst.
+- **Handelsschutz ohne UB:** Für `EnterShopKeeperInterfaceScreen()` während einer Warnung gibt es keinen
+  Selbsttest mit reinem JA2 (`trade-before-battle` braucht den Angriff von UB um 7:10).
+- **Profil 68 beim ersten Sehen:** Der Gruß von JA2 (Iggy, Eintrag 9) bleibt mit UB; ob 9f098ee0
+  („no iggy“) ihn abschaltet, ist nicht geprüft.
+- **Migration:** Neue Waffen in Sektoren des Spielers und Rauls verkaufte Barrett zählen in alten
+  Spielständen nicht als kommentiert, nur die im Gepäck des Teams.
+
 Offene Punkte aus 5d:
 
 - **Sichtprüfung** (siehe [README](README.md)): Tex' Spülung und Gang zu Betty, sein getarntes
   Gesicht, Biggens' Frage und das Fenster „zu wenig Geld“ auf Deutsch und Englisch, die Explosion und
   der eingestürzte Eingang in I13 und I13-1, Manuel in H10 oder I9.
-- **5e:** PATCH194 (c5401c2b, neue Söldnerzitate). Jerry verlässt H7 beim Verlassen nicht, das
-  Original entfernt ihn dann (zusammen mit „Jemand ist noch im Sektor“, siehe unten).
+- **5e** (erledigt): PATCH194 (c5401c2b, neue Söldnerzitate). Jerry verlässt H7 beim Verlassen,
+  „Jemand ist noch im Sektor“ gilt nur noch in Manuels Sektor.
 - **Biggens' Eintrag 15 in Spielständen von 5a bis 5c:** Die Bomben gingen nie hoch, die Ausgänge in
   I13 bleiben gesperrt, solange Biggens nicht im Team ist (progress.md, „Etappe 5d“, Grenzen). Falls
   ein Spieler das trifft: nicht beim nächsten Betreten nachholen, eine nachgeholte Sprengung träfe
   einen Trupp, der aus I13-1 heraufkommt. Es fehlen nur Schutt und der Ausgang nach oben (progress.md).
 - **Biggens' Gebühr:** Der Weg über Eintrag 12 nach 9 und Aktion 211 mit UB hat keinen Selbsttest.
 - **Handeln vor einem Gefecht** (Schutz seit 5d, progress.md unter „Fehler von JA2, hier behoben“):
-  Ein Gang zu einer Figur, der während der Warnung endet, ist nicht geprüft; die Bedingung
-  `fDisableMapInterfaceDueToBattle` kann hängen bleiben, wenn die Warnung wegfällt (Fehler von JA2).
+  Ein Gang zu einer Figur, der während der Warnung endet, ist seit 5e geprüft (erledigt, 90a20c472);
+  die Bedingung `fDisableMapInterfaceDueToBattle` kann hängen bleiben, wenn die Warnung wegfällt
+  (Fehler von JA2).
 - **Laden mitten im Absprung des Hubschraubers** (JA2): Ein Spielstand, der mit Strg+L geladen wird,
   während der Hubschrauber von JA2 noch Söldner absetzt, könnte auf einen veralteten `gpHeli`
   treffen (in `recruit` beim Verlassen des Sektors gesehen, im Spiel nicht geprüft, Fehler von JA2).
@@ -272,8 +292,8 @@ Offene Punkte aus 5a:
 - **5b** (erledigt): `DQ_JERRY_BROKE_TRANSMITTER` ist eingeplant, „Brr, ist das kalt“ ist im Test
   `crashscene` geprüft.
 - **Verzögerungen:** `DQ_SHOW_RADIO_LOCATOR` und `DQ_FADE_OUT_TO_END_GAME_CINEMATIC` schreiben nur ins
-  Protokoll, weil 3c beides ohne dieses Ereignis tut. In 5e und 5f prüfen, ob die Verzögerung des
-  Originals (3 und 2 Sekunden) fehlt.
+  Protokoll, weil 3c beides ohne dieses Ereignis tut. In 5e beantwortet: Die 3 Sekunden des Zeigers
+  hat `MorrisNoteRead` aus 3c schon. In 5f die 2 Sekunden des Endes prüfen.
 - **5d bis 5f** benutzen die Hilfsfunktionen in `UB_Mercs.h` für die neuen Söldner, statt die Listen
   neu zu bauen.
 - **Kennzeichen 413** bleibt gesetzt, bis ein passender Söldner im Sektor ist (Korrektur eines Fehlers
@@ -288,6 +308,8 @@ Offene Punkte aus 5a:
   - **5c** (erledigt): die Folgen von Quest 24 und Fakt 420 für Bettys tote Blutkatzen.
   - **5d** (erledigt): Tex' Sektor im Profil und Manuels Platz beim ersten Betreten von H10 oder
     I9, Bettys Eintrag 11 ohne Tex, Fakt 421 für einen schon angeworbenen Biggens (Zustand 14).
+  - **5e** (erledigt): Jerrys Platz in H7, die Merker der Zitate für Orte, die der Spielstand hinter
+    sich hat, Morris' Gruß und die neuen Waffen im Gepäck (Zustand 15).
 
 ### Gesammelte Punkte
 
@@ -304,7 +326,7 @@ Alles, was in Etappe 4 für Etappe 5 liegen blieb (Teil in Klammern, wo schon zu
   und 310 seit 5a, die übrigen in 5b bis 5d); Spruchtabellen ab
   Profil 75 (`QArray.cc` prüft die Größe nicht; nur ändern, falls je eine Figur ab 75 dorthin gelangt).
 - **Maria:** UB streicht ihr kleines Porträt, die Mod behält es (harmlos).
-- Morris' Zitate und die H8-Warnung (John Kulba entfällt, kein Import).
+- Morris' Zitate und die H8-Warnung (erledigt in 5e; John Kulba entfällt, kein Import).
 - **Abgang von Söldnern** (PATCH154): die Fragen nach Omerta und Drassen und die Meldung für Söldner
   ohne Profil in `Map_Screen_Interface.cc` (der Teil vor der Ankunft ist seit 4c erledigt).
 - **Fakt 423** (erledigt in 5d): Biggens im Trupp, wenn der Ventilator anhält.
@@ -330,11 +352,11 @@ und der Erinnerung von I.M.P. seit 5b. Es fehlen die Glückwünsche des Endes (s
 
 **Söldner-Zitate**
 
-- Zitate für neue Waffen (PATCH168), `DelayedMercQuote` (PATCH169, seit 5a mit Ereignis 80), Sektorzitate (PATCH185), das Zitat
-  beim Anwerben (PATCH194, 59c7c187, erledigt in 5d) und die Hinweise der Söldner an Ventilator, Tor und Tür (bis dahin kurze
-  eigene Meldungen).
-- Der Spruch eines Söldners, der ab Spalte 14 nicht geht.
-- Laptop und Abschiedszitate am Ende, Morris' Zitate und der Wortlaut der Notiz.
+- Erledigt in 5e: Zitate für neue Waffen (PATCH168), Sektorzitate (PATCH185), die Hinweise der
+  Söldner an Ventilator, Tor und Tür, der Spruch eines Söldners, der ab Spalte 14 nicht geht, Morris'
+  Zitate und die vorgelesene Notiz. Das Zitat beim Anwerben (PATCH194, 59c7c187) kam in 5d,
+  `DelayedMercQuote` (PATCH169) seit 5a mit Ereignis 80.
+- Laptop und Abschiedszitate am Ende (5f).
 
 **Reste der Priorität 2 und Technik**
 
@@ -346,9 +368,8 @@ und der Erinnerung von I.M.P. seit 5b. Es fehlen die Glückwünsche des Endes (s
 
 **Offene technische Punkte aus Etappe 4** (kein Teil von Etappe 5, aber zu klären):
 
-- **„Jemand ist noch im Sektor“ nach Kämpfen in H7** (seit 5b): Jerry steht in H7, daher kommt das
-  Fenster nach jedem gewonnenen Kampf dort. Das Original zeigt es nur in Manuels Sektor. Mit
-  Etappe 5e auf die Regel des Originals umstellen.
+- **„Jemand ist noch im Sektor“ nach Kämpfen in H7** (erledigt in 5e): Mit UB gilt die Regel des
+  Originals, nur Manuels Sektor.
 - `firstbattle` mit UB scheitert selten an „time passes at normal speed“ (zweimal gesehen).
 - **Tileset-Rückfall** für I13-1 und J13-1: Das Original nimmt Tileset 0, der Fork 50. Prüfen, ob der
   Fork mit UB auf Tileset 0 zurückfallen soll.

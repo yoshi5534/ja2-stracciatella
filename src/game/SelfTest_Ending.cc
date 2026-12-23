@@ -1100,6 +1100,7 @@ bool SelfTest::ControlPanelStep()
 				state.note = UB::MorrisNote::NewMerc;
 				UB::SaveMainQuestState(state);
 				SOLDIERTYPE& reader = Merc(IMP);
+				CheckPanelClosed(closed, "before the merc who was to read out the note has left");
 				Listen();
 				reader.bInSector = FALSE;
 				UB::SayNoteQuotes(IMP);

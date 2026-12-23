@@ -71,4 +71,9 @@ namespace UB
 	/** Morris has died: a merc with the quotes of Unfinished Business says
 	 * something about it */
 	void OnMorrisDied();
+
+	/** A game saved by a version in which Morris didn't greet the squad
+	 * (before version 15): if he is dead, the squad has been in L15-3 or
+	 * a merc has taken his note, he has met it already. */
+	void NoteMorrisOfOldSave();
 }
