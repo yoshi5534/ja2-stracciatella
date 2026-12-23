@@ -195,7 +195,8 @@ bool IsRecordAllowed(UINT8 const npc, UINT8 const record)
 {
 	if (npc != BETTY || record != BETTYS_RECORD_TEX_INTRO) return true;
 	SOLDIERTYPE const* const tex = FindSoldierByProfileID(TEX);
-	return tex && tex->bInSector && tex->bLife > 0 && tex->bTeam != OUR_TEAM;
+	// He has to be able to walk out of the toilet to Betty
+	return tex && tex->bInSector && tex->bLife >= OKLIFE && tex->bTeam != OUR_TEAM;
 }
 
 

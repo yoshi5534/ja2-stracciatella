@@ -75,8 +75,8 @@ namespace UB
 
 	/** May the record of the character come? Betty's record 11 brings Tex
 	 * out of her toilet and keeps the user interface off until he has
-	 * introduced himself, so it only comes while Tex is alive in the loaded
-	 * sector and not on the team. Fixed: the original locked the user
+	 * introduced himself, so it only comes while Tex is in the loaded sector,
+	 * not on the team and well enough to walk (OKLIFE). Fixed: the original locked the user
 	 * interface for good without him. Every other record may come. */
 	bool IsRecordAllowed(UINT8 npc, UINT8 record);
 
