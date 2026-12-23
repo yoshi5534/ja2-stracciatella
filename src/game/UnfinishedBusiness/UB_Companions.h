@@ -13,6 +13,33 @@ struct SOLDIERTYPE;
  * active. */
 namespace UB
 {
+	/** Bits of the state key ub.npc.placed, fNpcHasBeenAdded of the
+	 * original: the character has been put on the map (0x04 was John Kulba,
+	 * who only comes with the import of a Jagged Alliance 2 save) */
+	constexpr UINT8 PLACED_MANUEL = 0x01;
+	constexpr UINT8 PLACED_TEX    = 0x02;
+
+	/** Who comes to the sector the squad has entered, as bits of
+	 * PLACED_*, of those not yet `placed`: Manuel to H10 or I9 on the
+	 * surface, whichever comes first, Tex to I10 on the surface if he is in
+	 * Betty's store (fact 402, `tex_in_store`)
+	 * (ShouldNpcBeAddedToSector of the original). */
+	UINT8 CompanionsToPlace(SGPSector const& entered, UINT8 placed, bool tex_in_store);
+
+	/** The squad enters the sector in the tactical view, not by loading a
+	 * saved game: put the characters of CompanionsToPlace() there. */
+	void PlaceCompanionsOnFirstEntry(SGPSector const& entered);
+
+	/** Put the character, Manuel or Tex, in the sector, once for all: his
+	 * profile has the sector, ub.npc.placed his bit. */
+	void PlaceCompanion(UINT8 profile, SGPSector const& sector);
+
+	/** The squad leaves the loaded sector `old`: Manuel and Tex, if they
+	 * stand there on the surface, are not on the team and the player has
+	 * talked to them, leave the map for good
+	 * (HandleQuestCodeOnSectorExit of the original). */
+	void OnQuestCodeSectorExit(SGPSector const& old);
+
 	/** The quote the mercs of Unfinished Business say when the player has
 	 * recruited the character: Manuel, Biggens and Tex have one, nobody else
 	 * (HandlePlayingQuoteWhenHiringNpc of the original, without John Kulba,

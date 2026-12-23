@@ -1,21 +1,33 @@
 #include "SelfTest_Recruit.h"
+#include "SelfTest_Complex.h"
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
 #include "SelfTest_World.h"
 
+#include "Auto_Resolve.h"
+#include "Campaign_Types.h"
 #include "Dialogue_Control.h"
 #include "Faces.h"
+#include "Game_Clock.h"
+#include "Game_Init.h"
+#include "GameScreen.h"
 #include "Handle_UI.h"
+#include "Interface_Dialogue.h"
 #include "JAScreens.h"
 #include "GameLoop.h"
 #include "Merc_Hiring.h"
+#include "NPC.h"
 #include "Overhead.h"
+#include "Quests.h"
+#include "SaveLoadGame.h"
+#include "SaveLoadGameStates.h"
 #include "ScreenIDs.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
 #include "Squads.h"
 #include "Strategic.h"
 #include "StrategicMap.h"
+#include "UB_Companions.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
@@ -25,6 +37,11 @@
 #include <vector>
 
 using SelfTest::Check;
+using SelfTest::HeliCrashVideo;
+using SelfTest::HireMercs;
+using SelfTest::IsSettledIn;
+using SelfTest::Land;
+using SelfTest::StartNewGame;
 
 namespace
 {
@@ -38,12 +55,26 @@ constexpr ProfileID AIM_MERC = 0;
 static_assert(DIMITRI == UB::MANUEL);
 /** Frames to wait in Jagged Alliance 2 for the helicopter to drop the squad */
 constexpr int HELICOPTER_FRAMES = 2000;
+/** Frames to wait in Jagged Alliance 2 for the helicopter to leave after
+ * that, about 2600 */
+constexpr int HELICOPTER_LEAVE_FRAMES = 5000;
 /** The quotes of the recruiting in Unfinished Business */
 constexpr UINT16 HIRE_QUOTES[] = { QUOTE_PRECEDENT_TO_REPEATING_ONESELF, QUOTE_REFUSAL_TO_JOIN_LACK_OF_FUNDS, QUOTE_DEATH_RATE_RENEWAL };
 
 
 /** Frames to wait for the greetings, whose lines the test skips */
 constexpr int GREETING_FRAMES = 1000;
+/** Frames to wait for the talk menu */
+constexpr int TALK_FRAMES = 1000;
+/** The entry of the talk menu for the friendly approach */
+constexpr unsigned TALK_MENU_FRIENDLY = 1;
+/** Slay has the slot of Tex in Jagged Alliance 2 */
+static_assert(SLAY == UB::TEX);
+
+SGPSector const H9(9, 8);
+SGPSector const H10(10, 8);
+SGPSector const I9(9, 9);
+SGPSector const I10(10, 9);
 
 
 std::vector<std::pair<UINT8, UINT16>> gQuotes;
@@ -121,12 +152,331 @@ void CheckSpeakers(UINT16 const quote, std::vector<UINT8> const& expected, ST::s
 		who, quote, Describe(expected), Describe(speakers)));
 }
 
+
+/** Wait for the helicopter of Jagged Alliance 2 to drop the squad, then
+ * select the first merc. Returns true once he is selected. */
+bool SelectFirstMerc(int& frames)
+{
+	SOLDIERTYPE* const first = FindSoldierByProfileIDOnPlayerTeam(FIRST_MERC);
+	Check(first != nullptr, "the first merc is on the team");
+	SelectSoldier(first, SELSOLDIER_FORCE_RESELECT);
+	if (GetSelectedMan() == first) return true;
+	Check(++frames < HELICOPTER_FRAMES, ST::format("the first merc can be selected (in sector {})", first->bInSector));
+	return false;
+}
+
+
+INT32 Placed()
+{
+	return g_gameStates.HasKey("ub.npc.placed") ? g_gameStates.Get<int32_t>("ub.npc.placed") : 0;
+}
+
+
+/** The character, alive in the loaded sector and not on the team */
+SOLDIERTYPE* OnMap(UINT8 const profile)
+{
+	SOLDIERTYPE* const s = FindSoldierByProfileID(profile);
+	return s && s->bInSector && s->bLife > 0 && s->bTeam != OUR_TEAM ? s : nullptr;
+}
+
+
+void CheckOnMap(UINT8 const profile, ST::string const& who)
+{
+	SGPSector const& sector = GetProfile(profile).sSector;
+	Check(sector == gWorldSector, ST::format("{} has {} as his sector, not {}", who, gWorldSector.AsShortString(),
+		sector.IsValid() ? sector.AsShortString() : ST::string("none")));
+	Check(OnMap(profile) != nullptr, ST::format("{} stands in {}, alive and not on the team", who, gWorldSector.AsShortString()));
+}
+
+
+void CheckNotOnMap(UINT8 const profile, ST::string const& who)
+{
+	Check(OnMap(profile) == nullptr, ST::format("{} is not in {}", who, gWorldSector.AsShortString()));
+}
+
+
+void CheckPlaced(INT32 const expected)
+{
+	Check(Placed() == expected, ST::format("ub.npc.placed is {}, not {}", expected, Placed()));
+}
+
+
+/** The squad goes into the sector from the map, which has no enemies and no
+ * bloodcats, which have nothing to do with the test */
+class Visit
+{
+public:
+	bool Step(SGPSector const& sector, SGPSector const& from)
+	{
+		if (!started)
+		{
+			EliminateAllEnemies(sector);
+			SectorInfo[sector.AsByte()].bBloodCats = 0;
+			started = true;
+		}
+		if (!entry.Step(sector, from)) return false;
+		started = false;
+		return true;
+	}
+private:
+	SelfTest::Entry entry;
+	bool started = false;
+};
+
+
+bool TalkMenuWaits()
+{
+	return gfInTalkPanel && !gTalkPanel.face->fTalking && DialogueQueueIsEmptyAndNobodyIsTalking();
+}
+
+
+/** Clicks the subtitle of the line, as a player does to skip it */
+void SkipLine()
+{
+	if (!gfInTalkPanel || !gTalkPanel.fTextRegionOn || !gTalkPanel.face->fTalking) return;
+	MOUSE_REGION& r = gTalkPanel.TextRegion;
+	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_DWN);
+	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
+}
+
+
+/** Moves the pointer onto the entry of the talk menu and clicks it, as the
+ * mouse system does */
+void ClickTalkMenu(unsigned const entry)
+{
+	MOUSE_REGION& r = gTalkPanel.Regions[entry];
+	r.MovementCallback(&r, MSYS_CALLBACK_REASON_MOVE);
+	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
+}
+
+
+/** Talk to Manuel in a friendly way and leave him, without recruiting him.
+ * Called once per frame, returns true at the end. */
+bool TalkToManuel()
+{
+	static enum { OPEN, MENU, ANSWER } phase = OPEN;
+	static int frames = 0;
+	switch (phase)
+	{
+		case OPEN:
+		{
+			if (!DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
+			SOLDIERTYPE* const manuel = OnMap(UB::MANUEL);
+			Check(manuel != nullptr, "Manuel is there to talk to");
+			Check(GetProfile(UB::MANUEL).ubLastDateSpokenTo == 0, "nobody has talked to Manuel yet");
+			SelectSoldier(FindSoldierByProfileIDOnPlayerTeam(FIRST_MERC), SELSOLDIER_FORCE_RESELECT);
+			InitiateConversation(manuel, GetSelectedMan(), NPC_INITIAL_QUOTE);
+			frames = 0;
+			phase = MENU;
+			return false;
+		}
+
+		case MENU:
+			if (!TalkMenuWaits())
+			{
+				SkipLine();
+				Check(++frames < TALK_FRAMES, "the talk menu of Manuel waits for the player");
+				return false;
+			}
+			ClickTalkMenu(TALK_MENU_FRIENDLY);
+			frames = 0;
+			phase = ANSWER;
+			return false;
+
+		case ANSWER:
+			if (!TalkMenuWaits())
+			{
+				SkipLine();
+				Check(++frames < TALK_FRAMES, "Manuel answers the friendly approach");
+				return false;
+			}
+			DeleteTalkingMenu();
+			Check(GetProfile(UB::MANUEL).ubLastDateSpokenTo != 0, "the player has talked to Manuel");
+			Check(!FindSoldierByProfileIDOnPlayerTeam(UB::MANUEL), "Manuel is not recruited");
+			phase = OPEN;
+			return true;
+	}
+	return false;
+}
+
+
+/** A new game after the one of the test before, with the first merc and the
+ * merc of A.I.M., on its way to the map */
+void StartAnotherGame()
+{
+	// As the main menu starts a new game from a game in progress
+	ReStartingGame();
+	StartNewGame();
+	HireMercs(FIRST_MERC, FIRST_MERC + 1);
+	HireMercs(AIM_MERC, AIM_MERC + 1);
+	SetPendingNewScreen(MAP_SCREEN);
+}
+
+
+/** Load a saved game and go on in tactical, as the load screen does */
+void Load(ST::string const& name)
+{
+	LoadSavedGame(name);
+	UnPauseGame();
+	EnterTacticalScreen();
+}
+
+
+/** The second part with Unfinished Business: where Manuel and Tex come.
+ * Called once per frame, returns true at the end. */
+bool UBPlacesStep()
+{
+	static enum {
+		START_A, LAND_A, SELECT_A, A_H10, A_TALK, A_I9, A_H10_AGAIN, A_I10,
+		START_B, LAND_B, SELECT_B, B_I9, B_H10, B_LOADED
+	} phase = START_A;
+	static Visit visit;
+	static int frames = 0;
+	switch (phase)
+	{
+		case START_A:
+		case START_B:
+			StartAnotherGame();
+			phase = phase == START_A ? LAND_A : LAND_B;
+			return false;
+
+		case LAND_A:
+		case LAND_B:
+			if (!Land(HeliCrashVideo::Broken, 2)) return false;
+			CheckPlaced(0);
+			Check(CheckFact(FACT_TEX_IS_IN_GAME_AND_ALIVE_IN_STORE, 0), "Tex is in Betty's store (fact 402)");
+			frames = 0;
+			phase = phase == LAND_A ? SELECT_A : SELECT_B;
+			return false;
+
+		case SELECT_A:
+		case SELECT_B:
+			if (!SelectFirstMerc(frames)) return false;
+			phase = phase == SELECT_A ? A_H10 : B_I9;
+			return false;
+
+		case A_H10:
+			if (!visit.Step(H10, H9)) return false;
+			CheckOnMap(UB::MANUEL, "Manuel, H10 first");
+			CheckPlaced(UB::PLACED_MANUEL);
+			phase = A_TALK;
+			return false;
+
+		case A_TALK:
+			if (!TalkToManuel()) return false;
+			phase = A_I9;
+			return false;
+
+		case A_I9:
+			if (!visit.Step(I9, H9)) return false;
+			Check(!GetProfile(UB::MANUEL).sSector.IsValid(), "Manuel has left the map after the talk");
+			CheckNotOnMap(UB::MANUEL, "Manuel, who came to H10");
+			CheckPlaced(UB::PLACED_MANUEL);
+			phase = A_H10_AGAIN;
+			return false;
+
+		case A_H10_AGAIN:
+			if (!visit.Step(H10, H9)) return false;
+			CheckNotOnMap(UB::MANUEL, "Manuel, who has left the map");
+			phase = A_I10;
+			return false;
+
+		case A_I10:
+			if (!visit.Step(I10, I9)) return false;
+			CheckOnMap(UB::TEX, "Tex");
+			CheckPlaced(UB::PLACED_MANUEL | UB::PLACED_TEX);
+			phase = START_B;
+			return false;
+
+		case B_I9:
+			if (!visit.Step(I9, H9)) return false;
+			CheckOnMap(UB::MANUEL, "Manuel, I9 first");
+			CheckPlaced(UB::PLACED_MANUEL);
+			phase = B_H10;
+			return false;
+
+		case B_H10:
+			if (!visit.Step(H10, H9)) return false;
+			CheckNotOnMap(UB::MANUEL, "Manuel, who came to I9");
+			Check(GetProfile(UB::MANUEL).sSector == I9, "Manuel stays in I9");
+			// As a save of a game in H10 that has never put Manuel there:
+			// loading it puts nobody on the map. The world of a saved game
+			// is loaded before its profiles and states, which would undo a
+			// wrong placement anyway, so this guards the outcome only.
+			g_gameStates.Set("ub.npc.placed", static_cast<int32_t>(0));
+			GetProfile(UB::MANUEL).sSector = SGPSector();
+			Check(SaveGame("recruit", "recruit"), "the game can be saved in H10");
+			Load("recruit");
+			phase = B_LOADED;
+			return false;
+
+		case B_LOADED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(gWorldSector == H10, "the game is loaded in H10");
+			CheckPlaced(0);
+			Check(!GetProfile(UB::MANUEL).sSector.IsValid(), "loading a game puts Manuel nowhere");
+			CheckNotOnMap(UB::MANUEL, "Manuel, after loading");
+			return true;
+	}
+	return false;
+}
+
+
+/** Before the recruiting in Jagged Alliance 2: H10, I9 and I10 leave
+ * Dimitri and Slay where they are. Called once per frame, returns true at
+ * the end. */
+bool JA2PlacesStep()
+{
+	static enum { START, H10_VISIT, I9_VISIT, I10_VISIT } phase = START;
+	static Visit visit;
+	static int frames = 0;
+	static SGPSector dimitri, slay;
+	auto const check_unchanged = [](ST::string const& where)
+	{
+		Check(GetProfile(DIMITRI).sSector == dimitri, "Dimitri keeps his sector in " + where);
+		Check(GetProfile(SLAY).sSector == slay, "Slay keeps his sector in " + where);
+		Check(!g_gameStates.HasKey("ub.npc.placed"), "Jagged Alliance 2 has no ub.npc.placed");
+	};
+	switch (phase)
+	{
+		case START:
+			// The helicopter leaves, which ends the pause of its drop
+			if (PauseStateLocked() || GamePaused())
+			{
+				Check(++frames < HELICOPTER_LEAVE_FRAMES, "the helicopter has dropped the squad and left");
+				return false;
+			}
+			dimitri = GetProfile(DIMITRI).sSector;
+			slay    = GetProfile(SLAY).sSector;
+			phase = H10_VISIT;
+			return false;
+
+		case H10_VISIT:
+			if (!visit.Step(H10, H9)) return false;
+			check_unchanged("H10");
+			phase = I9_VISIT;
+			return false;
+
+		case I9_VISIT:
+			if (!visit.Step(I9, H9)) return false;
+			check_unchanged("I9");
+			phase = I10_VISIT;
+			return false;
+
+		case I10_VISIT:
+			if (!visit.Step(I10, I9)) return false;
+			check_unchanged("I10");
+			return true;
+	}
+	return false;
+}
+
 }
 
 
 bool SelfTest::RecruitStep()
 {
-	static enum { START, LAND, SELECT, GREETINGS } phase = START;
+	static enum { START, LAND, SELECT, GREETINGS, PLACES, JA2_RECRUIT } phase = START;
 	static int frames = 0;
 	bool const ub = UB::IsActive();
 	switch (phase)
@@ -155,22 +505,11 @@ bool SelfTest::RecruitStep()
 		{
 			// Without Unfinished Business the merc can be selected once he
 			// stands after the helicopter has dropped him
-			SOLDIERTYPE* const first = FindSoldierByProfileIDOnPlayerTeam(FIRST_MERC);
-			Check(first != nullptr, "the first merc is on the team");
-			SelectSoldier(first, SELSOLDIER_FORCE_RESELECT);
-			if (GetSelectedMan() != first)
-			{
-				Check(++frames < HELICOPTER_FRAMES, ST::format("the first merc can be selected (in sector {})", first->bInSector));
-				return false;
-			}
+			if (!SelectFirstMerc(frames)) return false;
 			if (!ub)
 			{
-				Recruit(DIMITRI);
-				for (UINT16 const q : HIRE_QUOTES)
-				{
-					Check(Speakers(q).empty(), ST::format("recruiting Dimitri brings no quote {} in Jagged Alliance 2", q));
-				}
-				return true;
+				phase = PLACES;
+				return false;
 			}
 
 			Recruit(UB::MANUEL);
@@ -228,8 +567,25 @@ bool SelfTest::RecruitStep()
 				FIRST_MERC, UB::STOGIE, UB::MANUEL, UB::TEX, UB::GASTON, UB::BIGGENS };
 			Check(gTalked == expected, ST::format("the greetings are spoken by{}, not by{}", Describe(expected), Describe(gTalked)));
 			Check(guiCurrentScreen == GAME_SCREEN, "the tactical screen stays after the greetings");
-			return true;
+			phase = PLACES;
+			return false;
 		}
+
+		case PLACES:
+			if (ub) return UBPlacesStep();
+			if (!JA2PlacesStep()) return false;
+			frames = 0;
+			phase = JA2_RECRUIT;
+			return false;
+
+		case JA2_RECRUIT:
+			if (!SelectFirstMerc(frames)) return false;
+			Recruit(DIMITRI);
+			for (UINT16 const q : HIRE_QUOTES)
+			{
+				Check(Speakers(q).empty(), ST::format("recruiting Dimitri brings no quote {} in Jagged Alliance 2", q));
+			}
+			return true;
 	}
 	return false;
 }

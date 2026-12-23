@@ -1754,7 +1754,9 @@ constexpr Test TESTS[] = {
 	// trade screen and four visits to the slowly loading site of M.E.R.C.
 	{ "laptopquest", LaptopQuestStep, 4 * MAX_FRAMES },
 	// Without Unfinished Business waits for the helicopter to drop the squad
-	{ "recruit", RecruitStep, 2 * MAX_FRAMES },
+	// and leave; enters H10, I9 and I10, with Unfinished Business in three
+	// new games
+	{ "recruit", RecruitStep, 4 * MAX_FRAMES },
 };
 
 

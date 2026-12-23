@@ -101,6 +101,7 @@
 #include "Town_Militia.h"
 #include "Types.h"
 #include "UILayout.h"
+#include "UB_Companions.h"
 #include "UB_EnemyStrength.h"
 #include "UB_MainQuest.h"
 #include "UB_QuestMails.h"
@@ -514,6 +515,9 @@ void SetCurrentWorldSector(const SGPSector& sector)
 		gTacticalStatus.uiTimeSinceLastInTactical = GetWorldTotalMin();
 		InitializeTacticalStatusAtBattleStart();
 		HandleHelicopterOnGround(false);
+
+		// Manuel and Tex of Unfinished Business come with the first entry
+		if (UB::IsActive()) UB::PlaceCompanionsOnFirstEntry(sector);
 	}
 
 	EnterSector(sector);
@@ -892,6 +896,9 @@ static void HandleQuestCodeOnSectorExit(const SGPSector& oldSector)
 
 	// reset the state of the museum alarm for Eldin's quotes
 	SetFactFalse( FACT_MUSEUM_ALARM_WENT_OFF );
+
+	// Manuel and Tex leave the map once the player has talked to them
+	if (UB::IsActive()) UB::OnQuestCodeSectorExit(oldSector);
 }
 
 

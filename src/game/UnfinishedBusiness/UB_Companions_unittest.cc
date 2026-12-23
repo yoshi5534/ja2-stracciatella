@@ -25,3 +25,17 @@ TEST(UBCompanions, gastonAndTheRecruitedComeLast)
 	EXPECT_EQ(UB::HireQuoteOrder(V{ UB::STOGIE }, UB::MANUEL), (V{ UB::STOGIE, UB::MANUEL }));
 	EXPECT_EQ(UB::HireQuoteOrder(V{}, UB::MANUEL), (V{ UB::MANUEL }));
 }
+
+
+TEST(UBCompanions, manuelAndTexComeToTheSectorsEnteredFirst)
+{
+	SGPSector const H10(10, 8), I9(9, 9), I10(10, 9);
+	EXPECT_EQ(UB::CompanionsToPlace(H10, 0, true), UB::PLACED_MANUEL);
+	EXPECT_EQ(UB::CompanionsToPlace(I9, 0, true), UB::PLACED_MANUEL);
+	EXPECT_EQ(UB::CompanionsToPlace(I9, UB::PLACED_MANUEL, true), 0);
+	EXPECT_EQ(UB::CompanionsToPlace(SGPSector(10, 8, 1), 0, true), 0);
+	EXPECT_EQ(UB::CompanionsToPlace(I10, 0, true), UB::PLACED_TEX);
+	EXPECT_EQ(UB::CompanionsToPlace(I10, 0, false), 0);
+	EXPECT_EQ(UB::CompanionsToPlace(I10, UB::PLACED_TEX, true), 0);
+	EXPECT_EQ(UB::CompanionsToPlace(SGPSector(7, 8), 0, true), 0);
+}

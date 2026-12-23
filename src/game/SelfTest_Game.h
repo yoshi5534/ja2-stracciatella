@@ -35,7 +35,8 @@ namespace SelfTest
 	 * the antenna, skips the lines of Jerry's talk and lets the time pass to
 	 * "brr, it's cold". Before that, Jerry's talk on the map is skipped, unless
 	 * he has greeted the squad and heads off at the next try to go. Returns
-	 * true once the given number of mercs has arrived as it should. */
+	 * true once the given number of mercs has arrived as it should, and is
+	 * ready for the next new game of the test then. */
 	bool Land(HeliCrashVideo video = HeliCrashVideo::Broken, int mercs = NUM_HIRED);
 	/** In Unfinished Business, let Jerry's talk on the map before the flight
 	 * count as over: he has greeted the player and is ready to go. For the

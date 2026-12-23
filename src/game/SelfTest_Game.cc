@@ -323,6 +323,15 @@ bool SelfTest::Land(HeliCrashVideo const video, int const mercs)
 	if (UB::IsCrashSceneRunning() || UB::IsJerryTalkPending() || brr || !DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
 	if (++frames < 100) return false;
 	CheckArrival(mercs);
+	// Ready for the next new game of the test
+	travelling = false;
+	frames = 0;
+	arrived = false;
+	on_intro = false;
+	intro_entries = 0;
+	video_frames = 0;
+	space_pressed = false;
+	requested_frames = 0;
 	return true;
 }
 
