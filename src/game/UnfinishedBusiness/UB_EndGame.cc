@@ -8,14 +8,24 @@
 #include "Overhead.h"
 #include "Soldier_Control.h"
 #include "Soldier_Macros.h"
+#include "StrategicMap.h"
+#include "UB_MainQuest.h"
 #include "UB_Mercs.h"
+
+#include <map>
 
 
 namespace
 {
 
 int g_goodbyes_done = 0;
+bool g_goodbyes_underway = false;
 
+}
+
+
+namespace UB
+{
 
 bool CanSayGoodbye(SOLDIERTYPE const& s)
 {
@@ -33,11 +43,6 @@ bool CanSayGoodbye(SOLDIERTYPE const& s)
 	}
 }
 
-}
-
-
-namespace UB
-{
 
 std::vector<GoodbyeLine> GoodbyeLines(std::vector<GoodbyeSpeaker> const& team_in_order)
 {
@@ -71,16 +76,18 @@ void SayGoodbyes()
 	std::vector<GoodbyeSpeaker> team;
 	for (SOLDIERTYPE const* const s : speakers) team.push_back({ s->ubProfile, s->ubWhatKindOfMercAmI });
 
+	// Each profile is on the team only once
+	std::map<UINT8, SOLDIERTYPE const*> by_profile;
+	for (SOLDIERTYPE const* const s : speakers) by_profile[s->ubProfile] = s;
+
 	std::vector<GoodbyeLine> const lines = GoodbyeLines(team);
 	SLOGI("The {} mercs of Unfinished Business say {} goodbyes", speakers.size(), lines.size());
+	g_goodbyes_underway = true;
 	for (GoodbyeLine const& l : lines)
 	{
-		for (SOLDIERTYPE const* const s : speakers)
-		{
-			// What TacticalCharacterDialogue turns down, such as a gassed
-			// merc, is left out; the end goes on anyway
-			if (s->ubProfile == l.profile) TacticalCharacterDialogue(s, l.quote);
-		}
+		// What TacticalCharacterDialogue turns down, such as a gassed merc,
+		// is left out; the end goes on anyway
+		TacticalCharacterDialogue(by_profile.at(l.profile), l.quote);
 	}
 
 	// MULTIPURPOSE_SPECIAL_EVENT_TEAM_MEMBERS_DONE_TALKING of the original
@@ -91,10 +98,19 @@ void SayGoodbyes()
 void OnGoodbyesDone()
 {
 	++g_goodbyes_done;
+	g_goodbyes_underway = false;
 	SLOGI("The goodbyes of Unfinished Business are over");
 	guiPendingOverrideEvent = LU_ENDUILOCK;
 	HandleTacticalUI();
 	FadeOutToUBCredits();
+}
+
+
+bool AreGoodbyesUnderway()
+{
+	// Not in a game loaded or started anew during the goodbyes, which
+	// empties the dialogue queue before OnGoodbyesDone() comes
+	return g_goodbyes_underway && IsEndingUnderway() && gWorldSector == FINAL_SECTOR;
 }
 
 

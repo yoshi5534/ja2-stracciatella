@@ -31,11 +31,14 @@ namespace UB
 	 * QUOTE_END_GAME_COMMENT, both in the order of the team */
 	std::vector<GoodbyeLine> GoodbyeLines(std::vector<GoodbyeSpeaker> const& team_in_order);
 
-	/** The mercs of the whole team who can say goodbye, in the order of the
-	 * team, also those in other sectors: alive and conscious, with a face, no
-	 * escort, vehicle or robot, not on the way, captured or dead. Fixed: the
-	 * original also queued lines for mercs without a face or on the way,
-	 * which never play and hold up the end for good. */
+	/** Can the merc say goodbye? Alive and conscious, with a face, no escort,
+	 * vehicle or robot, not on the way, captured or dead. Fixed: the original
+	 * also queued lines for mercs without a face or on the way, which never
+	 * play and hold up the end for good. */
+	bool CanSayGoodbye(SOLDIERTYPE const&);
+
+	/** The mercs of the whole team who CanSayGoodbye(), in the order of the
+	 * team, also those in other sectors */
 	std::vector<SOLDIERTYPE*> GoodbyeSpeakers();
 
 	/** The mercs say goodbye in K16, then OnGoodbyesDone() follows */
@@ -44,6 +47,10 @@ namespace UB
 	/** HandleEveryoneDoneTheirEndGameQuotes of the original: the goodbyes
 	 * are over, the credits follow */
 	void OnGoodbyesDone();
+
+	/** From SayGoodbyes() until OnGoodbyesDone(), the time in which the
+	 * original sets IN_ENDGAME_SEQUENCE in K16 */
+	bool AreGoodbyesUnderway();
 
 	/** How often OnGoodbyesDone() has run since the game started. For the
 	 * self tests. */

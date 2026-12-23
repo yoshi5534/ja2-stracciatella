@@ -17,6 +17,7 @@
 #include "GameScreen.h"
 #include "GameSettings.h"
 #include "Handle_UI.h"
+#include "Input.h"
 #include "Interface_Panels.h"
 #include "Intro.h"
 #include "JAScreens.h"
@@ -80,6 +81,39 @@ constexpr int VIDEO_FRAMES_BEFORE_SPACE = 1;
 constexpr UINT8 IMP_PROFILE = NUM_HIRED - 1;
 /** How long the test waits for the goodbyes to end, in real time */
 constexpr UINT32 MAX_MS_FOR_GOODBYES = 60000;
+
+
+/** Frames until a tap on the talking face has ended its line */
+constexpr int MAX_FRAMES_FOR_TAP = 10;
+/** A tap ends a line only once it has lasted this long
+ * (InternalShutupaYoFace without force) */
+constexpr UINT32 MIN_MS_BEFORE_TAP = 500;
+/** Where the face of the merc who talks pops up in tactical, as
+ * HandleTacticalSpeechUI places it with gFacePopupMouseRegion */
+constexpr int FACE_POPUP_X = 10;
+constexpr int FACE_POPUP_Y = 20;
+constexpr int FACE_POPUP_W = 99;
+constexpr int FACE_POPUP_H = 98;
+
+
+/** A finger taps the middle of the face that pops up, as on a touch screen */
+void TapTalkingFace()
+{
+	SDL_TouchFingerEvent e{};
+	e.touchID = 1;
+	e.fingerID = 1;
+	e.x = FACE_POPUP_X + FACE_POPUP_W / 2;
+	e.y = FACE_POPUP_Y + FACE_POPUP_H / 2;
+	FingerDown(&e);
+	FingerUp(&e);
+}
+
+
+/** The line said last, or being said */
+UB::GoodbyeLine LastLine()
+{
+	return { gTacticalStatus.ubLastQuoteProfileNUm, gTacticalStatus.ubLastQuoteSaid };
+}
 
 
 /** The lines queued since the test began to listen */
@@ -388,6 +422,10 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 	static bool keys = false;
 	// How many goodbyes the test has skipped
 	static size_t skipped = 0;
+	// The second time the second goodbye is ended by a tap on the face
+	static enum { NOT_TAPPED, TAPPED, TAP_DONE } tap = NOT_TAPPED;
+	static UB::GoodbyeLine tapped{};
+	static int tap_frames = 0;
 	// The video of the end plays
 	bool const video = data == EndingVideoData::TestClip;
 	static VideoSeen seen;
@@ -505,6 +543,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			goodbyes_done = UB::GoodbyesDone();
 			keys = false;
 			skipped = 0;
+			tap = NOT_TAPPED;
 			Listen();
 			phase = IN_K16;
 			return false;
@@ -536,7 +575,33 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 				}
 				SLOGI("Self test: {} goodbyes from {} mercs {}", gLines.size(), speakers.size(), when);
 			}
-			if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking && first_line_at != 0)
+			if (first_line_at == 0)
+			{
+				Check(!UB::AreGoodbyesUnderway(), ST::format("the goodbyes wait for 2 s in K16 {}", when));
+			}
+			else if (UB::GoodbyesDone() == goodbyes_done)
+			{
+				Check(UB::AreGoodbyesUnderway(), ST::format("the goodbyes are underway {}", when));
+			}
+			if (tap == TAPPED)
+			{
+				// Nothing else skips the line the finger has tapped
+				if (LastLine() == tapped)
+				{
+					Check(++tap_frames < MAX_FRAMES_FOR_TAP || !(gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking),
+						ST::format("a tap on the face ends the goodbye {}:{}", tapped.profile, tapped.quote));
+				}
+				else
+				{
+					auto const at = std::find(gLines.begin(), gLines.end(), tapped);
+					Check(at != gLines.end() && at + 1 != gLines.end() && at[1] == LastLine(),
+						ST::format("the next goodbye follows the tap, not {}:{}", LastLine().profile, LastLine().quote));
+					SLOGI("Self test: a tap on the face ended goodbye {}:{} after {} frames", tapped.profile, tapped.quote, tap_frames);
+					gfIsUsingTouch = FALSE;
+					tap = TAP_DONE;
+				}
+			}
+			else if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking && first_line_at != 0)
 			{
 				if (second && !keys)
 				{
@@ -546,6 +611,20 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 					PressKey(SDLK_ESCAPE);
 					PressKey(SDLK_BACKSPACE);
 					keys = true;
+				}
+				else if (second && tap == NOT_TAPPED)
+				{
+					// Once the keys have ended the first goodbye, and the
+					// next one has lasted long enough to be tapped away. It
+					// is not skipped otherwise.
+					if (LastLine() != gLines.front() &&
+						GetJA2Clock() - gpCurrentTalkingFace->uiTalkingFromVeryBeginningTimer >= MIN_MS_BEFORE_TAP)
+					{
+						tapped = LastLine();
+						TapTalkingFace();
+						tap_frames = 0;
+						tap = TAPPED;
+					}
 				}
 				else
 				{
@@ -580,6 +659,8 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			Check(gLines == expected, ST::format("the goodbyes are{}, not{}", LinesHeard(expected), LinesHeard(gLines)));
 			Check(UB::GoodbyesDone() == goodbyes_done + 1, ST::format("the goodbyes end once {}, not {} times", when, UB::GoodbyesDone() - goodbyes_done));
 			Check(keys == second, "SPACE, ESC and BACKSPACE are pressed in the first goodbye");
+			Check((tap == TAP_DONE) == second, "a finger taps the face in the second goodbye");
+			Check(!UB::AreGoodbyesUnderway(), "the goodbyes are over at the credits");
 			// Each goodbye plays until the test skips it, the keys may skip
 			// more than one
 			Check(second || skipped == expected.size(), ST::format("each goodbye is said, {} of {}", skipped, expected.size()));

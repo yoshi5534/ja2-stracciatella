@@ -41,7 +41,7 @@
 #include "TeamTurns.h"
 #include "Timer_Control.h"
 #include "UB_Companions.h"
-#include "UB_MainQuest.h"
+#include "UB_EndGame.h"
 #include "UILayout.h"
 #include "UnfinishedBusiness.h"
 #include "Video.h"
@@ -764,9 +764,9 @@ static void HandleRenderFaceAdjustments(FACETYPE& f, BOOLEAN const fDisplayBuffe
 		}
 
 		// ATE: If talking in popup, don't do the other things.....
-		// Unfinished Business does not set IN_ENDGAME_SEQUENCE, its end
-		// stands in for it.
-		if (f.fTalking && (gTacticalStatus.uiFlags & IN_ENDGAME_SEQUENCE || (UB::IsActive() && UB::IsEndingUnderway())))
+		// Unfinished Business does not set IN_ENDGAME_SEQUENCE, its goodbyes
+		// stand in for it.
+		if (f.fTalking && (gTacticalStatus.uiFlags & IN_ENDGAME_SEQUENCE || (UB::IsActive() && UB::AreGoodbyesUnderway())))
 		{
 			return;
 		}
