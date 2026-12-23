@@ -2134,7 +2134,15 @@ INT32 uiCount;
 
 static void SetItemPoolLocator(ITEM_POOL* pItemPool, ITEM_POOL_LOCATOR_HOOK Callback)
 {
-	ITEM_POOL_LOCATOR* const l = GetFreeFlashItemSlot();
+	// A pool that flashes already starts again in its slot.
+	// RemoveFlashItemSlot() frees only one slot, a second one would keep the
+	// pool after it has been deleted.
+	ITEM_POOL_LOCATOR* l = NULL;
+	for (ITEM_POOL_LOCATOR* i = FlashItemSlots; i != FlashItemSlots + guiNumFlashItemSlots; ++i)
+	{
+		if (i->pItemPool == pItemPool) l = i;
+	}
+	if (l == NULL) l = GetFreeFlashItemSlot();
 	if (l == NULL) return;
 
 	l->pItemPool         = pItemPool;
