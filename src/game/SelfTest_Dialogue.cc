@@ -37,6 +37,9 @@
 #include <vector>
 
 using SelfTest::Check;
+using SelfTest::ClickTalkMenu;
+using SelfTest::SkipLine;
+using SelfTest::TalkMenuWaits;
 
 namespace
 {
@@ -190,34 +193,6 @@ SOLDIERTYPE& AddCharacter(ProfileID const id)
 	AddSoldierToSector(s);
 	Check(s->bInSector, ST::format("character {} is in the sector", id));
 	return *s;
-}
-
-
-/** The talk menu is open and waits for the player */
-bool TalkMenuWaits()
-{
-	return gfInTalkPanel && !gTalkPanel.face->fTalking && DialogueQueueIsEmptyAndNobodyIsTalking();
-}
-
-
-/** Clicks the subtitle of the line Betty is saying, as a player does to skip
- * it. Without sound a line lasts as long as its subtitle is long. */
-void SkipLine()
-{
-	if (!gfInTalkPanel || !gTalkPanel.fTextRegionOn || !gTalkPanel.face->fTalking) return;
-	MOUSE_REGION& r = gTalkPanel.TextRegion;
-	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_DWN);
-	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
-}
-
-
-/** Moves the pointer onto the entry of the talk menu and clicks it, as the
- * mouse system does */
-void ClickTalkMenu(unsigned const entry)
-{
-	MOUSE_REGION& r = gTalkPanel.Regions[entry];
-	r.MovementCallback(&r, MSYS_CALLBACK_REASON_MOVE);
-	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
 }
 
 

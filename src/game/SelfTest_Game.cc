@@ -358,3 +358,26 @@ bool SelfTest::IsSettledIn(ScreenID const screen)
 	frames = 0;
 	return true;
 }
+
+
+bool SelfTest::TalkMenuWaits()
+{
+	return gfInTalkPanel && !gTalkPanel.face->fTalking && DialogueQueueIsEmptyAndNobodyIsTalking();
+}
+
+
+void SelfTest::SkipLine()
+{
+	if (!gfInTalkPanel || !gTalkPanel.fTextRegionOn || !gTalkPanel.face->fTalking) return;
+	MOUSE_REGION& r = gTalkPanel.TextRegion;
+	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_DWN);
+	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
+}
+
+
+void SelfTest::ClickTalkMenu(unsigned const entry)
+{
+	MOUSE_REGION& r = gTalkPanel.Regions[entry];
+	r.MovementCallback(&r, MSYS_CALLBACK_REASON_MOVE);
+	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
+}

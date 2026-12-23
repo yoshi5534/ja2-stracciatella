@@ -37,11 +37,14 @@
 #include <vector>
 
 using SelfTest::Check;
+using SelfTest::ClickTalkMenu;
 using SelfTest::HeliCrashVideo;
 using SelfTest::HireMercs;
 using SelfTest::IsSettledIn;
 using SelfTest::Land;
+using SelfTest::SkipLine;
 using SelfTest::StartNewGame;
+using SelfTest::TalkMenuWaits;
 
 namespace
 {
@@ -222,32 +225,6 @@ private:
 	SelfTest::Entry entry;
 	bool started = false;
 };
-
-
-bool TalkMenuWaits()
-{
-	return gfInTalkPanel && !gTalkPanel.face->fTalking && DialogueQueueIsEmptyAndNobodyIsTalking();
-}
-
-
-/** Clicks the subtitle of the line, as a player does to skip it */
-void SkipLine()
-{
-	if (!gfInTalkPanel || !gTalkPanel.fTextRegionOn || !gTalkPanel.face->fTalking) return;
-	MOUSE_REGION& r = gTalkPanel.TextRegion;
-	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_DWN);
-	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
-}
-
-
-/** Moves the pointer onto the entry of the talk menu and clicks it, as the
- * mouse system does */
-void ClickTalkMenu(unsigned const entry)
-{
-	MOUSE_REGION& r = gTalkPanel.Regions[entry];
-	r.MovementCallback(&r, MSYS_CALLBACK_REASON_MOVE);
-	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
-}
 
 
 /** Talk to Manuel in a friendly way and leave him, without recruiting him.

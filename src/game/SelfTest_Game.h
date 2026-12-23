@@ -48,4 +48,16 @@ namespace SelfTest
 
 	/** Has the given screen been shown without interruption for some frames? */
 	bool IsSettledIn(ScreenID screen);
+
+	/** The talk menu is open and waits for the player */
+	bool TalkMenuWaits();
+
+	/** Clicks the subtitle of the line being said in the talk menu, as a
+	 * player does to skip it. Without sound a line lasts as long as its
+	 * subtitle is long. */
+	void SkipLine();
+
+	/** Moves the pointer onto the entry of the talk menu and clicks it, as
+	 * the mouse system does */
+	void ClickTalkMenu(unsigned entry);
 }

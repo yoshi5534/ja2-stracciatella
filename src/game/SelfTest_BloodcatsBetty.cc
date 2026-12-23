@@ -43,6 +43,8 @@
 #include <vector>
 
 using SelfTest::Check;
+using SelfTest::SkipLine;
+using SelfTest::TalkMenuWaits;
 
 namespace
 {
@@ -277,23 +279,6 @@ void CheckHistory()
 		Check(!text.empty() && text == ub, ST::format("the history names the end of the quest of Unfinished Business, not '{}'", text));
 	}
 	Check(ends == 1, ST::format("the history has the end of quest 25 once, not {} times", ends));
-}
-
-
-/** The talk menu is open and waits for the player */
-bool TalkMenuWaits()
-{
-	return gfInTalkPanel && !gTalkPanel.face->fTalking && DialogueQueueIsEmptyAndNobodyIsTalking();
-}
-
-
-/** Clicks the subtitle of the line Betty is saying, as a player does to skip it */
-void SkipLine()
-{
-	if (!gfInTalkPanel || !gTalkPanel.fTextRegionOn || !gTalkPanel.face->fTalking) return;
-	MOUSE_REGION& r = gTalkPanel.TextRegion;
-	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_DWN);
-	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
 }
 
 }
