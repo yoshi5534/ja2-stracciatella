@@ -67,6 +67,8 @@
 #include "Soldier.h"
 #include "Logger.h"
 #include "MercProfile.h"
+#include "UB_Quotes.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -1176,6 +1178,8 @@ void SoldierGetItemFromWorld(SOLDIERTYPE* const s, const INT32 iItemIndex, const
 {
 	BOOLEAN fShouldSayCoolQuote = FALSE;
 	BOOLEAN fSaidBoobyTrapQuote = FALSE;
+	// The last item taken, for the new guns of Unfinished Business
+	UINT16 usItem = NOTHING;
 	// OK. CHECK IF WE ARE DOING ALL IN THIS POOL....
 	if (iItemIndex == ITEM_PICKUP_ACTION_ALL || iItemIndex == ITEM_PICKUP_SELECTION)
 	{
@@ -1198,6 +1202,7 @@ void SoldierGetItemFromWorld(SOLDIERTYPE* const s, const INT32 iItemIndex, const
 			WORLDITEM&  wi = GetWorldItem(i->iItemIndex);
 			OBJECTTYPE& o  = wi.o;
 
+			usItem = o.usItem;
 			if (ItemIsCool(o)) fShouldSayCoolQuote = TRUE;
 
 			if (o.usItem == SWITCH)
@@ -1244,6 +1249,7 @@ void SoldierGetItemFromWorld(SOLDIERTYPE* const s, const INT32 iItemIndex, const
 			WORLDITEM&  wi = GetWorldItem(iItemIndex);
 			OBJECTTYPE& o  = wi.o;
 
+			usItem = o.usItem;
 			if (ItemIsCool(o)) fShouldSayCoolQuote = TRUE;
 
 			if (o.usItem == SWITCH)
@@ -1280,6 +1286,8 @@ void SoldierGetItemFromWorld(SOLDIERTYPE* const s, const INT32 iItemIndex, const
 		{
 			DoMercBattleSound(s, BATTLE_SOUND_GOTIT);
 		}
+
+		if (usItem != NOTHING && UB::IsActive()) UB::OnGunTaken(*s, usItem, true);
 
 		// OK partner......look for any hidden items!
 		if (LookForHiddenItems(sGridNo, s->bLevel))

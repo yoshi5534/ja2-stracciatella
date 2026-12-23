@@ -1,24 +1,30 @@
 #include "SelfTest_Quotes.h"
+#include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
+#include "Arms_Dealer_Init.h"
 #include "Auto_Resolve.h"
 #include "Campaign_Types.h"
 #include "Dialogue_Control.h"
 #include "Faces.h"
 #include "Facts.h"
+#include "Finances.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "Game_Events.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
+#include "Handle_Items.h"
 #include "Interface_Dialogue.h"
 #include "Isometric_Utils.h"
+#include "Items.h"
 #include "JAScreens.h"
 #include "Logger.h"
 #include "LOS.h"
 #include "Map_Information.h"
+#include "Map_Screen_Interface.h"
 #include "Map_Screen_Interface_Bottom.h"
 #include "Map_Screen_Interface_Map.h"
 #include "MapScreen.h"
@@ -28,6 +34,7 @@
 #include "Quests.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
+#include "ShopKeeper_Interface.h"
 #include "Soldier_Add.h"
 #include "Soldier_Control.h"
 #include "Soldier_Create.h"
@@ -38,6 +45,7 @@
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
 #include "UB_Campaign.h"
+#include "UB_Items.h"
 #include "UB_MainQuest.h"
 #include "UB_Mercs.h"
 #include "UB_Quotes.h"
@@ -60,9 +68,14 @@ namespace
 constexpr ProfileID IMP = NUM_HIRED - 1;
 /** A merc of A.I.M., without the quotes of Unfinished Business */
 constexpr ProfileID AIM = 0;
-/** Frames until the mercs have said what they have to say */
-constexpr int MAX_FRAMES_TALKING = 600;
+/** Frames until the mercs have said what they have to say. Even with each
+ * line skipped, the quotes after a battle in Jagged Alliance 2 took more
+ * than 600. */
+constexpr int MAX_FRAMES_TALKING = 3000;
 constexpr char SECTORS_KEY[] = "ub.quotes.sectors";
+constexpr char GUNS_KEY[] = "ub.quotes.guns";
+/** Raul, the dealer of Unfinished Business */
+constexpr ProfileID RAUL = 74;
 
 SGPSector const H7(7, 8);
 SGPSector const H8 = UB::H8_SECTOR;
@@ -172,21 +185,31 @@ void SplitSquad()
 }
 
 
-/** Back to the map once nobody talks anymore. Quotes that began in the
- * tactical view do not end on the map. Returns true once the map is open. */
-bool ToMap(int& frames)
+/** Returns true once nobody talks anymore */
+bool Quiet(int& frames)
 {
-	if (guiCurrentScreen == MAP_SCREEN) return true;
 	// Without sound a line lasts 60 ms of real time per character, much
 	// longer than the frames count. Skip it, as the player can.
 	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
 	if (!DialogueQueueIsEmptyAndNobodyIsTalking())
 	{
-		Check(++frames < MAX_FRAMES_TALKING, ST::format("the mercs stop talking in {} (talk menu {}, conversation {}, last quote {}:{})",
-			gWorldSector, gfInTalkPanel, (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) != 0,
+		Check(++frames < MAX_FRAMES_TALKING, ST::format("the mercs stop talking in {} (screen {}, face {}, queue empty {}, paused {}, talk menu {}, conversation {}, last quote {}:{})",
+			gWorldSector, guiCurrentScreen, gpCurrentTalkingFace != nullptr, DialogueQueueIsEmpty(), GamePaused(), gfInTalkPanel, (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) != 0,
 			gTacticalStatus.ubLastQuoteProfileNUm, gTacticalStatus.ubLastQuoteSaid));
 		return false;
 	}
+	frames = 0;
+	return true;
+}
+
+
+/** Back to the map once nobody talks anymore. Quotes that began in the
+ * tactical view do not end on the map, and one on the map locks the pause
+ * while it lasts. Returns true once the map is open. */
+bool ToMap(int& frames)
+{
+	if (!Quiet(frames)) return false;
+	if (guiCurrentScreen == MAP_SCREEN) return true;
 	LeaveSector();
 	return true;
 }
@@ -234,7 +257,8 @@ public:
 			case PLACED:
 				if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
 				{
-					Check(++frames < MAX_FRAMES_TALKING, ST::format("the squad can enter {}", sector));
+					Check(++frames < MAX_FRAMES_TALKING, ST::format("the squad can enter {} (dialogue queue empty {}, pause locked {} by {}, update box {}, last quote {}:{})",
+						sector, DialogueQueueIsEmpty(), PauseStateLocked(), guiLockPauseStateLastReasonId, fShowUpdateBox, gTacticalStatus.ubLastQuoteProfileNUm, gTacticalStatus.ubLastQuoteSaid));
 					return false;
 				}
 				RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
@@ -400,6 +424,137 @@ void MoveOnMap(ProfileID const id, SGPSector const& to, SGPSector const& from)
 	SOLDIERTYPE const& s = Merc(id);
 	PlaceGroupInSector(*GetGroup(s.ubGroupID), from, to, false);
 	Check(s.sSector == to && !s.fBetweenSectors, ST::format("merc {} is in {}", id, to));
+}
+
+
+/** ub.quotes.guns before the test picks up guns */
+UINT32 gGunsBefore;
+
+UINT32 GunBits()
+{
+	return g_gameStates.HasKey(GUNS_KEY) ? static_cast<UINT32>(g_gameStates.Get<int32_t>(GUNS_KEY)) : 0;
+}
+
+
+/** The bit of the new gun in ub.quotes.guns, its place in the list of the
+ * original */
+UINT32 GunBit(UINT16 const item)
+{
+	switch (item)
+	{
+		case UB::BARRETT:     return 1u << 0;
+		case UB::TAR21:       return 1u << 4;
+		case UB::HAND_CANNON: return 1u << 7;
+	}
+	Check(false, ST::format("item {} has a bit in the test", item));
+	return 0;
+}
+
+
+ST::string DescribeQuotes()
+{
+	ST::string all;
+	for (auto const& [merc, q] : gQuotes) all += ST::format(" {}:{}", merc, q);
+	return all.empty() ? ST::string(" none") : all;
+}
+
+
+/** The merc, with nothing else in his inventory, picks up a worn item (too
+ * worn for the quote about something cool) from the ground at his feet. The
+ * quotes are recorded from then on. */
+void TakeFromGround(ProfileID const id, UINT16 const item)
+{
+	SOLDIERTYPE& s = Merc(id);
+	for (OBJECTTYPE& o : s.inv) DeleteObj(&o);
+	s.usQuoteSaidFlags &= ~SOLDIER_QUOTE_SAID_FOUND_SOMETHING_NICE;
+	OBJECTTYPE o;
+	CreateItem(item, 50, &o);
+	INT32 const index = AddItemToPool(s.sGridNo, &o, VISIBLE, s.bLevel, 0, -1);
+	gQuotes.clear();
+	gOnCharacterDialogue = RecordQuote;
+	SoldierGetItemFromWorld(&s, index, s.sGridNo, 0, nullptr);
+	Check(FindObj(&s, item) != NO_SLOT, ST::format("merc {} has picked up item {}", id, item));
+}
+
+
+void CheckQuotes(std::vector<std::pair<ProfileID, UINT16>> const& expected, ST::string const& when)
+{
+	ST::string want;
+	for (auto const& [merc, q] : expected) want += ST::format(" {}:{}", merc, q);
+	Check(gQuotes == expected, ST::format("{} the mercs say{}, not{}", when, want.empty() ? ST::string(" nothing") : want, DescribeQuotes()));
+}
+
+
+/** Gaston buys the new gun from Raul, who has nothing else for sale, and the
+ * account pays. Returns true once the trade screen has closed again. */
+bool BuyFromRaul(UINT16 const item)
+{
+	static enum { START, SHOP, OFFER, PAY, LEAVE } step = START;
+	static int waited;
+	constexpr int TRADE_FRAMES = 300;
+	ArmsDealerID const slot = GetArmsDealerIDFromMercID(RAUL);
+	switch (step)
+	{
+		case START:
+		{
+			SOLDIERTYPE& gaston = Merc(UB::GASTON);
+			for (OBJECTTYPE& o : gaston.inv) DeleteObj(&o);
+			SelectSoldier(&gaston, SELSOLDIER_FORCE_RESELECT);
+			AddDealer(RAUL);
+			for (UINT16 i = 0; i != MAXITEMS; ++i) gArmsDealersInventory[slot][i] = DEALER_ITEM_HEADER{};
+			gArmsDealersInventory[slot][item].ubTotalItems = 1;
+			gArmsDealersInventory[slot][item].ubPerfectItems = 1;
+			AddTransactionToPlayersBook(ANONYMOUS_DEPOSIT, 0, GetWorldTotalMin(), 20000);
+			gQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
+			waited = 0;
+			EnterShopKeeperInterfaceScreen(RAUL);
+			step = SHOP;
+			return false;
+		}
+
+		case SHOP:
+			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
+			ClickFirstGoods();
+			step = OFFER;
+			return false;
+
+		case OFFER:
+			if (!ClickTransaction())
+			{
+				Check(++waited < TRADE_FRAMES, "the purchase from Raul can start");
+				return false;
+			}
+			waited = 0;
+			step = PAY;
+			return false;
+
+		case PAY:
+			// The player pays the rest from his account
+			if (guiCurrentScreen == MSG_BOX_SCREEN)
+			{
+				if (IsSettledIn(MSG_BOX_SCREEN)) PressKey(SDLK_RETURN);
+				return false;
+			}
+			if (gArmsDealersInventory[slot][item].ubTotalItems != 0)
+			{
+				Check(++waited < TRADE_FRAMES, ST::format("the player buys item {} from Raul", item));
+				return false;
+			}
+			waited = 0;
+			step = LEAVE;
+			return false;
+
+		case LEAVE:
+			if (!LeaveShop())
+			{
+				Check(++waited < TRADE_FRAMES, "the trade screen of Raul closes");
+				return false;
+			}
+			step = START;
+			return true;
+	}
+	return false;
 }
 
 
@@ -703,6 +858,69 @@ std::vector<std::function<bool()>> UBSteps()
 			gOnCharacterDialogue = nullptr;
 			return true;
 		},
+
+		// The new guns
+		[=] {
+			if (!gEnter.Step(all, H9, H8)) return false;
+			// The mercs may have brought one along: in this game the Micro Uzi
+			gGunsBefore = GunBits();
+			Check(!(gGunsBefore & (GunBit(UB::BARRETT) | GunBit(UB::TAR21) | GunBit(UB::HAND_CANNON))),
+				ST::format("none of the guns of the test has been commented on yet, not {#x}", gGunsBefore));
+			TakeFromGround(AIM, UB::BARRETT);
+			CheckQuotes({}, "on the merc of A.I.M. picking up a Barrett");
+			Check(!(GunBits() & GunBit(UB::BARRETT)), "the Barrett waits for a merc to comment on it");
+
+			// He puts it down, Gaston picks it up
+			SOLDIERTYPE& aim = Merc(AIM);
+			DeleteObj(&aim.inv[FindObj(&aim, UB::BARRETT)]);
+			TakeFromGround(UB::GASTON, UB::BARRETT);
+			CheckQuotes({ { UB::GASTON, QUOTE_HATE_MERC_1_ON_TEAM_WONT_RENEW } }, "on Gaston picking up the Barrett");
+			Check(GunBits() == (gGunsBefore | GunBit(UB::BARRETT)), "the Barrett has been commented on");
+
+			TakeFromGround(UB::STOGIE, UB::BARRETT);
+			CheckQuotes({}, "on Stogie picking up the Barrett after Gaston");
+			return true;
+		},
+		[] {
+			if (!Quiet(frames)) return false;
+			Check(SaveGame("quotes", "quotes"), "the game can be saved");
+			LoadSavedGame("quotes");
+			UnPauseGame();
+			EnterTacticalScreen();
+			Check(GunBits() == (gGunsBefore | GunBit(UB::BARRETT)), "the Barrett stays commented on in a loaded game");
+			return true;
+		},
+		[] {
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			TakeFromGround(UB::STOGIE, UB::BARRETT);
+			CheckQuotes({}, "on Stogie picking up a Barrett after loading");
+
+			TakeFromGround(IMP, UB::HAND_CANNON);
+			CheckQuotes({ { IMP, QUOTE_PRECEDENT_TO_REPEATING_ONESELF_RENEW } }, "on the player's character picking up the musket");
+			Check(GunBits() == (gGunsBefore | GunBit(UB::BARRETT) | GunBit(UB::HAND_CANNON)), "the musket has been commented on");
+
+			// Not a new gun
+			UINT32 const bits = GunBits();
+			for (ProfileID const id : { UB::GASTON, AIM })
+			{
+				TakeFromGround(id, BRASS_KNUCKLES);
+				CheckQuotes({}, ST::format("on merc {} picking up item {}", id, BRASS_KNUCKLES));
+			}
+			Check(GunBits() == bits, "item 49 is no new gun");
+			return true;
+		},
+		[] { return Quiet(frames); },
+		[] {
+			if (!BuyFromRaul(UB::TAR21)) return false;
+			Check(FindObj(&Merc(UB::GASTON), UB::TAR21) != NO_SLOT, "Gaston has the TAR21 he has bought");
+			Check(SaidBy(QUOTE_HATE_MERC_1_ON_TEAM_WONT_RENEW).empty(), ST::format("nobody comments on the TAR21 in the trade screen, said:{}", DescribeQuotes()));
+			Check(GunBits() == (gGunsBefore | GunBit(UB::BARRETT) | GunBit(UB::HAND_CANNON) | GunBit(UB::TAR21)),
+				"the TAR21 bought in the trade screen counts as commented on");
+			TakeFromGround(UB::STOGIE, UB::TAR21);
+			CheckQuotes({}, "on Stogie picking up a TAR21 after the trade screen");
+			gOnCharacterDialogue = nullptr;
+			return true;
+		},
 	};
 }
 
@@ -739,6 +957,15 @@ std::vector<std::function<bool()>> JA2Steps()
 			Check(!SaidBy(QUOTE_SEE_ENEMY_VARIATION).empty() && SaidBy(QUOTE_RENEWING_CAUSE_LEARNED_TO_LIKE_BUDDY_ON_TEAM).empty(),
 				"the first enemy in I9 of Jagged Alliance 2 brings the usual quote");
 			EndBattle(*enemy);
+			gOnCharacterDialogue = nullptr;
+			return true;
+		},
+		[] {
+			if (!Quiet(frames)) return false;
+			// The number of the Barrett in Unfinished Business
+			TakeFromGround(0, 43);
+			CheckQuotes({}, "in Jagged Alliance 2 on picking up a worn item 43");
+			Check(!g_gameStates.HasKey(GUNS_KEY), "Jagged Alliance 2 keeps no new guns");
 			gOnCharacterDialogue = nullptr;
 			return true;
 		},

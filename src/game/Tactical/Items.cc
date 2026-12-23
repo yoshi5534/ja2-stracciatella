@@ -37,6 +37,7 @@
 #include "Debug.h"
 #include "UB_MainQuest.h"
 #include "UB_Items.h"
+#include "UB_Quotes.h"
 #include "UnfinishedBusiness.h"
 
 #include "AmmoTypeModel.h"
@@ -1943,8 +1944,13 @@ BOOLEAN PlaceObject( SOLDIERTYPE * pSoldier, INT8 bPos, OBJECTTYPE * pObj )
 
 	if (item->isKey()) CollectKey(*pSoldier, *pObj);
 
-	// Morris' note in Unfinished Business, as in the original before the placement
-	if (UB::IsActive()) UB::OnItemPlacedInInventory(*pSoldier, *pObj);
+	// Morris' note and the new guns in Unfinished Business, as in the original
+	// before the placement
+	if (UB::IsActive())
+	{
+		UB::OnItemPlacedInInventory(*pSoldier, *pObj);
+		UB::OnGunTaken(*pSoldier, pObj->usItem, false);
+	}
 
 	int ubSlotLimit = ItemSlotLimit(pObj->usItem, bPos);
 

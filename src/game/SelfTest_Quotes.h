@@ -14,8 +14,12 @@ namespace SelfTest
 	 * first hire, else from another one; without one the usual quote. Five
 	 * hours after the player has taken H8 a merc there warns not to wait,
 	 * unless enemies are there, H9 is the player's or nobody is there.
-	 * Without Unfinished Business entering sectors brings no delayed quote
-	 * and the first enemy QUOTE_SEE_ENEMY_VARIATION. Called once per frame,
-	 * returns true at the end. */
+	 * The first of the new guns of Unfinished Business that a merc with its
+	 * quotes picks up brings his quote about it (one of its own for the
+	 * musket), once in a game, also after loading; a merc of A.I.M. leaves
+	 * it to a later one. Bought in a trade screen, the gun only counts as
+	 * commented on. Without Unfinished Business entering sectors brings no
+	 * delayed quote, the first enemy QUOTE_SEE_ENEMY_VARIATION and item 43
+	 * no quote. Called once per frame, returns true at the end. */
 	bool QuotesStep();
 }

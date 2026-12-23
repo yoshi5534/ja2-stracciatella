@@ -1,6 +1,7 @@
 #include "gtest/gtest.h"
 
 #include "Soldier_Control.h"
+#include "UB_Items.h"
 #include "UB_Quotes.h"
 #include "UnfinishedBusiness.h"
 
@@ -69,4 +70,32 @@ TEST(UBQuotes, h8WarningComesFromGastonStogieAndThePlayersCharacters)
 	EXPECT_FALSE(UB::IsH8WarningSpeaker(UB::BIGGENS, MERC_TYPE__MERC));
 	EXPECT_FALSE(UB::IsH8WarningSpeaker(UB::TEX, MERC_TYPE__NPC));
 	EXPECT_FALSE(UB::IsH8WarningSpeaker(0, MERC_TYPE__AIM_MERC));
+}
+
+
+TEST(UBQuotes, newGunsAreThoseOfTheOriginalInItsOrder)
+{
+	using I = std::optional<UINT8>;
+	EXPECT_EQ(UB::NewGunIndex(43), I(0));
+	EXPECT_EQ(UB::NewGunIndex(44), I(1));
+	EXPECT_EQ(UB::NewGunIndex(48), I(5));
+	EXPECT_EQ(UB::NewGunIndex(57), I(6));
+	EXPECT_EQ(UB::NewGunIndex(63), I(7));
+	EXPECT_EQ(UB::NewGunIndex(66), I(8));
+	EXPECT_EQ(UB::NewGunIndex(67), I(9));
+	EXPECT_EQ(UB::NewGunIndex(UB::BARRETT), I(0));
+	EXPECT_EQ(UB::NewGunIndex(UB::HAND_CANNON), I(7));
+	for (UINT16 const item : { 0, 1, 42, 49, 56, 58, 68, 336 })
+	{
+		EXPECT_EQ(UB::NewGunIndex(item), std::nullopt) << item;
+	}
+}
+
+
+TEST(UBQuotes, theMusketHasAQuoteOfItsOwn)
+{
+	EXPECT_EQ(UB::NewGunQuote(UB::HAND_CANNON), QUOTE_PRECEDENT_TO_REPEATING_ONESELF_RENEW);
+	EXPECT_EQ(UB::NewGunQuote(UB::BARRETT), QUOTE_HATE_MERC_1_ON_TEAM_WONT_RENEW);
+	EXPECT_EQ(UB::NewGunQuote(UB::TAR21), QUOTE_HATE_MERC_1_ON_TEAM_WONT_RENEW);
+	EXPECT_EQ(UB::NewGunQuote(UB::CALICO_900), QUOTE_HATE_MERC_1_ON_TEAM_WONT_RENEW);
 }

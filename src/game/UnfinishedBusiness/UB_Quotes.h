@@ -75,6 +75,31 @@ namespace UB
 	 * merc is in H8. */
 	void SayH8Warning();
 
+	/** The guns that Unfinished Business has added, about which the mercs
+	 * with its quotes say something once in a game (InitNewGunArray of the
+	 * original, PATCH168). The place of a gun is its bit in the saved game
+	 * state ub.quotes.guns. Barrett, Calico 960, PSG1, L85, TAR21, VAL
+	 * silent, Micro Uzi, hand cannon (the musket of Raul's quest), Calico
+	 * 950, Calico 900 as numbers: their names in UB_Items.h would bring the
+	 * names of Item_Types.h into every user of this header. */
+	constexpr UINT16 NEW_GUNS[10] = { 43, 44, 45, 46, 47, 48, 57, 63, 66, 67 };
+
+	/** The place of the item in NEW_GUNS, none if it is no new gun */
+	std::optional<UINT8> NewGunIndex(UINT16 item);
+
+	/** What a merc says about the new gun: the musket of Raul's quest has a
+	 * quote of its own. */
+	UINT16 NewGunQuote(UINT16 item);
+
+	/** The merc has taken the item into his inventory, from the ground or
+	 * else (HandleNewGunComment of the original). The first time a new gun
+	 * comes into the hands of a merc who comments on it, he says what he
+	 * says about it, once in a game. Outside the tactical view and the map,
+	 * as in a trade screen, the gun only counts as commented on. A merc who
+	 * doesn't comment says that he has found something special, if he has
+	 * that quote and picks the gun up from the ground. */
+	void OnGunTaken(SOLDIERTYPE& s, UINT16 item, bool from_ground);
+
 	/** MainQuestFlag bits of MainQuestState::flags */
 	void SetQuoteFlag(UINT32 flag);
 	bool HasQuoteFlag(UINT32 flag);

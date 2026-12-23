@@ -2,7 +2,9 @@
 
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
+#include "JAScreens.h"
 #include "Overhead.h"
+#include "QArray.h"
 #include "Quests.h"
 #include "Queen_Command.h"
 #include "Random.h"
@@ -13,16 +15,25 @@
 #include "Strategic_Movement.h"
 #include "UB_Campaign.h"
 #include "UB_Dialogue.h"
+#include "UB_Items.h"
 #include "UB_Mercs.h"
 #include "UnfinishedBusiness.h"
 
 #include <algorithm>
+#include <iterator>
 #include <vector>
 
 namespace
 {
 
+// UB::NEW_GUNS by name
+constexpr UINT16 NEW_GUN_NAMES[] = {
+	UB::BARRETT, UB::CALICO_960, UB::PSG1, UB::L85, UB::TAR21, UB::VAL_SILENT, UB::MICRO_UZI, UB::HAND_CANNON, UB::CALICO_950, UB::CALICO_900
+};
+static_assert(std::equal(std::begin(NEW_GUN_NAMES), std::end(NEW_GUN_NAMES), std::begin(UB::NEW_GUNS), std::end(UB::NEW_GUNS)));
+
 char const SECTORS_KEY[] = "ub.quotes.sectors";
+char const GUNS_KEY[] = "ub.quotes.guns";
 
 SGPSector const H9(9, 8);
 SGPSector const H10(10, 8);
@@ -57,6 +68,18 @@ UINT32 SaidSectorQuotes()
 void NoteSectorQuoteSaid(UINT32 const bit)
 {
 	g_gameStates.Set(SECTORS_KEY, static_cast<int32_t>(SaidSectorQuotes() | bit));
+}
+
+
+UINT32 CommentedGuns()
+{
+	return g_gameStates.HasKey(GUNS_KEY) ? static_cast<UINT32>(g_gameStates.Get<int32_t>(GUNS_KEY)) : 0;
+}
+
+
+void NoteGunCommentedOn(UINT8 const index)
+{
+	g_gameStates.Set(GUNS_KEY, static_cast<int32_t>(CommentedGuns() | 1u << index));
 }
 
 
@@ -231,6 +254,53 @@ void SayH8Warning()
 	}
 	if (speakers.empty()) return;
 	TacticalCharacterDialogue(speakers[Random(static_cast<UINT32>(speakers.size()))], QUOTE_LAME_REFUSAL);
+}
+
+
+std::optional<UINT8> NewGunIndex(UINT16 const item)
+{
+	for (UINT8 i = 0; i != std::size(NEW_GUNS); ++i)
+	{
+		if (NEW_GUNS[i] == item) return i;
+	}
+	return std::nullopt;
+}
+
+
+UINT16 NewGunQuote(UINT16 const item)
+{
+	return item == HAND_CANNON ? QUOTE_PRECEDENT_TO_REPEATING_ONESELF_RENEW : QUOTE_HATE_MERC_1_ON_TEAM_WONT_RENEW;
+}
+
+
+void OnGunTaken(SOLDIERTYPE& s, UINT16 const item, bool const from_ground)
+{
+	std::optional<UINT8> const gun = NewGunIndex(item);
+	if (!gun || CommentedGuns() & 1u << *gun) return;
+	// Not in the original, which also let a character of another team, as a
+	// civilian with a gun in his profile, say it or use it up
+	if (s.bTeam != OUR_TEAM) return;
+
+	if (guiCurrentScreen != GAME_SCREEN && guiCurrentScreen != MAP_SCREEN)
+	{
+		// As in a trade screen: only remember that the gun has been there
+		NoteGunCommentedOn(*gun);
+		return;
+	}
+
+	if (!IsQualifiedGunCommenter(s.ubProfile, s.ubWhatKindOfMercAmI))
+	{
+		if (from_ground && !(s.usQuoteSaidFlags & SOLDIER_QUOTE_SAID_FOUND_SOMETHING_NICE) &&
+			QuoteExpGotGunOrUsedGun(s.ubProfile) == QUOTE_FOUND_SOMETHING_SPECIAL)
+		{
+			TacticalCharacterDialogue(&s, QUOTE_FOUND_SOMETHING_SPECIAL);
+			s.usQuoteSaidFlags |= SOLDIER_QUOTE_SAID_FOUND_SOMETHING_NICE;
+		}
+		return;
+	}
+
+	TacticalCharacterDialogue(&s, NewGunQuote(item));
+	NoteGunCommentedOn(*gun);
 }
 
 
