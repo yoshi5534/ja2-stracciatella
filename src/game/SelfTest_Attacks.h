@@ -27,8 +27,9 @@ namespace SelfTest
 	bool StartSectorAttackWhileTravellingStep();
 
 	/** The attackers of 7:10 arrive at the crash site while a merc hands
-	 * Raul something. The merc warns of them, the trade screen does not
-	 * open, the merc keeps the thing, and the prebattle interface comes up.
+	 * Raul something. The merc warns of them and finishes giving, the trade
+	 * screen does not open, the merc keeps the thing, both are free to act,
+	 * and the prebattle interface comes up.
 	 * Only with Unfinished Business. */
 	bool TradeBeforeBattleStep();
 

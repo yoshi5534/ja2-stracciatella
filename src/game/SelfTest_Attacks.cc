@@ -1082,13 +1082,16 @@ bool SelfTest::TradeBeforeBattleStep()
 			if (!fDisableMapInterfaceDueToBattle)
 			{
 				Check(GetWorldTotalMin() < StartSectorAttackToday() + 2, "the attackers arrive by 7:12");
-				WarpGameTime(1, WARPTIME_PROCESS_EVENTS_NORMALLY);
+				// Minute by minute until they set out at 7:10, then by the
+				// second, so that the give starts as soon as they are there
+				WarpGameTime(EnemyGroups().empty() ? 60 - GetWorldTotalSeconds() % 60 : 1, WARPTIME_PROCESS_EVENTS_NORMALLY);
 				return false;
 			}
 			Check(guiCurrentScreen == GAME_SCREEN, "the attackers arrive in the tactical screen");
 			// The player has the merc hand something to Raul while the merc
 			// warns of the enemies
 			SoldierGiveItem(merc, FindSoldierByProfileID(UB::RAUL), &merc->inv[slot], slot);
+			Check(merc->pTempObject != nullptr, "the merc sets out to give Raul the item");
 			frames = 0;
 			phase = GIVING;
 			return false;
@@ -1098,6 +1101,8 @@ bool SelfTest::TradeBeforeBattleStep()
 				"no trade screen opens while the prebattle interface is coming");
 			if (gfPreBattleInterfaceActive)
 			{
+				// The give has run to its end, where the trade screen would open
+				Check(merc->pTempObject == nullptr, "the merc has finished giving before the prebattle interface");
 				phase = FACING;
 				return false;
 			}
@@ -1109,6 +1114,12 @@ bool SelfTest::TradeBeforeBattleStep()
 			Check(gubPBSector == H7, ST::format("the battle is at the crash site, not in {}", gubPBSector));
 			Check(merc->inv[slot].usItem == item && merc->inv[slot].ubNumberOfObjects == count,
 				"the merc keeps what he was to give");
+			{
+				SOLDIERTYPE const* const raul = FindSoldierByProfileID(UB::RAUL);
+				Check(raul != nullptr, "Raul is there");
+				Check(!(merc->uiStatusFlags & SOLDIER_ENGAGEDINACTION) && !(raul->uiStatusFlags & SOLDIER_ENGAGEDINACTION),
+					"the merc and Raul are free to act in the battle");
+			}
 			return true;
 	}
 	return false;

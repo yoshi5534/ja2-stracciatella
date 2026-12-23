@@ -1722,7 +1722,7 @@ constexpr Test TESTS[] = {
 	{ "attack-i11", QuietFrontStep },
 	{ "h7attack", StartSectorAttackStep, 2 * MAX_FRAMES },
 	{ "h7attack-travelling", StartSectorAttackWhileTravellingStep },
-	{ "trade-before-battle", TradeBeforeBattleStep },
+	{ "trade-before-battle", TradeBeforeBattleStep, 2 * MAX_FRAMES },
 	{ "strength", [] { return StrengthStep(DIF_LEVEL_EASY); } },
 	{ "strength-hard", [] { return StrengthStep(DIF_LEVEL_HARD); } },
 	{ "fan", [] { return FanStep(DIF_LEVEL_EASY); } },

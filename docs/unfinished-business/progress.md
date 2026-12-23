@@ -101,11 +101,26 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
   weiter. Hat der Spieler gerade einem Händler etwas zum Geben gereicht, öffnete sich das
   Handelsfenster, während der Söldner noch sprach. Am Ende des Zitats kam die Gefechtsvorschau aus
   dem Handelsfenster und das Spiel stürzte ab (`RenderMapScreenInterfaceBottom`). Jetzt öffnet sich
-  das Handelsfenster dann nicht, der Söldner behält den Gegenstand (`SoldierGiveItemFromAnimation`,
-  Bedingung `fDisableMapInterfaceDueToBattle`). Sonst ändert sich in JA2 nichts. Über das
-  Gesprächsmenü ging es nicht, denn ein Gespräch hält die Uhr an. Test: `trade-before-battle`.
-  Offen bleibt ein Bild: Endet das Geben im selben Bild, in dem die Gegner ankommen, öffnet sich das
-  Fenster vor der Warnung. Das ist bisher nicht beobachtet.
+  das Handelsfenster dann nicht (`SoldierGiveItemFromAnimation`, Bedingung
+  `fDisableMapInterfaceDueToBattle`). Das gilt nur für die beiden Wege dorthin: den Eintrag des
+  Händlers zu Kaufen/Verkaufen und das Handelsfenster selbst. Nimmt der Händler den Gegenstand als
+  Geschenk an (Quest, Geld), läuft das Geben wie bisher. Der Söldner behält den Gegenstand, ein
+  Gegenstand ohne Platz im Gepäck kommt auf den Boden. Söldner und Händler sind danach frei, sonst
+  stünde der Händler im folgenden Gefecht bis zur Sperre von 15 Sekunden still. Sonst ändert sich in
+  JA2 nichts. Über ein offenes Gesprächsmenü ging es nicht, denn ein Gespräch hält die Uhr an.
+  Test: `trade-before-battle`. Offene Stellen:
+  - Endet das Geben im selben Bild, in dem die Gegner ankommen, öffnet sich das Fenster vor der
+    Warnung. Das ist bisher nicht beobachtet.
+  - Geht ein Söldner während der Warnung zu einer Figur, um mit ihr zu reden, wartet das Gespräch,
+    bis die Warnung vorbei ist (`gfConversationPending`). Dann ist die Gefechtsvorschau schon da.
+    Ob sich das Gesprächsmenü darüber öffnet und ob man von dort ins Handelsfenster kommt, ist
+    nicht geprüft.
+  - Die Bedingung kann hängen bleiben (Fehler von JA2, hier nicht behoben): Spielt der Söldner beim
+    Ausführen der Warnung gerade einen Kampfsound, fällt die Warnung weg (`MayExecute()`,
+    `Strategic_Movement.cc` um Zeile 580, `Dialogue_Control.cc` um Zeile 484). Die Gefechtsvorschau
+    kommt dann nicht, und `fDisableMapInterfaceDueToBattle` bleibt gesetzt bis zur nächsten
+    Gefechtsvorschau, die das Spiel deswegen ablehnt. Bis dahin öffnet auch das Geben an einen
+    Händler kein Handelsfenster mehr. Kaufen und Verkaufen im Gesprächsmenü geht weiter.
 
 ## Etappe 4a: Figuren
 
