@@ -31,6 +31,7 @@
 #include "Merc_Hiring.h"
 #include "OppList.h"
 #include "Overhead.h"
+#include "QArray.h"
 #include "Quests.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
@@ -44,6 +45,7 @@
 #include "Strategic.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
+#include "Timer_Control.h"
 #include "UB_Campaign.h"
 #include "UB_Items.h"
 #include "UB_MainQuest.h"
@@ -66,12 +68,13 @@ namespace
 
 /** The player's own character of HireMercs() in Unfinished Business */
 constexpr ProfileID IMP = NUM_HIRED - 1;
-/** A merc of A.I.M., without the quotes of Unfinished Business */
-constexpr ProfileID AIM = 0;
-/** Frames until the mercs have said what they have to say. Even with each
- * line skipped, the quotes after a battle in Jagged Alliance 2 took more
- * than 600. */
-constexpr int MAX_FRAMES_TALKING = 3000;
+/** A merc of A.I.M., without the quotes of Unfinished Business: Vicki, who
+ * has the quote about something special (QuoteExp_GotGunOrUsedGun) */
+constexpr ProfileID AIM = 4;
+/** How long the test waits for the mercs to finish talking, in real time.
+ * A skipped line still ends after 300 ms of real time, so a few lines in a
+ * row take seconds, however fast the frames come. */
+constexpr UINT32 MAX_MS_TALKING = 60000;
 constexpr char SECTORS_KEY[] = "ub.quotes.sectors";
 constexpr char GUNS_KEY[] = "ub.quotes.guns";
 /** Raul, the dealer of Unfinished Business */
@@ -185,20 +188,30 @@ void SplitSquad()
 }
 
 
-/** Returns true once nobody talks anymore */
-bool Quiet(int& frames)
+/** Fails once a wait that began at since (0 until it begins) has lasted
+ * MAX_MS_TALKING. */
+void CheckInTime(UINT32& since, ST::string const& what)
 {
-	// Without sound a line lasts 60 ms of real time per character, much
-	// longer than the frames count. Skip it, as the player can.
+	UINT32 const now = GetJA2Clock();
+	if (since == 0) since = std::max(now, 1u);
+	Check(now - since < MAX_MS_TALKING, what);
+}
+
+
+/** Returns true once nobody talks anymore */
+bool Quiet(UINT32& since)
+{
+	// Without sound a line lasts 60 ms of real time per character. Skip it,
+	// as the player can.
 	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
 	if (!DialogueQueueIsEmptyAndNobodyIsTalking())
 	{
-		Check(++frames < MAX_FRAMES_TALKING, ST::format("the mercs stop talking in {} (screen {}, face {}, queue empty {}, paused {}, talk menu {}, conversation {}, last quote {}:{})",
+		CheckInTime(since, ST::format("the mercs stop talking in {} (screen {}, face {}, queue empty {}, paused {}, talk menu {}, conversation {}, last quote {}:{})",
 			gWorldSector, guiCurrentScreen, gpCurrentTalkingFace != nullptr, DialogueQueueIsEmpty(), GamePaused(), gfInTalkPanel, (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) != 0,
 			gTacticalStatus.ubLastQuoteProfileNUm, gTacticalStatus.ubLastQuoteSaid));
 		return false;
 	}
-	frames = 0;
+	since = 0;
 	return true;
 }
 
@@ -206,9 +219,9 @@ bool Quiet(int& frames)
 /** Back to the map once nobody talks anymore. Quotes that began in the
  * tactical view do not end on the map, and one on the map locks the pause
  * while it lasts. Returns true once the map is open. */
-bool ToMap(int& frames)
+bool ToMap(UINT32& since)
 {
-	if (!Quiet(frames)) return false;
+	if (!Quiet(since)) return false;
 	if (guiCurrentScreen == MAP_SCREEN) return true;
 	LeaveSector();
 	return true;
@@ -226,7 +239,7 @@ public:
 		switch (phase)
 		{
 			case QUIET:
-				if (!ToMap(frames)) return false;
+				if (!ToMap(since)) return false;
 				phase = MAP;
 				return false;
 
@@ -249,7 +262,7 @@ public:
 				}
 				ChangeSelectedMapSector(sector);
 				Check(sSelMap == sector, ST::format("{} is selected on the map", sector));
-				frames = 0;
+				since = 0;
 				phase = PLACED;
 				return false;
 			}
@@ -257,7 +270,7 @@ public:
 			case PLACED:
 				if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
 				{
-					Check(++frames < MAX_FRAMES_TALKING, ST::format("the squad can enter {} (dialogue queue empty {}, pause locked {} by {}, update box {}, last quote {}:{})",
+					CheckInTime(since, ST::format("the squad can enter {} (dialogue queue empty {}, pause locked {} by {}, update box {}, last quote {}:{})",
 						sector, DialogueQueueIsEmpty(), PauseStateLocked(), guiLockPauseStateLastReasonId, fShowUpdateBox, gTacticalStatus.ubLastQuoteProfileNUm, gTacticalStatus.ubLastQuoteSaid));
 					return false;
 				}
@@ -281,7 +294,7 @@ public:
 					Check(Merc(id).bInSector, ST::format("merc {} stands on the map of {}", id, sector));
 				}
 				phase = QUIET;
-				frames = 0;
+				since = 0;
 				return true;
 		}
 		return false;
@@ -292,7 +305,8 @@ public:
 
 private:
 	enum { QUIET, MAP, PLACED, ENTERING, SETTLE } phase = QUIET;
-	int frames = 0;
+	/** When the current wait began, 0 if none */
+	UINT32 since = 0;
 };
 
 Enter gEnter;
@@ -562,7 +576,7 @@ bool BuyFromRaul(UINT16 const item)
  * Each returns true once it is done. */
 std::vector<std::function<bool()>> UBSteps()
 {
-	static int frames = 0;
+	static UINT32 since = 0;
 	static SOLDIERTYPE* enemy = nullptr;
 	std::vector<ProfileID> const qualified{ IMP, UB::GASTON, UB::STOGIE };
 	std::vector<ProfileID> const all{ IMP, AIM, UB::GASTON, UB::STOGIE };
@@ -810,7 +824,7 @@ std::vector<std::function<bool()>> UBSteps()
 			static bool left = false;
 			if (!left)
 			{
-				left = ToMap(frames);
+				left = ToMap(since);
 				return false;
 			}
 			if (!IsSettledIn(MAP_SCREEN)) return false;
@@ -866,8 +880,12 @@ std::vector<std::function<bool()>> UBSteps()
 			gGunsBefore = GunBits();
 			Check(!(gGunsBefore & (GunBit(UB::BARRETT) | GunBit(UB::TAR21) | GunBit(UB::HAND_CANNON))),
 				ST::format("none of the guns of the test has been commented on yet, not {#x}", gGunsBefore));
+			// No quote about the gun, but the one that Jagged Alliance 2 keeps
+			// for something cool, which the worn gun is not. Only the hook
+			// after picking up from the ground brings it.
+			Check(QuoteExpGotGunOrUsedGun(AIM) == QUOTE_FOUND_SOMETHING_SPECIAL, "the merc of A.I.M. has the quote about something special");
 			TakeFromGround(AIM, UB::BARRETT);
-			CheckQuotes({}, "on the merc of A.I.M. picking up a Barrett");
+			CheckQuotes({ { AIM, QUOTE_FOUND_SOMETHING_SPECIAL } }, "on the merc of A.I.M. picking up a Barrett from the ground");
 			Check(!(GunBits() & GunBit(UB::BARRETT)), "the Barrett waits for a merc to comment on it");
 
 			// He puts it down, Gaston picks it up
@@ -882,7 +900,7 @@ std::vector<std::function<bool()>> UBSteps()
 			return true;
 		},
 		[] {
-			if (!Quiet(frames)) return false;
+			if (!Quiet(since)) return false;
 			Check(SaveGame("quotes", "quotes"), "the game can be saved");
 			LoadSavedGame("quotes");
 			UnPauseGame();
@@ -909,7 +927,7 @@ std::vector<std::function<bool()>> UBSteps()
 			Check(GunBits() == bits, "item 49 is no new gun");
 			return true;
 		},
-		[] { return Quiet(frames); },
+		[] { return Quiet(since); },
 		[] {
 			if (!BuyFromRaul(UB::TAR21)) return false;
 			Check(FindObj(&Merc(UB::GASTON), UB::TAR21) != NO_SLOT, "Gaston has the TAR21 he has bought");
@@ -929,6 +947,7 @@ std::vector<std::function<bool()>> UBSteps()
 std::vector<std::function<bool()>> JA2Steps()
 {
 	static int frames = 0;
+	static UINT32 since = 0;
 	static SOLDIERTYPE* enemy = nullptr;
 	return {
 		[] {
@@ -961,7 +980,7 @@ std::vector<std::function<bool()>> JA2Steps()
 			return true;
 		},
 		[] {
-			if (!Quiet(frames)) return false;
+			if (!Quiet(since)) return false;
 			// The number of the Barrett in Unfinished Business
 			TakeFromGround(0, 43);
 			CheckQuotes({}, "in Jagged Alliance 2 on picking up a worn item 43");
