@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string_theory/string>
+
 /** The self test of Tex in Unfinished Business. See SelfTest.h, only for
  * builds with unit tests. */
 namespace SelfTest
@@ -21,4 +23,11 @@ namespace SelfTest
 	 * recruited Slay keeps his trait and his big face. Called once per
 	 * frame, returns true at the end. */
 	bool TexStep();
+
+	/** Talk to Betty in I10 in a friendly way, which can bring her record
+	 * 11, while Tex is not there to introduce himself (`why`): she leaves
+	 * out the record and quote 35 and the user interface stays usable. The
+	 * player's own character of HireMercs() talks. Called once per frame,
+	 * returns true at the end. */
+	bool TalkToBettyWithoutTex(ST::string const& why);
 }

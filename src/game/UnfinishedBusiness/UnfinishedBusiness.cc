@@ -11,6 +11,7 @@
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
+#include "UB_Companions.h"
 #include "UB_Dealers.h"
 #include "UB_GameStart.h"
 #include "UB_Laptop.h"
@@ -148,11 +149,27 @@ static void MigrateTo13()
 }
 
 
+/** Version 14 has Manuel and Tex on the sectors the squad enters first,
+ * Biggens' fee and his bombs. A save that has entered H10, I9 or I10
+ * before gets its companions there as if the first entry had put them, and
+ * Betty's introduction of Tex, if it came without him. A save with Biggens
+ * recruited has his fee as paid, and fact 423 if the fan stopped with him on
+ * the team. ub.biggens.detonated and ub.tex.trait2 need no step: actions
+ * 305 and 309 did nothing before. */
+static void MigrateTo14()
+{
+	UB::PlaceCompanionsOfOldSave();
+	UB::ReopenTexIntroOfOldSave();
+	UB::NoteBiggensOfOldSave();
+}
+
+
 void UB::MigrateLoadedState(int32_t const save_version)
 {
 	// The steps for later versions, oldest first
 	if (save_version < 12) MigrateTo12();
 	if (save_version < 13) MigrateTo13();
+	if (save_version < 14) MigrateTo14();
 
 	if (save_version < STATE_VERSION)
 	{

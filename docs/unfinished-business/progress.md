@@ -1,6 +1,6 @@
 # Unfinished Business: Fortschritt
 
-Stand: Etappe 5c (Betty, Raul, Quests 24 bis 26, Quest-Mails), Dezember 2026. Die Etappen 3 und 4
+Stand: Etappe 5d (Manuel, Biggens, Tex), Dezember 2026. Die Etappen 3 und 4
 sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
@@ -8,7 +8,9 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
 **Strategie und Sektoren**
 - Seit Etappe 3b greifen die Gegner auch im Untergrund an (K15-1, K15-2, L15-2). Was dort anders
   ist als im Original, steht unter „Etappe 3b“.
-- Die Warnung in H8 (ein Söldner rät, nicht zu lange zu bleiben) und John Kulba fehlen (Etappe 5).
+- Die Warnung in H8 (ein Söldner rät, nicht zu lange zu bleiben) fehlt (Etappe 5). John Kulba fehlt
+  ganz: er kommt im Original nur mit dem Import eines JA2-Spielstands, den es hier nicht gibt
+  (Nutzerentscheidung vom 20. Dezember 2026).
 - Ob Söldner in automatisch berechneten Gefechten gefangen genommen werden können, prüft kein Test.
 - Die Werte der Gegner werden auch für Miliz und Blutkatzen angepasst, die auf der Karte stehen,
   wie im Original. Nur Zivilisten bleiben, wie sie sind.
@@ -330,6 +332,134 @@ Bekannte Grenzen:
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
 
+## Etappe 5d: Manuel, Biggens, Tex
+
+Die drei Begleiter von UB ([Plan](../superpowers/plans/2026-12-22-unfinished-business-stage-5d.md),
+6e51b7057..6cf79d22c und der Commit mit diesem Absatz). Ohne UB bleibt JA2 unverändert: Dimitri,
+Devin und Slay auf den Plätzen 60, 61 und 64 (Anwerben, Gesichter, Fähigkeiten), Devins Frage nach
+dem Tagessatz (Aktionen 211 und 212), Ausgänge, Temp-Dateien der Karten, Aktionsgegenstände 25 und
+26 und die Sprüche beim Anwerben. Der neue Kartentyp `SLM_REMOVE_EXIT_GRID` (22) wird nur mit UB
+geschrieben.
+
+**Ablauf.**
+
+1. **Plätze beim ersten Betreten** (`UB_Companions`, `ShouldNpcBeAddedToSector` des Originals): Beim
+   Laden einer Taktikkarte, nicht eines Spielstands, kommt Manuel nach H10 oder I9 an der Oberfläche,
+   je nachdem, was der Trupp zuerst betritt, und Tex nach I10, solange Fakt 402 gilt (seit 5a beim
+   neuen Spiel gesetzt). Merker `ub.npc.placed` (Bits wie `fNpcHasBeenAdded`: 1 Manuel, 2 Tex; 4,
+   John Kulba, bleibt frei).
+2. **Verlassen der Karte:** Verlässt der Trupp den Sektor von Manuel oder Tex, nachdem er mit ihm
+   geredet, ihn aber nicht angeworben hat, verschwindet die Figur.
+3. **Sprüche beim Anwerben** (PATCH194, 59c7c187): Am Ende von `RecruitRPC` sagen die Söldner mit den
+   Sprüchen von UB im geladenen Sektor einen Spruch dazu (Manuel `QUOTE_PRECEDENT_TO_REPEATING_ONESELF`,
+   Biggens `QUOTE_REFUSAL_TO_JOIN_LACK_OF_FUNDS`, Tex `QUOTE_DEATH_RATE_RENEWAL`): erst die übrigen in
+   Teamreihenfolge, dann Gaston, zuletzt der Angeworbene.
+4. **Tex** (PATCH143): Bettys Eintrag 11 (freundlich oder direkt angesprochen) sperrt die Oberfläche
+   und ruft Tex. Er spült (Aktion 307, `sounds/toiletflush.wav` aus `SOUNDS.SLF`), kommt nach 13374,
+   die beiden stellen ihn vor (Betty 35, Tex 13, Betty 36, Tex 14, Betty 37), das zählt als Gespräch
+   (Aktion 308), danach ist die Oberfläche frei. Mit Fakt 404 (Kauf eines Tex-Videos) wirbt der Trupp
+   ihn an: Aktion 309 setzt die Tarnung (100, Fähigkeit 2 `CAMOUFLAGED`, großes Gesicht `b64c.sti`,
+   Augen 13/34, Mund 13/55), Eintrag 15 nimmt ihn auf. Auch ohne Aktion 309 kommt er getarnt.
+   Verlässt er das Team für immer, bekommt er die Fähigkeit 2 von vorher zurück (`ub.tex.trait2`).
+5. **Biggens' Gebühr** (PATCH142): Die Aktionen 211 und 212 fragen mit UB nach einer einmaligen
+   Gebühr (`NS_UB_HIRE_FOR_ONE_TIME_FEE`, eigener Wortlaut EN/DE, Betrag `sSalary`). Ja mit dem Geld:
+   eine Buchung `PAYMENT_TO_NPC`, Eintrag 1, Fakt 421. Ja ohne das Geld: nichts gebucht, im nächsten
+   Bild ein OK-Fenster (`NS_UB_CANNOT_AFFORD_NPC`), danach Eintrag 0 (feindlich). Nein: Eintrag 0.
+   Fakt 423 gilt, wenn der Ventilator in J13 anhält, während Biggens im Team ist.
+6. **Biggens' Bomben:** Die Aktionsgegenstände 25 und 26 in I13 halten den Söldner an und bringen
+   Biggens' Einträge 17 und 16, solange er weder im Team noch tot ist und den Eintrag nicht gesagt
+   hat. Die Ausgänge 12422 und 12423 nach I13-1 sind gesperrt, solange Biggens nicht im Team und der
+   Eingang nicht eingestürzt ist. Aktion 305 (Biggens an 15621, Eintrag 15) zündet die Fernzünder mit
+   Frequenz 51. Die Kartenbombe auf 12421 bringt den Eingang zum Einsturz, einmal je Spiel
+   (`ub.biggens.detonated`): Schutt auf 12745, keine Ausgänge in I13, in I13-1 die Dekorationen 5 und 6
+   und kein Ausgang 12897, alles in den Temp-Dateien beider Karten.
+7. **Manuel** (PATCH187) und **Rudy** brauchen außer den Plätzen keinen Code, ihre Skripte laufen seit
+   5a; Rudys Einträge sehen jetzt die Fakten 421 und 423.
+
+**Entscheidungen.**
+
+1. Die Abläufe stehen in den UB-Skripten. Code gibt es nur für die Aktionen 305 und 307 bis 309, die
+   Antwort auf 211/212, die Aktionsgegenstände 25 und 26 und das, was das Original außerhalb der
+   Skripte tut.
+2. Bettys Sprüche 35 bis 37 sind Einträge ihres Skripts, kein Handelsbildschirm (berichtigt die
+   Notiz von 5c). Das Original definiert `SK_QUOTES_INTRO_TO_TEX`, benutzt es aber nirgends.
+3. Die Gebühr ist der neue String des Fork, weil der Text im Original im Programm steht.
+4. PATCH186 (John Kulba) entfällt, ebenso der Import von JA2-Spielständen (Nutzerentscheidung).
+
+**Fehler des Originals, hier behoben** (im Code vermerkt):
+
+- **Bettys Eintrag 11 ohne Tex:** Das Original sperrte die Oberfläche für immer, wenn Tex nicht kommen
+  konnte (tot, angeworben, gegangen, noch nicht erschienen). Jetzt gilt der Eintrag nur, wenn Tex im
+  geladenen Sektor lebt, mindestens `OKLIFE` hat und nicht im Team ist.
+- **Ausgang 12423:** Das Original sperrte nur 12422, über 12423 daneben kam man an den Bomben vorbei.
+  Jetzt sind beide gesperrt (beide führen nach I13-1, der Selbsttest prüft es).
+- **Schutt bleibt liegen:** Die Bombe auf 12422 bringt den Eingang zuerst zum Einsturz, die späteren
+  Bomben daneben zerstörten im Original den Schutt auf 12745 wieder, der Eingang sah danach offen aus.
+  Der Schutt widersteht jetzt Explosionen (`UB::KeepsMineRubble`).
+- **Eintrag vom Typ 22 gezählt:** Beim Laden der Temp-Datei zählt der Eintrag zu den zurückgeschriebenen
+  (`uiNumberOfElementsSavedBackToFile`), im Original nicht.
+- **Fenster „zu wenig Geld“:** Es wartet, solange ein anderes Fenster offen ist (das Original verlor es
+  dann). Sein Schließen bringt Eintrag 0 der Figur des Gesprächs; das Original nahm fest Biggens, auch
+  wenn Iggy (068) oder Gerard (115) gefragt hatten, Biggens wäre dann aus der Ferne feindlich geworden.
+- **Tex' Fähigkeit beim Ende des Vertrags:** Das Original setzt `NO_SKILLTRAIT`, hier kommt der Wert
+  von vorher zurück. Laut Daten ist das `NO_SKILLTRAIT` (Selbsttest `tex`), also gleich dem Original.
+
+**Wie ausgeliefert, bewusst nicht geändert:**
+
+- Wird Biggens entlassen und wieder angeworben, fragt sein Eintrag 20 erneut und kassiert erneut.
+- Iggy (068) und Gerard (115) fragen in den UB-Daten ebenfalls mit 211/212, also auch nach einer
+  einmaligen Gebühr.
+- „Nein“ und „zu wenig Geld“ machen Biggens feindlich (Eintrag 0, Fakt 427).
+- Stirbt Biggens vor der Sprengung, bleiben die Ausgänge in I13 für immer gesperrt. Der Weg ist
+  optional, I13-1 erreicht man von J13-1 aus.
+- Ein Söldner, der über eine Warnung weitergeht, bleibt auf dem nächsten Warnfeld stehen.
+- Ist der Weg nach 13374 versperrt, bleibt die Oberfläche wie im Original gesperrt, bis Tex ankommt.
+
+**Spielstände.** `UB::STATE_VERSION` ist 14, die Mod 0.14.0. Neue Schlüssel mit Standardwerten:
+`ub.npc.placed` (0), `ub.tex.trait2` (fehlt: `NO_SKILLTRAIT`) und `ub.biggens.detonated` (false).
+Der Merker für das Fenster „zu wenig Geld“ ist nicht gespeichert, es kommt im nächsten Bild. Der
+Schritt von 13 auf 14 in `UB::MigrateLoadedState` (nach dem Schritt auf 13), nötig nach Regel 2,
+weil Profilsektoren und Fakt 421 außerhalb von `ub.*` liegen:
+
+- **Manuel** (Bit fehlt): Hat der Trupp nur H10 betreten, lebt Manuel, ist nie angeworben und steht
+  noch in I9 (aus den Daten), kommt er nach H10. Hat der Trupp H10 oder I9 betreten oder ist Manuel
+  angeworben oder tot, gilt er nur als gesetzt.
+- **Tex** (Bit fehlt): Angeworben oder tot gilt er als gesetzt. Sonst, hat der Trupp I10 betreten und
+  gilt Fakt 402, kommt er nach I10 (`UB::PlaceCompanion`).
+- **Bettys Eintrag 11:** Ist er gesagt, aber Tex nie angesprochen, angeworben oder tot, kam er in 5a
+  bis 5c ohne Tex. Er ist dann wieder offen, und die Sperre der Oberfläche, die er hinterließ, endet
+  in einem in I10 geladenen Spielstand.
+- **Biggens** angeworben (`PROFILE_MISC_FLAG_RECRUITED`): Fakt 421 ohne Buchung; dazu im Team und Fakt
+  422 (Ventilator angehalten): Fakt 423.
+- `ub.biggens.detonated` und `ub.tex.trait2` brauchen keinen Schritt, vor 5d taten die Aktionen 305
+  und 309 nichts.
+
+**Grenzen.**
+
+- Ein alter Spielstand, der in I10 (oder in H10 mit Manuel) geladen wird, zeigt Tex (Manuel) erst nach
+  dem nächsten Betreten. Hat Betty dort Eintrag 11 schon gesagt und Tex danach angesprochen, kommt
+  keine Vorstellung mehr.
+- **Biggens' Eintrag 15 in alten Spielständen:** Lief er in 5a bis 5c (Aktion 305 tat nichts), gingen
+  die Bomben nie hoch, und der Eintrag kommt nicht wieder. Die Ausgänge in I13 bleiben dann gesperrt,
+  solange Biggens nicht im Team ist. Der Schritt auf 14 holt die Sprengung nicht nach: Beim Laden
+  schreibt das Spiel keine Temp-Dateien der Karten (`LOADING_SAVED_GAME`), und die Welt von I13 ist
+  meist nicht geladen. Der Weg ist optional (siehe oben).
+- Fakt 423 kommt nicht nachträglich für einen Ventilator, der in 5d ohne Biggens anhielt, auch nicht,
+  wenn Biggens später dazukommt (wie im Original). Nur der Schritt auf 14 setzt ihn für alte
+  Spielstände, wenn der Ventilator steht und Biggens im Team ist.
+- Jerry verlässt H7 beim Verlassen nicht (das Original entfernt ihn), siehe 5e.
+- Den Weg über Biggens' Eintrag 12 nach 9 und Aktion 211 mit UB prüft kein Selbsttest, nur der über
+  die Einträge 18, 19 und Aktion 212; der Code behandelt 211 wie 212.
+- **Fakt 405 und die Barrett** (zu „Nie zwei Barretts“ in 5c): Fällt Rauls Bestellung der Barrett weg,
+  gibt die Regel des Tages sie ihm ohne Fakt 405. Das ist richtig, denn er hatte sie beim letzten
+  Besuch des Spielers schon.
+
+Prüfung: Unit-Tests `UBCompanions.*`, `UnfinishedBusiness.*`, `SaveLoadMap.*`; die Selbsttests
+`recruit`, `tex`, `biggens-bombs`, `fan`, `bloodcats-betty`, `dialogue`, `dealers`,
+`trade-before-battle` und `migration` (README) und die Sichtprüfung (Tex' Toilette und Gang, getarntes
+Gesicht, Biggens' Frage und Fenster auf Deutsch und Englisch, Explosion und eingestürzter Eingang in
+I13 und I13-1).
+
 ## Etappe 5c: Betty, Raul, Quests 24 bis 26, Quest-Mails
 
 Betty, Raul und die Folgen des Laptops
@@ -386,7 +516,8 @@ Absender und Anheuern.
    zweites Mal endet.
 3. Rauls Merker stehen unter `ub.raul.*`, nicht in `ubSpecificDealerFlags`, damit der gespeicherte
    Händlerzustand nichts Neues trägt.
-4. Texs Vorstellung bei Betty (Sprüche 35 bis 37) gehört zu 5d.
+4. Texs Vorstellung bei Betty (Sprüche 35 bis 37) gehört zu 5d. Berichtigt in 5d: Es sind Sprüche
+   ihres Skripts (Einträge 11 bis 13), nicht des Handelsbildschirms.
 
 **Fehler des Originals, hier behoben** (im Code vermerkt):
 
@@ -441,8 +572,8 @@ und Specks zweite Begrüßung. Von PATCH096 (Quests von UB) sind die Quests 24, 
 
 **Grenzen.**
 
-- Der Ausschluss von Tex beim Spruch über die toten Blutkatzen hat keinen Test, der Trupp des Tests
-  hat keinen Tex.
+- Der Ausschluss von Tex beim Spruch über die toten Blutkatzen prüft seit 5d `bloodcats-betty` mit
+  angeworbenem Tex.
 - Blutkatzen sind neutral, bis sie den Trupp bemerken. Eine noch neutrale Katze zählt beim Tod nicht
   (wie in JA2 und im Original), Fakt 420 käme dann nicht. Im Spiel greifen sie vorher an.
 - Das Original bewertet einen Gegenstand auf dem Tisch nur einmal: Eine zurückgenommene und wieder
@@ -1467,7 +1598,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
 | 1 | 17 | 5 | 9 | 0 |
-| 2 | 68 | 2 | 31 | 1 |
+| 2 | 73 | 2 | 25 | 2 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -1490,7 +1621,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH119 | a9d2a98a | TileEngine/Tileset | MAP - handling of JA25 new tilesets | schon vorhanden | `WorldDef.cc` |
 | PATCH120 | e3baf3c7 | TileEngine/Tileset | TILESET - handle new default tileset | schon vorhanden | `WorldDef.cc`, `GetDefaultTileset` |
 | PATCH121 | 8fb81ae1 | Campaign/StartSeq | special handling for sector H7 | erledigt | e2485020f, 8da0f4132 |
-| PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | offen | Teilweise: Sprengen des Ventilators (a86b311ce), Lärm durch Explosionen in J14-1 und K14-1, Schalter der befestigten Tür (Aktion 28), Aktionen 25 bis 29 bekannt (66654390b, e49959194), Raketenschalter (Aktion 29 in L15-3) und einmaliger Druckschalter 12068 (ed4726654). Zitat zu Aktion 27 Etappe 5 |
+| PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | offen | Teilweise: Sprengen des Ventilators (a86b311ce), Lärm durch Explosionen in J14-1 und K14-1, Schalter der befestigten Tür (Aktion 28), Aktionen 25 bis 29 bekannt (66654390b, e49959194), Raketenschalter (Aktion 29 in L15-3) und einmaliger Druckschalter 12068 (ed4726654), Biggens' Aktionsgegenstände 25 und 26 und Einsturz des Mineneingangs in I13 (6cf79d22c). Zitat zu Aktion 27 Etappe 5 |
 | PATCH127 | 06b484eb | StrategicAI | SAI - update sector status | erledigt | Besitz unter `ub.owned_sectors` (39d57ad39). Jeder Besitzwechsel setzt die Zeiten und Wahrscheinlichkeiten der Angriffe zurück (c715a297f) |
 | PATCH127 | 802bb5cc | StrategicAI | SAI - Strategic AI 2.5 | offen | Teilweise: Gegner zu Beginn (39d57ad39), Angriffsregeln (c715a297f), Angriffe an der Oberfläche (9b30d2846), erster Angriff auf H7 (12c2de161), „je befreit“ (21947dbb8), Gruppen im Untergrund (06e60d977), Angriffe im Untergrund mit Wahl der Ebene und sofortiger Kampfvorschau (951341580). Es fehlt das Entfernen der Detail-Platzierungen in zurückeroberten Sektoren (Etappe 3b, Entscheidung 7) |
 | PATCH127 | 838de8af | StrategicAI | SAI - Strategic AI 2.5 | erledigt | Ereignis 79, täglich um 7:10 Uhr (12c2de161) |
@@ -1584,8 +1715,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH136 | 1bfb4e0d | StrategicAI | adjustment for enemy difficulty | erledigt | Ortswerte, Faktoren und Werte nach Schwierigkeit (39e56c6c3), je Gegner nur einmal (5dea570ec). Der Abzug für Mineneinkommen fällt mit dem Schalter `campaign_mine_income` weg, den Bonus für importierte Söldner gibt es nicht |
 | PATCH136 | 2ba45ed0 | StrategicAI | adjust enemy difficulty by team's exp level | erledigt | Erfahrungsstufe nach dem Laden eines Sektors (39e56c6c3), je Gegner nur einmal (5dea570ec) |
 | PATCH139 | d5c98164 | Tactical | TAI - adjust morale handling | offen | Etappe 5 |
-| PATCH142 | ebf63d24 | Campaign/RPC | RPC biggens | offen | Etappe 5 |
-| PATCH143 | 3d8d4c82 | Campaign/RPC | RPC Tex | offen | Etappe 5 |
+| PATCH142 | ebf63d24 | Campaign/RPC | RPC biggens | erledigt | Einmalige Gebühr über das Gespräch, Fakten 421 und 423 (fb337b13e), Bomben, gesperrte Ausgänge und Einsturz des Mineneingangs in I13 (6cf79d22c) |
+| PATCH143 | 3d8d4c82 | Campaign/RPC | RPC Tex | erledigt | Platz in I10 (5bba1cc17), Vorstellung mit Betty und Tarnung (2c05072cf, dd0353456) |
 | PATCH144 | b22a1440 | Campaign/NPC | civilians in UB towns | offen | Etappe 5 |
 | PATCH146 | 241163eb | Campaign | updated cinematic videos | erledigt | Umwandlung mit `tools/ub-convert-videos.sh` (92693ba77), Wiedergabe mit pl_mpeg (fcfcfacb4, e553d857b), Video des Endes (97d5423cd), des Absturzes (8d02bec95) |
 | PATCH147 | 67332318 | Merc/Contracts | more merc hiring stuff | offen | Teilweise: Verträge ohne Ende, Anzeige auf Karte und Personal, Vertragsbeginn, Söldner beim Start anderswo (42feba4fb, a4efc98f6), Schirm von M.E.R.C. (f2568a37f), Entlassen unterwegs, Sperre ab Spalte 14 (e99044353), Kosten im Personal (Korrektur nach 38d9f79e8). Die Gaben nach der Laptop-Quest fehlen (Etappe 5), der Spruch bei der Sperre auch (Etappe 5) |
@@ -1606,10 +1737,10 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH178 | 2202e65f | Items/Weapons | Ja25 no flame throuwer | erledigt | ccbca1367 |
 | PATCH179 | 876fafb7 | TacticalAI | enemy soldiers have no misc items or knives | erledigt | 2dceb458c |
 | PATCH185 | e58b6472 | Merc/Quotes | QUOTE - sector quotes | offen | Etappe 5 |
-| PATCH186 | 72759c86 | Campaign/RPC | RPC John Kulba | offen | Etappe 5 |
-| PATCH187 | 3b52b454 | Campaign/RPC | RPC Manuel | offen | Etappe 5 |
-| PATCH194 | 59c7c187 | Merc/Quotes | play quote on NPC hired | offen | Etappe 5 |
-| PATCH194 | c5401c2b | Merc/Quotes | handling merc new quotes | offen | Etappe 5 |
+| PATCH186 | 72759c86 | Campaign/RPC | RPC John Kulba | weggelassen | John Kulba kommt nur mit dem Import eines JA2-Spielstands, den es nicht gibt (Nutzerentscheidung vom 20. Dezember 2026) |
+| PATCH187 | 3b52b454 | Campaign/RPC | RPC Manuel | erledigt | Platz in H10 oder I9, Verlassen der Karte (5bba1cc17) |
+| PATCH194 | 59c7c187 | Merc/Quotes | play quote on NPC hired | erledigt | 6e51b7057, ohne John Kulba |
+| PATCH194 | c5401c2b | Merc/Quotes | handling merc new quotes | offen | Etappe 5e |
 | PATCH199 | 5dbe3c16 | Merc/IMP/NewVoice | randomly use new and old IMP merc battle sounds | erledigt | `UB::PlaysOldBattleSound` (bb4ff6212) |
 | PATCH202 | 64b84903 | Campaign/Sectors | CAMPAIGN - the fences at the power plant are electrified | erledigt | 6065835ce. Mit dem Ton der elektrischen Tür, wie im Original |
 

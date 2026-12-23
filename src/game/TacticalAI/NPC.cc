@@ -504,6 +504,14 @@ void SetQuoteRecordAsUsed( UINT8 ubNPC, UINT8 ubRecord )
 }
 
 
+void SetQuoteRecordAsUnused(UINT8 const ubNPC, UINT8 const ubRecord)
+{
+	NPCQuoteInfo* const quotes = EnsureQuoteFileLoaded(ubNPC);
+	if (!quotes) return;
+	quotes[ubRecord].fFlags &= ~QUOTE_FLAG_SAID;
+}
+
+
 NPCQuoteInfo const* CurrentNPCScript(UINT8 const ubNPC)
 {
 	return EnsureQuoteFileLoaded(ubNPC);

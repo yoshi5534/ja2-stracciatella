@@ -1,10 +1,11 @@
 # Nächste Schritte
 
-Stand: 22. Dezember 2026. Etappe 3 (3a bis 3d) und Etappe 4 (4a bis 4f: Figuren, Gegenstände,
+Stand: 23. Dezember 2026. Etappe 3 (3a bis 3d) und Etappe 4 (4a bis 4f: Figuren, Gegenstände,
 Anheuern, I.M.P., Händler, E-Mails und Speck) sind abgeschlossen. Etappe 5 (Gespräche, Begleiter,
 Nebenquests und die Reste der Priorität 2) ist mit dem Nutzer abgestimmt und läuft: Die Teile 5a
-(Grundlagen für Dialoge, lesbare Spielstände), 5b (Absturz, Jerry, kaputter Laptop) und 5c (Betty,
-Raul, Quests 24 bis 26, Quest-Mails) sind fertig, als Nächstes kommt 5d. Siehe „Etappe 5“ unten.
+(Grundlagen für Dialoge, lesbare Spielstände), 5b (Absturz, Jerry, kaputter Laptop), 5c (Betty,
+Raul, Quests 24 bis 26, Quest-Mails) und 5d (Manuel, Biggens, Tex) sind fertig, als Nächstes kommt
+5e. Siehe „Etappe 5“ unten.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -16,7 +17,7 @@ eine der beiden Richtungen.
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
 | 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler, E-Mails | Claude | fertig (4a bis 4f) |
-| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a bis 5c fertig, als Nächstes 5d |
+| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a bis 5d fertig, als Nächstes 5e |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -74,7 +75,7 @@ bleiben, steht in [progress.md](progress.md) unter „Etappe 4a“, „Etappe 4b
 Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b seit 4c nicht mehr, die
 von 4c bis 4e seit 4f nicht mehr (Zustand 10, Mod 0.10.0).
 
-Als Nächstes: Etappe 5, Teil 5d (siehe unten).
+Als Nächstes: Etappe 5, Teil 5e (siehe unten).
 
 Offene Punkte aus 4f:
 
@@ -200,8 +201,8 @@ Linux durchgespielt hat. Sie hat acht Teile, je mit eigenem Plan (Überblick im
 | 5a | Grundlagen für Dialoge: Kennzeichen 400-431 in den Skripten, NPC-Aktionen 301-310 (304 und 310 fertig), verzögerte Söldnerzitate, lesbare Spielstände ab Zustand 11 | fertig, ebf9bb154..bfb3f963a, der Commit für die Spielstände und der Dokumentationscommit danach |
 | 5b | Absturzszene in H7, Jerry, kaputter Laptop, später angeheuerte Söldner ohne Hubschrauber | fertig, bdab55347..d3f4be06c, der Commit für spätere Söldner und Spielstände und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-21-unfinished-business-stage-5b.md)) |
 | 5c | Betty, Raul, Quests 24 bis 26, Quest-Mails, Geschenke von A.I.M. und M.E.R.C. | fertig, 9871667a3..8276b0f3b und der Commit für Spielstände und Dokumentation danach ([Plan](../superpowers/plans/2026-12-22-unfinished-business-stage-5c.md)) |
-| 5d | Manuel, Biggens (Bomben, Bezahlung), Tex | als Nächstes |
-| 5e | Söldner-Zitate und Hinweise (Ventilator, Tor, Tür, Notiz), Morris | offen |
+| 5d | Manuel, Biggens (Bomben, Bezahlung), Tex | fertig, 6e51b7057..6cf79d22c und der Commit für Spielstände und Dokumentation danach ([Plan](../superpowers/plans/2026-12-22-unfinished-business-stage-5d.md)) |
+| 5e | Söldner-Zitate und Hinweise (Ventilator, Tor, Tür, Notiz), Morris | als Nächstes |
 | 5f | Abschiedszitate und Laptop am Ende | offen |
 | 5g | Restliche Einträge der Priorität 2 | offen |
 | 5h | Durchspielen durch den Nutzer, Fehlerbehebung | offen |
@@ -221,14 +222,33 @@ Linux durchgespielt hat. Sie hat acht Teile, je mit eigenem Plan (Überblick im
 der Migration mit, und neue Schlüssel unter `ub.` haben Standardwerte. Die Regeln stehen in
 [progress.md](progress.md) unter „Etappe 5a“.
 
+Offene Punkte aus 5d:
+
+- **Sichtprüfung** (siehe [README](README.md)): Tex' Spülung und Gang zu Betty, sein getarntes
+  Gesicht, Biggens' Frage und das Fenster „zu wenig Geld“ auf Deutsch und Englisch, die Explosion und
+  der eingestürzte Eingang in I13 und I13-1, Manuel in H10 oder I9.
+- **5e:** PATCH194 (c5401c2b, neue Söldnerzitate). Jerry verlässt H7 beim Verlassen nicht, das
+  Original entfernt ihn dann (zusammen mit „Jemand ist noch im Sektor“, siehe unten).
+- **Biggens' Eintrag 15 in Spielständen von 5a bis 5c:** Die Bomben gingen nie hoch, die Ausgänge in
+  I13 bleiben gesperrt, solange Biggens nicht im Team ist (progress.md, „Etappe 5d“, Grenzen). Falls
+  ein Spieler das trifft: die Sprengung beim nächsten Betreten von I13 nachholen.
+- **Biggens' Gebühr:** Der Weg über Eintrag 12 nach 9 und Aktion 211 mit UB hat keinen Selbsttest.
+- **Handeln vor einem Gefecht** (Schutz seit 5d, progress.md unter „Fehler von JA2, hier behoben“):
+  Ein Gang zu einer Figur, der während der Warnung endet, ist nicht geprüft; die Bedingung
+  `fDisableMapInterfaceDueToBattle` kann hängen bleiben, wenn die Warnung wegfällt (Fehler von JA2).
+- **Laden mitten im Absprung des Hubschraubers** (JA2): Ein Spielstand, der mit Strg+L geladen wird,
+  während der Hubschrauber von JA2 noch Söldner absetzt, könnte auf einen veralteten `gpHeli`
+  treffen (in `recruit` beim Verlassen des Sektors gesehen, im Spiel nicht geprüft, Fehler von JA2).
+
 Offene Punkte aus 5c:
 
 - **Sichtprüfung** (siehe [README](README.md)): Absender „Miguel Cordona“ in Liste, Kopf und
   Sortierung, Enricos „Verstanden“, Specks zweite Begrüßung, Bettys Blutkatzen, Rauls Muskete und
   seine Explosion.
-- **5d:** Texs Vorstellung bei Betty (Sprüche 35 bis 37 im Handelsbildschirm) gehört zu Tex.
-- **Tex und die Blutkatzen:** Dass Tex den Spruch über die toten Katzen nicht sagt, prüft kein Test
-  (der Trupp des Tests hat keinen Tex). Mit 5d, wenn Tex im Trupp sein kann, ergänzen.
+- **5d** (erledigt): Texs Vorstellung bei Betty (Sprüche 35 bis 37) gehört zu Tex. Berichtigt: Es
+  sind Einträge ihres Skripts, kein Handelsbildschirm.
+- **Tex und die Blutkatzen** (erledigt in 5d): `bloodcats-betty` wirbt Tex an und prüft, dass er den
+  Spruch über die toten Katzen nicht sagt.
 - **Quest-Nummer 25** teilt sich weiter `QUEST_GET_RID_BLOODCATS_AT_BETTYS` und JA2s
   `QUEST_KILL_DEIDRANNA`. Mit UB liest nichts die JA2-Quest, ihr Ende ist harmlos (Test
   `bloodcats-betty`). Trennen erst, wenn Lua oder C++ die Quest von JA2 abfragt.
@@ -265,7 +285,8 @@ Offene Punkte aus 5a:
   - **5b** (erledigt): Quest 24 (Laptop reparieren) und der Zustand von Laptop und Absturz für
     Spielstände nach der Landung, Jerrys Platz für Spielstände davor.
   - **5c** (erledigt): die Folgen von Quest 24 und Fakt 420 für Bettys tote Blutkatzen.
-  - **5d:** Tex' Sektor im Profil und Manuels Platz beim ersten Betreten von H10 oder I9.
+  - **5d** (erledigt): Tex' Sektor im Profil und Manuels Platz beim ersten Betreten von H10 oder
+    I9, Bettys Eintrag 11 ohne Tex, Fakt 421 für einen schon angeworbenen Biggens (Zustand 14).
 
 ### Gesammelte Punkte
 
@@ -273,19 +294,19 @@ Alles, was in Etappe 4 für Etappe 5 liegen blieb (Teil in Klammern, wo schon zu
 
 **Figuren und Gespräche**
 
-- **Anwerben:** Gespräche zum Anwerben von Biggens, Tex und John Kulba (der fehlt ohne Import), die
-  UB-Regeln in `RecruitRPC` (Tex getarnt, Spruch, Aktion 309). Biggens' einmalige Zahlung über sein
-  Gespräch (Aktionen 25 und 26) und seine Bomben.
+- **Anwerben** (erledigt in 5d): Biggens und Tex, die UB-Regeln in `RecruitRPC` (Tex getarnt,
+  Sprüche, Aktion 309), Biggens' einmalige Zahlung über sein Gespräch und seine Bomben. John Kulba
+  entfällt (kein Import).
 - **Raul** (erledigt in 5c): Sprengfallen und Selbstmord, seine Sprüche und der Fakt „Bestand seit
-  dem letzten Besuch verändert“. **Betty** (erledigt in 5c): Sprüche, außer Texs Vorstellung (5d).
+  dem letzten Besuch verändert“. **Betty** (erledigt in 5c): Sprüche, Texs Vorstellung seit 5d.
 - **Gesprächsaktionen** von JA2 mit JA2-Figuren und die UB-Aktionen 301 bis 310 (Verteiler, 304
   und 310 seit 5a, die übrigen in 5b bis 5d); Spruchtabellen ab
   Profil 75 (`QArray.cc` prüft die Größe nicht; nur ändern, falls je eine Figur ab 75 dorthin gelangt).
 - **Maria:** UB streicht ihr kleines Porträt, die Mod behält es (harmlos).
-- Morris' Zitate, die H8-Warnung und John Kulba.
+- Morris' Zitate und die H8-Warnung (John Kulba entfällt, kein Import).
 - **Abgang von Söldnern** (PATCH154): die Fragen nach Omerta und Drassen und die Meldung für Söldner
   ohne Profil in `Map_Screen_Interface.cc` (der Teil vor der Ankunft ist seit 4c erledigt).
-- **Fakt 423** (Biggens im Trupp, der Ventilator bleibt stehen), gesetzt mit seinem Anwerbegespräch.
+- **Fakt 423** (erledigt in 5d): Biggens im Trupp, wenn der Ventilator anhält.
 
 **Quests und Händler**
 
@@ -309,7 +330,7 @@ und der Erinnerung von I.M.P. seit 5b. Es fehlen die Glückwünsche des Endes (s
 **Söldner-Zitate**
 
 - Zitate für neue Waffen (PATCH168), `DelayedMercQuote` (PATCH169, seit 5a mit Ereignis 80), Sektorzitate (PATCH185), das Zitat
-  beim Anwerben (PATCH194) und die Hinweise der Söldner an Ventilator, Tor und Tür (bis dahin kurze
+  beim Anwerben (PATCH194, 59c7c187, erledigt in 5d) und die Hinweise der Söldner an Ventilator, Tor und Tür (bis dahin kurze
   eigene Meldungen).
 - Der Spruch eines Söldners, der ab Spalte 14 nicht geht.
 - Laptop und Abschiedszitate am Ende, Morris' Zitate und der Wortlaut der Notiz.

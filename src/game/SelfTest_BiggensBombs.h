@@ -13,7 +13,8 @@ namespace SelfTest
 	 * after leaving and entering I13 and after saving and loading; the map
 	 * temp file of I13 removes both exits (SLM_REMOVE_EXIT_GRID). In I13-1
 	 * the exit on 12897 is gone and the tunnel ends in the decorations 5 and
-	 * 6. A second explosion changes nothing. From the save before: a merc's
+	 * 6, also after saving and loading there. A second explosion changes
+	 * nothing. From the save before: a merc's
 	 * explosive on 12421 leaves the entrance standing, and with Biggens on
 	 * the team for his fee the squad may take both exits. Without Unfinished
 	 * Business I13 has no such lock, action items 25 and 26 do not stop a

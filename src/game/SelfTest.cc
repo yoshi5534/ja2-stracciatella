@@ -60,6 +60,7 @@
 #include "ItemModel.h"
 #include "Items.h"
 #include "JAScreens.h"
+#include "LaptopSave.h"
 #include "Logger.h"
 #include "Map_Information.h"
 #include "Map_Screen_Interface_Map.h"
@@ -90,6 +91,7 @@
 #include "StrategicMap.h"
 #include "Tactical_Save.h"
 #include "UB_Campaign.h"
+#include "UB_Companions.h"
 #include "UB_EMail.h"
 #include "UB_GameStart.h"
 #include "UB_Items.h"
@@ -1046,6 +1048,112 @@ static void CheckSaveOfVersion12Migrated()
 }
 
 
+/** Forget one key of the game states, which a save of an older version
+ * doesn't have */
+static void ForgetUBKey(char const* const forgotten)
+{
+	StateTable const all = g_gameStates.GetAll();
+	g_gameStates.Clear();
+	for (auto const& [key, value] : all)
+	{
+		if (key != forgotten) g_gameStates.Set(key, value);
+	}
+}
+
+
+static constexpr char PLACED_KEY[] = "ub.npc.placed";
+
+/** Has the character been put on the map, by ub.npc.placed? */
+static bool IsPlaced(UINT8 const bit)
+{
+	return g_gameStates.HasKey(PLACED_KEY) && g_gameStates.Get<int32_t>(PLACED_KEY) & bit;
+}
+
+
+/** A save of version 13 (stage 5c) that has entered H10 but not I9 has
+ * Manuel in H10 and counts him as placed, also after another step to
+ * version 14. One that has entered I9 keeps him in I9. */
+static void CheckManuelOfVersion13Migrated()
+{
+	SGPSector const H10(10, MAP_ROW_H);
+	SGPSector const I9(9, MAP_ROW_I);
+	MERCPROFILESTRUCT& manuel = GetProfile(UB::MANUEL);
+	SGPSector const data_sector = manuel.sSector;
+	Check(data_sector == I9, ST::format("the data put Manuel in I9, not {}", data_sector.AsShortString()));
+
+	SetSectorFlag(H10, SF_HAS_ENTERED_TACTICAL);
+	ForgetUBKey(PLACED_KEY);
+	SaveWithVersion("migration-manuel", 13);
+	LoadSavedGame("migration-manuel");
+	Check(manuel.sSector == H10 && IsPlaced(UB::PLACED_MANUEL),
+		ST::format("a save of version 13 that has only entered H10 has Manuel placed in H10, not {}", manuel.sSector.AsShortString()));
+	SaveWithVersion("migration-manuel", 13);
+	LoadSavedGame("migration-manuel");
+	Check(manuel.sSector == H10, "the step to version 14 again leaves Manuel in H10");
+
+	SetSectorFlag(I9, SF_HAS_ENTERED_TACTICAL);
+	manuel.sSector = data_sector;
+	ForgetUBKey(PLACED_KEY);
+	SaveWithVersion("migration-manuel", 13);
+	LoadSavedGame("migration-manuel");
+	Check(manuel.sSector == I9 && IsPlaced(UB::PLACED_MANUEL),
+		ST::format("a save of version 13 that has entered I9 has Manuel placed in I9, not {}", manuel.sSector.AsShortString()));
+	ReSetSectorFlag(H10, SF_HAS_ENTERED_TACTICAL);
+	ReSetSectorFlag(I9, SF_HAS_ENTERED_TACTICAL);
+}
+
+
+/** A save of version 13 (stage 5c) in which Biggens has joined without a
+ * fee gets fact 421 without a booking, fact 423 only with the fan stopped
+ * while he is on the team. One in which he has never joined gets neither.
+ * Biggens stands at the crash site as a civilian whom the player has
+ * recruited before, as CheckRecruitedScriptsRefreshed() left him. */
+static void CheckBiggensOfVersion13Migrated()
+{
+	MERCPROFILESTRUCT& biggens = GetProfile(UB::BIGGENS);
+	auto const forget_facts = [] {
+		SetFactFalse(FACT_BIGGENS_IS_ON_TEAM);
+		SetFactFalse(FACT_BIGGENS_ON_TEAM_AND_FAN_STOPPED);
+	};
+	INT32 const balance = LaptopSaveInfo.iCurrentBalance;
+	UINT32 const finances = SelfTest::FinanceFileSize();
+
+	biggens.ubMiscFlags &= ~PROFILE_MISC_FLAG_RECRUITED;
+	forget_facts();
+	SetFactTrue(FACT_FAN_STOPPPED);
+	SaveWithVersion("migration-biggens", 13);
+	LoadSavedGame("migration-biggens");
+	Check(!CheckFact(FACT_BIGGENS_IS_ON_TEAM, 0) && !CheckFact(FACT_BIGGENS_ON_TEAM_AND_FAN_STOPPED, 0),
+		"a save of version 13 without Biggens recruited has neither fact 421 nor 423");
+	biggens.ubMiscFlags |= PROFILE_MISC_FLAG_RECRUITED;
+
+	Check(RecruitRPC(UB::BIGGENS), "Biggens can be recruited again");
+	EmptyDialogueQueue();
+	for (bool const fan_stopped : { false, true })
+	{
+		forget_facts();
+		if (fan_stopped) SetFactTrue(FACT_FAN_STOPPPED); else SetFactFalse(FACT_FAN_STOPPPED);
+		SaveWithVersion("migration-biggens", 13);
+		LoadSavedGame("migration-biggens");
+		Check(CheckFact(FACT_BIGGENS_IS_ON_TEAM, 0), "a save of version 13 with Biggens recruited has fact 421");
+		Check(CheckFact(FACT_BIGGENS_ON_TEAM_AND_FAN_STOPPED, 0) == fan_stopped,
+			ST::format("with Biggens on the team and the fan {}, fact 423 is {}", fan_stopped ? "stopped" : "running", fan_stopped));
+		Check(LaptopSaveInfo.iCurrentBalance == balance && SelfTest::FinanceRecordsSince(finances).empty(),
+			ST::format("nobody pays Biggens' fee, the balance is {}, not {}", balance, LaptopSaveInfo.iCurrentBalance));
+	}
+	SetFactFalse(FACT_FAN_STOPPPED);
+}
+
+
+/** Tex's profile has the sector and ub.npc.placed his bit */
+static void CheckTexOfVersion13Migrated(SGPSector const& sector, ST::string const& when)
+{
+	SGPSector const& tex = GetProfile(UB::TEX).sSector;
+	Check(tex == sector && IsPlaced(UB::PLACED_TEX), ST::format("Tex is placed in {} {}, not in {}",
+		sector.AsShortString(), when, tex.AsShortString()));
+}
+
+
 /** A save of the oldest readable version of Unfinished Business loads.
  * The state it doesn't have yet takes its defaults. Refreshing the NPC scripts,
  * as a later version does for this save, keeps what was said and the own
@@ -1053,19 +1161,30 @@ static void CheckSaveOfVersion12Migrated()
  * through the steps and gets the current one. A save of version 11 before
  * the landing gets Jerry at the crash site, one after it the broken laptop.
  * A save of version 12 gets the mails of the fixed laptop and fact 420 if
- * their time has come. */
+ * their time has come. A save of version 13 gets Manuel in H10 if the squad
+ * has only been there, Tex in I10 if it has been there, with Betty's
+ * introduction of him to come again and the user interface it locked
+ * usable, and fact 421 for a recruited Biggens without his fee. */
 bool MigrationStep()
 {
 	static constexpr ProfileID BETTY = 73;
 	static constexpr UINT8 SAID = 14;
 	static constexpr UINT8 NOT_SAID = 15;
-	static enum { START, BEFORE_LANDING, LANDING, LOADED } phase = START;
+	static constexpr UINT8 BETTYS_TEX_INTRO = 11;
+	static SGPSector const I9(9, MAP_ROW_I);
+	static SGPSector const I10(10, MAP_ROW_I);
+	static enum { START, BEFORE_LANDING, LANDING, LOADED, RESUMED, IN_I10, LOADED_IN_I10, BETTY_WITHOUT_TEX,
+		RESUMED_IN_I10, LEFT_I10, BACK_IN_I10 } phase = START;
+	static SelfTest::Visit visit;
+	static SGPSector tex_sector;
 	switch (phase)
 	{
 		case START:
 			Check(UB::IsActive(), "Unfinished Business is active");
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
+			// Where the data have Tex, until the first entry of I10
+			tex_sector = GetProfile(UB::TEX).sSector;
 			SetPendingNewScreen(MAP_SCREEN);
 			phase = BEFORE_LANDING;
 			return false;
@@ -1147,6 +1266,71 @@ bool MigrationStep()
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(gfWorldLoaded && gWorldSector == UB::CRASH_SITE_SECTOR, "the game goes on at the crash site");
 			CheckRecruitedScriptsRefreshed();
+			CheckManuelOfVersion13Migrated();
+			CheckBiggensOfVersion13Migrated();
+			UnPauseGame();
+			EnterTacticalScreen();
+			// As a save of version 13 has it, which never puts Tex in I10
+			g_gameStates.Set(PLACED_KEY, static_cast<int32_t>(UB::PLACED_MANUEL | UB::PLACED_TEX));
+			GetProfile(UB::TEX).sSector = tex_sector;
+			phase = RESUMED;
+			return false;
+
+		case RESUMED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			phase = IN_I10;
+			return false;
+
+		case IN_I10:
+			if (!visit.Step(I10, I9)) return false;
+			Check(SelfTest::CharacterOnMap(UB::TEX) == nullptr, "Tex is not in I10 of a game of version 13");
+			// Betty has introduced Tex without him, which locked the user interface
+			ForgetUBKey(PLACED_KEY);
+			GetProfile(UB::TEX).sSector = tex_sector;
+			SetQuoteRecordAsUsed(BETTY, BETTYS_TEX_INTRO);
+			gTacticalStatus.uiFlags |= ENGAGED_IN_CONV;
+			SaveWithVersion("migration-tex", 13);
+			LoadSavedGame("migration-tex");
+			UnPauseGame();
+			EnterTacticalScreen();
+			phase = LOADED_IN_I10;
+			return false;
+
+		case LOADED_IN_I10:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckTexOfVersion13Migrated(I10, "in a save of version 13 loaded in I10");
+			Check(SelfTest::CharacterOnMap(UB::TEX) == nullptr, "Tex comes to I10 of a save loaded there only with the next entry");
+			Check(!HasNpcSaidQuoteBefore(BETTY, BETTYS_TEX_INTRO), "Betty may introduce Tex once he is there");
+			Check((gTacticalStatus.uiFlags & ENGAGED_IN_CONV) == 0, "the user interface is no longer locked");
+			phase = BETTY_WITHOUT_TEX;
+			return false;
+
+		case BETTY_WITHOUT_TEX:
+			if (!SelfTest::TalkToBettyWithoutTex("in a save of version 13 loaded in I10")) return false;
+			Check(SaveGame("migration-tex-again", "migration-tex-again"), "the game can be saved");
+			LoadSavedGame("migration-tex-again");
+			CheckTexOfVersion13Migrated(I10, "after loading the game again");
+			SaveWithVersion("migration-tex-again", 13);
+			LoadSavedGame("migration-tex-again");
+			CheckTexOfVersion13Migrated(I10, "after the step to version 14 again");
+			UnPauseGame();
+			EnterTacticalScreen();
+			phase = RESUMED_IN_I10;
+			return false;
+
+		case RESUMED_IN_I10:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			phase = LEFT_I10;
+			return false;
+
+		case LEFT_I10:
+			if (!visit.Step(I9, I10)) return false;
+			phase = BACK_IN_I10;
+			return false;
+
+		case BACK_IN_I10:
+			if (!visit.Step(I10, I9)) return false;
+			SelfTest::CheckCharacterOnMap(UB::TEX, "Tex, once the squad has entered I10 again");
 			return true;
 	}
 	return false;
@@ -1691,7 +1875,9 @@ constexpr Test TESTS[] = {
 	{ "saveload-prelanding", SaveLoadPrelandingStep },
 	{ "ubsave", UBSaveStep },
 	{ "ubsave-refused", UBSaveRefusedStep },
-	{ "migration", MigrationStep },
+	// Waits for the squad to get up after the crash, then enters I10 twice
+	// and I9, with a talk to Betty
+	{ "migration", MigrationStep, 3 * MAX_FRAMES },
 	{ "mercleaves", MercLeavesStep },
 	// Hires on two sites, waits weeks, lets mercs talk on their way out and
 	// visits Speck four times
@@ -1760,13 +1946,13 @@ constexpr Test TESTS[] = {
 	// and leave; enters H10, I9 and I10, with Unfinished Business in three
 	// new games
 	{ "recruit", RecruitStep, 6 * MAX_FRAMES },
-	// Waits for the helicopter of Jagged Alliance 2 to drop the squad, with
-	// Unfinished Business three new games and for Tex to come out of
-	// Betty's toilet
+	// Without Unfinished Business waits for the helicopter to drop the squad;
+	// with Unfinished Business plays three new games and waits for Tex to
+	// come out of Betty's toilet
 	{ "tex", TexStep, 4 * MAX_FRAMES },
 	// Waits for the helicopter of Jagged Alliance 2 to drop the squad, with
-	// Unfinished Business for 14 bombs, one after the other, a save and two
-	// more sectors
+	// Unfinished Business for 14 bombs, one after the other, two saves and
+	// two more sectors
 	{ "biggens-bombs", BiggensBombsStep, 6 * MAX_FRAMES },
 };
 

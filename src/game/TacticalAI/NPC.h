@@ -56,6 +56,8 @@ extern INT8 const gbFirstApproachFlags[4];
 void ShutdownNPCQuotes();
 
 extern void SetQuoteRecordAsUsed( UINT8 ubNPC, UINT8 ubRecord );
+// Lets the record of the script come again. Unfinished Business
+void SetQuoteRecordAsUnused(UINT8 ubNPC, UINT8 ubRecord);
 // Has the character said this record of the script? Unfinished Business
 bool HasNpcSaidQuoteBefore(UINT8 ubNPC, UINT8 ubRecord);
 // The records of the script that the character follows now, as the game picks

@@ -64,7 +64,7 @@
 - Produces (`UB_Companions.h`):
   - `std::optional<UINT16> UB::HireQuoteOf(UINT8 profile)` – Entscheidung 14, sonst leer.
   - `std::vector<UINT8> UB::HireQuoteOrder(std::vector<UINT8> const& qualified_in_team_order, UINT8 hired)` – reine Funktion, Reihenfolge aus Entscheidung 14 (der Angeworbene zuletzt, auch wenn er nicht in der Liste steht).
-  - `void UB::OnRPCRecruited(SOLDIERTYPE& s)` – stellt die Zitate in die Warteschlange (`TacticalCharacterDialogue`). Nur mit UB aufrufen.
+  - `void UB::GreetRecruitedCharacter(SOLDIERTYPE& s)` – stellt die Zitate in die Warteschlange (`TacticalCharacterDialogue`). Nur mit UB aufrufen.
 
 - [ ] **Step 1: Failing Unit-Tests** `UBCompanions.*`: `HireQuoteOf(MANUEL) == QUOTE_PRECEDENT_TO_REPEATING_ONESELF`, `BIGGENS` → `QUOTE_REFUSAL_TO_JOIN_LACK_OF_FUNDS`, `TEX` → `QUOTE_DEATH_RATE_RENEWAL`, `62` und `GASTON` → leer; `HireQuoteOrder({51, GASTON, STOGIE, MANUEL}, MANUEL) == {51, STOGIE, GASTON, MANUEL}`; ohne Gaston `{STOGIE}` → `{STOGIE, MANUEL}`; leer → `{MANUEL}`.
 - [ ] **Step 2: Failing Selbsttest `recruit`, Teil 1** (Weg wie `SelfTest::AddDealer` in `laptopquest`): Trupp mit I.M.P.-Charakter, Gaston, Stogie und einem A.I.M.-Söldner im geladenen Sektor; Manuel per `RecruitRPC`: Warteschlange I.M.P., Stogie, Gaston, Manuel, alle mit Manuels Zitat, der A.I.M.-Söldner sagt nichts. Gaston nicht im Sektor → er fehlt. Mit `-` (JA2): Dimitri anwerben bringt keines dieser Zitate.

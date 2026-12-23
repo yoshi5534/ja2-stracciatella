@@ -46,6 +46,7 @@ using SelfTest::ClickTalkMenu;
 using SelfTest::HeliCrashVideo;
 using SelfTest::HireMercs;
 using SelfTest::Land;
+using SelfTest::TalkToBettyWithoutTex;
 using SelfTest::SelectMerc;
 using SelfTest::SkipLine;
 using SelfTest::StartNewGame;
@@ -75,8 +76,6 @@ constexpr UINT8 BETTYS_TEX_INTRO = 11;
 constexpr INT16 TEX_INTRO_GRIDNO = 13374;
 /** Frames to wait for Tex to come out of the toilet and introduce himself */
 constexpr int INTRO_FRAMES = 5000;
-/** The sound of action 307 */
-constexpr char TOILET_SOUND[] = "sounds/toiletflush.wav";
 
 SGPSector const I9(9, 9);
 SGPSector const I10(10, 9);
@@ -92,7 +91,7 @@ void RecordQuote(UINT8 const character, UINT16 const quote)
 
 void RecordSample(char const* const file)
 {
-	if (ST::string(file).to_lower() == TOILET_SOUND) gToiletFlushed = true;
+	if (ST::string(file).to_lower() == UB::TEX_TOILET_SOUND) gToiletFlushed = true;
 }
 
 
@@ -193,66 +192,6 @@ void CheckBigFace(UINT8 const profile, ST::string const& file, ST::string const&
 	Check(face_eyes.x == eyes.x && face_eyes.y == eyes.y && face_mouth.x == mouth.x && face_mouth.y == mouth.y,
 		ST::format("the big face of {} has the eyes at {}/{} and the mouth at {}/{}, not {}/{} and {}/{}", who,
 			eyes.x, eyes.y, mouth.x, mouth.y, face_eyes.x, face_eyes.y, face_mouth.x, face_mouth.y));
-}
-
-
-/** Talk to Betty in a friendly way, which can bring her record 11, while Tex
- * is not there to introduce himself (`why`): she leaves out the record and
- * the user interface stays usable. Called once per frame, returns true at
- * the end. */
-bool TalkToBettyWithoutTex(ST::string const& why)
-{
-	static enum { OPEN, MENU, ANSWER } phase = OPEN;
-	static int frames = 0;
-	switch (phase)
-	{
-		case OPEN:
-		{
-			if (!DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
-			SOLDIERTYPE* const betty = CharacterOnMap(BETTY);
-			Check(betty != nullptr, "Betty is in her shop to talk to " + why);
-			Check(CheckFact(FACT_TEX_IS_IN_GAME_AND_ALIVE_IN_STORE, 0), "fact 402 stays " + why);
-			SelectSoldier(FindSoldierByProfileIDOnPlayerTeam(FIRST_MERC), SELSOLDIER_FORCE_RESELECT);
-			gQuotes.clear();
-			gOnCharacterDialogue = RecordQuote;
-			InitiateConversation(betty, GetSelectedMan(), NPC_INITIAL_QUOTE);
-			frames = 0;
-			phase = MENU;
-			return false;
-		}
-
-		case MENU:
-			if (!TalkMenuWaits())
-			{
-				SkipLine();
-				Check(++frames < TALK_FRAMES, "the talk menu of Betty waits for the player " + why);
-				return false;
-			}
-			ClickTalkMenu(TALK_MENU_FRIENDLY);
-			frames = 0;
-			phase = ANSWER;
-			return false;
-
-		case ANSWER:
-			// Talked to twice on a day, Betty answers and closes her menu
-			if (!TalkMenuWaits() && (gfInTalkPanel || !DialogueQueueIsEmptyAndNobodyIsTalking()))
-			{
-				SkipLine();
-				Check(++frames < TALK_FRAMES, ST::format("Betty answers the friendly approach {} (conversation {}, said:{})",
-					why, (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) != 0, Describe(QuotesOfBettyAndTex())));
-				return false;
-			}
-			gOnCharacterDialogue = nullptr;
-			Check(!HasNpcSaidQuoteBefore(BETTY, BETTYS_TEX_INTRO), "Betty leaves out her record 11 " + why);
-			Check(std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(BETTY, static_cast<UINT16>(35))) == gQuotes.end(),
-				"Betty does not say quote 35 " + why);
-			if (gfInTalkPanel) DeleteTalkingMenu();
-			Check((gTacticalStatus.uiFlags & ENGAGED_IN_CONV) == 0 && gCurrentUIMode != LOCKUI_MODE,
-				"the user interface is usable after the talk with Betty " + why);
-			phase = OPEN;
-			return true;
-	}
-	return false;
 }
 
 
@@ -391,7 +330,7 @@ bool UBTexStep()
 			gOnSampleFromFile = nullptr;
 			Check(quotes == expected, ST::format("Betty and Tex say{}, not{}", Describe(expected), Describe(quotes)));
 			Check(gToiletFlushed, "Tex flushes the toilet before he comes out (action 307)");
-			Check(GCM->doesGameResExists(TOILET_SOUND), ST::format("the data have the sound {}", TOILET_SOUND));
+			Check(GCM->doesGameResExists(UB::TEX_TOILET_SOUND), ST::format("the data have the sound {}", UB::TEX_TOILET_SOUND));
 			SOLDIERTYPE const* const tex = CharacterOnMap(UB::TEX);
 			Check(tex && tex->sGridNo == TEX_INTRO_GRIDNO, ST::format("Tex has come to {} next to Betty", TEX_INTRO_GRIDNO));
 			Check(GetProfile(UB::TEX).ubLastDateSpokenTo == GetWorldDay(), "introducing himself counts as talking to Tex today (action 308)");
@@ -516,6 +455,62 @@ bool JA2TexStep()
 	return false;
 }
 
+}
+
+
+bool SelfTest::TalkToBettyWithoutTex(ST::string const& why)
+{
+	static enum { OPEN, MENU, ANSWER } phase = OPEN;
+	static int frames = 0;
+	switch (phase)
+	{
+		case OPEN:
+		{
+			if (!DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
+			SOLDIERTYPE* const betty = CharacterOnMap(BETTY);
+			Check(betty != nullptr, "Betty is in her shop to talk to " + why);
+			Check(CheckFact(FACT_TEX_IS_IN_GAME_AND_ALIVE_IN_STORE, 0), "fact 402 stays " + why);
+			SelectSoldier(FindSoldierByProfileIDOnPlayerTeam(FIRST_MERC), SELSOLDIER_FORCE_RESELECT);
+			gQuotes.clear();
+			gOnCharacterDialogue = RecordQuote;
+			InitiateConversation(betty, GetSelectedMan(), NPC_INITIAL_QUOTE);
+			frames = 0;
+			phase = MENU;
+			return false;
+		}
+
+		case MENU:
+			if (!TalkMenuWaits())
+			{
+				SkipLine();
+				Check(++frames < TALK_FRAMES, "the talk menu of Betty waits for the player " + why);
+				return false;
+			}
+			ClickTalkMenu(TALK_MENU_FRIENDLY);
+			frames = 0;
+			phase = ANSWER;
+			return false;
+
+		case ANSWER:
+			// Talked to twice on a day, Betty answers and closes her menu
+			if (!TalkMenuWaits() && (gfInTalkPanel || !DialogueQueueIsEmptyAndNobodyIsTalking()))
+			{
+				SkipLine();
+				Check(++frames < TALK_FRAMES, ST::format("Betty answers the friendly approach {} (conversation {}, said:{})",
+					why, (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) != 0, Describe(QuotesOfBettyAndTex())));
+				return false;
+			}
+			gOnCharacterDialogue = nullptr;
+			Check(!HasNpcSaidQuoteBefore(BETTY, BETTYS_TEX_INTRO), "Betty leaves out her record 11 " + why);
+			Check(std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(BETTY, static_cast<UINT16>(35))) == gQuotes.end(),
+				"Betty does not say quote 35 " + why);
+			if (gfInTalkPanel) DeleteTalkingMenu();
+			Check((gTacticalStatus.uiFlags & ENGAGED_IN_CONV) == 0 && gCurrentUIMode != LOCKUI_MODE,
+				"the user interface is usable after the talk with Betty " + why);
+			phase = OPEN;
+			return true;
+	}
+	return false;
 }
 
 

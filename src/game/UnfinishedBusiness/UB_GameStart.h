@@ -34,10 +34,11 @@ namespace UB
 	 * 12: With the crash at the landing, Jerry's talks and the broken laptop.
 	 * 13: With the mails and gifts that follow quest 24, Betty's bloodcats
 	 *     (fact 420) and Raul's musket.
+	 * 14: With Manuel and Tex on their sectors, Biggens' fee and bombs.
 	 *
 	 * From 11 on, saves stay readable: a later version comes with a step of
 	 * UB::MigrateLoadedState() and a default for each new key. */
-	constexpr int32_t STATE_VERSION = 13;
+	constexpr int32_t STATE_VERSION = 14;
 	/** Saves of older versions are refused. Their scripts lack the facts of
 	 * Unfinished Business. */
 	constexpr int32_t OLDEST_READABLE_STATE_VERSION = 11;

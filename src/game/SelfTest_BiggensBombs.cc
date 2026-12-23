@@ -230,6 +230,19 @@ void CheckStanding(ST::string const& when)
 }
 
 
+/** In the loaded I13-1 the tunnel ends in the rubble, without the exit up */
+void CheckTunnelClosed(ST::string const& when)
+{
+	Check(!ExitGridAtGridNo(MINE_LEVEL_EXIT_GRIDNO), ST::format("there is no exit on tile {} of I13-1 {}", MINE_LEVEL_EXIT_GRIDNO, when));
+	struct Deco { GridNo gridno; UINT16 before, after; };
+	for (Deco const d : { Deco{ MINE_LEVEL_TUNNEL_GRIDNO, 1, 5 }, Deco{ MINE_LEVEL_EXIT_GRIDNO, 2, 6 } })
+	{
+		Check(!HasStruct(d.gridno, FIRSTDECORATIONS, d.before), ST::format("decoration {} is gone from tile {} of I13-1 {}", d.before, d.gridno, when));
+		Check(HasStruct(d.gridno, FIRSTDECORATIONS, d.after), ST::format("decoration {} lies on tile {} of I13-1 {}", d.after, d.gridno, when));
+	}
+}
+
+
 void CheckCollapsed(ST::string const& when)
 {
 	Check(UB::IsMineEntranceCollapsed(), "the mine entrance has collapsed " + when);
@@ -367,7 +380,7 @@ bool SelfTest::BiggensBombsStep()
 {
 	static enum {
 		START, LAND, SELECT, HELICOPTER, ENTER,
-		WARNING, WARNED, WARNING_AGAIN, BLASTING, SECOND_BLAST, BACK, LOADED, IN_MINE,
+		WARNING, WARNED, WARNING_AGAIN, BLASTING, SECOND_BLAST, BACK, LOADED, IN_MINE, MINE_LOADED,
 		BEFORE_LOADED, MERC_BLAST, OTHER_BOX, POOR_BOX, FEE_LOADED, PAYING,
 		JA2_WARNING, JA2_QUIET, JA2_BOMBS, JA2_BLAST
 	} phase = START;
@@ -584,17 +597,19 @@ bool SelfTest::BiggensBombsStep()
 			// From the north: the way in from I13 is gone, and the strategic
 			// move needs another sector before
 			if (!visit.Step(UB::MINE_LEVEL, SGPSector(13, 8, 1))) return false;
-			Check(!ExitGridAtGridNo(MINE_LEVEL_EXIT_GRIDNO), ST::format("there is no exit on tile {} of I13-1", MINE_LEVEL_EXIT_GRIDNO));
-			struct Deco { GridNo gridno; UINT16 before, after; };
-			for (Deco const d : { Deco{ MINE_LEVEL_TUNNEL_GRIDNO, 1, 5 }, Deco{ MINE_LEVEL_EXIT_GRIDNO, 2, 6 } })
-			{
-				Check(!HasStruct(d.gridno, FIRSTDECORATIONS, d.before), ST::format("decoration {} is gone from tile {} of I13-1", d.before, d.gridno));
-				Check(HasStruct(d.gridno, FIRSTDECORATIONS, d.after), ST::format("decoration {} lies on tile {} of I13-1", d.after, d.gridno));
-			}
+			CheckTunnelClosed("when the squad enters I13-1");
+			Save("i13-1");
+			Load("i13-1");
+			phase = MINE_LOADED;
+			return false;
+		}
+
+		case MINE_LOADED:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckTunnelClosed("after loading in I13-1");
 			Load("i13");
 			phase = BEFORE_LOADED;
 			return false;
-		}
 
 		case BEFORE_LOADED:
 		{

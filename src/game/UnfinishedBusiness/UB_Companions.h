@@ -64,6 +64,28 @@ namespace UB
 	 * say the quote of HireQuoteOf() in the order of HireQuoteOrder(). */
 	void GreetRecruitedCharacter(SOLDIERTYPE& s);
 
+	/** A game saved by a version without ub.npc.placed (before version 14),
+	 * which put nobody on the map: Manuel counts as placed if the squad has
+	 * entered H10 or I9 or he has been recruited or killed, and goes to H10
+	 * if the squad has only entered H10. Tex, if the squad has entered I10,
+	 * comes to I10 with the next entry, while he is in Betty's store (fact
+	 * 402), alive and never recruited. */
+	void PlaceCompanionsOfOldSave();
+
+	/** A game saved by a version in which Betty's record 11 came without Tex
+	 * (before version 14): while Tex has never been talked to, recruited or
+	 * killed, the record may come again, and the lock of the user interface
+	 * it left in the loaded I10 ends. */
+	void ReopenTexIntroOfOldSave();
+
+	/** A game saved by a version without Biggens' fee (before version 14):
+	 * if he has been recruited, fact 421, without booking the fee, and with
+	 * him on the team and the fan in J13 stopped (fact 422) fact 423. */
+	void NoteBiggensOfOldSave();
+
+	/** The sound of action 307 in the data of Unfinished Business */
+	constexpr char TEX_TOILET_SOUND[] = "sounds/toiletflush.wav";
+
 	/** Action 307: Tex flushes the toilet in Betty's store before he comes
 	 * out to introduce himself (HandleTexFlushingToilet of the original). */
 	void FlushTexsToilet();

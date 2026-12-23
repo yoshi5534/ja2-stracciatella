@@ -24,6 +24,7 @@
 #include "SGPStrings.h"
 #include "StrategicMap.h"
 #include "Structure.h"
+#include "Tactical_Save.h"
 #include "TileDat.h"
 #include "TileDef.h"
 #include "UB_Mercs.h"
@@ -88,6 +89,29 @@ UINT8 PlacedBit(UINT8 const profile)
 }
 
 
+void MarkPlaced(UINT8 const bit)
+{
+	g_gameStates.Set(PLACED_KEY, static_cast<int32_t>(Placed() | bit));
+}
+
+
+SGPSector const H10(10, MAP_ROW_H);
+SGPSector const I9(9, MAP_ROW_I);
+SGPSector const I10(10, MAP_ROW_I);
+
+
+bool HasEntered(SGPSector const& sector)
+{
+	return GetSectorFlagStatus(sector, SF_HAS_ENTERED_TACTICAL);
+}
+
+
+bool HasBeenRecruitedOrKilled(MERCPROFILESTRUCT const& p)
+{
+	return p.ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED || p.bMercStatus == MERC_IS_DEAD || p.bLife <= 0;
+}
+
+
 /** Tex wears his camouflage from now on: his profile has it as second trait,
  * and ub.tex.trait2 the one he had before, the first time */
 void PutCamouflageInTexsProfile()
@@ -108,11 +132,11 @@ UINT8 CompanionsToPlace(SGPSector const& entered, UINT8 const placed, bool const
 {
 	if (entered.z != 0) return 0;
 	UINT8 place = 0;
-	if (!(placed & PLACED_MANUEL) && (entered == SGPSector(10, MAP_ROW_H) || entered == SGPSector(9, MAP_ROW_I)))
+	if (!(placed & PLACED_MANUEL) && (entered == H10 || entered == I9))
 	{
 		place |= PLACED_MANUEL;
 	}
-	if (!(placed & PLACED_TEX) && tex_in_store && entered == SGPSector(10, MAP_ROW_I))
+	if (!(placed & PLACED_TEX) && tex_in_store && entered == I10)
 	{
 		place |= PLACED_TEX;
 	}
@@ -131,7 +155,7 @@ void PlaceCompanionsOnFirstEntry(SGPSector const& entered)
 void PlaceCompanion(UINT8 const profile, SGPSector const& sector)
 {
 	GetProfile(profile).sSector = sector;
-	g_gameStates.Set(PLACED_KEY, static_cast<int32_t>(Placed() | PlacedBit(profile)));
+	MarkPlaced(PlacedBit(profile));
 }
 
 
@@ -202,9 +226,65 @@ void GreetRecruitedCharacter(SOLDIERTYPE& s)
 }
 
 
+void PlaceCompanionsOfOldSave()
+{
+	UINT8 const placed = Placed();
+	if (!(placed & PLACED_MANUEL))
+	{
+		MERCPROFILESTRUCT const& manuel = GetProfile(MANUEL);
+		bool const h10 = HasEntered(H10);
+		bool const i9  = HasEntered(I9);
+		if (h10 && !i9 && !HasBeenRecruitedOrKilled(manuel) && manuel.sSector == I9)
+		{
+			// The first entry would have put him in H10
+			PlaceCompanion(MANUEL, H10);
+		}
+		else if (h10 || i9 || HasBeenRecruitedOrKilled(manuel))
+		{
+			MarkPlaced(PLACED_MANUEL);
+		}
+	}
+	if (!(placed & PLACED_TEX))
+	{
+		if (HasBeenRecruitedOrKilled(GetProfile(TEX)))
+		{
+			MarkPlaced(PLACED_TEX);
+		}
+		else if (HasEntered(I10) && CheckFact(FACT_TEX_IS_IN_GAME_AND_ALIVE_IN_STORE, 0))
+		{
+			// He comes with the next entry, not to an I10 loaded now
+			PlaceCompanion(TEX, I10);
+		}
+	}
+}
+
+
+void ReopenTexIntroOfOldSave()
+{
+	if (!HasNpcSaidQuoteBefore(BETTY, BETTYS_RECORD_TEX_INTRO)) return;
+	MERCPROFILESTRUCT const& tex = GetProfile(TEX);
+	if (tex.ubLastDateSpokenTo != 0 || HasBeenRecruitedOrKilled(tex)) return;
+	SetQuoteRecordAsUnused(BETTY, BETTYS_RECORD_TEX_INTRO);
+	// The record turned the user interface off for Tex, who never came out
+	if (gWorldSector == I10) gTacticalStatus.uiFlags &= ~ENGAGED_IN_CONV;
+}
+
+
+void NoteBiggensOfOldSave()
+{
+	if (!(GetProfile(BIGGENS).ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED)) return;
+	// He joined for nothing, which counts as paid
+	SetFactTrue(FACT_BIGGENS_IS_ON_TEAM);
+	if (FindSoldierByProfileIDOnPlayerTeam(BIGGENS) && CheckFact(FACT_FAN_STOPPPED, 0))
+	{
+		SetFactTrue(FACT_BIGGENS_ON_TEAM_AND_FAN_STOPPED);
+	}
+}
+
+
 void FlushTexsToilet()
 {
-	PlayJA2SampleFromFile("sounds/toiletflush.wav", HIGHVOLUME, 1, MIDDLEPAN);
+	PlayJA2SampleFromFile(TEX_TOILET_SOUND, HIGHVOLUME, 1, MIDDLEPAN);
 }
 
 
