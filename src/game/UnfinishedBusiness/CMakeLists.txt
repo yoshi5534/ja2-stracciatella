@@ -29,7 +29,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_JerryMap_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_MainQuest_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_Mercs_unittest.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/UB_Morris_unittest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/UB_Morris_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_QuestMails_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_Quotes_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_StrategicAI_unittest.cc

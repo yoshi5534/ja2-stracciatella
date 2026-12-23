@@ -428,23 +428,23 @@ bool ActionItemsDone(int& frames)
 /** Manuel joins the team and stands 3 tiles from the merc, in the open */
 SOLDIERTYPE& ManuelNear(SOLDIERTYPE const& s)
 {
-	GridNo near = NOWHERE;
-	for (GridNo g = 0; g != WORLD_MAX && near == NOWHERE; ++g)
+	GridNo near_tile = NOWHERE;
+	for (GridNo g = 0; g != WORLD_MAX && near_tile == NOWHERE; ++g)
 	{
-		if (PythSpacesAway(s.sGridNo, g) == 3 && GetRoom(g) == NO_ROOM && IsLocationSittableExcludingPeople(g, 0)) near = g;
+		if (PythSpacesAway(s.sGridNo, g) == 3 && GetRoom(g) == NO_ROOM && IsLocationSittableExcludingPeople(g, 0)) near_tile = g;
 	}
-	Check(near != NOWHERE, ST::format("there is a tile in the open 3 tiles from {}", s.name));
+	Check(near_tile != NOWHERE, ST::format("there is a tile in the open 3 tiles from {}", s.name));
 	SOLDIERCREATE_STRUCT c{};
 	c.bTeam            = CIV_TEAM;
 	c.ubProfile        = UB::MANUEL;
 	c.sSector          = gWorldSector;
-	c.sInsertionGridNo = near;
+	c.sInsertionGridNo = near_tile;
 	SOLDIERTYPE* const manuel = TacticalCreateSoldier(c);
 	Check(manuel != nullptr, "Manuel can be created");
 	AddSoldierToSector(manuel);
 	Check(RecruitRPC(UB::MANUEL), "Manuel can be recruited");
 	SOLDIERTYPE& m = Merc(UB::MANUEL);
-	Check(TeleportSoldier(m, near, true), ST::format("Manuel can go to tile {}", near));
+	Check(TeleportSoldier(m, near_tile, true), ST::format("Manuel can go to tile {}", near_tile));
 	return m;
 }
 
@@ -1201,9 +1201,9 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			CFOR_EACH_IN_TEAM(s, ENEMY_TEAM)
 			{
 				if (!s->bInSector || s->bLife == 0) continue;
-				bool const near = std::any_of(std::begin(TUNNEL_ENTRANCE_GRIDNOS), std::end(TUNNEL_ENTRANCE_GRIDNOS),
+				bool const at_entrance = std::any_of(std::begin(TUNNEL_ENTRANCE_GRIDNOS), std::end(TUNNEL_ENTRANCE_GRIDNOS),
 					[&](GridNo const g) { return PythSpacesAway(s->sGridNo, g) <= 2; });
-				Check(near, ST::format("the enemy on tile {} waits at the entrance of J14-1", s->sGridNo));
+				Check(at_entrance, ST::format("the enemy on tile {} waits at the entrance of J14-1", s->sGridNo));
 			}
 
 			// Into K14-1. Only the flag of K14-1 moves its enemies to its entrance,

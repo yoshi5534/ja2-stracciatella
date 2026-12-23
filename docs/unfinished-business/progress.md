@@ -397,7 +397,7 @@ und die eigenen Charaktere, je nach Spruch weniger). Keine neuen Strings.
    Fenster statt zwei, eigener Wortlaut wie 3c).
 4. Der Ton des Alarms gehört zu 5e, das Geräusch des laufenden Ventilators (PATCH006) zu 5g.
 5. `DQ_SHOW_RADIO_LOCATOR` und `DQ_MORRIS_NOTE_DISPLAY_NOTE_2` bleiben ohne Wirkung (offener Punkt
-   aus 5a): Die 3 s des Originals bis zum zweiten Zeiger hat schon `MorrisNoteRead` aus 3c.
+   aus 5a): Die 3 s des Originals bis zum zweiten Zeiger hat schon `UB::OnMorrisNoteRead` aus 3c.
 6. Die neuen Waffen zählen nur für `OUR_TEAM`: Im Original läuft der Aufruf beim Aufheben für jedes
    Team, für einen Gegner läse es hinter dem Ende der Tabelle `QuoteExp_GotGunOrUsedGun`.
 
@@ -1587,7 +1587,7 @@ Entscheidungen des Plans:
    seit 5e ist es da.
 6. **Keine Zitate** am Tor, an der befestigten Tür, am Schalter, in der geräumten K15 und in J14-1
    (seit 5e da, mit Aktion 27 und den Kennzeichen 0x08, 0x10 und 0x8000, siehe „Etappe 5e“).
-   Aktion 27 (Tür gesehen) und die Kennzeichen 0x08, 0x10 und 0x8000 entfallen deshalb. Die Aktionen
+   Aktion 27 (Tür gesehen) und die Kennzeichen 0x08, 0x10 und 0x8000 entfielen deshalb bis 5e. Die Aktionen
    25, 26 und 29 kennt das Spiel, sie tun bis Etappe 3c und 4 nichts und erzeugen keine Warnung mehr.
 7. **„Je befreit“** steht im Spielstand (`ub.liberated`). Es ersetzt in `HaveMercsBeenInComplex` die
    Frage „gehört K15-1 jetzt dem Spieler“. Das Entfernen der Detail-Platzierungen in
@@ -1835,7 +1835,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH058 | 9e543a98 | Campaign/StartSeq | more NPC Jerry and game start heli-crash seq stuff | erledigt | Jerry in H7, Antenne, Aktionen 301 und 302, Gespräch auf der Karte (dad206be1, c0a876ca8) |
 | PATCH058 | a29e16d4 | Campaign/StartSeq | no intro video after main menu | erledigt | e2485020f |
 | PATCH058 | 5e74e99a | Engine | Option to exit from strategic to intro screen | erledigt | `MAP_EXIT_TO_INTRO` für das Video des Absturzes (8d02bec95) |
-| PATCH059 | 9f098ee0 | Campaign/NPC | no mike, no iggy, add morris | erledigt | Mit UB kein Mike und kein Joey, Morris spricht den Trupp an (c7ced9ef1). Der Gruß von Profil 68 (in JA2 Iggy, Eintrag 9) beim ersten Sehen bleibt, nicht geprüft |
+| PATCH059 | 9f098ee0 | Campaign/NPC | no mike, no iggy, add morris | erledigt | Mit UB kein Mike und kein Joey, Morris spricht den Trupp an (c7ced9ef1). Der Gruß von Profil 68 (in JA2 Iggy, Eintrag 9) beim ersten Sehen bleibt, wie im Original (opplist.c behält den Fall von IGGY) |
 | PATCH060 | 06150414 | Items/Weapons | pros of VAL_SILENT | offen | Der Text steht im Original im Programm, nicht in den UB-Daten. Der Fork hat keine Datenstelle dafür |
 | PATCH060 | 1b971a8a | Items/Weapons | CHE_GUEVARA_CANTEEN can be used as a Canteen | erledigt | 2dceb458c |
 | PATCH060 | 2fcceea5 | Items/Weapons | adding GL_FLARE | erledigt | Gegenstand 154, passt in beide Granatwerfer (ecdcd10b6, 2dceb458c) |

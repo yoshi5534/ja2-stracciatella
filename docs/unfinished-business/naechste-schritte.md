@@ -236,8 +236,6 @@ Offene Punkte aus 5e:
   wird sein feindlicher Eintrag 2 nicht ausgelöst.
 - **Handelsschutz ohne UB:** Für `EnterShopKeeperInterfaceScreen()` während einer Warnung gibt es keinen
   Selbsttest mit reinem JA2 (`trade-before-battle` braucht den Angriff von UB um 7:10).
-- **Profil 68 beim ersten Sehen:** Der Gruß von JA2 (Iggy, Eintrag 9) bleibt mit UB; ob 9f098ee0
-  („no iggy“) ihn abschaltet, ist nicht geprüft.
 - **Migration:** Neue Waffen in Sektoren des Spielers und Rauls verkaufte Barrett zählen in alten
   Spielständen nicht als kommentiert, nur die im Gepäck des Teams.
 
@@ -293,7 +291,7 @@ Offene Punkte aus 5a:
   `crashscene` geprüft.
 - **Verzögerungen:** `DQ_SHOW_RADIO_LOCATOR` und `DQ_FADE_OUT_TO_END_GAME_CINEMATIC` schreiben nur ins
   Protokoll, weil 3c beides ohne dieses Ereignis tut. In 5e beantwortet: Die 3 Sekunden des Zeigers
-  hat `MorrisNoteRead` aus 3c schon. In 5f die 2 Sekunden des Endes prüfen.
+  hat `UB::OnMorrisNoteRead` aus 3c schon. In 5f die 2 Sekunden des Endes prüfen.
 - **5d bis 5f** benutzen die Hilfsfunktionen in `UB_Mercs.h` für die neuen Söldner, statt die Listen
   neu zu bauen.
 - **Kennzeichen 413** bleibt gesetzt, bis ein passender Söldner im Sektor ist (Korrektur eines Fehlers
