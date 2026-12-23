@@ -2,6 +2,8 @@
 
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
+#include "Exit_Grids.h"
+#include "Explosion_Control.h"
 #include "Finances.h"
 #include "Game_Clock.h"
 #include "GameInstance.h"
@@ -12,18 +14,27 @@
 #include "NPC.h"
 #include "Overhead.h"
 #include "Quests.h"
+#include "RenderWorld.h"
 #include "ScreenIDs.h"
 #include "SaveLoadGameStates.h"
+#include "SaveLoadMap.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
 #include "Sound_Control.h"
 #include "SGPStrings.h"
+#include "StrategicMap.h"
+#include "Structure.h"
+#include "TileDat.h"
+#include "TileDef.h"
 #include "UB_Mercs.h"
 #include "UnfinishedBusiness.h"
+#include "WorldDef.h"
+#include "WorldMan.h"
 
 #include <string_theory/format>
 
 #include <algorithm>
+#include <iterator>
 #include <stdexcept>
 
 namespace
@@ -40,6 +51,15 @@ constexpr UINT8 BETTY = 73;
 constexpr UINT8 BETTYS_RECORD_TEX_INTRO = 11;
 /** Tex's record after his camouflage, which recruits him */
 constexpr UINT8 TEXS_RECORD_JOINS = 15;
+/** Biggens has set off his bombs and the mine entrance in I13 has collapsed */
+constexpr char DETONATED_KEY[] = "ub.biggens.detonated";
+/** The rubble of the collapsed entrance, subindex of FIRSTOSTRUCT */
+constexpr UINT16 COLLAPSED_ENTRANCE_SUBINDEX = 1;
+/** The exit of I13-1 up to I13, which the collapse closes */
+constexpr GridNo MINE_LEVEL_EXIT_GRIDNO = 12897;
+/** The decorations of the tunnel in I13-1 that the collapse replaces */
+struct MineTunnelChange { GridNo gridno; UINT16 before, after; };
+constexpr MineTunnelChange MINE_TUNNEL_CHANGES[] = { { 13057, 1, 5 }, { MINE_LEVEL_EXIT_GRIDNO, 2, 6 } };
 /** The records of a character asked to be paid: he turns away, he joins */
 constexpr UINT8 RECORD_REFUSED_PAY = 0;
 constexpr UINT8 RECORD_PAID = 1;
@@ -260,6 +280,8 @@ void OnPayingRPCAnswered(UINT8 const profile, bool const yes)
 void ShowPendingCannotAffordBox()
 {
 	if (gCannotAffordPending == NO_PROFILE) return;
+	// DoMessageBox() shows no second box: wait until the one that is up closes
+	if (gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS) return;
 	gCannotAffordShown = gCannotAffordPending;
 	gCannotAffordPending = NO_PROFILE;
 	ST::string const text = st_format_printf(*GCM->getNewString(NS_UB_CANNOT_AFFORD_NPC), GetProfile(gCannotAffordShown).zNickname);
@@ -281,6 +303,86 @@ void OnMercRemoved(SOLDIERTYPE const& s)
 	if (s.ubProfile != TEX) return;
 	GetProfile(TEX).bSkillTrait2 = g_gameStates.HasKey(TEX_TRAIT_KEY) ?
 		static_cast<INT8>(g_gameStates.Get<int32_t>(TEX_TRAIT_KEY)) : static_cast<INT8>(NO_SKILLTRAIT);
+}
+
+
+bool IsMineExitBlocked(SGPSector const& sector, GridNo const exit, bool const biggens_on_team, bool const collapsed)
+{
+	if (sector != MINE_SECTOR || biggens_on_team || collapsed) return false;
+	return std::find(std::begin(MINE_EXIT_GRIDNOS), std::end(MINE_EXIT_GRIDNOS), exit) != std::end(MINE_EXIT_GRIDNOS);
+}
+
+
+bool ShouldStopOnBiggensActionItem(UINT8 const record)
+{
+	if (HasNpcSaidQuoteBefore(BIGGENS, record)) return false;
+	return !FindSoldierByProfileIDOnPlayerTeam(BIGGENS) && GetProfile(BIGGENS).bLife > 0;
+}
+
+
+void OnBiggensActionItem(GridNo const gridno, UINT8 const record)
+{
+	if (!ShouldStopOnBiggensActionItem(record)) return;
+	SOLDIERTYPE* const s = WhoIsThere2(gridno, 0);
+	if (s && s->bTeam == OUR_TEAM) EVENT_StopMerc(s, gridno, s->bDirection);
+	TriggerNPCRecord(BIGGENS, record);
+}
+
+
+void BiggensDetonatesBombs()
+{
+	SetOffBombsByFrequency(FindSoldierByProfileID(BIGGENS), BIGGENS_BOMB_FREQUENCY);
+}
+
+
+void OnMineEntranceExplosion(GridNo const gridno, SOLDIERTYPE const* const owner)
+{
+	if (owner || gridno != MINE_ENTRANCE_BLAST_GRIDNO || gWorldSector != MINE_SECTOR) return;
+	CollapseMineEntrance();
+}
+
+
+void CollapseMineEntrance()
+{
+	if (IsMineEntranceCollapsed()) return;
+	g_gameStates.Set(DETONATED_KEY, true);
+
+	ApplyMapChangesToMapTempFile app;
+	AddStructToHead(COLLAPSED_ENTRANCE_GRIDNO, GetTileIndexFromTypeSubIndex(FIRSTOSTRUCT, COLLAPSED_ENTRANCE_SUBINDEX));
+	for (GridNo const exit : MINE_EXIT_GRIDNOS)
+	{
+		RemoveExitGridFromWorld(exit);
+		AddRemoveExitGridToUnloadedMapTempFile(exit, MINE_SECTOR);
+	}
+	gpWorldLevelData[COLLAPSED_ENTRANCE_GRIDNO].uiFlags |= MAPELEMENT_REVEALED;
+	gTacticalStatus.uiFlags |= NOHIDE_REDUNDENCY;
+	InvalidateWorldRedundency();
+	SetRenderFlags(RENDER_FLAG_FULL);
+	RecompileLocalMovementCostsFromRadius(COLLAPSED_ENTRANCE_GRIDNO, 5);
+
+	// The tunnel in I13-1 ends in the rubble, without the exit up
+	for (MineTunnelChange const& c : MINE_TUNNEL_CHANGES)
+	{
+		RemoveStructFromUnLoadedMapTempFile(c.gridno, GetTileIndexFromTypeSubIndex(FIRSTDECORATIONS, c.before), MINE_LEVEL);
+		AddStructToUnLoadedMapTempFile(c.gridno, GetTileIndexFromTypeSubIndex(FIRSTDECORATIONS, c.after), MINE_LEVEL);
+	}
+	AddRemoveExitGridToUnloadedMapTempFile(MINE_LEVEL_EXIT_GRIDNO, MINE_LEVEL);
+}
+
+
+bool KeepsMineRubble(STRUCTURE& s)
+{
+	if (gWorldSector != MINE_SECTOR || !IsMineEntranceCollapsed()) return false;
+	STRUCTURE* const base = FindBaseStructure(&s);
+	if (!base || base->sGridNo != COLLAPSED_ENTRANCE_GRIDNO) return false;
+	LEVELNODE const* const node = FindLevelNodeBasedOnStructure(base);
+	return node && node->usIndex == GetTileIndexFromTypeSubIndex(FIRSTOSTRUCT, COLLAPSED_ENTRANCE_SUBINDEX);
+}
+
+
+bool IsMineEntranceCollapsed()
+{
+	return g_gameStates.HasKey(DETONATED_KEY) && g_gameStates.Get<bool>(DETONATED_KEY);
 }
 
 }

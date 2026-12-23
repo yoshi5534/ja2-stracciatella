@@ -1,5 +1,6 @@
 #include "SelfTest.h"
 #include "SelfTest_Attacks.h"
+#include "SelfTest_BiggensBombs.h"
 #include "SelfTest_BloodcatsBetty.h"
 #include "SelfTest_Characters.h"
 #include "SelfTest_Complex.h"
@@ -1763,6 +1764,10 @@ constexpr Test TESTS[] = {
 	// Unfinished Business three new games and for Tex to come out of
 	// Betty's toilet
 	{ "tex", TexStep, 4 * MAX_FRAMES },
+	// Waits for the helicopter of Jagged Alliance 2 to drop the squad, with
+	// Unfinished Business for 14 bombs, one after the other, a save and two
+	// more sectors
+	{ "biggens-bombs", BiggensBombsStep, 6 * MAX_FRAMES },
 };
 
 

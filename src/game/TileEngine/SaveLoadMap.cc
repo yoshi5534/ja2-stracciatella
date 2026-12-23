@@ -225,6 +225,15 @@ void LoadAllMapChangesFromMapTempFileAndApplyThem()
 				}
 				break;
 
+			case SLM_REMOVE_EXIT_GRID:
+				// Only Unfinished Business writes it
+				RemoveExitGridFromWorld(pMap->usGridNo);
+				SaveModifiedMapStructToMapTempFile(pMap, *tempMapFile);
+				// The original forgot to count it: a file with nothing else
+				// would lose the flag of its sector
+				uiNumberOfElementsSavedBackToFile++;
+				break;
+
 			default:
 				SLOGA("Map Type not in switch when loading map changes from temp file");
 				break;
@@ -602,6 +611,22 @@ void AddExitGridToMapTempFile(GridNo usGridNo, EXITGRID const *pExitGrid, const 
 	Map.ubType		= SLM_EXIT_GRIDS;
 
 	SaveModifiedMapStructToMapTempFile(&Map, sector);
+}
+
+void AddRemoveExitGridToUnloadedMapTempFile(GridNo const gridno, SGPSector const& sector)
+{
+	if (!ApplyMapChangesToMapTempFile::IsActive())
+	{
+		SLOGD("Called AddRemoveExitGridToUnloadedMapTempFile() without holding ApplyMapChangesToMapTempFile");
+		return;
+	}
+
+	if (gTacticalStatus.uiFlags & LOADING_SAVED_GAME) return;
+
+	MODIFY_MAP m{};
+	m.usGridNo = gridno;
+	m.ubType   = SLM_REMOVE_EXIT_GRID;
+	SaveModifiedMapStructToMapTempFile(&m, sector);
 }
 
 BOOLEAN RemoveGraphicFromTempFile(UINT32 uiMapIndex, UINT16 usIndex, const SGPSector& sSector)

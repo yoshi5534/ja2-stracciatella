@@ -51,6 +51,7 @@
 #include "TileDef.h"
 #include "Tile_Animation.h"
 #include "Timer_Control.h"
+#include "UB_Companions.h"
 #include "UB_MainQuest.h"
 #include "UnfinishedBusiness.h"
 #include "Weapons.h"
@@ -351,6 +352,10 @@ static bool ExplosiveDamageStructureAtGridNo(STRUCTURE* const pCurrent, STRUCTUR
 
 	// Unfinished Business: the enemies in the complex hear explosions in the tunnel
 	if (UB::IsActive()) UB::OnStructureExplosion(grid_no);
+	// Unfinished Business: Biggens' bombs bring down the mine entrance in I13
+	if (UB::IsActive()) UB::OnMineEntranceExplosion(grid_no, owner);
+	// ... and the rubble stays when the next bombs go off
+	if (UB::IsActive() && UB::KeepsMineRubble(*pCurrent)) return true;
 
 	// ATE: Continue if we are only looking for walls
 	if (only_walls && !(pCurrent->fFlags & STRUCTURE_WALLSTUFF)) return true;
@@ -1924,10 +1929,17 @@ static void PerformItemAction(INT16 sGridNo, OBJECTTYPE* pObj)
 			CallEldinTo( sGridNo );
 			break;
 		case ACTION_ITEM_BIGGENS_BOMBS:
+			// Only the maps of Unfinished Business use these two: in I13 the
+			// merc stops and Biggens runs for cover to set off his bombs
+			if (UB::IsActive()) UB::OnBiggensActionItem(sGridNo, UB::BIGGENS_RECORD_BOMBS);
+			break;
 		case ACTION_ITEM_BIGGENS_WARNING:
+			// ... or warns about them
+			if (UB::IsActive()) UB::OnBiggensActionItem(sGridNo, UB::BIGGENS_RECORD_WARNING);
+			break;
 		case ACTION_ITEM_SEE_FORTIFIED_DOOR:
-			// Only the maps of Unfinished Business use these. Biggens comes in
-			// a later stage; seeing the door only makes a merc talk
+			// Only the maps of Unfinished Business use it, seeing the door only
+			// makes a merc talk
 			break;
 		case ACTION_ITEM_SEE_POWER_GEN_FAN:
 			// In L15-3 of Unfinished Business the switch destroys the missiles.

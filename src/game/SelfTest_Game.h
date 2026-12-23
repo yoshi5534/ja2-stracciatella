@@ -57,6 +57,11 @@ namespace SelfTest
 	/** The talk menu is open and waits for the player */
 	bool TalkMenuWaits();
 
+	/** The talk and what comes after it are over, the tactical view is back
+	 * and waits for the player. Closes a talk menu that waits and stops a
+	 * face that still talks. */
+	bool TalkIsOver();
+
 	/** Clicks the subtitle of the line being said in the talk menu, as a
 	 * player does to skip it. Without sound a line lasts as long as its
 	 * subtitle is long. */

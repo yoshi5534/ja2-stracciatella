@@ -42,6 +42,9 @@ enum
 
 	// Modify window graphic & structure
 	SLM_WINDOW_HIT,
+
+	// Remove an exit grid, only written with Unfinished Business (22 as in its original)
+	SLM_REMOVE_EXIT_GRID,
 };
 
 struct MODIFY_MAP
@@ -101,6 +104,11 @@ void AddStructToUnLoadedMapTempFile(UINT32 uiMapIndex, UINT16 usIndex, const SGP
 
 //Adds the exit grid to
 void AddExitGridToMapTempFile(GridNo usGridNo, EXITGRID const * pExitGrid, const SGPSector& sector);
+
+
+// Removes the exit grid from the given sector when it is loaded next, only
+// while ApplyMapChangesToMapTempFile is held (Unfinished Business)
+void AddRemoveExitGridToUnloadedMapTempFile(GridNo, SGPSector const&);
 
 
 //This function removes a struct with the same MapIndex and graphic index from the given sectors temp file

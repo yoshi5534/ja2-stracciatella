@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Directories.h"
+#include "Item_Types.h"
+#include "JA2Types.h"
 #include "Types.h"
 
 #include <string_theory/string>
@@ -9,6 +11,7 @@
 #include <vector>
 
 struct SOLDIERTYPE;
+struct STRUCTURE;
 
 /** The companions of Unfinished Business: Manuel, Biggens and Tex, whom the
  * player can recruit in the game. Tactical/Ja25_Tactical.c of the original.
@@ -125,4 +128,64 @@ namespace UB
 	 * off his camouflage and gets back the second trait he had before it,
 	 * which the state key ub.tex.trait2 keeps. The original set no trait. */
 	void OnMercRemoved(SOLDIERTYPE const&);
+
+	/** I13, where Biggens has laid his bombs around the way into the mine,
+	 * and the level of the mine below it */
+	constexpr SGPSector MINE_SECTOR{13, 9, 0};
+	constexpr SGPSector MINE_LEVEL{13, 9, 1};
+	/** An explosion of the map's bombs on this tile of I13 brings the mine
+	 * entrance down */
+	constexpr GridNo MINE_ENTRANCE_BLAST_GRIDNO = 12421;
+	/** The exits of I13 into the mine */
+	constexpr GridNo MINE_EXIT_GRIDNOS[] = { 12422, 12423 };
+	/** Where the rubble of the collapsed entrance goes */
+	constexpr GridNo COLLAPSED_ENTRANCE_GRIDNO = 12745;
+	/** The frequency of Biggens' remote bombs in I13 */
+	constexpr INT8 BIGGENS_BOMB_FREQUENCY = FIRST_MAP_PLACED_FREQUENCY + 1;
+	/** Biggens' records on the action items in I13: his warning about the
+	 * bombs (ACTION_ITEM_BIGGENS_WARNING), he runs for cover to set them off
+	 * (ACTION_ITEM_BIGGENS_BOMBS) */
+	constexpr UINT8 BIGGENS_RECORD_WARNING = 16;
+	constexpr UINT8 BIGGENS_RECORD_BOMBS = 17;
+
+	/** May the squad not take the exit of the loaded sector into the mine?
+	 * In I13 on the surface, while Biggens is not on the team and the
+	 * entrance has not collapsed. Fixed: the original only blocked 12422,
+	 * and 12423 next to it led past the bombs. */
+	bool IsMineExitBlocked(SGPSector const& sector, GridNo exit, bool biggens_on_team, bool collapsed);
+
+	/** Does the merc stop on an action item of Biggens, which brings his
+	 * record? Only while Biggens is neither on the team nor dead and has not
+	 * said the record yet. */
+	bool ShouldStopOnBiggensActionItem(UINT8 record);
+
+	/** An action item of Biggens has gone off on the tile
+	 * (ACTION_ITEM_BIGGENS_WARNING, ACTION_ITEM_BIGGENS_BOMBS): if
+	 * ShouldStopOnBiggensActionItem(), the merc of the squad on the tile
+	 * stops and Biggens says the record. */
+	void OnBiggensActionItem(GridNo, UINT8 record);
+
+	/** Action 305: Biggens sets off his bombs by the mine entrance in I13 */
+	void BiggensDetonatesBombs();
+
+	/** An explosion reaches a structure on the tile: the map's bombs (no
+	 * owner) on MINE_ENTRANCE_BLAST_GRIDNO in I13 bring the entrance down. A
+	 * merc's explosive leaves it standing, as in the original. */
+	void OnMineEntranceExplosion(GridNo, SOLDIERTYPE const* owner);
+
+	/** The entrance of the mine in I13, the loaded sector, collapses, once in
+	 * a game: rubble on COLLAPSED_ENTRANCE_GRIDNO, no exits into the mine
+	 * from I13, and in I13-1 the tunnel ends in rubble without its exit. All
+	 * of it goes into the map temp files of I13 and I13-1. */
+	void CollapseMineEntrance();
+
+	/** Does an explosion leave the structure standing? The rubble of the
+	 * collapsed entrance, so that the bombs that go off after the first one
+	 * do not blow it away again. Fixed: the bomb on 12422 brings the entrance
+	 * down first, and with the code of the original the later ones next to
+	 * 12745 destroyed the rubble, which left the entrance open to the eye. */
+	bool KeepsMineRubble(STRUCTURE&);
+
+	/** Has the entrance of the mine collapsed? State key ub.biggens.detonated */
+	bool IsMineEntranceCollapsed();
 }

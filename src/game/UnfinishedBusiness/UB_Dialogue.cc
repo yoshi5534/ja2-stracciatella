@@ -104,13 +104,6 @@ void TalkAboutTheCrash()
 }
 
 
-/** An action that comes in a later part of stage 5 */
-void Later(UINT16 const action, char const* const part)
-{
-	SLOGI("NPC action {} of Unfinished Business comes in stage {}", action, part);
-}
-
-
 /** A delayed event that comes in a later part of stage 5 */
 void LaterEvent(UINT16 const quote, char const* const part)
 {
@@ -147,7 +140,7 @@ bool DoNPCAction(UINT8 const npc, UINT16 const action, UINT8 const quote)
 			return true;
 
 		case NPC_ACTION_BIGGENS_DETONATES_BOMBS:
-			Later(action, "5d");
+			BiggensDetonatesBombs();
 			return true;
 
 		case NPC_ACTION_TEX_FLUSHES_TOILET:

@@ -2,6 +2,7 @@
 
 #include "Dialogue_Control.h"
 #include "SaveLoadGameStates.h"
+#include "SaveLoadMap.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
 #include "UB_Companions.h"
@@ -85,4 +86,30 @@ TEST(UBCompanions, texGetsHisSecondTraitBackWhenHeLeaves)
 
 	tex.bSkillTrait2 = data_trait;
 	g_gameStates.Clear();
+}
+
+
+TEST(UBCompanions, theBombsBlockBothExitsIntoTheMine)
+{
+	using UB::MINE_SECTOR;
+	EXPECT_TRUE(UB::IsMineExitBlocked(MINE_SECTOR, 12422, false, false));
+	// Fixed: the original only blocked 12422
+	EXPECT_TRUE(UB::IsMineExitBlocked(MINE_SECTOR, 12423, false, false));
+	for (GridNo const exit : UB::MINE_EXIT_GRIDNOS)
+	{
+		EXPECT_FALSE(UB::IsMineExitBlocked(MINE_SECTOR, exit, true, false));
+		EXPECT_FALSE(UB::IsMineExitBlocked(MINE_SECTOR, exit, false, true));
+		EXPECT_FALSE(UB::IsMineExitBlocked(UB::MINE_LEVEL, exit, false, false));
+		EXPECT_FALSE(UB::IsMineExitBlocked(SGPSector(13, 10, 0), exit, false, false));
+		EXPECT_FALSE(UB::IsMineExitBlocked(SGPSector(12, 9, 0), exit, false, false));
+	}
+	EXPECT_FALSE(UB::IsMineExitBlocked(MINE_SECTOR, 12424, false, false));
+	EXPECT_FALSE(UB::IsMineExitBlocked(MINE_SECTOR, 12421, false, false));
+}
+
+
+TEST(UBCompanions, theRemovedExitHasTheTypeOfTheOriginal)
+{
+	// Map temp files keep the number, as in TileEngine/SaveLoadMap.h of the original
+	EXPECT_EQ(SLM_REMOVE_EXIT_GRID, 22);
 }

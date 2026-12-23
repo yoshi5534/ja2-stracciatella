@@ -55,6 +55,7 @@ using SelfTest::Land;
 using SelfTest::SelectMerc;
 using SelfTest::SkipLine;
 using SelfTest::StartNewGame;
+using SelfTest::TalkIsOver;
 using SelfTest::TalkMenuWaits;
 
 namespace
@@ -369,17 +370,6 @@ bool AskToJoin(UINT8 const profile, UINT8 const merc)
 			return true;
 	}
 	return false;
-}
-
-
-/** The talk and what comes after it are over, the tactical view is back and
- * waits for the player */
-bool TalkIsOver()
-{
-	if (TalkMenuWaits()) DeleteTalkingMenu();
-	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
-	return guiCurrentScreen == GAME_SCREEN && !gfInTalkPanel && DialogueQueueIsEmptyAndNobodyIsTalking() &&
-		(gTacticalStatus.uiFlags & ENGAGED_IN_CONV) == 0;
 }
 
 

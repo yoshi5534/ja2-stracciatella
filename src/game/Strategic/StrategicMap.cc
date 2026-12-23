@@ -2147,6 +2147,13 @@ BOOLEAN OKForSectorExit( INT8 bExitDirection, UINT16 usAdditionalData, UINT32 *p
 	}
 	*/
 
+	// Unfinished Business: Biggens' bombs keep the squad from the mine in I13
+	if (UB::IsActive() && bExitDirection == -1 &&
+		UB::IsMineExitBlocked(gWorldSector, usAdditionalData, FindSoldierByProfileIDOnPlayerTeam(UB::BIGGENS) != nullptr, UB::IsMineEntranceCollapsed()))
+	{
+		return FALSE;
+	}
+
 	gfInvalidTraversal = FALSE;
 	gfLoneEPCAttemptingTraversal = FALSE;
 	gubLoneMercAttemptingToAbandonEPCs = 0;
