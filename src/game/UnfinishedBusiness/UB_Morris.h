@@ -32,7 +32,8 @@ namespace UB
 	void OnMorrisNoteTaken(SOLDIERTYPE const& taker);
 
 	/** The event DQ_NEW_MERC_SAY_NOTE_QUOTES: the merc of the profile reads
-	 * out the note, then the control panel opens */
+	 * out the note, then the control panel opens. If he has left the loaded
+	 * sector, he doesn't read it out, and the panel opens on entering L15-3. */
 	void SayNoteQuotes(UINT8 profile);
 
 	/** The event DQ_MORRIS_NOTE_NEW_MERC_DELAY: unless a merc with the quotes
@@ -54,7 +55,8 @@ namespace UB
 
 	/** The dialogue queue is empty. Morris greets the nearest merc with the
 	 * talk menu; once it is closed, the mercs with the quotes of Unfinished
-	 * Business answer and Morris turns hostile (his record 2). */
+	 * Business answer and Morris turns hostile (his record 2). Without
+	 * Morris alive in the loaded sector the greeting is forgotten. */
 	void HandleMorrisHi();
 
 	/** The attacker has hurt the victim. When Morris has hurt a merc of the

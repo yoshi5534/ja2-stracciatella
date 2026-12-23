@@ -592,7 +592,7 @@ void LookAtMorris(SOLDIERTYPE& merc)
 
 bool SelfTest::MorrisStep()
 {
-	static enum { START, LANDING, IN_L15_3, LOADED_ALIVE, AGAIN_IN_L15_3, DEAD, LOADED_DEAD, BACK_IN_L15_3,
+	static enum { START, LANDING, IN_L15_3, LOADED_ALIVE, AGAIN_IN_L15_3, DEAD, DEAD_HI, LOADED_DEAD, BACK_IN_L15_3,
 		JA2_DROPPED, JA2_QUEEN, JA2_MIKE,
 		START_QUALIFIED, LANDING_QUALIFIED, GREETED, GREETING, ANSWERED, HURT_LOADED, FIRST_TURN, SECOND_TURN, THIRD_TURN, MORRIS_DIED } phase = START;
 	static Entry entry;
@@ -706,6 +706,20 @@ bool SelfTest::MorrisStep()
 			Check(MoraleOfMercs() == morale, "the death of Morris doesn't change the morale of the mercs");
 			Check(gQuotes.empty(), ST::format("mercs of A.I.M. say nothing about Morris, heard:{}", Heard()));
 			CheckNoteOnTheGround("a while after Morris has died");
+			// As if a merc had seen him just before he died
+			g_gameStates.Set(SAY_HI_KEY, true);
+			since = 0;
+			phase = DEAD_HI;
+			return false;
+
+		case DEAD_HI:
+			// The greeting waits for the dialogue queue to run empty
+			if (!Quiet(since, "the mercs are quiet after Morris' death")) return false;
+			if (SaysHi())
+			{
+				CheckInTime(since, "the greeting of a dead Morris is forgotten");
+				return false;
+			}
 			Save("dead");
 			Load("dead");
 			phase = LOADED_DEAD;

@@ -150,9 +150,10 @@ void SayNoteQuotes(UINT8 const profile)
 {
 	// HandleNewMercSayingContentsOfMorrisNote of the original
 	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(profile);
-	if (!s || !s->face || s->bLife < OKLIFE)
+	if (!s || !s->bInSector || !s->face || s->bLife < OKLIFE)
 	{
-		// Nobody can read it out, as in a game saved before: the panel opens
+		// Nobody can read it out, as in a game saved before, or he has left
+		// L15-3 meanwhile: the panel opens, now or on entering L15-3
 		OnMorrisNoteRead();
 		return;
 	}
@@ -202,7 +203,13 @@ void HandleMorrisHi()
 {
 	if (!SaysHi() || guiCurrentScreen != GAME_SCREEN) return;
 	SOLDIERTYPE* const morris = LivingMorris();
-	if (!morris) return;
+	if (!morris)
+	{
+		// He has died or the squad has left him: no stale key in the save.
+		// Seeing him again sets it again, unless he has greeted already.
+		g_gameStates.Set(SAY_HI_KEY, false);
+		return;
+	}
 
 	MERCPROFILESTRUCT& profile = GetProfile(MORRIS_PROFILE);
 	if (!(profile.ubMiscFlags2 & PROFILE_MISC_FLAG2_SAID_FIRSTSEEN_QUOTE))
