@@ -7,6 +7,7 @@
 #include "SaveLoadGameStates.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement_Costs.h"
+#include "UB_Quotes.h"
 #include "UB_StrategicAI.h"
 
 #include <string_theory/format>
@@ -110,6 +111,10 @@ void UB::SetSectorOwned(SGPSector const& sector, bool const owned)
 	// Sectors outside the campaign reset the attacks even with enemies in them
 	NoteOwnerChanged(sector, enemies);
 	if (enemies) return;
+
+	// A merc warns not to wait in H8 after each change of its owner, as in
+	// SetJa25SectorOwnedStatus() of the original
+	if (sector == SGPSector(8, 8)) ScheduleH8Warning();
 
 	std::vector<SGPSector> const before = OwnedSectors();
 	std::vector<ST::string> names;

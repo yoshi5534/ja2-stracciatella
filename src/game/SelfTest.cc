@@ -20,6 +20,7 @@
 #include "SelfTest_LaptopQuest.h"
 #include "SelfTest_MapSurvey.h"
 #include "SelfTest_PowerPlant.h"
+#include "SelfTest_Quotes.h"
 #include "SelfTest_RaulSuicide.h"
 #include "SelfTest_Recruit.h"
 #include "SelfTest_Sectors.h"
@@ -1894,6 +1895,8 @@ constexpr Test TESTS[] = {
 	// Without Unfinished Business waits for the helicopter to drop the squad
 	{ "dealers", DealersStep, 2 * MAX_FRAMES },
 	{ "dialogue", DialogueStep },
+	// Enters 26 sectors one after the other and loads a game
+	{ "quotes", QuotesStep, 4 * MAX_FRAMES },
 	// Enters I10, waits for the battle with the bloodcats to end and for Betty
 	{ "bloodcats-betty", BloodcatsBettyStep, 2 * MAX_FRAMES },
 	// Enters I11 and waits for the grenade and the dead, loads twice

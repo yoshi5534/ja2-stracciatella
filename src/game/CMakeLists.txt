@@ -65,6 +65,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_LaptopQuest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_MapSurvey.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_PowerPlant.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Quotes.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_RaulSuicide.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Recruit.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Sectors.cc

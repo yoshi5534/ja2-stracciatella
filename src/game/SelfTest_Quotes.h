@@ -1,0 +1,21 @@
+#pragma once
+
+/** The self test of the quotes of the mercs of Unfinished Business. See
+ * SelfTest.h, only for builds with unit tests. */
+namespace SelfTest
+{
+	/** With Unfinished Business a merc with its quotes says something on the
+	 * first entry of H9, I9 or H10 (one quote for both), I10 (each of them),
+	 * J13 (Manuel or Biggens, if in the sector) and J14-1 (after stopping the
+	 * fan, whether the whole team made it), 2 s later through event 80, never
+	 * after loading a game. Without such a merc nothing is said and the
+	 * sector waits for a later entry. The first enemy in I9 or H10 brings
+	 * quote 105 once in a game, from the merc who sees it if he is one of the
+	 * first hire, else from another one; without one the usual quote. Five
+	 * hours after the player has taken H8 a merc there warns not to wait,
+	 * unless enemies are there, H9 is the player's or nobody is there.
+	 * Without Unfinished Business entering sectors brings no delayed quote
+	 * and the first enemy QUOTE_SEE_ENEMY_VARIATION. Called once per frame,
+	 * returns true at the end. */
+	bool QuotesStep();
+}

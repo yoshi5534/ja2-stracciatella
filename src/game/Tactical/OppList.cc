@@ -50,6 +50,8 @@
 #include "Items.h"
 #include "GameRes.h"
 #include "MercProfile.h"
+#include "UB_Quotes.h"
+#include "UnfinishedBusiness.h"
 
 #include "ContentManager.h"
 #include "GameInstance.h"
@@ -2381,7 +2383,14 @@ static void SaySeenQuote(SOLDIERTYPE* pSoldier, BOOLEAN fSeenCreature, BOOLEAN f
 		if ( fVirginSector )
 		{
 			// First time we've seen a guy this sector
-			TacticalCharacterDialogue( pSoldier, QUOTE_SEE_ENEMY_VARIATION );
+			if (UB::IsActive())
+			{
+				UB::SaySeeEnemyQuote(*pSoldier);
+			}
+			else
+			{
+				TacticalCharacterDialogue( pSoldier, QUOTE_SEE_ENEMY_VARIATION );
+			}
 		}
 		else
 		{

@@ -79,16 +79,29 @@ namespace UB
 	/** Bits of MainQuestState::flags, with the values of uiJa25GeneralFlags in the original */
 	enum MainQuestFlag : UINT32
 	{
+		/** Biggens has said on entering J13 how the fan works, quote 117
+		 * (JA_GF__BIGGENS_SAID_QUOTE_117) */
+		MQF_BIGGENS_EXPLAINED_FAN     = 0x00000002,
 		/** The enemies in the complex heard the squad at the tunnel gate */
 		MQF_NOISE_AT_TUNNEL_GATE      = 0x00000004,
+		/** A merc has seen the fortified door in K15-1 */
+		MQF_FORTIFIED_DOOR_SEEN       = 0x00000008,
+		/** A merc has said that the enemies in K15 are all dead */
+		MQF_COMPLEX_TOP_CLEARED       = 0x00000010,
 		/** The enemies in the complex have been moved near the squad */
 		MQF_MOVED_ENEMIES_IN_COMPLEX  = 0x00000020,
 		MQF_MONEY_IN_H9_PLACED        = 0x00000040,
 		MQF_MONEY_IN_I10_PLACED       = 0x00000080,
+		/** A merc has said quote 105 on seeing the first enemy in I9 or H10 */
+		MQF_SAID_QUOTE_105            = 0x00000400,
 		/** Enemies were added to J14-1 while the squad was there */
 		MQF_ENEMIES_ADDED_TO_TUNNEL_1 = 0x00001000,
 		/** Enemies were added to K14-1 while the squad was there */
 		MQF_ENEMIES_ADDED_TO_TUNNEL_2 = 0x00002000,
+		/** A merc has said something on seeing the fan in J13 */
+		MQF_FAN_SEEN                  = 0x00004000,
+		/** A merc has said that the tunnel gate in K14-1 is locked */
+		MQF_GATE_QUOTE_SAID           = 0x00008000,
 	};
 
 	/** What the main quest remembers */

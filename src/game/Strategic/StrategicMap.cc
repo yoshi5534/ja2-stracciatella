@@ -105,6 +105,7 @@
 #include "UB_EnemyStrength.h"
 #include "UB_MainQuest.h"
 #include "UB_QuestMails.h"
+#include "UB_Quotes.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
@@ -551,6 +552,9 @@ void SetCurrentWorldSector(const SGPSector& sector)
 
 		// ATE: Check what sector we are in, to show description if we have an RPC
 		HandleRPCDescriptionOfSector(sector);
+
+		// The mercs of Unfinished Business say something about some sectors
+		if (UB::IsActive()) UB::SayQuotesOnEnteringSector(sector);
 
 		// useful for mods that want to detect first-time area entry
 		SetSectorFlag(sector, SF_HAS_ENTERED_TACTICAL);

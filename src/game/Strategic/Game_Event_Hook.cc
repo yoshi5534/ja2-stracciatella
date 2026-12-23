@@ -38,6 +38,7 @@
 #include "policy/IMPPolicy.h"
 #include "UB_Dialogue.h"
 #include "UB_QuestMails.h"
+#include "UB_Quotes.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
 
@@ -324,6 +325,10 @@ BOOLEAN ExecuteStrategicEvent( STRATEGICEVENT *pEvent )
 
 		case EVENT_UB_DELAYED_MERC_QUOTE:
 			if (UB::IsActive()) UB::SayDelayedMercQuote(pEvent->uiParam);
+			break;
+
+		case EVENT_UB_SECTOR_H8_DONT_WAIT_IN_SECTOR:
+			if (UB::IsActive()) UB::SayH8Warning();
 			break;
 
 		case EVENT_UB_SEND_ENRICO_UNDERSTANDING_EMAIL:
