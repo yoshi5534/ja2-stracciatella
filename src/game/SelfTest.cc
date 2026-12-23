@@ -731,6 +731,9 @@ bool SaveLoadPrelandingStep()
 		case LOADED:
 			if (g_gameStates.HasKey(UNSAVED) || !IsSettledIn(MAP_SCREEN)) return false;
 			HireMercs(NUM_HIRED / 2, NUM_HIRED);
+			// A merc is hired before he has a face. A line for a gun he
+			// brings along would lock the pause on the map for good.
+			Check(DialogueQueueIsEmpty() && !PauseStateLocked(), "the mercs hired on the map have nothing to say yet");
 			phase = LANDING;
 			return false;
 

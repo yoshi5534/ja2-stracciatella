@@ -95,7 +95,8 @@ namespace UB
 	 * else (HandleNewGunComment of the original). The first time a new gun
 	 * comes into the hands of a merc who comments on it, he says what he
 	 * says about it, once in a game. Outside the tactical view and the map,
-	 * as in a trade screen, the gun only counts as commented on. A merc who
+	 * as in a trade screen, or while the merc is created and has no face
+	 * yet, the gun only counts as commented on. A merc who
 	 * doesn't comment says that he has found something special, if he has
 	 * that quote and picks the gun up from the ground. */
 	void OnGunTaken(SOLDIERTYPE& s, UINT16 item, bool from_ground);

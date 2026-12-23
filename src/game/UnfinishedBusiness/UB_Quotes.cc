@@ -293,7 +293,10 @@ void OnGunTaken(SOLDIERTYPE& s, UINT16 const item, bool const from_ground)
 	// civilian with a gun in his profile, say it or use it up
 	if (s.bTeam != OUR_TEAM) return;
 
-	if (guiCurrentScreen != GAME_SCREEN && guiCurrentScreen != MAP_SCREEN)
+	// A merc who is being hired has no face yet: his gear goes into his
+	// inventory before it. A line without a face never plays, and would
+	// lock the pause on the map for good. A player hires on the laptop.
+	if ((guiCurrentScreen != GAME_SCREEN && guiCurrentScreen != MAP_SCREEN) || !s.face)
 	{
 		// As in a trade screen: only remember that the gun has been there
 		NoteGunCommentedOn(*gun);
