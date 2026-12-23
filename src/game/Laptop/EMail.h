@@ -8,6 +8,10 @@
 #include <vector>
 
 
+// Characters in each record of the mail files, the first record of a mail
+// is its subject
+#define MAIL_STRING_SIZE 320
+
 #define IMP_EMAIL_INTRO				0
 #define IMP_EMAIL_INTRO_LENGTH			10
 #define ENRICO_CONGRATS				(IMP_EMAIL_INTRO + IMP_EMAIL_INTRO_LENGTH)

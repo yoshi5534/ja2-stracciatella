@@ -7,6 +7,7 @@
 #include "Font_Control.h"
 #include "Input.h"
 #include "Local.h"
+#include "Logger.h"
 #include "MouseSystem.h"
 #include "Object_Cache.h"
 #include "Random.h"
@@ -223,7 +224,20 @@ try
 	guiGapTillReadNextCredit    = CRDT_SPACE_BN_NODES;
 
 	gfNoLaptopCredits = UB::IsActive() && UB::TakeNoLaptopCredits();
-	gCreditsStrings = std::make_optional(gfNoLaptopCredits ? EDTFile::NOLAPTOP : EDTFile::CREDITS);
+	if (gfNoLaptopCredits)
+	{
+		try
+		{
+			gCreditsStrings = std::make_optional(EDTFile::NOLAPTOP);
+		}
+		catch (...)
+		{
+			// Data without NOLAPTOP.EDT: the usual credits rather than none
+			SLOGW("Unfinished Business: no NOLAPTOP.EDT, the credits begin without it");
+			gfNoLaptopCredits = false;
+		}
+	}
+	if (!gfNoLaptopCredits) gCreditsStrings = std::make_optional(EDTFile::CREDITS);
 
 	MSYS_DefineRegion(&gCrdtBackgroundRegion, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, MSYS_PRIORITY_NORMAL, CURSOR_NORMAL, MSYS_NO_CALLBACK, CreditBackgroundRegionCallBack);
 	for (INT32 i = 0; i != lengthof(gCrdtMouseRegions); ++i)
@@ -322,6 +336,7 @@ static void GoOnWithUsualCredits(void)
 	gfNoLaptopCredits      = false;
 	gCreditsStrings        = std::make_optional(EDTFile::CREDITS);
 	guiCurrentCreditRecord = 0;
+	guiLastCreditRecord    = CREDITS_NOTHING_READ;
 }
 
 

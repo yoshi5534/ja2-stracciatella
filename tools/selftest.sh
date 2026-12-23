@@ -85,6 +85,11 @@ case $test_name in
 		mkdir -p "${ending_video%/*}" && printf 'not a video\n' > "$ending_video" || exit 1
 		;;
 	ending-video)
+		# The test clip stands for the video of Unfinished Business
+		if [ -z "$ub_dir" ]; then
+			echo "Skipped: $test_name needs the Unfinished Business data" >&2
+			exit 77
+		fi
 		test_clip "$ending_video"
 		;;
 	ending-missing)

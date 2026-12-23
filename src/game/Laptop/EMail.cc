@@ -33,7 +33,6 @@
 
 #define VIEWER_X (155 + STD_SCREEN_X)
 #define VIEWER_Y (70 + 21 + STD_SCREEN_Y)
-#define MAIL_STRING_SIZE 320
 
 
 enum EMailSortCriteria

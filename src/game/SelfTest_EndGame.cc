@@ -193,7 +193,7 @@ size_t CreditsRows(char const* const file = BINARYDATADIR "/credits.edt")
 }
 
 
-/** How long the test waits for a tap to end the credits, in real time */
+/** How long the test waits for ESC or a tap to end the credits, in real time */
 constexpr UINT32 MAX_MS_FOR_CREDITS_TAP = 5000;
 
 
@@ -309,8 +309,10 @@ public:
 				// The tap comes in the next frame
 				if (r.no_laptop && way_ == CreditsWay::TapTwice) return false;
 				Check(!r.no_laptop, ST::format("{} in NOLAPTOP.EDT goes on with credits.edt {}", Skipping(), when_));
-				// Until credits.edt has read its first row
-				if (r.record != UB_FIRST_CREDITS_ROW) return false;
+				// Until credits.edt has read its first row, which is row 0
+				if (r.record == CREDITS_NOTHING_READ) return false;
+				Check(r.record == UB_FIRST_CREDITS_ROW,
+					ST::format("after {} in NOLAPTOP.EDT the credits {} go on with row 0 of credits.edt, not {}", Skipping(), when_, r.record));
 				SLOGI("Self test: {} in NOLAPTOP.EDT went on with credits.edt {}", Skipping(), when_);
 				Leave();
 				return false;
@@ -582,9 +584,7 @@ UB::MailText const END_GAME_MAILS[] = {
  * Business, read here and not taken from the game */
 ST::string MailSubject(INT32 const offset)
 {
-	// MAIL_STRING_SIZE in EMail.cc
-	constexpr UINT32 size = 320;
-	return GCM->loadEncryptedString(BINARYDATADIR "/email25.edt", size * offset, size);
+	return GCM->loadEncryptedString(BINARYDATADIR "/email25.edt", MAIL_STRING_SIZE * offset, MAIL_STRING_SIZE);
 }
 
 
@@ -623,6 +623,7 @@ void CheckNewestMail(UB::MailText const& text, ST::string const& when)
 	Check(m->ubSender == MAIL_ENRICO, ST::format("Enrico sends the congratulation {}, not {}", when, m->ubSender));
 	Check(!m->fRead, ST::format("the congratulation {} is unread", when));
 	ST::string const subject = MailSubject(text.offset);
+	// AddEmailMessage puts a space before every subject
 	Check(!subject.empty() && m->pSubject == " " + subject,
 		ST::format("the congratulation has the subject \"{}\" of email25.edt, not \"{}\"", subject, m->pSubject));
 }
@@ -634,6 +635,7 @@ void CheckNewestMail(UB::MailText const& text, ST::string const& when)
 bool JA2EndingStep()
 {
 	static enum { START, VIDEOS, MENU, MENU_CREDITS, TAPPED } phase = START;
+	static UINT32 escaped_at = 0;
 	static UINT32 tapped_at = 0;
 	static std::vector<ST::string> videos;
 	static int frames = 0;
@@ -680,11 +682,13 @@ bool JA2EndingStep()
 					ST::format("the credits of Jagged Alliance 2 begin with row {} of credits.edt, not {}", JA2_FIRST_CREDITS_ROW, r.record));
 			}
 			PressKey(SDLK_ESCAPE);
+			escaped_at = GetJA2Clock();
 			phase = MENU;
 			return false;
 
 		case MENU:
 			// ESC ends the credits at once
+			Check(GetJA2Clock() - escaped_at < MAX_MS_FOR_CREDITS_TAP, "ESC ends the credits of Jagged Alliance 2 at once");
 			Check(guiCurrentScreen == CREDIT_SCREEN || guiCurrentScreen == MAINMENU_SCREEN,
 				ST::format("ESC leads from the credits to the main menu, not to screen {}", guiCurrentScreen));
 			if (!IsSettledIn(MAINMENU_SCREEN)) return false;
@@ -1095,7 +1099,11 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			{
 				// Once more from the save, and the player skips the video or the intro
 				second = true;
+				// The note of the credits without the laptop does not
+				// outlast a load
+				UB::NoteLaptopBrokenAtEnd();
 				LoadSavedGame("ending");
+				Check(!UB::TakeNoLaptopCredits(), "loading a game forgets the credits without the laptop");
 				UnPauseGame();
 				EnterTacticalScreen();
 				phase = LOADED;
@@ -1121,8 +1129,11 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			return false;
 
 		case NEW_GAME:
-			// Nothing of the end is left in a new game
+			// Nothing of the end is left in a new game, not even the note of
+			// the credits without the laptop
+			UB::NoteLaptopBrokenAtEnd();
 			StartNewGame();
+			Check(!UB::TakeNoLaptopCredits(), "a new game forgets the credits without the laptop");
 			Check(!UB::IsEndingUnderway(), "nothing of the end is underway in a new game");
 			Check(!UB::AreGoodbyesUnderway(), "no goodbyes are underway in a new game");
 			HireMercs(0, NUM_HIRED);

@@ -9,7 +9,8 @@ struct CreditsReading
 	 * credits.edt */
 	bool no_laptop;
 	/** The row of the file read last, CREDITS_NOTHING_READ until the
-	 * credits have read their first row */
+	 * credits have read their first row of that file (also after the
+	 * switch from NOLAPTOP.EDT to credits.edt) */
 	UINT32 record;
 };
 
