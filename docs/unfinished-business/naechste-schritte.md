@@ -1,11 +1,11 @@
 # Nächste Schritte
 
-Stand: 23. Dezember 2026. Etappe 3 (3a bis 3d) und Etappe 4 (4a bis 4f: Figuren, Gegenstände,
+Stand: 24. Dezember 2026. Etappe 3 (3a bis 3d) und Etappe 4 (4a bis 4f: Figuren, Gegenstände,
 Anheuern, I.M.P., Händler, E-Mails und Speck) sind abgeschlossen. Etappe 5 (Gespräche, Begleiter,
 Nebenquests und die Reste der Priorität 2) ist mit dem Nutzer abgestimmt und läuft: Die Teile 5a
 (Grundlagen für Dialoge, lesbare Spielstände), 5b (Absturz, Jerry, kaputter Laptop), 5c (Betty,
-Raul, Quests 24 bis 26, Quest-Mails), 5d (Manuel, Biggens, Tex) und 5e (Söldner-Zitate und Morris)
-sind fertig, als Nächstes kommt 5f. Siehe „Etappe 5“ unten.
+Raul, Quests 24 bis 26, Quest-Mails), 5d (Manuel, Biggens, Tex), 5e (Söldner-Zitate und Morris) und
+5f (Abschied und Laptop am Ende) sind fertig, als Nächstes kommt 5g. Siehe „Etappe 5“ unten.
 
 Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
 eine der beiden Richtungen.
@@ -17,7 +17,7 @@ eine der beiden Richtungen.
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
 | 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler, E-Mails | Claude | fertig (4a bis 4f) |
-| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a bis 5e fertig, als Nächstes 5f |
+| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a bis 5f fertig, als Nächstes 5g |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -75,7 +75,7 @@ bleiben, steht in [progress.md](progress.md) unter „Etappe 4a“, „Etappe 4b
 Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b seit 4c nicht mehr, die
 von 4c bis 4e seit 4f nicht mehr (Zustand 10, Mod 0.10.0).
 
-Als Nächstes: Etappe 5, Teil 5f (siehe unten).
+Als Nächstes: Etappe 5, Teil 5g (siehe unten).
 
 Offene Punkte aus 4f:
 
@@ -171,8 +171,9 @@ Offene Punkte aus Etappe 3:
   beginnt.
 - Kein Test für das Speichern während des Endes im Modus „Tot ist tot“. Der Code sperrt es in
   `DoDeadIsDeadSave()`, der Selbsttest `ending` läuft aber nur ohne diesen Modus.
-- Laptop, Abschiedszitate, Morris' Zitate und die Texte der Notiz aus UB kommen in Etappe 5. Die
-  Profildaten von Morris kommen seit 4a aus `JA25PROF.DAT`.
+- Laptop, Abschiedszitate, Morris' Zitate und die Texte der Notiz aus UB (erledigt: Morris und die
+  Notiz in 5e, Abschied und Laptop in 5f). Die Profildaten von Morris kommen seit 4a aus
+  `JA25PROF.DAT`.
 - Kein Selbsttest für die Sprengung des Ventilators, während Söldner in K14-1 stehen. Dafür braucht
   es einen auf zwei Sektoren geteilten Trupp.
 - Sichtprüfung des angehaltenen Ventilators (Untertyp 7) und Abstimmung der Zeichenreihenfolge,
@@ -203,8 +204,8 @@ Linux durchgespielt hat. Sie hat acht Teile, je mit eigenem Plan (Überblick im
 | 5c | Betty, Raul, Quests 24 bis 26, Quest-Mails, Geschenke von A.I.M. und M.E.R.C. | fertig, 9871667a3..8276b0f3b und der Commit für Spielstände und Dokumentation danach ([Plan](../superpowers/plans/2026-12-22-unfinished-business-stage-5c.md)) |
 | 5d | Manuel, Biggens (Bomben, Bezahlung), Tex | fertig, 6e51b7057..6cf79d22c und der Commit für Spielstände und Dokumentation danach ([Plan](../superpowers/plans/2026-12-22-unfinished-business-stage-5d.md)) |
 | 5e | Söldner-Zitate und Hinweise (Ventilator, Tor, Tür, Notiz), Morris | fertig, 5b7fc4cb3..617013243 und der Commit für Spielstände und Dokumentation danach ([Plan](../superpowers/plans/2026-12-23-unfinished-business-stage-5e.md)) |
-| 5f | Abschiedszitate und Laptop am Ende | als Nächstes |
-| 5g | Restliche Einträge der Priorität 2 | offen |
+| 5f | Abschiedszitate und Laptop am Ende, Abspann ohne Laptop (`NOLAPTOP.EDT`) | fertig, a0124d4d6..d4097a384 und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-23-unfinished-business-stage-5f.md)) |
+| 5g | Restliche Einträge der Priorität 2 | als Nächstes |
 | 5h | Durchspielen durch den Nutzer, Fehlerbehebung | offen |
 
 **Entscheidungen des Nutzers (21. Dezember 2026):**
@@ -221,6 +222,29 @@ Linux durchgespielt hat. Sie hat acht Teile, je mit eigenem Plan (Überblick im
 Ältere lehnt das Spiel weiter ab. Jeder spätere Teil, der die Version erhöht, bringt einen Schritt
 der Migration mit, und neue Schlüssel unter `ub.` haben Standardwerte. Die Regeln stehen in
 [progress.md](progress.md) unter „Etappe 5a“.
+
+Offene Punkte aus 5f:
+
+- **Frage an den Nutzer: Zeile 0 des JA2-Abspanns.** Der Fork überspringt in JA2 die erste Zeile von
+  `credits.edt`, die Steuerzeile mit Farben, Abständen, Tempo und dem ersten Abschnitt. Mit UB liest
+  der Abspann sie seit 5f wie das Original. Für JA2 zu beheben würde das Tempo und die Abstände des
+  JA2-Abspanns sichtbar ändern (vermutlich so, wie Sir-Tech ihn gemeint hat). Beheben (eigener
+  Commit, auch für `ios-port`) oder lassen?
+- **Sichtprüfung** (siehe [README](README.md)): Ton und Untertitel der Abschiede, Gesichter beim
+  Sprechen (auch der Söldner in anderen Sektoren), der Laptop mit Enricos Mail, der Text aus
+  `NOLAPTOP.EDT`, Tempo, Farben und Abstände und der Wechsel zum gewöhnlichen Abspann, ESC und Tippen.
+  Die Selbsttests laufen ohne Bild und Ton.
+- **`hiring` mit UB** läuft ab und zu in die Frist („not finished after 9000 frames, current screen
+  is 5“, in 5d und 5f gesehen, ohne Bezug zum Ende). In 5g den Grund suchen; das Spielprotokoll
+  bleibt im Ordner `selftest-tmp` des Builds.
+- **Abspann:** Kommen ein Tippen und ESC (oder zwei ESC) im selben Bild während `NOLAPTOP.EDT`, endet
+  der Abspann ganz (wie zwei ESC im Original). Ein Tippen auf ein Gesicht im Abspann prüft kein Test
+  (nur die Priorität der Mausbereiche).
+- **Ohne `nolaptop.edt`** kommt der gewöhnliche Abspann; das prüft kein Selbsttest, nur von Hand.
+- **`IsEndingUnderway()`** bleibt nach dem Abspann bis zum nächsten neuen oder geladenen Spiel wahr
+  (Zustand `ub.quest.ending`), im Hauptmenü ohne Folgen.
+- **Touch am Ende:** Ein Tippen auf das Gesicht beendet einen Abschied erst nach 500 ms (wie mit der
+  Maus und im Original); LEERTASTE und ESC tun während der Abschiede nichts.
 
 Offene Punkte aus 5e:
 
@@ -291,8 +315,10 @@ Offene Punkte aus 5a:
   `crashscene` geprüft.
 - **Verzögerungen:** `DQ_SHOW_RADIO_LOCATOR` und `DQ_FADE_OUT_TO_END_GAME_CINEMATIC` schreiben nur ins
   Protokoll, weil 3c beides ohne dieses Ereignis tut. In 5e beantwortet: Die 3 Sekunden des Zeigers
-  hat `UB::OnMorrisNoteRead` aus 3c schon. In 5f die 2 Sekunden des Endes prüfen.
-- **5d bis 5f** benutzen die Hilfsfunktionen in `UB_Mercs.h` für die neuen Söldner, statt die Listen
+  hat `UB::OnMorrisNoteRead` aus 3c schon. In 5f beantwortet: Beide 2-s-Wartezeiten des Endes
+  laufen auf der Spieluhr (`UB::ENDING_DELAY_MS`, `UB::GOODBYES_DELAY_MS`), beide Ereignisse werden
+  nie eingeplant (progress.md, „Etappe 5f“, Entscheidung 1).
+- **5d bis 5f** (erledigt) benutzen die Hilfsfunktionen in `UB_Mercs.h` für die neuen Söldner, statt die Listen
   neu zu bauen.
 - **Kennzeichen 413** bleibt gesetzt, bis ein passender Söldner im Sektor ist (Korrektur eines Fehlers
   des Originals).
@@ -308,6 +334,8 @@ Offene Punkte aus 5a:
     I9, Bettys Eintrag 11 ohne Tex, Fakt 421 für einen schon angeworbenen Biggens (Zustand 14).
   - **5e** (erledigt): Jerrys Platz in H7, die Merker der Zitate für Orte, die der Spielstand hinter
     sich hat, Morris' Gruß und die neuen Waffen im Gepäck (Zustand 15).
+  - **5f:** kein Schritt nötig, alles Neue des Endes ist flüchtig und ab dem Schalter lässt sich
+    nicht speichern (Zustand bleibt 15).
 
 ### Gesammelte Punkte
 
@@ -346,7 +374,7 @@ Alles, was in Etappe 4 für Etappe 5 liegen blieb (Teil in Klammern, wo schon zu
 **Mails zu Quests:** Pilot vermisst, „Kontakt aufnehmen“ (lässt „Verstanden“ folgen), Manuel, Miguel
 (mit dem Absender „Miguel Cordona“), Miguel entschuldigt sich, „Verstanden“ und Pilot gefunden sind
 seit 5c da (Konstanten in `UB_EMail.h`), die Prüfung `QUEST_FIX_LAPTOP` bei den Antworten von A.I.M.
-und der Erinnerung von I.M.P. seit 5b. Es fehlen die Glückwünsche des Endes (sechs Fassungen, 5f).
+und der Erinnerung von I.M.P. seit 5b. Die Glückwünsche des Endes (sechs Fassungen) sind seit 5f da (erledigt).
 
 **Söldner-Zitate**
 
@@ -354,7 +382,7 @@ und der Erinnerung von I.M.P. seit 5b. Es fehlen die Glückwünsche des Endes (s
   Söldner an Ventilator, Tor und Tür, der Spruch eines Söldners, der ab Spalte 14 nicht geht, Morris'
   Zitate und die vorgelesene Notiz. Das Zitat beim Anwerben (PATCH194, 59c7c187) kam in 5d,
   `DelayedMercQuote` (PATCH169) seit 5a mit Ereignis 80.
-- Laptop und Abschiedszitate am Ende (5f).
+- Laptop und Abschiedszitate am Ende (erledigt in 5f).
 
 **Reste der Priorität 2 und Technik**
 

@@ -1,6 +1,6 @@
 # Unfinished Business: Fortschritt
 
-Stand: Etappe 5e (Söldner-Zitate und Morris), Dezember 2026. Die Etappen 3 und 4
+Stand: Etappe 5f (Abschied und Laptop am Ende), Dezember 2026. Die Etappen 3 und 4
 sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
@@ -98,6 +98,8 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
   ersten Zeitraffer diese Sekunde ab.
 
 **Fehler von JA2, hier behoben (auch ohne UB)**
+- Den Abspann verlässt seit 5f auch ein Tippen wie ESC (5f80b7b98, auch in `ios-port`); vorher ging
+  das auf dem iPad gar nicht. Siehe „Etappe 5f“. Test: `ending` mit `-`.
 - Absturz durch blinkende Gegenstände (seit 5e, 17a7ff471 und 127e83217, auch in `ios-port`): Wurde
   ein Haufen, der noch blinkte, erneut sichtbar, belegte er einen zweiten Platz der Zeiger, den das
   Aufräumen nicht freigab. Das Spiel las danach freigegebenen Speicher (`RenderTopmostFlashingItems`,
@@ -337,6 +339,139 @@ Bekannte Grenzen:
   Händler von UB kamen in 4e.
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
+
+## Etappe 5f: Abschied und Laptop am Ende
+
+Das Ende spielt wie ausgeliefert
+([Plan](../superpowers/plans/2026-12-23-unfinished-business-stage-5f.md), a0124d4d6..d4097a384 und
+der Commit mit diesem Absatz). Neues Modul `UB_EndGame` (Abschiedszeilen, Sprecher, Wahl der Mail,
+Merker für den Abspann ohne Laptop); `End_Game.cc`, `Laptop.cc`, `Credits.cc` und `Faces.cc`
+bekommen nur Zweige hinter `UB::IsActive()`. Ohne UB bleibt JA2 unverändert: Ende der Königin, der
+Laptop führt zur Karte, der Abspann liest 248 Zeilen ab Zeile 1. Einzige Ausnahme ist das Tippen
+im Abspann (siehe „Fehler von JA2, hier behoben“). Keine neuen Strings.
+
+**Ablauf.**
+
+1. **Schalter bis K16** wie seit 3c und 3d: Nach dem Schalter 2 s Wartezeit
+   (`UB::ENDING_DELAY_MS`), Ausblenden, Video, K16 blendet ein, die Oberfläche ist gesperrt.
+2. **Abschiede:** 2 s nach dem Einblenden (`UB::GOODBYES_DELAY_MS`) ruft `End_Game.cc`
+   `UB::SayGoodbyes()` (statt gleich den Abspann). Erst sagt jeder Sprecher mit den Sprüchen von UB
+   `QUOTE_RENEWING_CAUSE_BUDDY_2_ON_TEAM`, dann jeder Sprecher `QUOTE_END_GAME_COMMENT`, beide in
+   Teamreihenfolge, auch Söldner in anderen Sektoren. Ein Dialogereignis am Ende der Warteschlange
+   ruft `UB::OnGoodbyesDone()`.
+3. **Sprecher** (`UB::GoodbyeSpeakers()`): `bLife >= OKLIFE`, mit Gesicht, kein Begleiter, kein
+   Fahrzeug, kein Roboter, nicht `IN_TRANSIT`, `ASSIGNMENT_POW` oder `ASSIGNMENT_DEAD`. Was
+   `TacticalCharacterDialogue` selbst ablehnt (vergast, eben derselbe Spruch), fällt still weg; das
+   Ereignis danach kommt trotzdem.
+4. **Nach den Abschieden:** Die Oberfläche wird frei. Ist der Laptop noch kaputt
+   (`UB::IsLaptopBroken()`, Quest 24 läuft), setzt `OnGoodbyesDone()` den flüchtigen Merker
+   `UB::NoteLaptopBrokenAtEnd()` und blendet zum Abspann aus (`FadeOutToUBCredits()`). Sonst blendet
+   es zum Laptop aus (`FadeOutToUBEndLaptop()`: `InternalLeaveTacticalScreen(LAPTOP_SCREEN)`, dann
+   `UB::AddEndGameMail()`), direkt aus der Taktikansicht, nie über die Karte.
+5. **Glückwunsch-Mails** (`UB::EndGameMail()`, wie `HandleAddingTheEndGameEmails`): Absender Enrico,
+   Zeit `GetWorldTotalMin()`, sechs Fassungen in `email25.edt` (`MAIL_CONGRATS…` in `UB_EMail.h`,
+   Anfang 44, 48, 53, 59, 65, 70, Längen 4, 5, 6, 6, 5, 5, lückenlos von `MAIL_PILOT_FOUND` bis
+   `MAIL_AIM_DISCOUNT`). Eingaben: Miguel lebt (Fakt 414 falsch, ohne Import immer), Manuel lebt,
+   Manuel angeworben.
+6. **Laptop am Ende:** ganz benutzbar (Mails lesen, Seiten ansehen). Jeder Ausgang
+   (`LeaveLapTopScreen`: ESC, Netzschalter, auch per Tippen) führt, solange `UB::IsEndingUnderway()`,
+   zum Abspann, vor der Sonderbehandlung von `gfNewGameLaptop` und ohne den Übergang zur Karte.
+   `ExitLaptop` ruft danach `ReStartingGame()`. Speichern bleibt gesperrt (`CanGameBeSaved`, seit 3c).
+7. **Abspann ohne Laptop:** Der Abspann nimmt den Merker beim Öffnen einmal
+   (`UB::TakeNoLaptopCredits()`) und liest dann zuerst `binarydata/nolaptop.edt` (305 Zeilen zu 80
+   Zeichen, `EDTFile::NOLAPTOP`, nur in den UB-Daten). Am Dateiende ohne Taste oder bei ESC oder
+   Tippen geht er mit `credits.edt` ab Zeile 0 weiter, ohne die laufenden Zeilen zu löschen; ESC oder
+   Tippen im gewöhnlichen Teil beendet ihn. Der Abspann nach dem Laptop am Ende und der aus dem
+   Hauptmenü sind die gewöhnlichen. Fehlt `nolaptop.edt` in den Daten, kommt der gewöhnliche
+   Abspann mit einer Warnung im Protokoll (vorher öffnete sich gar kein Abspann).
+8. **Danach:** Hauptmenü. `UB::ResetEnding()` (Wartezeit nach dem Schalter, Abschiede, Merker
+   NOLAPTOP) läuft in `InitNewGame` und nach dem Laden. `IsEndingUnderway()` bleibt im Hauptmenü nach
+   dem Abspann wahr (Spielstandzustand `ub.quest.ending`), bis ein Spiel beginnt oder geladen wird;
+   ohne Folgen.
+
+**Entscheidungen.**
+
+1. **Die 2 Sekunden** (offener Punkt aus 5a): Beide 2-s-Wartezeiten des Endes laufen auf der Spieluhr
+   (`UB::ENDING_DELAY_MS` über `GetJA2Clock()`, `UB::GOODBYES_DELAY_MS`, vorher `CREDITS_DELAY_MS`,
+   über `SetCustomizableTimerCallbackAndDelay`), weil die Weltuhr bei gesperrter Oberfläche steht.
+   `DQ_START_EVERYONE_TALKING_AT_END_OF_GAME` und `DQ_FADE_OUT_TO_END_GAME_CINEMATIC` werden nie
+   eingeplant (Zweig „not used“ in `UB::SayDelayedMercQuote`).
+2. **Gesichter beim Sprechen:** Die Sonderbehandlung in `Faces.cc` (`fTalking && IN_ENDGAME_SEQUENCE`)
+   gilt mit UB, solange die Abschiede laufen (`UB::AreGoodbyesUnderway()`: von `SayGoodbyes()` bis
+   `OnGoodbyesDone()`). `IN_ENDGAME_SEQUENCE` selbst bleibt mit UB ungesetzt (3c).
+3. **Zeile 0 der Abspanndateien:** Mit UB liest der Abspann jede Datei ab Zeile 0, der Steuerzeile
+   (Farben, Abstände, Tempo, Abschnitt), wie das Original, auch den gewöhnlichen Abspann von UB. JA2
+   liest weiter ab Zeile 1 (siehe „Grenzen“).
+4. **Nicht übernommen:** `fPlayerFinishedTheGame` und der Code `Q` (Sprüche im Abspann), wie 3c
+   Entscheidung 10; weder `credits.edt` noch `nolaptop.edt` von UB enthalten `Q`.
+
+**Fehler des Originals, hier behoben** (im Code vermerkt):
+
+- **Abschiede nur von Söldnern, die sprechen können:** Das Original stellt Abschiedszeilen für jeden
+  lebenden Söldner ein, auch ohne Gesicht oder unterwegs. So eine Zeile spielt nie und hält die
+  Warteschlange und damit das Ende für immer an (Ablauf 3).
+- **Zeile 0 der Abspanndateien** mit UB (Entscheidung 3): Der Fork übersprang sie; in `nolaptop.edt`
+  fehlten sonst Tempo und Beginn des Abschnitts, nach dem Wechsel in `credits.edt` dessen Abstände.
+
+**Fehler von JA2, hier behoben (auch ohne UB):** Ein Tippen verlässt den Abspann (5f80b7b98, in
+`ios-port` als 514f2b37d). Der Abspann ließ sich nur mit ESC verlassen, auf dem iPad also gar nicht
+(bis zur letzten Zeile warten). Jetzt beendet ein Tippen ihn wie ESC (nur Finger,
+`MSYS_CALLBACK_REASON_TFINGER_UP`; Mausklicks bleiben wirkungslos wie bisher; ein Tippen auf ein
+Gesicht zeigt weiter den Namen). Das Tippen wird im Mausbereich nur vermerkt und mit den Tasten
+behandelt, weil die Mausbereiche im Bild vor dem Bildschirm laufen und ein dortiges Verlassen den
+Abspann sofort neu betreten würde. Nach `ios-port` übernommen ist nur `Credits.cc`. Die Nachricht von
+514f2b37d nennt eine Änderung am Selbsttest `ending`, die der Commit nicht enthält (den Selbsttest
+gibt es auf `ios-port` nicht); er ist schon gepusht und bleibt so.
+
+**Wie ausgeliefert:**
+
+- Das ganze Team spricht, auch Söldner in anderen Sektoren (im Selbsttest Grunty in H7).
+- Ein nie angeworbener, getöteter Manuel bekommt die Mail für einen nie angeworbenen (12b, ohne
+  Trauer um Manuel). Ohne Import (Fakt 414 immer falsch, Miguel lebt) kommen nur 12b, 12c und 12d vor;
+  12a, 12e und 12f bleiben in der Tabelle.
+- Der Laptop am Ende ist ganz benutzbar.
+- ESC im Teil von `nolaptop.edt` wechselt nur zum gewöhnlichen Abspann, erst die zweite beendet ihn.
+- Während der Abschiede ist die Oberfläche gesperrt: LEERTASTE und ESC tun nichts, RÜCKTASTE beendet
+  den laufenden Spruch (die Warteschlange bleibt), ein Tippen auf das Gesicht (Popup) beendet ihn,
+  sobald er 500 ms lief.
+
+**Abweichungen:**
+
+- Die 2 s laufen auf der Spieluhr statt auf der Weltuhr (Entscheidung 1).
+- Gesichter: Im Original bleibt `IN_ENDGAME_SEQUENCE` bis zum Abspann gesetzt, auch im Laptop am Ende.
+  Hier gilt die Sonderbehandlung nur während der Abschiede; im Laptop spricht kein Söldnergesicht
+  (`EnterLaptop` ruft `StopAnyCurrentlyTalkingSpeech`), das hat also keine Folgen.
+- Fehlt `nolaptop.edt`, kommt der gewöhnliche Abspann (Ablauf 7).
+
+**Spielstände.** `UB::STATE_VERSION` bleibt 15, die Mod 0.15.0. Nach Regel 2 ist kein Schritt nötig:
+keine neuen Schlüssel unter `ub.`, keine Einrichtung außerhalb von `ub.*` beim neuen Spiel oder an
+einem einmaligen Auslöser, keine Änderung an `NPC.cc` oder den Skripten. Alles Neue ist flüchtig
+(der Merker NOLAPTOP wie `gfPlayersLaptopWasntWorkingAtEndOfGame` des Originals, die Abschiede), denn
+ab dem Schalter lässt sich nicht speichern: Der Selbsttest `ending` prüft das in K16 und im Laptop am
+Ende. `migration` liest weiter die Versionen 11 bis 15.
+
+**Grenzen.**
+
+- **Zeile 0 des JA2-Abspanns:** Der Fork überspringt in JA2 die Zeile 0 von `credits.edt` (Farben,
+  Abstände, Tempo, erster Abschnitt). Das zu beheben würde das Tempo des JA2-Abspanns sichtbar ändern;
+  offen als Frage an den Nutzer ([naechste-schritte.md](naechste-schritte.md)).
+- Nur headless geprüft, nicht im Bild: die Gesichter der Söldner in anderen Sektoren im Popup und
+  der Wechsel von `nolaptop.edt` zu `credits.edt` (Farben, Abstände ab der Steuerzeile 0).
+- Ein Laden mitten in den Abschieden oder in der Wartezeit ist bei gesperrter Oberfläche nicht
+  erreichbar; `ResetEnding()` sichert es trotzdem ab, und der Selbsttest prüft das mit einem
+  absichtlich stehen gelassenen Merker vor dem neuen Spiel und vor dem Laden.
+- Kommen ein Tippen und ESC (oder zwei ESC) im selben Bild während `nolaptop.edt`, endet der Abspann
+  ganz, wie zwei ESC im Original.
+- Den Rückfall ohne `nolaptop.edt` prüft kein Selbsttest (alle bekannten UB-Daten haben die Datei);
+  von Hand mit einem falschen Dateinamen geprüft.
+- `hiring` mit UB läuft ab und zu in die Frist („not finished after 9000 frames“, auch in 5d gesehen),
+  ohne Bezug zum Ende.
+- `ending-video` gibt es nur mit UB; mit `-` überspringt das Skript ihn (Exit 77).
+
+Prüfung: Unit-Tests `UBEndGame.*`; die Selbsttests `ending`, `ending-video`, `ending-missing` und
+`missileswitch` mit UB und `ending`, `missileswitch` mit `-` (README) und die Sichtprüfung (Ton und
+Untertitel der Abschiede, Gesichter beim Sprechen, Laptop mit Enricos Mail, NOLAPTOP-Text, Tempo und
+Wechsel, ESC und Tippen).
 
 ## Etappe 5e: Söldner-Zitate und Morris
 
@@ -1543,7 +1678,8 @@ Bekannte Grenzen:
   Textfensters eines Söldners, ohne die Verzögerung des Originals. Seit 5e liest ein Söldner mit den
   Sprüchen von UB sie vor, das Fenster bleibt der Weg ohne ihn (nach 1 s).
 - **Kein Laptop und keine Abschiedszitate** am Ende (Etappe 5). Nach K16 folgt immer gleich der
-  Abspann.
+  Abspann. Seit 5f verabschieden sich die Söldner, danach kommt der Laptop mit Enricos Mail oder,
+  mit kaputtem Laptop, der Abspann mit `nolaptop.edt`, siehe „Etappe 5f“.
 - **Kein Video des Endes** bis Etappe 3d. Der Bildschirm blendet aus und K16 wieder ein. Seit 3d
   spielt dazwischen das Video, wenn es umgewandelt ist.
 - **Die Zeiger auf Schaltpult und Feld 14744** nach dem Lesen der Notiz: Der zweite kommt nach
@@ -1768,8 +1904,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 
 | Priorität | erledigt | schon vorhanden | offen | weggelassen |
 |---|---|---|---|---|
-| 1 | 19 | 5 | 7 | 0 |
-| 2 | 78 | 2 | 20 | 2 |
+| 1 | 20 | 5 | 6 | 0 |
+| 2 | 80 | 2 | 18 | 2 |
 | 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
 
 ### Priorität 1
@@ -1800,7 +1936,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH128 | 62538090 | Campaign/Sectors | no omerta | erledigt | Omerta hat in UB keine Sektoren (92e840de2), die Abfrage in `Player_Command.cc` greift nie |
 | PATCH128 | d903dcc0 | Campaign/Sectors | no omerta | erledigt | Wie oben, die Abfrage in `Keys.cc` greift nie |
 | PATCH140 | 9380b39c | Campaign/NPC | Logic related to NPC Morris | erledigt | Morris in L15-3 mit seiner Notiz (3e15f824f), Notiz öffnet das Schaltpult (b373443f3). Gespräch, Drohung, Tod und die vorgelesene Notiz (c7ced9ef1, b8f028eb3) |
-| PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | offen | Teilweise: Start, Zustand im Spielstand, Geld in H9 und I10 (9a19a460f), Schalter und Ende bis zum Abspann (ed4726654, 646a5bd0c). Das Video des Endes (97d5423cd). Laptop und Abschiedszitate Etappe 5 |
+| PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | erledigt | Start (seit 3a über `UB::StartMainQuest`), Zustand im Spielstand, Geld in H9 und I10 (9a19a460f), Schalter und Ende bis zum Abspann (ed4726654, 646a5bd0c). Das Video des Endes (97d5423cd). Abschiede, Laptop mit Enricos Mail und Abspann ohne Laptop (a0124d4d6, f34175ec2, 713e860f0) |
 | PATCH141 | 608bdd8c | Campaign/Sectors | CAMPAIGN - more power generator fan logic | erledigt | Anhalten, Anlaufen, Sprengen, Durchgang (6065835ce, a86b311ce). Ohne Zitate und Töne, Grafik nur getauscht |
 | PATCH141 | 63ddc4f2 | Campaign/Sectors | PowerGen sector logic | erledigt | Wie oben, dazu Gegner im Tunnel (a86b311ce) |
 | PATCH166 | 7f55d90a | Campaign/Sectors | Campaign - sector modification | erledigt | Geld in H9 und I10, Ventilator in J13 beim Laden (9a19a460f, 6065835ce), befestigte Tür beim Betreten von K15-1 (e49959194), Gegner in K15-1 nach Lärm am Tor (21947dbb8), Schaltpult in L15-3 beim Betreten und Laden (b373443f3) |
@@ -1880,8 +2016,8 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH131 | ba88eab1 | Campaign/Sectors | removed handling related to vanilla towns | erledigt | Städte ohne Sektoren (92e840de2), ohne Loyalität, Miliz und Minen (7474e2d43) |
 | PATCH132 | 70809a14 | ArmsDealer | changed shops/armsdealer | erledigt | Regeln für Betty und Raul (c514f9531). Bobby Rays Teil entfällt, Bobby Ray ist mit UB aus. Zitate und Preissonderfälle (09b3549f1, 8276b0f3b) |
 | PATCH133 | 8e69b485 | ArmsDealer | changed shopkeeper cash handling | erledigt | Keine tägliche Kassenauffüllung (c514f9531). Die Wache im Handelsbildschirm ist im Fork toter Code und fehlt |
-| PATCH134 | ca2beb4f | Campaign/Endgame | endgame sequence | offen | Teilweise: Ende über K16 bis zum Abspann von UB, Speichern und Karte gesperrt (646a5bd0c). Video des Endes (97d5423cd). Laptop und Abschiedszitate Etappe 5 |
-| PATCH134 | e413c286 | Campaign/Endgame | endgame sequence | offen | Wie oben |
+| PATCH134 | ca2beb4f | Campaign/Endgame | endgame sequence | erledigt | Ende über K16 bis zum Abspann von UB, Speichern und Karte gesperrt (646a5bd0c). Video des Endes (97d5423cd). Abschiede (a0124d4d6), Laptop mit Enricos Mail (f34175ec2), Abspann mit `nolaptop.edt` (713e860f0) |
+| PATCH134 | e413c286 | Campaign/Endgame | endgame sequence | erledigt | Wie oben |
 | PATCH135 | c6b4f522 | Campaign/Quests | disable some irrelevant vanilla quests and events | erledigt | Schalter `arulco_events` (442078037) |
 | PATCH136 | 1bfb4e0d | StrategicAI | adjustment for enemy difficulty | erledigt | Ortswerte, Faktoren und Werte nach Schwierigkeit (39e56c6c3), je Gegner nur einmal (5dea570ec). Der Abzug für Mineneinkommen fällt mit dem Schalter `campaign_mine_income` weg, den Bonus für importierte Söldner gibt es nicht |
 | PATCH136 | 2ba45ed0 | StrategicAI | adjust enemy difficulty by team's exp level | erledigt | Erfahrungsstufe nach dem Laden eines Sektors (39e56c6c3), je Gegner nur einmal (5dea570ec) |
