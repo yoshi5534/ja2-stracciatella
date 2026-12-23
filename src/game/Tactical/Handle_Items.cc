@@ -36,6 +36,7 @@
 #include "Soldier_Functions.h"
 #include "FOV.h"
 #include "MessageBoxScreen.h"
+#include "PreBattle_Interface.h"
 #include "Explosion_Control.h"
 #include "SkillCheck.h"
 #include "Campaign.h"
@@ -2303,6 +2304,24 @@ SOLDIERTYPE* VerifyGiveItem(SOLDIERTYPE* const pSoldier)
 }
 
 
+/* A merc is about to warn of enemies that have just arrived in the sector,
+ * and the prebattle interface comes up once the quote is over. It cannot come
+ * up from the trade screen, the game would crash. So the dealer does not
+ * trade: the merc keeps the item, as the trade screen would give it back to
+ * him, and both are free to act in the battle. */
+static void KeepItemBeforeBattle(SOLDIERTYPE& s, SOLDIERTYPE& dealer, OBJECTTYPE item, INT8 const inv_pos)
+{
+	if (inv_pos == NO_SLOT)
+	{
+		// Nothing holds it any more
+		AddItemToPool(s.sGridNo, &item, VISIBLE, s.bLevel, 0, -1);
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(TacticalStr[ITEM_HAS_BEEN_PLACED_ON_GROUND_STR], GCM->getItem(item.usItem)->getShortName()));
+	}
+	dealer.uiStatusFlags &= ~SOLDIER_ENGAGEDINACTION;
+	s.uiStatusFlags &= ~SOLDIER_ENGAGEDINACTION;
+}
+
+
 void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 {
 	INT8 bInvPos;
@@ -2359,6 +2378,11 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 
 			if ( NPCHasUnusedRecordWithGivenApproach( pTSoldier->ubProfile, APPROACH_BUYSELL ) )
 			{
+				if (fDisableMapInterfaceDueToBattle)
+				{
+					KeepItemBeforeBattle(*pSoldier, *pTSoldier, TempObject, bInvPos);
+					return;
+				}
 				TriggerNPCWithGivenApproach(pTSoldier->ubProfile, APPROACH_BUYSELL);
 				return;
 			}
@@ -2371,6 +2395,11 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 			}*/
 			else if ( !NPCWillingToAcceptItem( pTSoldier->ubProfile, pSoldier->ubProfile, &TempObject ) )
 			{
+				if (fDisableMapInterfaceDueToBattle)
+				{
+					KeepItemBeforeBattle(*pSoldier, *pTSoldier, TempObject, bInvPos);
+					return;
+				}
 
 				//Enter the shopkeeper interface
 				EnterShopKeeperInterfaceScreen( pTSoldier->ubProfile );
