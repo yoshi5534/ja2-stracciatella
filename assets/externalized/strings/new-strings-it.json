@@ -17,6 +17,8 @@
         "You fit Betty's transmitter to your laptop. It can reach the internet again.",
         "Without the antenna of your laptop nobody new can be hired, and no merc is left. Load a saved game or start a new one.",
         "Miguel Cordona",
+        "%s will join for a one-time payment of %s. Do you pay?",
+        "You don't have enough money to pay %s.",
 
         "__last_one"
 ]

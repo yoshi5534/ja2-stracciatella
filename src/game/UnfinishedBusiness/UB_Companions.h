@@ -3,6 +3,8 @@
 #include "Directories.h"
 #include "Types.h"
 
+#include <string_theory/string>
+
 #include <optional>
 #include <vector>
 
@@ -94,6 +96,30 @@ namespace UB
 	/** RecruitRPC is about to put the character on the team: Tex comes
 	 * with his camouflage, also when he joins without action 309. */
 	void BeforeRPCRecruited(UINT8 profile);
+
+	/** The question of actions 211 and 212: the character joins for a
+	 * one-time fee, his salary in the profile, not for a daily salary as in
+	 * Jagged Alliance 2. */
+	ST::string HireForFeePrompt(UINT8 profile);
+
+	/** The player has answered the question of HireForFeePrompt() (Interface
+	 * Dialogue.c of the original). Yes with the money: the fee is booked,
+	 * the character's record 1 lets him join, and for Biggens fact 421 is
+	 * set. Yes without the money: nothing is booked, and the next frame of
+	 * the tactical view tells the player, see ShowPendingCannotAffordBox().
+	 * No: the character's record 0. */
+	void OnPayingRPCAnswered(UINT8 profile, bool yes);
+
+	/** Called every frame of the tactical view: if the player has just
+	 * agreed to a fee without the money, a box tells so, and its closing
+	 * brings the character's record 0. The original always took Biggens'
+	 * record here, also for the other scripts that ask (68 and 115). Not
+	 * saved: the box comes in the frame after the answer. */
+	void ShowPendingCannotAffordBox();
+
+	/** The fan in J13 has stopped: with Biggens on the team at this moment,
+	 * fact 423 (Ja25_Tactical.c of the original). */
+	void OnFanStopped();
 
 	/** The merc leaves the team for good (StrategicRemoveMerc): Tex takes
 	 * off his camouflage and gets back the second trait he had before it,

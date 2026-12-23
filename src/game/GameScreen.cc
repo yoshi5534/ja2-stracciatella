@@ -47,6 +47,7 @@
 #include "EditScreen.h"
 #include "Logger.h"
 #include "GameSettings.h"
+#include "UB_Companions.h"
 #include "UB_GameStart.h"
 #include "UB_MainQuest.h"
 #include "UB_StrategicAI.h"
@@ -437,6 +438,7 @@ ScreenID MainGameScreenHandle(void)
 		{
 			UB::HandleCrashScene();
 			UB::HandleEnding();
+			UB::ShowPendingCannotAffordBox();
 		}
 	}
 

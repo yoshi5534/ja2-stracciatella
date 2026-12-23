@@ -1758,7 +1758,7 @@ constexpr Test TESTS[] = {
 	// Without Unfinished Business waits for the helicopter to drop the squad
 	// and leave; enters H10, I9 and I10, with Unfinished Business in three
 	// new games
-	{ "recruit", RecruitStep, 4 * MAX_FRAMES },
+	{ "recruit", RecruitStep, 6 * MAX_FRAMES },
 	// Waits for the helicopter of Jagged Alliance 2 to drop the squad, with
 	// Unfinished Business three new games and for Tex to come out of
 	// Betty's toilet

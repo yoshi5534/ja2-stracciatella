@@ -370,39 +370,6 @@ void CheckMercSiteAtStart()
 }
 
 
-/** An entry of the finances */
-struct FinanceRecord { UINT8 code; UINT8 second_code; INT32 amount; };
-constexpr UINT32 FINANCE_RECORD_SIZE = 1 + 1 + 4 + 4 + 4;
-
-
-/** The size of the finances, to find the records that come later */
-UINT32 FinanceFileSize()
-{
-	AutoSGPFile f(GCM->tempFiles()->openForReading(FINANCES_DATA_FILE));
-	return f->size();
-}
-
-
-/** The entries of the finances from the given size of the file on */
-std::vector<FinanceRecord> FinanceRecordsSince(UINT32 const size)
-{
-	AutoSGPFile f(GCM->tempFiles()->openForReading(FINANCES_DATA_FILE));
-	std::vector<FinanceRecord> records;
-	BYTE data[FINANCE_RECORD_SIZE];
-	for (UINT32 pos = size; pos + sizeof(data) <= f->size(); pos += sizeof(data))
-	{
-		f->seek(pos, FILE_SEEK_FROM_START);
-		f->read(data, sizeof(data));
-		FinanceRecord r;
-		r.code        = data[0];
-		r.second_code = data[1];
-		r.amount      = INT32(UINT32(data[6]) | UINT32(data[7]) << 8 | UINT32(data[8]) << 16 | UINT32(data[9]) << 24);
-		records.push_back(r);
-	}
-	return records;
-}
-
-
 /** The last entry of the finances */
 FinanceRecord LastFinanceRecord()
 {

@@ -33,6 +33,10 @@ enum NewStrings
 	NS_NO_MERCS_AND_NO_LAPTOP,
 	// Unfinished Business: the sender of Miguel's mails, a name in the code of the original
 	NS_UB_MAIL_SENDER_MIGUEL,
+	// Unfinished Business: the question of actions 211/212, a one-time fee instead of a daily salary (nickname, amount)
+	NS_UB_HIRE_FOR_ONE_TIME_FEE,
+	// Unfinished Business: the player has agreed to the fee but has not got the money (nickname)
+	NS_UB_CANNOT_AFFORD_NPC,
 
 	NS__LAST
 };

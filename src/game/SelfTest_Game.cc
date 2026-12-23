@@ -5,6 +5,8 @@
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "Faces.h"
+#include "FileMan.h"
+#include "Finances.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "Game_Events.h"
@@ -409,4 +411,30 @@ void SelfTest::CheckCharacterOnMap(UINT8 const profile, ST::string const& who)
 	Check(sector == gWorldSector, ST::format("{} has {} as his sector, not {}", who, gWorldSector.AsShortString(),
 		sector.IsValid() ? sector.AsShortString() : ST::string("none")));
 	Check(CharacterOnMap(profile) != nullptr, ST::format("{} stands in {}, alive and not on the team", who, gWorldSector.AsShortString()));
+}
+
+
+UINT32 SelfTest::FinanceFileSize()
+{
+	AutoSGPFile f(GCM->tempFiles()->openForReading(FINANCES_DATA_FILE));
+	return f->size();
+}
+
+
+std::vector<SelfTest::FinanceRecord> SelfTest::FinanceRecordsSince(UINT32 const size)
+{
+	AutoSGPFile f(GCM->tempFiles()->openForReading(FINANCES_DATA_FILE));
+	std::vector<FinanceRecord> records;
+	BYTE data[FINANCE_RECORD_SIZE];
+	for (UINT32 pos = size; pos + sizeof(data) <= f->size(); pos += sizeof(data))
+	{
+		f->seek(pos, FILE_SEEK_FROM_START);
+		f->read(data, sizeof(data));
+		FinanceRecord r;
+		r.code        = data[0];
+		r.second_code = data[1];
+		r.amount      = INT32(UINT32(data[6]) | UINT32(data[7]) << 8 | UINT32(data[8]) << 16 | UINT32(data[9]) << 24);
+		records.push_back(r);
+	}
+	return records;
 }

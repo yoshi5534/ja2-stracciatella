@@ -85,6 +85,9 @@ static MessageBoxStyle const g_msg_box_style[] =
 static_assert(NUMBER_OF_MSG_BOX_STYLES == std::size(g_msg_box_style));
 
 
+void (*gOnMessageBox)(ST::string const& text) = nullptr;
+
+
 void DoMessageBox(MessageBoxStyleID ubStyle, const ST::string& str, ScreenID uiExitScreen, MessageBoxFlags usFlags, MSGBOX_CALLBACK ReturnCallback, const SGPBox* centering_rect)
 {
 	pOldMousePosition = GetMousePos();
@@ -95,6 +98,7 @@ void DoMessageBox(MessageBoxStyleID ubStyle, const ST::string& str, ScreenID uiE
 	SetCurrentCursorFromDatabase(CURSOR_NORMAL);
 
 	if (gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS) return;
+	if (gOnMessageBox) gOnMessageBox(str);
 
 	Assert(ubStyle >= 0 && ubStyle < NUMBER_OF_MSG_BOX_STYLES);
 	auto const& style{ g_msg_box_style[ubStyle] };

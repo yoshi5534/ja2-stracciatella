@@ -33,6 +33,7 @@
 #include "TileDat.h"
 #include "TileDef.h"
 #include "Timer_Control.h"
+#include "UB_Companions.h"
 #include "UB_StrategicAI.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
@@ -272,6 +273,7 @@ void UB::OnSoldierDied(SOLDIERTYPE const& s)
 	if (!StopFan(state, gTacticalStatus.uiFlags & INCOMBAT)) return;
 	SaveMainQuestState(state);
 	SetFactTrue(FACT_FAN_STOPPPED);
+	OnFanStopped();
 
 	// The exit goes into the map temp file as well. When the fan runs again, it
 	// stays there and ApplyFanToLoadedMap() removes it, as in the original.

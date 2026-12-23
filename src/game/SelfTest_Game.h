@@ -7,6 +7,8 @@
 
 #include <string_theory/string>
 
+#include <vector>
+
 /** Steps that several self tests share. See SelfTest.h, only for builds with unit tests. */
 namespace SelfTest
 {
@@ -75,4 +77,16 @@ namespace SelfTest
 	/** The character stands in the loaded sector, which his profile has,
 	 * alive and not on the team */
 	void CheckCharacterOnMap(UINT8 profile, ST::string const& who);
+
+	/** An entry of the finances */
+	struct FinanceRecord { UINT8 code; UINT8 second_code; INT32 amount; };
+	constexpr UINT32 FINANCE_RECORD_SIZE = 1 + 1 + 4 + 4 + 4;
+	/** The balance in front of the entries */
+	constexpr UINT32 FINANCE_HEADER_SIZE = 4;
+
+	/** The size of the finances, to find the records that come later */
+	UINT32 FinanceFileSize();
+
+	/** The entries of the finances from the given size of the file on */
+	std::vector<FinanceRecord> FinanceRecordsSince(UINT32 size);
 }

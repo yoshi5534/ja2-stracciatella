@@ -1,10 +1,12 @@
 #include "SelfTest_PowerPlant.h"
+#include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
 #include "Animation_Control.h"
 #include "Campaign_Types.h"
+#include "Dialogue_Control.h"
 #include "Exit_Grids.h"
 #include "Explosion_Control.h"
 #include "Facts.h"
@@ -21,6 +23,7 @@
 #include "SaveLoadGameStates.h"
 #include "Soldier_Add.h"
 #include "Soldier_Ani.h"
+#include "Soldier_Profile.h"
 #include "Soldier_Control.h"
 #include "Soldier_Init_List.h"
 #include "Soldier_Tile.h"
@@ -533,6 +536,7 @@ bool SelfTest::FanStep(int const difficulty)
 
 			// The fan stops and the turns go by
 			StopFanByKilling();
+			Check(!CheckFact(FACT_BIGGENS_ON_TEAM_AND_FAN_STOPPED, 0), "the fan stops without Biggens on the team, fact 423 stays false");
 			for (int i = 1; i < turns; ++i)
 			{
 				EndTurn();
@@ -575,7 +579,14 @@ bool SelfTest::FanStep(int const difficulty)
 		case LOADED_BEFORE_STOP:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(gTacticalStatus.uiFlags & INCOMBAT, "the battle goes on after loading");
+			// This time Biggens is on the team when the fan stops
+			Check(!CheckFact(FACT_BIGGENS_ON_TEAM_AND_FAN_STOPPED, 0), "fact 423 is false before the fan stops");
+			AddDealer(UB::BIGGENS);
+			Check(RecruitRPC(UB::BIGGENS), "Biggens joins the team");
+			// The greetings, which the test recruit checks
+			EmptyDialogueQueue();
 			StopFanByKilling();
+			Check(CheckFact(FACT_BIGGENS_ON_TEAM_AND_FAN_STOPPED, 0), "the fan stops with Biggens on the team, which sets fact 423");
 			Save("stopped");
 			Load("stopped");
 			phase = LOADED_STOPPED;

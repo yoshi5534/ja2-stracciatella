@@ -82,6 +82,7 @@
 #include "Text.h"
 #include "TileDat.h"
 #include "Timer_Control.h"
+#include "UB_Companions.h"
 #include "UB_Dialogue.h"
 #include "UnfinishedBusiness.h"
 #include "UILayout.h"
@@ -4171,6 +4172,13 @@ static UINT16 gusDialogueMessageBoxType;
 static void DialogueMessageBoxCallBack(MessageBoxReturnValue);
 
 
+/** Actions 211 and 212, which ask whether the player pays the character */
+static bool IsAskAboutPayingRPC(UINT16 const action)
+{
+	return action == NPC_ACTION_ASK_ABOUT_PAYING_RPC || action == NPC_ACTION_ASK_ABOUT_PAYING_RPC_WITH_DAILY_SALARY;
+}
+
+
 static void StartDialogueMessageBox(UINT8 ubProfileID, UINT16 usMessageBoxType)
 {
 	INT32   iTemp;
@@ -4178,6 +4186,11 @@ static void StartDialogueMessageBox(UINT8 ubProfileID, UINT16 usMessageBoxType)
 	ST::string zTemp2;
 
 	gusDialogueMessageBoxType = usMessageBoxType;
+	if (UB::IsActive() && IsAskAboutPayingRPC(usMessageBoxType))
+	{
+		DoMessageBox(MSG_BOX_BASIC_STYLE, UB::HireForFeePrompt(ubProfileID), GAME_SCREEN, MSG_BOX_FLAG_YESNO, DialogueMessageBoxCallBack, NULL);
+		return;
+	}
 	switch( gusDialogueMessageBoxType )
 	{
 		case NPC_ACTION_ASK_ABOUT_ESCORTING_EPC:
@@ -4251,6 +4264,12 @@ static void DialogueMessageBoxCallBack(MessageBoxReturnValue const ubExitValue)
 	SOLDIERTYPE *pSoldier;
 
 	ubProfile = gpDestSoldier->ubProfile;
+
+	if (UB::IsActive() && IsAskAboutPayingRPC(gusDialogueMessageBoxType))
+	{
+		UB::OnPayingRPCAnswered(ubProfile, ubExitValue == MSG_BOX_RETURN_YES);
+		return;
+	}
 
 	switch( gusDialogueMessageBoxType )
 	{

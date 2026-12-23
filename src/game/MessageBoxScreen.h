@@ -93,6 +93,9 @@ extern ST::string gzUserDefinedButton2;
  * ReturnCallback Callback for return. Can be NULL. Receives a MessageBoxReturnValue defined above.
  * pCenteringRect Rect to center in. Can be NULL */
 void DoMessageBox(MessageBoxStyleID ubStyle, const ST::string& str, ScreenID uiExitScreen, MessageBoxFlags usFlags, MSGBOX_CALLBACK ReturnCallback = nullptr, const SGPBox* centering_rect = nullptr);
+/** If set, DoMessageBox() calls it with the text of every box it opens. For
+ * the self test. */
+extern void (*gOnMessageBox)(ST::string const& text);
 void DoScreenIndependantMessageBox(const ST::string& msg, MessageBoxFlags flags, MSGBOX_CALLBACK callback);
 
 //wrappers for other screens
