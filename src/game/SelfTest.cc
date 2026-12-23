@@ -53,6 +53,7 @@
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "GameSettings.h"
+#include "Handle_Items.h"
 #include "Handle_UI.h"
 #include "History.h"
 #include "Interface_Panels.h"
@@ -311,6 +312,69 @@ bool NewGameStep()
 			ST::format("the strategic AI starts at 1860, not {} and {}", state.last_battle, state.last_check));
 		Check(UB::AttackTarget(UB::OwnedSectors()) == 0u, "the crash site would be attacked");
 	}
+	return true;
+}
+
+
+/** Items on a tile without items near the first merc, seen as a merc sees
+ * what an enemy has dropped: the pile flashes */
+GridNo FlashingPile()
+{
+	GridNo const near = FirstMerc().sGridNo;
+	GridNo tile = NOWHERE;
+	for (INT16 d = 1; d <= 5 && tile == NOWHERE; ++d)
+	{
+		for (GridNo const t : { near + d, near - d, near + d * WORLD_COLS, near - d * WORLD_COLS })
+		{
+			if (t < 0 || t >= WORLD_MAX || GetItemPool(t, 0)) continue;
+			tile = t;
+			break;
+		}
+	}
+	Check(tile != NOWHERE, ST::format("there is a tile without items near the first merc on {}", near));
+	OBJECTTYPE o;
+	CreateItem(FIRSTAIDKIT, 100, &o);
+	tile = GetWorldItem(AddItemToPool(tile, &o, INVISIBLE, 0, 0, -1)).sGridNo;
+	Check(SetItemsVisibilityOn(tile, 0, INVISIBLE, TRUE), "the merc sees the first item");
+	// More falls on the pile while it still flashes, as when a second
+	// enemy dies there
+	CreateItem(FIRSTAIDKIT, 100, &o);
+	Check(GetWorldItem(AddItemToPool(tile, &o, INVISIBLE, 0, 0, -1)).sGridNo == tile, "the second item is on the pile");
+	Check(SetItemsVisibilityOn(tile, 0, INVISIBLE, TRUE), "the merc sees the second item");
+	return tile;
+}
+
+
+/** A pile of items flashes once, however often it was seen, and no longer
+ * after it is gone: picked up, or left behind with the sector. Else the
+ * locator kept the pile after it had been freed, and drew it in a later
+ * sector (an assert in RenderTopmostFlashingItems). */
+bool FlashItemsStep()
+{
+	static bool started = false;
+	if (!started)
+	{
+		StartNewGame();
+		HireMercs(0, NUM_HIRED);
+		SetPendingNewScreen(MAP_SCREEN);
+		started = true;
+		return false;
+	}
+	if (!Land()) return false;
+
+	UINT32 const before = CountFlashingItemPools();
+	GridNo const tile = FlashingPile();
+	Check(CountFlashingItemPools() == before + 1,
+		ST::format("the pile seen twice flashes once, {} piles flash instead of {}", CountFlashingItemPools(), before + 1));
+	while (ITEM_POOL const* const ip = GetItemPool(tile, 0)) RemoveItemFromPool(GetWorldItem(ip->iItemIndex));
+	Check(CountFlashingItemPools() == before,
+		ST::format("the pile taken away flashes no more, {} piles flash instead of {}", CountFlashingItemPools(), before));
+
+	FlashingPile();
+	// As on leaving the sector
+	TrashWorldItems();
+	Check(CountFlashingItemPools() == 0,
+		ST::format("nothing flashes once the items of the sector are gone, {} piles flash", CountFlashingItemPools()));
 	return true;
 }
 
@@ -1873,6 +1937,8 @@ constexpr Test TESTS[] = {
 	{ "history", HistoryStep },
 	{ "profiles", ProfilesStep },
 	{ "items", ItemsStep },
+	// A pile of items flashes once and no longer after it has gone
+	{ "flashitems", FlashItemsStep },
 	{ "characters", CharactersStep },
 	{ "shooting", ShootingStep },
 	{ "saveload", SaveLoadStep },

@@ -2162,6 +2162,17 @@ static void SetItemPoolLocator(ITEM_POOL* pItemPool, ITEM_POOL_LOCATOR_HOOK Call
 }
 
 
+UINT32 CountFlashingItemPools()
+{
+	UINT32 n = 0;
+	FOR_EACH(ITEM_POOL_LOCATOR const, i, FlashItemSlots)
+	{
+		if (i->pItemPool) ++n;
+	}
+	return n;
+}
+
+
 void RemoveFlashItemSlot(ITEM_POOL const* const ip)
 {
 	FOR_EACH(ITEM_POOL_LOCATOR, i, FlashItemSlots)

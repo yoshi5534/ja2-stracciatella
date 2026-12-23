@@ -858,8 +858,8 @@ void CheckGateHint()
 }
 
 
-/** An enemy turns up in K15, without anything to drop when he dies: items
- * that flash on the ground when the squad leaves would outlast the map. */
+/** An enemy turns up in K15. What he drops when he dies still flashes when
+ * the squad leaves, which once outlasted the map (flashitems). */
 SOLDIERTYPE& EnemyInSector()
 {
 	SECTORINFO& info = SectorInfo[gWorldSector.AsByte()];
@@ -867,7 +867,6 @@ SOLDIERTYPE& EnemyInSector()
 	++info.ubTroopsInBattle;
 	SOLDIERTYPE* const enemy = TacticalCreateEnemySoldier(SOLDIER_CLASS_ARMY);
 	Check(enemy != nullptr, "an enemy can be created");
-	for (OBJECTTYPE& o : enemy->inv) DeleteObj(&o);
 	enemy->sInsertionGridNo = FindGridNoFromSweetSpot(&FirstMerc(), FirstMerc().sGridNo, 10);
 	enemy->bOrders = STATIONARY;
 	AddSoldierToSector(enemy);

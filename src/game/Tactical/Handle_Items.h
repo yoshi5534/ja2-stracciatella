@@ -89,6 +89,9 @@ void SetItemsVisibilityHidden(GridNo, UINT8 level);
 
 void RenderTopmostFlashingItems(void);
 
+/** How many item pools flash on the ground right now, for the self tests */
+UINT32 CountFlashingItemPools();
+
 void RemoveAllUnburiedItems( INT16 sGridNo, UINT8 ubLevel );
 
 
