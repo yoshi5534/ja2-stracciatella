@@ -493,6 +493,9 @@ void Recruit(ProfileID const id)
 	AddSoldierToSector(s);
 	Check(RecruitRPC(id), ST::format("profile {} can be recruited", id));
 	Check(FindSoldierByProfileIDOnPlayerTeam(id) != nullptr, ST::format("profile {} is on the team", id));
+	// Without the greetings of Unfinished Business, which are in the test
+	// recruit and would hold up the talk on the map for long
+	EmptyDialogueQueue();
 }
 
 

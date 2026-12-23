@@ -20,6 +20,7 @@
 #include "SelfTest_MapSurvey.h"
 #include "SelfTest_PowerPlant.h"
 #include "SelfTest_RaulSuicide.h"
+#include "SelfTest_Recruit.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_Strength.h"
 #include "SelfTest_Underground.h"
@@ -1752,6 +1753,8 @@ constexpr Test TESTS[] = {
 	// Waits for the squad to get up after the crash, then for the laptop, the
 	// trade screen and four visits to the slowly loading site of M.E.R.C.
 	{ "laptopquest", LaptopQuestStep, 4 * MAX_FRAMES },
+	// Without Unfinished Business waits for the helicopter to drop the squad
+	{ "recruit", RecruitStep, 2 * MAX_FRAMES },
 };
 
 

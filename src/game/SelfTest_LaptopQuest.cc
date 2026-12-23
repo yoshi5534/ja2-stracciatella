@@ -1053,6 +1053,9 @@ bool SelfTest::LaptopQuestStep()
 			SelectSoldier(FindSoldierByProfileIDOnPlayerTeam(PLAYER_CHARACTER), SELSOLDIER_FORCE_RESELECT);
 			AddDealer(UB::MANUEL);
 			Check(RecruitRPC(UB::MANUEL) && FindSoldierByProfileIDOnPlayerTeam(UB::MANUEL), "Manuel is on the team");
+			// Without the greetings of Manuel, which are in the test recruit
+			// and would hold up Speck
+			EmptyDialogueQueue();
 			EndQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
 			// The gifts of A.I.M. and M.E.R.C. come with every merc hired from
 			// them now, not with the player's own characters or the recruited

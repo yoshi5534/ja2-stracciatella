@@ -40,6 +40,7 @@
 #include "WeaponModels.h"
 #include "MercProfile.h"
 #include "Strategic.h"
+#include "UB_Companions.h"
 #include "UnfinishedBusiness.h"
 
 
@@ -792,6 +793,10 @@ BOOLEAN RecruitRPC( UINT8 ubCharNum )
 
 	//remove the merc from the Personnel screens departed list ( if they have never been hired before, its ok to call it )
 	RemoveNewlyHiredMercFromPersonnelDepartedList( pSoldier->ubProfile );
+
+	// Unfinished Business: the mercs with its quotes greet Manuel, Biggens
+	// and Tex
+	if (UB::IsActive()) UB::OnRPCRecruited(*pNewSoldier);
 
 	OnRPCRecruited(pNewSoldier);
 

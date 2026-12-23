@@ -2,6 +2,7 @@ file(GLOB LOCAL_JA2_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
 
 set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Campaign.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/UB_Companions.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Dealers.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Dialogue.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_EnemyStrength.cc
@@ -20,6 +21,7 @@ if (WITH_UNITTESTS)
     set(LOCAL_JA2_SOURCES
         ${LOCAL_JA2_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_Campaign_unittest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/UB_Companions_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_EnemyStrength_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_GameStart_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_JerryMap_unittest.cc
