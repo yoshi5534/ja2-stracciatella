@@ -47,6 +47,7 @@
 #include "Quests.h"
 #include "Drugs_And_Alcohol.h"
 #include "Map_Screen_Interface.h"
+#include "PreBattle_Interface.h"
 #include "Soldier_Macros.h"
 #include "ArmsDealerInvInit.h"
 #include "OppList.h"
@@ -1779,6 +1780,15 @@ static void SelectPlayersOfferSlotsRegionCallBackSecondary(MOUSE_REGION* pRegion
 
 void EnterShopKeeperInterfaceScreen( UINT8 ubArmsDealer )
 {
+	/* Not while a merc warns of the enemies coming, before the prebattle
+	 * interface: leaving the tactical screen then breaks the battle. The
+	 * callers have closed the talk menu already. */
+	if (fDisableMapInterfaceDueToBattle)
+	{
+		SLOGD("No trade screen of dealer {} while the battle is coming", ubArmsDealer);
+		return;
+	}
+
 	//Get Dealer ID from from merc Id
 	gbSelectedArmsDealerID = GetArmsDealerIDFromMercID( ubArmsDealer );
 
