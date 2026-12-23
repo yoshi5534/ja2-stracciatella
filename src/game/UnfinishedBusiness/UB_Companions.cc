@@ -27,6 +27,7 @@
 #include "Tactical_Save.h"
 #include "TileDat.h"
 #include "TileDef.h"
+#include "UB_GameStart.h"
 #include "UB_Mercs.h"
 #include "UnfinishedBusiness.h"
 #include "WorldDef.h"
@@ -162,6 +163,9 @@ void PlaceCompanion(UINT8 const profile, SGPSector const& sector)
 void OnQuestCodeSectorExit(SGPSector const& old)
 {
 	if (old.z != 0) return;
+	// Jerry stays behind at the crash site, and is gone when the squad
+	// comes back
+	if (old == CRASH_SITE_SECTOR) GetProfile(JERRY).sSector = SGPSector();
 	for (UINT8 const profile : { TEX, MANUEL })
 	{
 		MERCPROFILESTRUCT& p = GetProfile(profile);

@@ -5,8 +5,10 @@
 #include "SelfTest_World.h"
 
 #include "Arms_Dealer_Init.h"
+#include "Assignments.h"
 #include "Auto_Resolve.h"
 #include "Campaign_Types.h"
+#include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "Faces.h"
 #include "Facts.h"
@@ -15,6 +17,7 @@
 #include "Game_Event_Hook.h"
 #include "Game_Events.h"
 #include "GameLoop.h"
+#include "GameInstance.h"
 #include "GameScreen.h"
 #include "Handle_Items.h"
 #include "Interface_Dialogue.h"
@@ -28,7 +31,11 @@
 #include "Map_Screen_Interface_Bottom.h"
 #include "Map_Screen_Interface_Map.h"
 #include "MapScreen.h"
+#include "Merc_Contract.h"
 #include "Merc_Hiring.h"
+#include "Message.h"
+#include "MessageBoxScreen.h"
+#include "NewStrings.h"
 #include "OppList.h"
 #include "Overhead.h"
 #include "QArray.h"
@@ -47,6 +54,7 @@
 #include "Strategic_Movement.h"
 #include "Timer_Control.h"
 #include "UB_Campaign.h"
+#include "UB_GameStart.h"
 #include "UB_Items.h"
 #include "UB_MainQuest.h"
 #include "UB_Mercs.h"
@@ -381,8 +389,8 @@ SOLDIERTYPE& EnemyInSightOf(SOLDIERTYPE& seer)
 }
 
 
-/** The enemy of EnemyInSightOf() goes, and the battle ends */
-void EndBattle(SOLDIERTYPE& enemy)
+/** The enemy of EnemyInSightOf() goes, and the player wins the battle */
+void WinBattle(SOLDIERTYPE& enemy)
 {
 	TacticalRemoveSoldier(enemy);
 	SECTORINFO& info = SectorInfo[gWorldSector.AsByte()];
@@ -390,6 +398,82 @@ void EndBattle(SOLDIERTYPE& enemy)
 	info.ubTroopsInBattle = 0;
 	Check(CheckForEndOfBattle(FALSE), "the battle is over");
 }
+
+
+/** As WinBattle(), without the box about Manuel's sector, which has steps
+ * of its own */
+void EndBattle(SOLDIERTYPE& enemy)
+{
+	WinBattle(enemy);
+	DeleteAllStrategicEventsOfType(EVENT_UB_DELAY_SOMEONE_IN_SECTOR_MSGBOX);
+}
+
+
+constexpr char SOMEONE_BOX_KEY[] = "ub.quotes.someone_box";
+
+bool SomeoneBoxDue()
+{
+	return g_gameStates.HasKey(SOMEONE_BOX_KEY) && g_gameStates.Get<bool>(SOMEONE_BOX_KEY);
+}
+
+
+/** The event that brings the box about someone in the sector, if any */
+STRATEGICEVENT const* SomeoneInSectorEvent()
+{
+	for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+	{
+		if (e->ubCallbackID == EVENT_UB_DELAY_SOMEONE_IN_SECTOR_MSGBOX) return e;
+	}
+	return nullptr;
+}
+
+
+/** After a battle won in the sector nobody is told that someone else is
+ * there, neither by Unfinished Business nor by Jagged Alliance 2 */
+void CheckNoSomeoneInSector(ST::string const& where)
+{
+	Check(SomeoneInSectorEvent() == nullptr, "no box about someone in the sector comes later " + where);
+	Check(gpCustomizableTimerCallback != HandleThePlayerBeNotifiedOfSomeoneElseInSector,
+		"Jagged Alliance 2 tells of nobody in the sector " + where);
+	Check(!SomeoneBoxDue(), "no box about someone in the sector is due " + where);
+}
+
+
+/** The message boxes since the test began to record them */
+std::vector<ST::string> gBoxes;
+
+void RecordBox(ST::string const& text)
+{
+	gBoxes.push_back(text);
+}
+
+
+/** The messages on the screen since the test began to record them */
+std::vector<ST::string> gMessages;
+
+void RecordMessage(ST::string const& text)
+{
+	gMessages.push_back(text);
+}
+
+
+/** Waits for the box about someone in the sector and closes it. Returns
+ * true once it has come. */
+bool SomeoneBoxComes(UINT32& since)
+{
+	CheckInTime(since, ST::format("the box about someone in {} comes (due {}, screen {}, dialogue {})",
+		gWorldSector, SomeoneBoxDue(), guiCurrentScreen, DialogueActive()));
+	if (gBoxes.empty() || !IsSettledIn(MSG_BOX_SCREEN)) return false;
+	Check(gBoxes == std::vector<ST::string>{ *GCM->getNewString(NS_SOMEONE_ELSE_IN_SECTOR) },
+		ST::format("the box tells of someone else in the sector, not of {} boxes", gBoxes.size()));
+	Check(!SomeoneBoxDue(), "the box is no longer due once it is up");
+	gBoxes.clear();
+	PressKey(SDLK_RETURN);
+	since = 0;
+	return true;
+}
+
+
 
 
 /** The merc says what he says on seeing the first enemy, and nobody else
@@ -496,6 +580,32 @@ void CheckQuotes(std::vector<std::pair<ProfileID, UINT16>> const& expected, ST::
 	ST::string want;
 	for (auto const& [merc, q] : expected) want += ST::format(" {}:{}", merc, q);
 	Check(gQuotes == expected, ST::format("{} the mercs say{}, not{}", when, want.empty() ? ST::string(" nothing") : want, DescribeQuotes()));
+}
+
+
+/** The player wants to dismiss the merc in J14-1, where nobody may leave:
+ * he says why and stays, nothing appears on the screen. */
+void CheckRefusesToLeave(ProfileID const id, UINT16 const quote)
+{
+	SOLDIERTYPE& s = Merc(id);
+	SGPSector const home = s.sSector;
+	s.sSector = UB::TUNNEL_SECTOR;
+	gQuotes.clear();
+	gMessages.clear();
+	gOnCharacterDialogue = RecordQuote;
+	gOnScreenMsg = RecordMessage;
+	gTacticalStatus.ubLastQuoteProfileNUm = NO_PROFILE;
+	// Without the question whether to dismiss him
+	BOOLEAN const renewing = gfInContractMenuFromRenewSequence;
+	gfInContractMenuFromRenewSequence = TRUE;
+	DismissMercInContractMenu(s);
+	gfInContractMenuFromRenewSequence = renewing;
+	gOnScreenMsg = nullptr;
+	gOnCharacterDialogue = nullptr;
+	s.sSector = home;
+	Check(FindSoldierByProfileIDOnPlayerTeam(id) == &s, ST::format("merc {} stays on the team", id));
+	CheckQuotes({ { id, quote } }, ST::format("on dismissing merc {} in J14-1", id));
+	Check(gMessages.empty(), ST::format("nothing appears on the screen on dismissing merc {} in J14-1, not {} messages", id, gMessages.size()));
 }
 
 
@@ -714,6 +824,64 @@ std::vector<std::function<bool()>> UBSteps()
 			CheckSeeEnemyQuote(AIM, QUOTE_SEE_ENEMY_VARIATION, "in H10 by the merc of A.I.M. alone");
 			Check(Said105(), "quote 105 counts as said without a merc to say it");
 			EndBattle(*enemy);
+			return true;
+		},
+
+		// The box about Manuel, not recruited, in I9 after a battle won
+		[] {
+			if (!gEnter.Step({ UB::GASTON }, I9, I10)) return false;
+			MERCPROFILESTRUCT const& manuel = GetProfile(UB::MANUEL);
+			Check(manuel.sSector == I9 && !(manuel.ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED), "Manuel waits in I9 to be recruited");
+			CheckCharacterOnMap(UB::MANUEL, "Manuel");
+			SOLDIERTYPE& gaston = Merc(UB::GASTON);
+			enemy = &EnemyInSightOf(gaston);
+			UINT32 const now = GetWorldTotalSeconds();
+			WinBattle(*enemy);
+			STRATEGICEVENT const* const e = SomeoneInSectorEvent();
+			Check(e && e->uiTimeStamp == now + UB::SOMEONE_IN_SECTOR_DELAY,
+				ST::format("the box about Manuel comes {} s after the battle", UB::SOMEONE_IN_SECTOR_DELAY));
+			Check(gpCustomizableTimerCallback != HandleThePlayerBeNotifiedOfSomeoneElseInSector, "Jagged Alliance 2 does not tell of him itself");
+			// The box waits while the mercs talk
+			gTacticalStatus.ubLastQuoteProfileNUm = NO_PROFILE;
+			TacticalCharacterDialogue(&gaston, QUOTE_LAME_REFUSAL);
+			gBoxes.clear();
+			gOnMessageBox = RecordBox;
+			WarpGameTime(UB::SOMEONE_IN_SECTOR_DELAY, WARPTIME_PROCESS_EVENTS_NORMALLY);
+			Check(SomeoneInSectorEvent() == nullptr, "the event about Manuel has come");
+			Check(SomeoneBoxDue(), "the box about Manuel is due");
+			Check(!DialogueQueueIsEmptyAndNobodyIsTalking(), "the merc talks when the box is due");
+			return true;
+		},
+		[] {
+			if (!DialogueQueueIsEmptyAndNobodyIsTalking())
+			{
+				Check(gBoxes.empty(), "no box while the merc talks");
+				if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+				CheckInTime(since, "the merc stops talking in I9");
+				return false;
+			}
+			since = 0;
+			return true;
+		},
+		[] { return SomeoneBoxComes(since); },
+		[] {
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			// Due in a saved game
+			UB::NoteSomeoneInSector();
+			Check(SomeoneBoxDue(), "the box about Manuel is due again");
+			Check(SaveGame("quotes", "quotes"), "the game can be saved with the box due");
+			LoadSavedGame("quotes");
+			UnPauseGame();
+			EnterTacticalScreen();
+			Check(gWorldSector == I9, "I9 is loaded again");
+			Check(SomeoneBoxDue(), "the box about Manuel is still due after loading");
+			gBoxes.clear();
+			return true;
+		},
+		[] { return SomeoneBoxComes(since); },
+		[] {
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			gOnMessageBox = nullptr;
 			return true;
 		},
 
@@ -939,6 +1107,49 @@ std::vector<std::function<bool()>> UBSteps()
 			gOnCharacterDialogue = nullptr;
 			return true;
 		},
+
+		// The dismissal lock: the mercs say why they stay
+		[] { return ToMap(since); },
+		[] {
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			CheckRefusesToLeave(UB::GASTON, QUOTE_ANSWERING_MACHINE_MSG);
+			CheckRefusesToLeave(AIM, QUOTE_REFUSING_ORDER);
+			return true;
+		},
+		[] {
+			if (!Quiet(since)) return false;
+			// Jerry belongs to the crash site, nobody has talked to him
+			MERCPROFILESTRUCT& jerry = GetProfile(UB::JERRY);
+			jerry.sSector = H7;
+			jerry.ubLastDateSpokenTo = 0;
+			return true;
+		},
+
+		// No box after a battle at the crash site, where Jerry belongs
+		[] {
+			if (!gEnter.Step({ UB::GASTON }, H7, H8)) return false;
+			// Where Jagged Alliance 2 would tell of him
+			Check(WildernessSectorWithAllProfiledNPCsNotSpokenWith(H7), "Jagged Alliance 2 would tell of Jerry in H7");
+			enemy = &EnemyInSightOf(Merc(UB::GASTON));
+			WinBattle(*enemy);
+			CheckNoSomeoneInSector("in H7 of Jerry");
+			return true;
+		},
+		// Nor after one in I9 once Manuel is on the team
+		[] {
+			if (!gEnter.Step({ UB::GASTON }, I9, H7)) return false;
+			Check(GetProfile(UB::JERRY).sSector == SGPSector(), "Jerry has left H7 with the squad");
+			MERCPROFILESTRUCT& manuel = GetProfile(UB::MANUEL);
+			Check(manuel.ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED, "Manuel is on the team");
+			SGPSector const home = manuel.sSector;
+			manuel.sSector = I9;
+			enemy = &EnemyInSightOf(Merc(UB::GASTON));
+			WinBattle(*enemy);
+			CheckNoSomeoneInSector("in I9 with Manuel on the team");
+			manuel.sSector = home;
+			return true;
+		},
+		[] { return Quiet(since); },
 	};
 }
 
@@ -975,7 +1186,10 @@ std::vector<std::function<bool()>> JA2Steps()
 			enemy = &EnemyInSightOf(Merc(0));
 			Check(!SaidBy(QUOTE_SEE_ENEMY_VARIATION).empty() && SaidBy(QUOTE_RENEWING_CAUSE_LEARNED_TO_LIKE_BUDDY_ON_TEAM).empty(),
 				"the first enemy in I9 of Jagged Alliance 2 brings the usual quote");
-			EndBattle(*enemy);
+			WinBattle(*enemy);
+			Check(gpCustomizableTimerCallback == HandleThePlayerBeNotifiedOfSomeoneElseInSector,
+				"Jagged Alliance 2 looks for someone in the sector after the battle");
+			Check(SomeoneInSectorEvent() == nullptr, "Jagged Alliance 2 has no event 81");
 			gOnCharacterDialogue = nullptr;
 			return true;
 		},

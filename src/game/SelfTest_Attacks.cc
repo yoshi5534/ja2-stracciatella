@@ -4,15 +4,18 @@
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
+#include "Animation_Control.h"
 #include "Auto_Resolve.h"
 #include "Campaign.h"
 #include "Campaign_Types.h"
+#include "Faces.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "Game_Events.h"
 #include "Handle_Items.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
+#include "Interface_Dialogue.h"
 #include "Interface_Panels.h"
 #include "Isometric_Utils.h"
 #include "Item_Types.h"
@@ -24,14 +27,21 @@
 #include "Map_Screen_Interface_Map.h"
 #include "MapScreen.h"
 #include "MessageBoxScreen.h"
+#include "NPC.h"
 #include "Options_Screen.h"
 #include "Overhead.h"
+#include "PathAI.h"
 #include "PreBattle_Interface.h"
 #include "Queen_Command.h"
+#include "Quests.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
+#include "ShopKeeper_Interface.h"
+#include "Soldier.h"
+#include "Soldier_Add.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
+#include "Soldier_Tile.h"
 #include "Strategic_Movement.h"
 #include "Strategic_Pathing.h"
 #include "StrategicMap.h"
@@ -893,11 +903,12 @@ bool SelfTest::StartSectorAttackStep()
 {
 	if (!UB::IsActive()) return NoStartSectorAttackStep();
 
-	static enum { LANDING, WAITING, ARRIVING, FACING, ENTERING, CLEARING } phase = LANDING;
+	static enum { LANDING, WAITING, ARRIVING, FACING, ENTERING, CLEARING, NO_BOX } phase = LANDING;
 	static Landing landing;
 	static UINT8 group;
 	static UINT8 attackers;
 	static int frames;
+	static UINT32 cleared_at;
 	switch (phase)
 	{
 		case LANDING:
@@ -992,7 +1003,22 @@ bool SelfTest::StartSectorAttackStep()
 			Check(!StrategicMap[H7.AsStrategicIndex()].fEnemyControlled, "the crash site belongs to the player");
 			CheckOwned({ H7 });
 			Check(StartSectorAttackTime() == (StartSectorAttackToday() + 24 * 60) * 60, "the next attack comes tomorrow at 7:10");
-			return true;
+			SLOGI("Self test: Jerry {} at the crash site, last spoken to on day {}",
+				FindSoldierByProfileID(UB::JERRY) ? "stands" : "doesn't stand", GetProfile(UB::JERRY).ubLastDateSpokenTo);
+			// Only Manuel's sector tells of someone else there
+			for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+			{
+				Check(e->ubCallbackID != EVENT_UB_DELAY_SOMEONE_IN_SECTOR_MSGBOX, "no box about someone at the crash site comes later");
+			}
+			cleared_at = GetJA2Clock();
+			phase = NO_BOX;
+			return false;
+
+		case NO_BOX:
+			// Longer than Jagged Alliance 2 waits before its box
+			Check(guiCurrentScreen != MSG_BOX_SCREEN && guiPendingScreen != MSG_BOX_SCREEN,
+				"nobody tells of someone else at the crash site after the battle");
+			return GetJA2Clock() - cleared_at > 5000;
 	}
 	return false;
 }
@@ -1046,15 +1072,60 @@ bool SelfTest::StartSectorAttackWhileTravellingStep()
 }
 
 
+namespace
+{
+
+/** Betty, the dealer of I10 */
+constexpr ProfileID BETTY = 73;
+/** The entry Buy/Sell of the talk menu */
+constexpr unsigned TALK_MENU_BUY_SELL = 4;
+
+/** A tile for Betty, so far from the merc that he walks up to talk to her,
+ * as when the player clicks her with the talk pointer */
+GridNo TileToWalkTo(SOLDIERTYPE const& merc)
+{
+	for (GridNo g = 0; g < WORLD_MAX; ++g)
+	{
+		INT16 const d = PythSpacesAway(merc.sGridNo, g);
+		if (d < NPC_TALK_RADIUS + 2 || d > NPC_TALK_RADIUS + 4) continue;
+		if (!GridNoOnVisibleWorldTile(g) || !IsLocationSittableExcludingPeople(g, FALSE)) continue;
+		return g;
+	}
+	Check(false, "there is a tile a few steps from the merc");
+	return NOWHERE;
+}
+
+
+/** The merc walks up to the character to talk, as HandleTalkInit() does
+ * for a click with the talk pointer from further away */
+void WalkUpToTalk(SOLDIERTYPE& merc, SOLDIERTYPE const& character)
+{
+	UINT8 direction;
+	gfNPCCircularDistLimit = TRUE;
+	GridNo const to = FindGridNoFromSweetSpotWithStructData(&merc, WALKING, character.sGridNo, NPC_TALK_RADIUS - 1, &direction, TRUE);
+	gfNPCCircularDistLimit = FALSE;
+	Check(to != NOWHERE, "the merc has a place next to the character to walk to");
+	Soldier{&merc}.setPendingAction(MERC_TALK);
+	merc.uiPendingActionData1 = character.ubID;
+	EVENT_InternalGetNewSoldierPath(&merc, to, WALKING, TRUE, FALSE);
+}
+
+}
+
+
 bool SelfTest::TradeBeforeBattleStep()
 {
 	static enum { LANDING, WAITING, GIVING, FACING } phase = LANDING;
 	static Landing landing;
 	static SOLDIERTYPE* merc;
+	static SOLDIERTYPE* talker;
+	static SOLDIERTYPE* betty;
 	static INT8 slot;
 	static UINT16 item;
 	static UINT8 count;
 	static int frames;
+	static bool talk_menu_seen;
+	static bool buy_sell_clicked;
 	switch (phase)
 	{
 		case LANDING:
@@ -1073,6 +1144,24 @@ bool SelfTest::TradeBeforeBattleStep()
 			Check(slot != NO_SLOT, "the merc has something to give");
 			item = merc->inv[slot].usItem;
 			count = merc->inv[slot].ubNumberOfObjects;
+
+			// Another merc is to walk up to Betty to talk during the warning
+			talker = nullptr;
+			FOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				if (s == merc || !s->bInSector || s->bLife < OKLIFE) continue;
+				talker = s;
+				break;
+			}
+			Check(talker != nullptr, "a second merc stands at the crash site");
+			SelectSoldier(talker, SELSOLDIER_FORCE_RESELECT);
+			AddDealer(BETTY);
+			betty = FindSoldierByProfileID(BETTY);
+			Check(betty != nullptr, "Betty is there");
+			TeleportSoldier(*betty, TileToWalkTo(*talker), true);
+			SelectSoldier(merc, SELSOLDIER_FORCE_RESELECT);
+			talk_menu_seen = false;
+			buy_sell_clicked = false;
 			phase = WAITING;
 			return false;
 
@@ -1092,6 +1181,9 @@ bool SelfTest::TradeBeforeBattleStep()
 			// warns of the enemies
 			SoldierGiveItem(merc, FindSoldierByProfileID(UB::RAUL), &merc->inv[slot], slot);
 			Check(merc->pTempObject != nullptr, "the merc sets out to give Raul the item");
+			// and the other one walk up to Betty to talk
+			WalkUpToTalk(*talker, *betty);
+			Check(talker->ubPendingAction == MERC_TALK, "the other merc sets out to talk to Betty");
 			frames = 0;
 			phase = GIVING;
 			return false;
@@ -1099,10 +1191,32 @@ bool SelfTest::TradeBeforeBattleStep()
 		case GIVING:
 			Check(guiCurrentScreen != SHOPKEEPER_SCREEN && guiPendingScreen != SHOPKEEPER_SCREEN,
 				"no trade screen opens while the prebattle interface is coming");
+			if (gfInTalkPanel && !talk_menu_seen)
+			{
+				talk_menu_seen = true;
+				SLOGI("Self test: the talk menu of Betty opens during the warning of the battle (prebattle interface {})", gfPreBattleInterfaceActive);
+			}
+			if (gfInTalkPanel && !buy_sell_clicked)
+			{
+				// The player skips Betty's greeting and asks to trade, which
+				// the menu takes once she has stopped talking
+				if (gTalkPanel.face->fTalking)
+				{
+					SkipLine();
+				}
+				else
+				{
+					SLOGI("Self test: Buy/Sell in the talk menu of Betty during the warning");
+					ClickTalkMenu(TALK_MENU_BUY_SELL);
+					buy_sell_clicked = true;
+				}
+			}
 			if (gfPreBattleInterfaceActive)
 			{
 				// The give has run to its end, where the trade screen would open
 				Check(merc->pTempObject == nullptr, "the merc has finished giving before the prebattle interface");
+				SLOGI("Self test: walking up to Betty during the warning: talk menu {}, Buy/Sell clicked {}, merc still on his way {}",
+					talk_menu_seen, buy_sell_clicked, talker->ubPendingAction == MERC_TALK);
 				phase = FACING;
 				return false;
 			}
@@ -1110,8 +1224,14 @@ bool SelfTest::TradeBeforeBattleStep()
 			return false;
 
 		case FACING:
+			Check(guiCurrentScreen != SHOPKEEPER_SCREEN && guiPendingScreen != SHOPKEEPER_SCREEN,
+				"no trade screen opens over the prebattle interface");
 			if (!IsSettledIn(MAP_SCREEN)) return false;
+			SLOGI("Self test: the prebattle interface is up, talk menu {}, conversation {}, Betty's record 14 said {}, quest 25 {}",
+				gfInTalkPanel, (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) != 0, HasNpcSaidQuoteBefore(BETTY, 14), gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS]);
 			Check(gubPBSector == H7, ST::format("the battle is at the crash site, not in {}", gubPBSector));
+			Check(talk_menu_seen, "the merc has reached Betty during the warning and her talk menu has opened");
+			Check(!gfInTalkPanel, "the prebattle interface has closed the talk menu");
 			Check(merc->inv[slot].usItem == item && merc->inv[slot].ubNumberOfObjects == count,
 				"the merc keeps what he was to give");
 			{

@@ -134,3 +134,25 @@ TEST(UBQuotes, enemiesCountAsAllDeadAsTheOriginalCountsThem)
 	EXPECT_FALSE(UB::AreAllEnemiesDead(0, 0));
 	EXPECT_FALSE(UB::AreAllEnemiesDead(3, 0));
 }
+
+
+TEST(UBQuotes, aMercWhoMayNotLeaveSaysWhy)
+{
+	// With the quotes of Unfinished Business
+	EXPECT_EQ(UB::RefusalToLeaveQuote(UB::GASTON, MERC_TYPE__MERC), QUOTE_ANSWERING_MACHINE_MSG);
+	EXPECT_EQ(UB::RefusalToLeaveQuote(UB::IMP_VOICE_4, MERC_TYPE__PLAYER_CHARACTER), QUOTE_ANSWERING_MACHINE_MSG);
+	// Without them
+	EXPECT_EQ(UB::RefusalToLeaveQuote(4, MERC_TYPE__AIM_MERC), QUOTE_REFUSING_ORDER);
+}
+
+
+TEST(UBQuotes, onlyManuelsSectorTellsOfSomeoneElseThere)
+{
+	EXPECT_TRUE(UB::ShouldTellOfSomeoneInSector(I9, I9, false));
+	// Once he is on the team, or elsewhere
+	EXPECT_FALSE(UB::ShouldTellOfSomeoneInSector(I9, I9, true));
+	EXPECT_FALSE(UB::ShouldTellOfSomeoneInSector(SGPSector(7, 8), I9, false));
+	EXPECT_FALSE(UB::ShouldTellOfSomeoneInSector(SGPSector(9, 9, 1), I9, false));
+	// Not yet placed: his profile has no sector
+	EXPECT_FALSE(UB::ShouldTellOfSomeoneInSector(I9, SGPSector(), false));
+}

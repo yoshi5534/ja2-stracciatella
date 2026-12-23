@@ -18,8 +18,14 @@ namespace SelfTest
 	 * quotes picks up brings his quote about it (one of its own for the
 	 * musket), once in a game, also after loading; a merc of A.I.M. leaves
 	 * it to a later one. Bought in a trade screen, the gun only counts as
-	 * commented on. Without Unfinished Business entering sectors brings no
+	 * commented on. A battle won in I9, where Manuel waits to be recruited,
+	 * brings the box about someone else in the sector 10 s later, once the
+	 * mercs are quiet, also after saving and loading in between; not in H7
+	 * of Jerry nor once Manuel is on the team. A merc who may not leave the
+	 * team in J14-1 says why, with the quote of Unfinished Business if he
+	 * has it. Without Unfinished Business entering sectors brings no
 	 * delayed quote, the first enemy QUOTE_SEE_ENEMY_VARIATION and item 43
-	 * no quote. Called once per frame, returns true at the end. */
+	 * no quote, and a battle won the box of Jagged Alliance 2. Called once
+	 * per frame, returns true at the end. */
 	bool QuotesStep();
 }

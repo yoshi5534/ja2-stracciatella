@@ -440,6 +440,7 @@ ScreenID MainGameScreenHandle(void)
 			UB::HandleCrashScene();
 			UB::HandleEnding();
 			UB::ShowPendingCannotAffordBox();
+			UB::ShowPendingSomeoneInSectorBox();
 			UB::HandleFanAlarm();
 		}
 	}

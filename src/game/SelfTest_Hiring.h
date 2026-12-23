@@ -9,7 +9,7 @@ namespace SelfTest
 	 * shows the days since the hiring. Jagged Alliance 2 keeps its contracts
 	 * of a day, a week or two weeks. Biggens takes no daily salary in
 	 * Unfinished Business. A merc dismissed on the way is refunded there,
-	 * and nobody can be dismissed from map column 14 on. Returns true at the
-	 * end. */
+	 * and nobody can be dismissed from map column 14 on: the merc of A.I.M.
+	 * says why (QUOTE_REFUSING_ORDER). Returns true at the end. */
 	bool HiringStep();
 }

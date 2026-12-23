@@ -642,46 +642,7 @@ void RecordMessage(ST::string const& str)
 }
 
 
-/** Where the merc of A.I.M. is moved to be dismissed: in Unfinished Business
- * a tunnel and a sector past it, nobody leaves there. */
-std::vector<SGPSector> const LOCKED_SECTORS = { SGPSector(14, 10, 1), SGPSector(16, 4, 0) };
-size_t gLockCase = 0;
-SGPSector gLockHome;
-
-
-void TryToDismissEast()
-{
-	SOLDIERTYPE& s = *FindSoldierByProfileIDOnPlayerTeam(gHired);
-	gLockHome = s.sSector;
-	s.sSector = LOCKED_SECTORS[gLockCase];
-	Check(UB::CanMercLeaveTeam(s) != UB::IsActive(), ST::format("the merc {} leave the team in {}", UB::IsActive() ? "can't" : "can", s.sSector));
-	gMessages.clear();
-	gOnScreenMsg = RecordMessage;
-	// The player picks the merc for the contract menu
-	SetInfoChar(&s);
-	DismissMercInContractMenu(s);
-}
-
-
-/** In Unfinished Business the merc stays, says why, and nothing more happens */
-void CheckStaysEast()
-{
-	gOnScreenMsg = nullptr;
-	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(gHired);
-	Check(s != nullptr, ST::format("the merc stays on the team in {}", LOCKED_SECTORS[gLockCase]));
-	ST::string const& why = NewString(NS_MERC_WONT_LEAVE_THIS_FAR_EAST);
-	Check(std::find(gMessages.begin(), gMessages.end(), why) != gMessages.end(), "the player is told why the merc stays");
-	Check(DialogueQueueIsEmptyAndNobodyIsTalking(), "the merc doesn't get ready to leave");
-	s->sSector = gLockHome;
-	SGPSector west = gLockHome;
-	west.x = 13;
-	SOLDIERTYPE probe = *s;
-	probe.sSector = west;
-	Check(UB::CanMercLeaveTeam(probe), "a merc can leave the team west of column 14");
-}
-
-
-/** The quotes of the merc on the A.I.M. site */
+/** The quotes of the merc, on the A.I.M. site and when he is dismissed */
 std::vector<UINT16> gQuotes;
 /** The quotes of Speck since the last check, and all of the test */
 std::vector<UINT16> gSpeckQuotes;
@@ -703,6 +664,49 @@ ST::string Describe(std::vector<UINT16> const& quotes)
 	ST::string s;
 	for (UINT16 const q : quotes) s += ST::format(" {}", q);
 	return s;
+}
+
+
+/** Where the merc of A.I.M. is moved to be dismissed: in Unfinished Business
+ * a tunnel and a sector past it, nobody leaves there. */
+std::vector<SGPSector> const LOCKED_SECTORS = { SGPSector(14, 10, 1), SGPSector(16, 4, 0) };
+size_t gLockCase = 0;
+SGPSector gLockHome;
+
+
+void TryToDismissEast()
+{
+	SOLDIERTYPE& s = *FindSoldierByProfileIDOnPlayerTeam(gHired);
+	gLockHome = s.sSector;
+	s.sSector = LOCKED_SECTORS[gLockCase];
+	Check(UB::CanMercLeaveTeam(s) != UB::IsActive(), ST::format("the merc {} leave the team in {}", UB::IsActive() ? "can't" : "can", s.sSector));
+	gMessages.clear();
+	gOnScreenMsg = RecordMessage;
+	gQuotes.clear();
+	// He would not say the same quote twice in a row
+	gTacticalStatus.ubLastQuoteProfileNUm = NO_PROFILE;
+	// The player picks the merc for the contract menu
+	SetInfoChar(&s);
+	DismissMercInContractMenu(s);
+}
+
+
+/** In Unfinished Business the merc stays, says why, and nothing more happens */
+void CheckStaysEast()
+{
+	gOnScreenMsg = nullptr;
+	SOLDIERTYPE* const s = FindSoldierByProfileIDOnPlayerTeam(gHired);
+	Check(s != nullptr, ST::format("the merc stays on the team in {}", LOCKED_SECTORS[gLockCase]));
+	// The merc of A.I.M. has none of the quotes of Unfinished Business
+	Check(gQuotes == std::vector<UINT16>{ QUOTE_REFUSING_ORDER },
+		ST::format("the merc says why he stays (quote {}) and doesn't get ready to leave, said:{}", QUOTE_REFUSING_ORDER, Describe(gQuotes)));
+	Check(gMessages.empty(), ST::format("nothing appears on the screen, not {} messages", gMessages.size()));
+	s->sSector = gLockHome;
+	SGPSector west = gLockHome;
+	west.x = 13;
+	SOLDIERTYPE probe = *s;
+	probe.sSector = west;
+	Check(UB::CanMercLeaveTeam(probe), "a merc can leave the team west of column 14");
 }
 
 
@@ -935,10 +939,11 @@ UINT32 QuietDaysLater(UINT32 const days)
 bool SelfTest::HiringStep()
 {
 	static enum { START, MERC_SITE, SPECK_INTRO, SPECK_AWAY, SPECK_LAPTOP, SPECK_BACK, MERC_FILES, MERC_BROKE, MERC_CANT_AFFORD, MERC_HIRE, MERC_THANKS, AIM_SITE, SORTED, FACES, MEMBER, CONTACT, HIRE, TERMS, LEAVING, LANDING, WAITING, LOADED, WAITING_AFTER_LOAD,
-		BIGGENS, BIGGENS_DAYS, DISMISS_MAP, DISMISS_CONFIRM, DISMISS_GONE, EAST_CONFIRM, EAST_STAYS, EAST_GONE,
+		BIGGENS, BIGGENS_DAYS, DISMISS_MAP, DISMISS_CONFIRM, DISMISS_GONE, EAST_CONFIRM, EAST_STAYS, EAST_QUIET, EAST_GONE,
 		SPECK_LATER, SPECK_LATER_VISIT, SPECK_LATER_FILES, SPECK_LATER_THANKS, LATER_LEAVING, LATER_ARRIVAL } phase = START;
 	static UINT32 end;
 	static UINT32 asked_at = 0;
+	static UINT32 quiet_since = 0;
 	bool const ub = UB::IsActive();
 	HurrySpeck();
 	switch (phase)
@@ -1321,6 +1326,18 @@ bool SelfTest::HiringStep()
 			if (guiCurrentScreen == MSG_BOX_SCREEN) Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "nothing more is asked of the player");
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			CheckStaysEast();
+			quiet_since = GetJA2Clock();
+			phase = EAST_QUIET;
+			return false;
+
+		case EAST_QUIET:
+			// Until he has said why, which locks the pause of the map
+			if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+			if (!DialogueQueueIsEmptyAndNobodyIsTalking())
+			{
+				Check(GetJA2Clock() - quiet_since < 60000, "the merc has said why he stays within a minute");
+				return false;
+			}
 			if (++gLockCase == LOCKED_SECTORS.size())
 			{
 				// Jerry has broken the antenna, the transmitter from Betty

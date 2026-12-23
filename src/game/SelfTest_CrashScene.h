@@ -21,7 +21,8 @@ namespace SelfTest
 	 * something about the crash, Jerry answers (record 11, action 302), one
 	 * merc finds it a lame excuse and another one is going to say in 15
 	 * seconds that it is cold. A game saved during this talk ends it at
-	 * once after loading.
+	 * once after loading. Leaving H7 takes Jerry off the map: he is no
+	 * longer there when the squad comes back.
 	 * Without Unfinished Business the squad lands by helicopter and nobody
 	 * lies on the ground. Called once per frame, returns true at the end. */
 	bool CrashSceneStep();

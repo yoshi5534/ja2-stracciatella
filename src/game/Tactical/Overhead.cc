@@ -104,6 +104,7 @@
 #include "UB_Laptop.h"
 #include "UB_MainQuest.h"
 #include "UB_Morris.h"
+#include "UB_Quotes.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
@@ -4655,7 +4656,15 @@ BOOLEAN CheckForEndOfBattle( BOOLEAN fAnEnemyRetreated )
 			}
 		}
 
-		SetCustomizableTimerCallbackAndDelay(3s, HandleThePlayerBeNotifiedOfSomeoneElseInSector, false);
+		// Unfinished Business only tells of Manuel, later through event 81
+		if (UB::IsActive())
+		{
+			UB::OnBattleWon();
+		}
+		else
+		{
+			SetCustomizableTimerCallbackAndDelay(3s, HandleThePlayerBeNotifiedOfSomeoneElseInSector, false);
+		}
 
 		//Whenever returning TRUE, make sure you clear gfBlitBattleSectorLocator;
 		gfBlitBattleSectorLocator = FALSE;

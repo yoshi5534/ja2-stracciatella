@@ -42,8 +42,8 @@ namespace UB
 
 	/** The squad leaves the loaded sector `old`: Manuel and Tex, if they
 	 * stand there on the surface, are not on the team and the player has
-	 * talked to them, leave the map for good
-	 * (HandleQuestCodeOnSectorExit of the original). */
+	 * talked to them, leave the map for good, and so does Jerry when it is
+	 * H7 (HandleQuestCodeOnSectorExit of the original). */
 	void OnQuestCodeSectorExit(SGPSector const& old);
 
 	/** The quote the mercs of Unfinished Business say when the player has

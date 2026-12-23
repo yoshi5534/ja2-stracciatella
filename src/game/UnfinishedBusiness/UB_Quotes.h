@@ -171,6 +171,36 @@ namespace UB
 	/** The quote about the blown up fan comes so long after the explosion, in seconds */
 	constexpr UINT32 FAN_BLOWN_UP_QUOTE_DELAY = 2;
 
+	/** What a merc says when the player wants to dismiss him where he may
+	 * not leave the team, from column 14 on (HaveMercSayWhyHeWontLeave of
+	 * the original): a merc with the quotes of Unfinished Business has a
+	 * quote of his own. */
+	UINT16 RefusalToLeaveQuote(UINT8 profile, UINT8 merc_type);
+
+	/** Is the player told after a battle that someone else is in the
+	 * sector? Only in Manuel's sector while he has not been recruited
+	 * (CanMsgBoxForPlayerToBeNotifiedOfSomeoneElseInSector of the original).
+	 * `loaded` is the loaded sector, `manuel_sector` that of his profile. */
+	bool ShouldTellOfSomeoneInSector(SGPSector const& loaded, SGPSector const& manuel_sector, bool manuel_recruited);
+
+	/** How long after the battle the player is told so, in seconds */
+	constexpr UINT32 SOMEONE_IN_SECTOR_DELAY = 10;
+
+	/** The player has won a battle in the loaded sector: in Manuel's sector
+	 * the box of ShouldTellOfSomeoneInSector() comes later, through
+	 * EVENT_UB_DELAY_SOMEONE_IN_SECTOR_MSGBOX. */
+	void OnBattleWon();
+
+	/** The event of OnBattleWon() has come: if Manuel is still to be found
+	 * in the loaded sector, the box is to come once nothing else goes on
+	 * (ub.quotes.someone_box, saved). */
+	void NoteSomeoneInSector();
+
+	/** Once per frame in the tactical view: the box of NoteSomeoneInSector()
+	 * comes once no bandaging, dialogue, message box or menu is going on,
+	 * if Manuel is still to be found in the loaded sector. */
+	void ShowPendingSomeoneInSectorBox();
+
 	/** MainQuestFlag bits of MainQuestState::flags */
 	void SetQuoteFlag(UINT32 flag);
 	bool HasQuoteFlag(UINT32 flag);

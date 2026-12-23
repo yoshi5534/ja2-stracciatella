@@ -1,10 +1,16 @@
 #include "UB_Quotes.h"
 
+#include "ContentManager.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
+#include "GameInstance.h"
+#include "GameLoop.h"
+#include "Interface_Control.h"
 #include "Items.h"
 #include "JAScreens.h"
 #include "Map_Information.h"
+#include "MessageBoxScreen.h"
+#include "NewStrings.h"
 #include "Overhead.h"
 #include "QArray.h"
 #include "Quests.h"
@@ -14,6 +20,7 @@
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
 #include "Soldier_Macros.h"
+#include "Soldier_Profile.h"
 #include "Sound_Control.h"
 #include "StrategicMap.h"
 #include "Strategic_Movement.h"
@@ -41,6 +48,7 @@ static_assert(std::equal(std::begin(NEW_GUN_NAMES), std::end(NEW_GUN_NAMES), std
 
 char const SECTORS_KEY[] = "ub.quotes.sectors";
 char const GUNS_KEY[] = "ub.quotes.guns";
+char const SOMEONE_BOX_KEY[] = "ub.quotes.someone_box";
 
 SGPSector const H9(9, 8);
 SGPSector const H10(10, 8);
@@ -124,6 +132,15 @@ void SayFanQuotes(std::vector<SOLDIERTYPE*> const& mercs, UINT32 const when)
 		return;
 	}
 	SetFactTrue(FACT_PLAYER_KNOWS_ABOUT_FAN_STOPPING);
+}
+
+
+/** Manuel waits in the loaded sector to be recruited, which the player is
+ * told after a battle there */
+bool IsManuelInLoadedSector()
+{
+	MERCPROFILESTRUCT const& manuel = GetProfile(UB::MANUEL);
+	return gfWorldLoaded && UB::ShouldTellOfSomeoneInSector(gWorldSector, manuel.sSector, manuel.ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED);
 }
 
 
@@ -454,6 +471,55 @@ void OnComplexTopDeath()
 	}
 	// Also when nobody could say it
 	SetQuoteFlag(MQF_COMPLEX_TOP_CLEARED);
+}
+
+
+UINT16 RefusalToLeaveQuote(UINT8 const profile, UINT8 const merc_type)
+{
+	return IsQualifiedMerc(profile, merc_type) ? QUOTE_ANSWERING_MACHINE_MSG : QUOTE_REFUSING_ORDER;
+}
+
+
+bool ShouldTellOfSomeoneInSector(SGPSector const& loaded, SGPSector const& manuel_sector, bool const manuel_recruited)
+{
+	return loaded == manuel_sector && !manuel_recruited;
+}
+
+
+void OnBattleWon()
+{
+	if (!IsManuelInLoadedSector()) return;
+	// Fixed: the original gave the absolute time 10 instead of "in 10 s",
+	// so the event came at once
+	AddStrategicEventUsingSeconds(EVENT_UB_DELAY_SOMEONE_IN_SECTOR_MSGBOX, GetWorldTotalSeconds() + SOMEONE_IN_SECTOR_DELAY, 0);
+}
+
+
+void NoteSomeoneInSector()
+{
+	// SetMsgBoxForPlayerBeNotifiedOfSomeoneElseInSector of the original
+	if (!IsManuelInLoadedSector()) return;
+	g_gameStates.Set(SOMEONE_BOX_KEY, true);
+}
+
+
+void ShowPendingSomeoneInSectorBox()
+{
+	// HandleThePlayerBeNotifiedOfSomeoneElseInSector of the original
+	if (!g_gameStates.HasKey(SOMEONE_BOX_KEY) || !g_gameStates.Get<bool>(SOMEONE_BOX_KEY)) return;
+	// Not in the original: also while a line waits in the queue, which would
+	// start under the box
+	if (gTacticalStatus.fAutoBandageMode || gTacticalStatus.fAutoBandagePending || !DialogueQueueIsEmptyAndNobodyIsTalking() ||
+		guiPendingScreen == MSG_BOX_SCREEN || guiCurrentScreen == MSG_BOX_SCREEN || AreWeInAUIMenu())
+	{
+		return;
+	}
+	// DoMessageBox() shows no second box: wait until the one that is up closes
+	if (gMsgBox.BackRegion.uiFlags & MSYS_REGION_EXISTS) return;
+
+	g_gameStates.Set(SOMEONE_BOX_KEY, false);
+	if (!IsManuelInLoadedSector()) return;
+	DoMessageBox(MSG_BOX_BASIC_STYLE, *GCM->getNewString(NS_SOMEONE_ELSE_IN_SECTOR), GAME_SCREEN, MSG_BOX_FLAG_OK);
 }
 
 

@@ -327,6 +327,10 @@ BOOLEAN ExecuteStrategicEvent( STRATEGICEVENT *pEvent )
 			if (UB::IsActive()) UB::SayDelayedMercQuote(pEvent->uiParam);
 			break;
 
+		case EVENT_UB_DELAY_SOMEONE_IN_SECTOR_MSGBOX:
+			if (UB::IsActive()) UB::NoteSomeoneInSector();
+			break;
+
 		case EVENT_UB_SECTOR_H8_DONT_WAIT_IN_SECTOR:
 			if (UB::IsActive()) UB::SayH8Warning();
 			break;

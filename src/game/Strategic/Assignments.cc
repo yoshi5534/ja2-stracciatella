@@ -43,7 +43,6 @@
 #include "Message.h"
 #include "MessageBoxScreen.h"
 #include "MouseSystem.h"
-#include "NewStrings.h"
 #include "NPC.h"
 #include "Overhead.h"
 #include "Overhead_Types.h"
@@ -74,6 +73,7 @@
 #include "Town_Militia.h"
 #include "TownModel.h"
 #include "UILayout.h"
+#include "UB_Quotes.h"
 #include "UnfinishedBusiness.h"
 #include "Vehicles.h"
 #include "VObject.h"
@@ -4403,8 +4403,10 @@ static void BeginRemoveMercFromContract(SOLDIERTYPE* const s)
 
 	if (!UB::CanMercLeaveTeam(*s))
 	{
-		// The original has the merc refuse with a quote
-		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, *GCM->getNewString(NS_MERC_WONT_LEAVE_THIS_FAR_EAST));
+		// He says why he stays (HaveMercSayWhyHeWontLeave of the original).
+		// A line for a merc without a face would never play and lock the
+		// pause of the map.
+		if (s->face) TacticalCharacterDialogue(s, UB::RefusalToLeaveQuote(s->ubProfile, s->ubWhatKindOfMercAmI));
 		return;
 	}
 

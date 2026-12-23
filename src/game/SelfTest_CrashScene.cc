@@ -295,7 +295,7 @@ bool SelfTest::CrashSceneStep()
 	static enum
 	{
 		START, LANDING, LOADED, LOADED_WITHOUT_SCENE, LOADED_AGAIN, AFTER_LOAD, CUT_OFF_START, CUT_OFF,
-		MESSAGE_IN_BATTLE, MESSAGE_AFTER_BATTLE, LEAVING_MAP, LEAVING_EXIT, LEFT
+		MESSAGE_IN_BATTLE, MESSAGE_AFTER_BATTLE, LEAVING_MAP, LEAVING_EXIT, LEFT, BACK_TACTICAL, BACK_MAP, BACK_EXIT, BACK
 	} phase = START;
 	static SOLDIERTYPE* enemy = nullptr;
 	static UINT32 cut_off_at = 0;
@@ -697,6 +697,8 @@ bool SelfTest::CrashSceneStep()
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(gWorldSector == SGPSector(8, 8), ST::format("H8 is loaded, not {}", gWorldSector));
 			CheckSilentEnd("in H8, after leaving H7 before the message");
+			// He has left the crash site with the squad, as in the original
+			Check(GetProfile(UB::JERRY).sSector == SGPSector(), ST::format("Jerry has left H7 with the squad, his profile has {}", GetProfile(UB::JERRY).sSector));
 
 			// Due while H8 is loaded
 			UB::SetJerryTalk(UB::JerryTalk::Waiting);
@@ -709,6 +711,53 @@ bool SelfTest::CrashSceneStep()
 			LoadSavedGame("leftcrash");
 			CheckSilentEnd("after loading a game saved in H8 with the message due");
 			gOnCharacterDialogue = nullptr;
+			// As the screen of loading games does, which sets up the panels
+			UnPauseGame();
+			EnterTacticalScreen();
+			phase = BACK_TACTICAL;
+			return false;
+
+		// The squad comes back to the crash site: Jerry is no longer there
+		case BACK_TACTICAL:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			GoToMapScreenFromTactical();
+			phase = BACK_MAP;
+			return false;
+
+		case BACK_MAP:
+		{
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			SGPSector const h7 = UB::CRASH_SITE_SECTOR;
+			SGPSector const h8(8, 8);
+			std::vector<GROUP*> squads;
+			CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				if (s->sSector != h8 || s->fBetweenSectors) continue;
+				GROUP* const g = GetGroup(s->ubGroupID);
+				if (g && std::find(squads.begin(), squads.end(), g) == squads.end()) squads.push_back(g);
+			}
+			for (GROUP* const g : squads) PlaceGroupInSector(*g, h8, h7, false);
+			Check(PlayerMercsInSector(h7) != 0, "the squad is back at the crash site");
+			ChangeSelectedMapSector(h7);
+			frames = 0;
+			phase = BACK_EXIT;
+			return false;
+		}
+
+		case BACK_EXIT:
+			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
+			{
+				Check(++frames < MAX_FRAMES_AFTER_LOAD, "the squad can enter H7 again");
+				return false;
+			}
+			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+			phase = BACK;
+			return false;
+
+		case BACK:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(gWorldSector == UB::CRASH_SITE_SECTOR, ST::format("H7 is loaded again, not {}", gWorldSector));
+			Check(FindSoldierByProfileID(UB::JERRY) == nullptr, "Jerry is no longer at the crash site");
 			return true;
 	}
 	return false;
