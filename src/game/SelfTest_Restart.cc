@@ -199,10 +199,11 @@ void CheckSquad()
 }
 
 
-/** Every process after the first finds the Ja2.set of the one before, which
- * both games share, and would show the help screens of the map and tactical
- * once, as to a new player. Without Ja2.set, as in the first process and in
- * the other tests, none comes. */
+/** Every process after the first finds the Ja2.set of the one before. Unless
+ * it hides all help, the help screens of the map and tactical then come once
+ * more, as on every start of the game; a player closes them with a tap, the
+ * test's way to the start sector does not. Without Ja2.set, as in the first
+ * process and in the other tests, none comes. */
 void SkipHelpScreens()
 {
 	gHelpScreen.usHasPlayerSeenHelpScreenInCurrentScreen = 0;
@@ -375,11 +376,13 @@ bool SelfTest::RestartSaveStep()
 bool SelfTest::RestartLoadStep()
 {
 	static enum { START, LOAD_SCREEN, LOAD_OTHER, OTHER_REFUSED, BACK_IN_LOAD_SCREEN, LOAD_OWN, LOADING,
-		HOUR, QUICK_LOAD, QUICK_LOAD_ASKED, QUICK_LOADING } phase = START;
+		HOUR, QUICK_LOAD, QUICK_LOAD_ASKED, QUICK_LOADING, QUICK_SAVE, QUICK_SAVED } phase = START;
 	static UINT32 since = 0;
 	static UINT32 hour_start = 0;
-	static UINT32 minutes_before_quick_load = 0;
-	static TouchBarTap tap;
+	static TouchBarTap load_tap;
+	static TouchBarTap save_tap;
+	static SaveStamp own_quick_save;
+	static SaveStamp other_quick_save;
 	switch (phase)
 	{
 		case START:
@@ -494,13 +497,12 @@ bool SelfTest::RestartLoadStep()
 			Save(ST::format("{}-2", OwnSave()));
 			CheckSaveOfThisGame(ST::format("{}-2", OwnSave()));
 			g_gameStates.Set(UNSAVED, true);
-			minutes_before_quick_load = GetWorldTotalMin();
 			since = 0;
 			SELFTEST_PHASE(QUICK_LOAD);
 			return false;
 
 		case QUICK_LOAD:
-			if (!tap.Step(TouchBarItem::Load)) return false;
+			if (!load_tap.Step(TouchBarItem::Load)) return false;
 			SELFTEST_PHASE(QUICK_LOAD_ASKED);
 			return false;
 
@@ -522,11 +524,40 @@ bool SelfTest::RestartLoadStep()
 			if (g_gameStates.HasKey(UNSAVED) || !IsSettledIn(GAME_SCREEN)) return false;
 			Check(gGameSettings.sCurrentSavedGameName == GetQuickSaveName(),
 				ST::format("the quick save of this game, {}, is loaded, not {}", GetQuickSaveName(), gGameSettings.sCurrentSavedGameName));
-			Check(GetWorldTotalMin() + 59 < minutes_before_quick_load,
-				ST::format("the time is that of the quick save, an hour before, minute {}, not {}", GetWorldTotalMin(), minutes_before_quick_load));
+			// The quick save was written soon after the own save, which
+			// loaded at hour_start
+			Check(GetWorldTotalSeconds() < hour_start + ONE_HOUR / 2,
+				ST::format("the time is that of the quick save, before the hour, second {}, not {} or later",
+					GetWorldTotalSeconds(), hour_start + ONE_HOUR / 2));
 			CheckSquad();
+			// Once more the touch bar's Save, now that the quick saves of
+			// both games are there: it writes the own one only
+			own_quick_save = Stamp(GetQuickSaveName());
+			other_quick_save = Stamp(OtherQuickSave());
+			Check(other_quick_save.exists, ST::format("{} of the other game is there", OtherQuickSave()));
+			since = 0;
+			SELFTEST_PHASE(QUICK_SAVE);
+			return false;
+
+		case QUICK_SAVE:
+			if (!save_tap.Step(TouchBarItem::Save)) return false;
+			SELFTEST_PHASE(QUICK_SAVED);
+			return false;
+
+		case QUICK_SAVED:
+		{
+			WaitAtMost(since, ST::format("the touch bar's Save writes {} again", GetQuickSaveName()));
+			Check(!gfInMsgBox, ST::format("no message box comes after the touch bar's Save, not \"{}\"", gBox));
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			SaveStamp const own = Stamp(GetQuickSaveName());
+			Check(own.exists && own.modified > own_quick_save.modified,
+				ST::format("the touch bar's Save writes {} again", GetQuickSaveName()));
+			CheckSaveOfThisGame(GetQuickSaveName());
+			Check(Stamp(OtherQuickSave()) == other_quick_save,
+				ST::format("{} of the other game is as it was", OtherQuickSave()));
 			gOnMessageBox = nullptr;
 			return true;
+		}
 	}
 	return false;
 }
