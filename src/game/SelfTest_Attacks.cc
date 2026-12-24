@@ -565,7 +565,7 @@ bool SelfTest::CounterattackStep()
 	static UINT8 attack;
 	static UINT8 attackers;
 	static UINT32 fought;
-	static int frames;
+	static UINT32 battle_since = 0;
 	switch (phase)
 	{
 		case TAKING:
@@ -615,12 +615,12 @@ bool SelfTest::CounterattackStep()
 			CheckBattle(H8, attackers);
 			fought = GetWorldTotalMin();
 			KillEnemies();
-			frames = 0;
+			battle_since = 0;
 			SELFTEST_PHASE(CLEARING);
 			return false;
 
 		case CLEARING:
-			if (!IsBattleOver(frames)) return false;
+			if (!IsBattleOver(battle_since)) return false;
 			Check(NumEnemiesInAnySector(H8) == 0, "the attackers are gone");
 			CheckOwned({ H7, H8 });
 			taken = UB::LoadAttackState().last_battle;
@@ -892,7 +892,7 @@ bool SelfTest::StartSectorAttackStep()
 	static Landing landing;
 	static UINT8 group;
 	static UINT8 attackers;
-	static int frames;
+	static UINT32 battle_since = 0;
 	static UINT32 cleared_at;
 	switch (phase)
 	{
@@ -977,13 +977,13 @@ bool SelfTest::StartSectorAttackStep()
 			}
 			Check(n == attackers, ST::format("{} attackers at the crash site, not {}", attackers, n));
 			KillEnemies();
-			frames = 0;
+			battle_since = 0;
 			SELFTEST_PHASE(CLEARING);
 			return false;
 		}
 
 		case CLEARING:
-			if (!IsBattleOver(frames)) return false;
+			if (!IsBattleOver(battle_since)) return false;
 			Check(NumEnemiesInAnySector(H7) == 0 && EnemyGroups().empty(), "the attackers are gone");
 			Check(!StrategicMap[H7.AsStrategicIndex()].fEnemyControlled, "the crash site belongs to the player");
 			CheckOwned({ H7 });

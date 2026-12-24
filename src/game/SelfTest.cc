@@ -2344,7 +2344,9 @@ constexpr Test TESTS[] = {
 	// K15-1
 	{ "undergroundgroup", UndergroundGroupStep, 2 * MAX_FRAMES },
 	{ "autoresolve-retreat", AutoresolveRetreatStep },
-	{ "attack-k15-1", AttackK15_1Step },
+	// Waits for the squad to get up after the crash, then for the dead of two
+	// battles to fall, in real time
+	{ "attack-k15-1", AttackK15_1Step, 2 * MAX_FRAMES },
 	{ "attack-l15-2", AttackL15_2Step },
 	{ "attack-underground-empty", AttackUndergroundEmptyStep },
 	{ "attack-underground-saveload", AttackUndergroundSaveLoadStep },

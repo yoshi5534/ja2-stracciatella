@@ -218,6 +218,7 @@ bool SelfTest::UndergroundGroupStep()
 	static UINT8 surface_k15 = 0;
 	static UINT8 surface_l15 = 0;
 	static int frames = 0;
+	static UINT32 battle_since = 0;
 	SGPSector const K15(15, 11);
 	SGPSector const L15(15, 12);
 	switch (phase)
@@ -284,12 +285,12 @@ bool SelfTest::UndergroundGroupStep()
 			CheckSquadIn(UB::COMPLEX_SECTOR);
 			CheckAttackers(ATTACKS[attack].troops, attack_gridno);
 			KillEnemies();
-			frames = 0;
+			battle_since = 0;
 			SELFTEST_PHASE(COMPLEX_OVER);
 			return false;
 
 		case COMPLEX_OVER:
-			if (!IsBattleOver(frames)) return false;
+			if (!IsBattleOver(battle_since)) return false;
 			Check(EnemyGroupsIn(UB::COMPLEX_SECTOR).empty(), "the group of the attackers is gone");
 			Check(NumEnemiesInAnySector(UB::COMPLEX_SECTOR) == 0, "no enemies are left in K15-1");
 			Check(IsOwned(UB::COMPLEX_SECTOR), "K15-1 belongs to the player");

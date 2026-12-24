@@ -112,10 +112,16 @@ void SelfTest::KillEnemies()
 }
 
 
-bool SelfTest::IsBattleOver(int& frames)
+bool SelfTest::IsBattleOver(UINT32& since)
 {
-	constexpr int MAX_FRAMES_WAITING = 600;
-	Check(++frames < MAX_FRAMES_WAITING, "the battle ends");
+	// The dead fall in real time, which takes about four seconds
+	constexpr UINT32 MAX_MS_BATTLE_END = 20000;
+	UINT32 const now = GetJA2Clock();
+	if (since == 0) since = std::max(now, 1u);
+	Check(now - since < MAX_MS_BATTLE_END, "the battle ends");
+	// What the mercs say about the dead lasts seconds without sound, and the
+	// battle ends only after it
+	QuietFaces();
 	if (guiCurrentScreen == MSG_BOX_SCREEN) PressKey(SDLK_RETURN);
 	if (gTacticalStatus.fEnemyInSector || gTacticalStatus.uiFlags & INCOMBAT) return false;
 	return IsSettledIn(GAME_SCREEN);

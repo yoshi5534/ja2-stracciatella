@@ -34,9 +34,10 @@ namespace SelfTest
 
 	/** All enemies in the sector die at once */
 	void KillEnemies();
-	/** After KillEnemies(): returns true once the battle is over. Fails
-	 * after 600 frames. */
-	bool IsBattleOver(int& frames);
+	/** After KillEnemies(): returns true once the battle is over. Skips the
+	 * lines being said and fails after 20 s on GetJA2Clock(), counted from
+	 * the first call with since 0. */
+	bool IsBattleOver(UINT32& since);
 
 	/** Nobody is attacking, nothing waits on the explosion queue */
 	bool IsExplosionOver();

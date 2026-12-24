@@ -395,7 +395,7 @@ bool SelfTest::AttackK15_1Step()
 	static UINT8 group;
 	static UINT8 size;
 	static GridNo gridno;
-	static int frames;
+	static UINT32 battle_since = 0;
 	switch (phase)
 	{
 		case SQUAD:
@@ -427,12 +427,12 @@ bool SelfTest::AttackK15_1Step()
 			Check(CheckAttackersOnMap(group, size, FROM_ABOVE_GRIDNO) == 0, "only the attackers are in K15-1");
 			neighbours->CheckUnchanged();
 			KillEnemies();
-			frames = 0;
+			battle_since = 0;
 			SELFTEST_PHASE(ABOVE_OVER);
 			return false;
 
 		case ABOVE_OVER:
-			if (!IsBattleOver(frames)) return false;
+			if (!IsBattleOver(battle_since)) return false;
 			CheckAttackersGone(UB::COMPLEX_SECTOR);
 
 			// Now they come from below, while the squad stands in the loaded
@@ -469,12 +469,12 @@ bool SelfTest::AttackK15_1Step()
 			Check(PythSpacesAway(gridno, FROM_BELOW_GRIDNO) <= MAX_DISTANCE, ST::format("tile {} is near the big door", gridno));
 			neighbours->CheckUnchanged();
 			KillEnemies();
-			frames = 0;
+			battle_since = 0;
 			SELFTEST_PHASE(BELOW_OVER);
 			return false;
 
 		case BELOW_OVER:
-			if (!IsBattleOver(frames)) return false;
+			if (!IsBattleOver(battle_since)) return false;
 			CheckAttackersGone(UB::COMPLEX_SECTOR);
 			return true;
 	}
@@ -488,7 +488,7 @@ bool SelfTest::AttackL15_2Step()
 	static SquadUnderground squad;
 	static UINT8 group;
 	static UINT8 size;
-	static int frames;
+	static UINT32 battle_since = 0;
 	switch (phase)
 	{
 		case SQUAD:
@@ -544,12 +544,12 @@ bool SelfTest::AttackL15_2Step()
 			CheckSquadIn(L15_2);
 			Check(CheckAttackersOnMap(group, size, L15_2_GRIDNO) == 0, "only the attackers are in L15-2");
 			KillEnemies();
-			frames = 0;
+			battle_since = 0;
 			SELFTEST_PHASE(OVER);
 			return false;
 
 		case OVER:
-			if (!IsBattleOver(frames)) return false;
+			if (!IsBattleOver(battle_since)) return false;
 			CheckAttackersGone(L15_2);
 			return true;
 	}
@@ -624,6 +624,7 @@ bool SelfTest::AttackUndergroundSaveLoadStep()
 	static UINT8 size;
 	static UB::AttackState expected;
 	static int frames;
+	static UINT32 battle_since = 0;
 	switch (phase)
 	{
 		case SQUAD:
@@ -672,12 +673,12 @@ bool SelfTest::AttackUndergroundSaveLoadStep()
 			CheckSquadIn(UB::COMPLEX_SECTOR);
 			Check(CheckAttackersOnMap(group, size, FROM_ABOVE_GRIDNO) == 0, "only the attackers are in K15-1");
 			KillEnemies();
-			frames = 0;
+			battle_since = 0;
 			SELFTEST_PHASE(OVER);
 			return false;
 
 		case OVER:
-			if (!IsBattleOver(frames)) return false;
+			if (!IsBattleOver(battle_since)) return false;
 			CheckAttackersGone(UB::COMPLEX_SECTOR);
 			return true;
 	}
