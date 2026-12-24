@@ -276,7 +276,7 @@ void InitPreBattleInterface(GROUP* const battle_group, bool const persistent_pbi
 	if (UB::IsActive())
 	{
 		if (gfPersistantPBI && UB::IsRetreatForbidden(gubPBSector)) gfCantRetreatInPBI = TRUE;
-		cant_autoresolve = UB::IsAutoResolveForbidden(gubPBSector);
+		cant_autoresolve = UB::IsAutoResolveForbidden(gubPBSector, gpBattleGroup && gpBattleGroup->fPlayer);
 	}
 
 	fMapScreenBottomDirty = TRUE;

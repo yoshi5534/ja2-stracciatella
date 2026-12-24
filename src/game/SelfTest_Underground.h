@@ -15,9 +15,12 @@ namespace SelfTest
 	 * before. Called once per frame, returns true at the end. */
 	bool UndergroundGroupStep();
 
-	/** Enemies come to the squad at the crash site H7. In Unfinished Business
-	 * the mercs can neither retreat in the prebattle interface nor on the
-	 * autoresolve screen, in Jagged Alliance 2 they can on the autoresolve
-	 * screen. Called once per frame, returns true at the end. */
+	/** The squad attacks enemies in H9: in Unfinished Business the battle
+	 * cannot be resolved automatically (PATCH108), in Jagged Alliance 2 it
+	 * can, and the squad retreats. Then enemies come to the squad at the
+	 * crash site H7. In Unfinished Business the mercs can neither retreat
+	 * in the prebattle interface nor on the autoresolve screen, in Jagged
+	 * Alliance 2 they can on the autoresolve screen. Called once per frame,
+	 * returns true at the end. */
 	bool AutoresolveRetreatStep();
 }

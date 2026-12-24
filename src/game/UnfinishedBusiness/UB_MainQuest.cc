@@ -32,6 +32,7 @@
 #include "UB_Companions.h"
 #include "UB_Morris.h"
 #include "UB_Quotes.h"
+#include "UB_Rules.h"
 #include "UB_StrategicAI.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
@@ -272,6 +273,7 @@ void UB::OnSoldierDied(SOLDIERTYPE const& s)
 	MainQuestState state = LoadMainQuestState();
 	if (!StopFan(state, gTacticalStatus.uiFlags & INCOMBAT)) return;
 	SaveMainQuestState(state);
+	UpdateFanSound();
 	SetFactTrue(FACT_FAN_STOPPPED);
 	OnFanStopped();
 
@@ -337,6 +339,7 @@ void UB::OnTurnEnded()
 		StartFanAgain(state);
 	}
 	SaveMainQuestState(state);
+	UpdateFanSound();
 }
 
 
@@ -348,6 +351,7 @@ static void StartStoppedFanAgain()
 	if (state.fan != UB::FanState::Stopped) return;
 	StartFanAgain(state);
 	UB::SaveMainQuestState(state);
+	UB::UpdateFanSound();
 }
 
 
@@ -369,7 +373,12 @@ void UB::OnMercsLeftThroughExitGrid()
 
 void UB::ApplyFanToLoadedMap()
 {
-	if (!IsPowerPlantLoaded()) return;
+	if (!IsPowerPlantLoaded())
+	{
+		// The sound of the fan plays in J14-1, too
+		UpdateFanSound();
+		return;
+	}
 	MainQuestState state = LoadMainQuestState();
 	switch (state.fan)
 	{
@@ -390,6 +399,34 @@ void UB::ApplyFanToLoadedMap()
 		case FanState::BlownUp:
 			break;
 	}
+	UpdateFanSound();
+}
+
+
+/** The position sound of the fan and its tile, -1 for none. Not saved. */
+static INT32  gFanSound       = -1;
+static GridNo gFanSoundGridNo = NOWHERE;
+
+
+void UB::UpdateFanSound()
+{
+	std::optional<GridNo> const gridno = gfWorldLoaded ? FanSoundGridNo(gWorldSector, LoadMainQuestState().fan) : std::nullopt;
+	if (gFanSound != -1 && gridno != gFanSoundGridNo)
+	{
+		DeletePositionSnd(gFanSound);
+		gFanSound = -1;
+	}
+	if (gridno && gFanSound == -1)
+	{
+		gFanSound       = NewPositionSndFromFile(*gridno, FAN_SOUND);
+		gFanSoundGridNo = *gridno;
+	}
+}
+
+
+bool UB::IsFanSoundOn()
+{
+	return gFanSound != -1;
 }
 
 
@@ -399,6 +436,7 @@ void UB::OnExplosionDamage(GridNo const gridno, INT8 const level)
 	MainQuestState state = LoadMainQuestState();
 	if (!BlowUpFan(state)) return;
 	SaveMainQuestState(state);
+	UpdateFanSound();
 	AddTunnelEnemies();
 	SayFanBlownUp();
 

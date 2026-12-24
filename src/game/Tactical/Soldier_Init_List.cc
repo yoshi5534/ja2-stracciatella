@@ -1794,6 +1794,20 @@ void NewWayOfLoadingCivilianInitListLinks(HWFILE const f)
 }
 
 
+void RemoveEnemyDetailedPlacements()
+{
+	// Ja25 Strategic Ai.c RemoveAllEnemySoldierInitListLinks()
+	FOR_EACH_SOLDIERINITNODE(i)
+	{
+		BASIC_SOLDIERCREATE_STRUCT& bp = *i->pBasicPlacement;
+		if (bp.bTeam != ENEMY_TEAM || !i->pDetailedPlacement) continue;
+		delete i->pDetailedPlacement;
+		i->pDetailedPlacement = 0;
+		bp.fDetailedPlacement = FALSE;
+	}
+}
+
+
 void StripEnemyDetailedPlacementsIfSectorWasPlayerLiberated()
 {
 	if (!gfWorldLoaded || gWorldSector.z != 0)

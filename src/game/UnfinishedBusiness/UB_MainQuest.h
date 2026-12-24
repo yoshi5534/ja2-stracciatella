@@ -217,6 +217,17 @@ namespace UB
 	 * make the fan and its exit match the state. */
 	void ApplyFanToLoadedMap();
 
+	/** The sound of the running fan (PATCH006) */
+	constexpr char FAN_SOUND[] = "sounds/powergenfan.wav";
+
+	/** Let the sound of the fan play in the loaded sector where
+	 * FanSoundGridNo() says, or take it away, also when no sector is loaded:
+	 * never more than one. Not in the saved game, as in the original. */
+	void UpdateFanSound();
+
+	/** Does the sound of the fan play? */
+	bool IsFanSoundOn();
+
 	/** Cutting the fence of the power plant gives an electric shock. */
 	bool IsFenceElectrified(SGPSector const& sector);
 

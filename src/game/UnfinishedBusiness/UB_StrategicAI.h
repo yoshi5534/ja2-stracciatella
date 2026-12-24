@@ -165,9 +165,9 @@ namespace UB
 	 * underground, in K15 and at the crash site. */
 	bool IsRetreatForbidden(SGPSector const& sector);
 
-	/** A battle in the sector cannot be resolved automatically (PATCH109):
-	 * underground and in K15. */
-	bool IsAutoResolveForbidden(SGPSector const& sector);
+	/** A battle in the sector cannot be resolved automatically (PATCH108,
+	 * PATCH109): underground, in K15 and where the player attacks. */
+	bool IsAutoResolveForbidden(SGPSector const& sector, bool player_attacks);
 
 	/** Do the enemies in the sector seek the mercs when it is entered? */
 	bool ShouldEnemiesSeek(SGPSector const& sector);

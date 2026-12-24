@@ -4,6 +4,7 @@
 #include "MovementCostsModel.h"
 #include "RustInterface.h"
 #include "SectorLandTypes.h"
+#include "TileDat.h"
 #include "TestUtils.h"
 #include "TraversibilityMapping.h"
 #include "UB_World.h"
@@ -26,6 +27,20 @@ TEST(UBWorld, otherSectorsHaveTheirOwnLoadingScreen)
 		EXPECT_EQ(UB::LoadingScreenSector(sector, false), sector);
 		EXPECT_EQ(UB::LoadingScreenSector(sector, true), sector);
 	}
+}
+
+TEST(UBWorld, mapsOfTilesetsOfJA2TakeMissingImagesFromTileset0)
+{
+	EXPECT_EQ(UB::FallbackTileset(CAVES_1, P2ITEMS), GENERIC_1);
+	EXPECT_EQ(UB::FallbackTileset(GENERIC_1, ::GUNS), GENERIC_1);
+}
+
+TEST(UBWorld, specialTilesAndMapsOfUBTakeMissingImagesFromTileset50)
+{
+	EXPECT_EQ(UB::FallbackTileset(CAVES_1, SPECIALTILES), DEFAULT_JA25_TILESET);
+	EXPECT_EQ(UB::FallbackTileset(DEFAULT_JA25_TILESET, P2ITEMS), DEFAULT_JA25_TILESET);
+	EXPECT_EQ(UB::FallbackTileset(static_cast<TileSetID>(55), P2ITEMS), DEFAULT_JA25_TILESET);
+	EXPECT_EQ(UB::FallbackTileset(static_cast<TileSetID>(55), SPECIALTILES), DEFAULT_JA25_TILESET);
 }
 
 // A missing text ends the program as soon as the map shows the sector

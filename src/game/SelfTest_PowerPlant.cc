@@ -362,10 +362,33 @@ ST::string Heard()
 
 /** The rings of the alarm since the test began to count them */
 int gRings = 0;
+/** How often the sound of the fan has begun since the test last counted */
+int gFanSamples = 0;
 
 void RecordSample(char const* const file)
 {
-	if (ST::string(file).to_lower() == UB::ALARM_SOUND) ++gRings;
+	ST::string const name = ST::string(file).to_lower();
+	if (name == UB::ALARM_SOUND) ++gRings;
+	if (name == UB::FAN_SOUND) ++gFanSamples;
+}
+
+
+/** The sound of the fan plays once, or not at all. Without Unfinished
+ * Business there is no sound from a file. */
+void CheckFanSound(bool const on, ST::string const& when)
+{
+	UINT32 const sounds = CountPositionSndsFromFile(UB::FAN_SOUND);
+	Check(UB::IsFanSoundOn() == on && sounds == (on ? 1u : 0u),
+		ST::format("the fan {} {}, not {} sounds", on ? "can be heard once" : "is silent", when, sounds));
+}
+
+
+/** The sound of the fan has begun since the last count, in the sector just entered */
+void CheckFanSoundBegan(ST::string const& when)
+{
+	CheckFanSound(true, when);
+	Check(gFanSamples > 0, ST::format("the sound of the fan begins {}", when));
+	gFanSamples = 0;
 }
 
 
@@ -627,7 +650,8 @@ bool SelfTest::FanStep(int const difficulty)
 	static enum { START, LANDING, MAP, PLACED, ENTERING, SHOCKED, ARRIVED, PASSING, LOADED_BEFORE_STOP,
 		LOADED_STOPPED, SEEING_STOPPED, SEEING_STOPPED_AGAIN, ALARM_RESET, ALARM, AFTER_ALARM, LOADED_AFTER_STOP,
 		LOADED_TO_END_BATTLE, PASSING_AFTER_BATTLE, LOADED_TO_GO_THROUGH, IN_TUNNEL, BACK_MAP, BACK_PLACED, BACK,
-		SEEING_RUNNING, SEEING_WITH_MANUEL, SEEING_AGAIN } phase = START;
+		SEEING_RUNNING, SEEING_WITH_MANUEL, SEEING_AGAIN, LOADED_RUNNING, TUNNEL_MAP, TUNNEL_PLACED, IN_RUNNING_TUNNEL,
+		POWER_PLANT_MAP, POWER_PLANT_PLACED, IN_POWER_PLANT } phase = START;
 	static int frames = 0;
 	static SOLDIERTYPE* passer = nullptr;
 	static AlarmCase alarm = AlarmCase::NoFact424;
@@ -666,6 +690,8 @@ bool SelfTest::FanStep(int const difficulty)
 				Check(++frames < MAX_FRAMES_TALKING, "the squad can enter J13");
 				return false;
 			}
+			gOnSampleFromFile = RecordSample;
+			gFanSamples = 0;
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
 			phase = ENTERING;
 			return false;
@@ -673,6 +699,7 @@ bool SelfTest::FanStep(int const difficulty)
 		case ENTERING:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckSquadIn(j13);
+			if (UB::IsActive()) CheckFanSoundBegan("on entering J13");
 			CheckFence();
 			frames = 0;
 			phase = SHOCKED;
@@ -702,6 +729,9 @@ bool SelfTest::FanStep(int const difficulty)
 				Check(!CheckFact(FACT_FAN_STOPPPED, 0), "Jagged Alliance 2 has not set fact 422");
 				Check(!ExitGridAtGridNo(UB::FAN_EXIT_GRIDNO), ST::format("there is no exit on tile {}", UB::FAN_EXIT_GRIDNO));
 				Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
+				CheckFanSound(false, "in Jagged Alliance 2");
+				Check(gFanSamples == 0, "Jagged Alliance 2 plays no sound of the fan");
+				gOnSampleFromFile = nullptr;
 				return true;
 			}
 
@@ -718,6 +748,7 @@ bool SelfTest::FanStep(int const difficulty)
 
 			// The fan stops and the turns go by
 			StopFanByKilling();
+			CheckFanSound(false, "once the fan stands still");
 			Check(!CheckFact(FACT_BIGGENS_ON_TEAM_AND_FAN_STOPPED, 0), "the fan stops without Biggens on the team, fact 423 stays false");
 			for (int i = 1; i < turns; ++i)
 			{
@@ -748,6 +779,7 @@ bool SelfTest::FanStep(int const difficulty)
 			Check(TeleportSoldier(stayer, UB::FAN_EXIT_GRIDNO, true), ST::format("{} can stand on the exit", stayer.name));
 			EndTurn();
 			CheckFanRuns(ST::format("after {} turns", turns + 1));
+			CheckFanSound(true, "once the fan runs again");
 			Check(!UB::IsFanGridNo(stayer.sGridNo) && PythSpacesAway(stayer.sGridNo, UB::FAN_EXIT_GRIDNO) <= 2,
 				ST::format("{} stands next to the fan, not on tile {}", stayer.name, stayer.sGridNo));
 			CheckFanStopsNoMore("after it has run again");
@@ -761,6 +793,7 @@ bool SelfTest::FanStep(int const difficulty)
 		case LOADED_BEFORE_STOP:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(gTacticalStatus.uiFlags & INCOMBAT, "the battle goes on after loading");
+			CheckFanSound(true, "after loading with the fan running");
 			// This time Biggens is on the team when the fan stops
 			Check(!CheckFact(FACT_BIGGENS_ON_TEAM_AND_FAN_STOPPED, 0), "fact 423 is false before the fan stops");
 			AddDealer(UB::BIGGENS);
@@ -778,6 +811,7 @@ bool SelfTest::FanStep(int const difficulty)
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(gTacticalStatus.uiFlags & INCOMBAT, "the battle goes on after loading");
 			CheckFanStopped("after loading");
+			CheckFanSound(false, "after loading with the fan standing still");
 			// At the stopped fan a merc with the quotes of Unfinished Business says something
 			Check(!IsFlagSet(UB::MQF_FAN_SEEN), "nobody has seen the fan yet");
 			gOnCharacterDialogue = RecordQuote;
@@ -865,7 +899,6 @@ bool SelfTest::FanStep(int const difficulty)
 				phase = ALARM_RESET;
 				return false;
 			}
-			gOnSampleFromFile = nullptr;
 			SetFlag(UB::MQF_BIGGENS_EXPLAINED_FAN, false);
 			alarm_since = 0;
 			phase = AFTER_ALARM;
@@ -876,6 +909,7 @@ bool SelfTest::FanStep(int const difficulty)
 			// The battle ends
 			ExitCombatMode();
 			CheckFanRuns("after the battle");
+			CheckFanSound(true, "once the fan runs after the battle");
 			Save("afterstop");
 			Load("afterstop");
 			phase = LOADED_AFTER_STOP;
@@ -884,6 +918,7 @@ bool SelfTest::FanStep(int const difficulty)
 		case LOADED_AFTER_STOP:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckFanRuns("after loading");
+			CheckFanSound(true, "after saving and loading in J13");
 			CheckFanStopsNoMore("after loading");
 
 			// Once more with the fan standing still. The battle ends while a merc walks to the exit.
@@ -911,6 +946,7 @@ bool SelfTest::FanStep(int const difficulty)
 			CheckThroughFan(*passer);
 			// The others stay in J13 and see it run again
 			CheckFanRuns(ST::format("after {} got through it after the battle", passer->name));
+			CheckFanSound(true, "once the fan runs after the battle");
 
 			// Once more with the fan standing still, and the whole squad goes through it
 			Load("stopped");
@@ -938,6 +974,7 @@ bool SelfTest::FanStep(int const difficulty)
 			// Nobody was left in J13 to see the fan run again
 			Check(UB::LoadMainQuestState().fan == UB::FanState::Stopped, "the fan in J13 still stands still");
 			Check(UB::LoadMainQuestState().passage == UB::FanPassage::Stopped, "the squad got through the stopped fan");
+			CheckFanSound(false, "in J14-1 while the fan stands still");
 			LeaveSector();
 			phase = BACK_MAP;
 			return false;
@@ -955,6 +992,7 @@ bool SelfTest::FanStep(int const difficulty)
 				Check(++frames < MAX_FRAMES_TALKING, "the squad can enter J13 again");
 				return false;
 			}
+			gFanSamples = 0;
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
 			phase = BACK;
 			return false;
@@ -963,6 +1001,7 @@ bool SelfTest::FanStep(int const difficulty)
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckSquadIn(j13);
 			CheckFanRuns("when the squad comes back");
+			CheckFanSoundBegan("when the squad comes back to J13");
 			// At the running fan the player's character of this test says nothing
 			SetFlag(UB::MQF_FAN_SEEN, false);
 			gOnCharacterDialogue = RecordQuote;
@@ -996,6 +1035,69 @@ bool SelfTest::FanStep(int const difficulty)
 			if (!ActionItemsDone(frames)) return false;
 			Check(gQuotes.empty(), ST::format("nobody says anything at the fan the second time, heard:{}", Heard()));
 			gOnCharacterDialogue = nullptr;
+
+			// Loaded in J13 with the fan running, then into J14-1 and back
+			Load("afterstop");
+			phase = LOADED_RUNNING;
+			return false;
+
+		case LOADED_RUNNING:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckFanRuns("after loading");
+			CheckFanSound(true, "after loading in J13");
+			LeaveSector();
+			phase = TUNNEL_MAP;
+			return false;
+
+		case TUNNEL_MAP:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			Place(UB::TUNNEL_SECTOR, SGPSector(13, 10, 1));
+			frames = 0;
+			phase = TUNNEL_PLACED;
+			return false;
+
+		case TUNNEL_PLACED:
+			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
+			{
+				Check(++frames < MAX_FRAMES_TALKING, "the squad can enter J14-1");
+				return false;
+			}
+			gFanSamples = 0;
+			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+			phase = IN_RUNNING_TUNNEL;
+			return false;
+
+		case IN_RUNNING_TUNNEL:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckSquadIn(UB::TUNNEL_SECTOR);
+			CheckFanSoundBegan("in J14-1 while the fan runs");
+			LeaveSector();
+			phase = POWER_PLANT_MAP;
+			return false;
+
+		case POWER_PLANT_MAP:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			Place(j13, SGPSector(12, j13.y));
+			frames = 0;
+			phase = POWER_PLANT_PLACED;
+			return false;
+
+		case POWER_PLANT_PLACED:
+			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
+			{
+				Check(++frames < MAX_FRAMES_TALKING, "the squad can enter J13 from J14-1");
+				return false;
+			}
+			gFanSamples = 0;
+			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+			phase = IN_POWER_PLANT;
+			return false;
+
+		case IN_POWER_PLANT:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckSquadIn(j13);
+			CheckFanSoundBegan("back in J13 from J14-1");
+			gOnSampleFromFile = nullptr;
 			return true;
 	}
 	return false;
@@ -1055,6 +1157,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			{
 				Check(EnemiesIn(UB::TUNNEL_SECTOR) == UB::EnemyCounts{}, "J14-1 has no enemies yet");
 				Check(EnemiesIn(UB::SECOND_TUNNEL_SECTOR) == UB::EnemyCounts{}, "K14-1 has no enemies yet");
+				CheckFanSound(true, "on entering J13");
 				Save("beforeblast");
 			}
 			gOnCharacterDialogue = RecordQuote;
@@ -1076,10 +1179,12 @@ bool SelfTest::FanBlastStep(int const difficulty)
 				Check(!ExitGridAtGridNo(UB::FAN_EXIT_GRIDNO), ST::format("there is no exit on tile {}", UB::FAN_EXIT_GRIDNO));
 				Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
 				Check(SaidBy(QUOTE_ACCEPT_CONTRACT_RENEWAL).empty(), "in Jagged Alliance 2 nobody says anything about the fan");
+				CheckFanSound(false, "in Jagged Alliance 2");
 				gOnCharacterDialogue = nullptr;
 				return true;
 			}
 			CheckFanBlownUp("after the explosion");
+			CheckFanSound(false, "once the fan is blown up");
 			CheckFanWreck("after the explosion");
 			CheckFanBlownUpQuote(blast_began, "on blowing up the fan");
 			gOnCharacterDialogue = nullptr;
@@ -1096,6 +1201,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckFanBlownUp("after loading");
 			CheckFanWreck("after loading");
+			CheckFanSound(false, "after loading with the fan blown up");
 			LeaveSector();
 			phase = BACK_MAP;
 			return false;
@@ -1122,6 +1228,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			CheckSquadIn(j13);
 			CheckFanBlownUp("when the squad comes back");
 			CheckFanWreck("when the squad comes back");
+			CheckFanSound(false, "when the squad comes back to the blown up fan");
 			SquadThroughFan();
 			frames = 0;
 			phase = IN_TUNNEL;
@@ -1135,6 +1242,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			}
 			CheckSquadIn(UB::TUNNEL_SECTOR);
 			Check(UB::LoadMainQuestState().passage == UB::FanPassage::BlewUp, "the squad got through by blowing up the fan");
+			CheckFanSound(false, "in J14-1 with the fan blown up");
 			Check(EnemiesOnMap() == first.Total(), ST::format("{} enemies are in J14-1, not {}", first.Total(), EnemiesOnMap()));
 
 			// Once more: a merc goes through the stopped fan, then the others blow it up
@@ -1181,6 +1289,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			CheckSecondTunnelEnemies(difficulty, "when a merc is in J14-1");
 			Check(UB::LoadMainQuestState().flags & UB::MQF_ENEMIES_ADDED_TO_TUNNEL_1, "the enemies in J14-1 will wait at the entrance");
 			Check(UB::ShouldEnemiesSeek(UB::TUNNEL_SECTOR), "the enemies in J14-1 will seek the mercs");
+			CheckFanSound(false, "once the stopped fan is blown up");
 			// The fan does not run again
 			for (int i = 0; i != 3; ++i) EndTurn();
 			CheckFanBlownUp("after 3 turns");

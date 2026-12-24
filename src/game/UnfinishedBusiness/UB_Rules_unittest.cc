@@ -126,3 +126,19 @@ TEST(UBRules, quotesOfTheCiviliansHaveFourteenEntries)
 	EXPECT_EQ(UB::CivQuoteEntries(43, 3), 14);
 	EXPECT_EQ(UB::CivQuoteEntries(39, 3), 3);
 }
+
+TEST(UBRules, fanSoundsWhereItRuns)
+{
+	EXPECT_EQ(UB::FanSoundGridNo({ 13, 10, 0 }, UB::FanState::Running), std::optional<GridNo>(10979));
+	EXPECT_EQ(UB::FanSoundGridNo({ 14, 10, 1 }, UB::FanState::Running), std::optional<GridNo>(19749));
+}
+
+TEST(UBRules, fanIsSilentWhenStoppedOrBlownUpAndElsewhere)
+{
+	EXPECT_EQ(UB::FanSoundGridNo({ 14, 10, 1 }, UB::FanState::Stopped), std::nullopt);
+	EXPECT_EQ(UB::FanSoundGridNo({ 13, 10, 0 }, UB::FanState::Stopped), std::nullopt);
+	EXPECT_EQ(UB::FanSoundGridNo({ 13, 10, 0 }, UB::FanState::BlownUp), std::nullopt);
+	EXPECT_EQ(UB::FanSoundGridNo({ 14, 10, 1 }, UB::FanState::BlownUp), std::nullopt);
+	EXPECT_EQ(UB::FanSoundGridNo({ 7, 8, 0 }, UB::FanState::Running), std::nullopt);
+	EXPECT_EQ(UB::FanSoundGridNo({ 13, 10, 1 }, UB::FanState::Running), std::nullopt);
+}

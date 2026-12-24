@@ -39,6 +39,7 @@
 #include "Vehicles.h"
 #include "Logger.h"
 #include "JAScreens.h"
+#include "UB_Campaign.h"
 #include "UB_Dealers.h"
 #include "UB_StrategicAI.h"
 #include "UnfinishedBusiness.h"
@@ -325,6 +326,11 @@ void AddEnemyGroupsToUndergroundBattle()
 
 void PrepareEnemyForSectorBattle()
 {
+	/* Unfinished Business: in a sector the player has liberated before, also
+	 * underground, the enemies come back without their detailed placements
+	 * (PATCH127) */
+	if (UB::IsActive() && UB::WasSectorLiberated(gWorldSector)) RemoveEnemyDetailedPlacements();
+
 	gfPendingEnemies = FALSE;
 
 	if (gWorldSector.z > 0)

@@ -496,6 +496,15 @@ TEST(UBStrategicAI, tunnelEnemiesAsInTheOriginal)
 	EXPECT_EQ((EnemyCounts{ 1, 2, 3 }).Total(), 6);
 }
 
+TEST(UBStrategicAI, noAutoresolveWhereThePlayerAttacks)
+{
+	// PATCH108: the attacking group is the player's
+	EXPECT_TRUE(UB::IsAutoResolveForbidden(H9, true));
+	EXPECT_FALSE(UB::IsAutoResolveForbidden(H9, false));
+	EXPECT_TRUE(UB::IsAutoResolveForbidden(SGPSector(15, 11), false));
+	EXPECT_TRUE(UB::IsAutoResolveForbidden(SGPSector(15, 11, 1), false));
+}
+
 TEST(UBStrategicAI, noRetreatAndNoAutoresolveWhereTheOriginalForbidsThem)
 {
 	// PATCH109: underground and in K15 neither, in H7 no retreat
@@ -504,13 +513,13 @@ TEST(UBStrategicAI, noRetreatAndNoAutoresolveWhereTheOriginalForbidsThem)
 		SGPSector(9, 10, 1), k15 })
 	{
 		EXPECT_TRUE(UB::IsRetreatForbidden(s)) << s.AsShortString().c_str() << int(s.z);
-		EXPECT_TRUE(UB::IsAutoResolveForbidden(s)) << s.AsShortString().c_str() << int(s.z);
+		EXPECT_TRUE(UB::IsAutoResolveForbidden(s, false)) << s.AsShortString().c_str() << int(s.z);
 	}
 	EXPECT_TRUE(UB::IsRetreatForbidden(H7));
-	EXPECT_FALSE(UB::IsAutoResolveForbidden(H7));
+	EXPECT_FALSE(UB::IsAutoResolveForbidden(H7, false));
 	for (SGPSector const& s : { H8, H9, H11, SGPSector(15, 12), SGPSector(14, 11) })
 	{
 		EXPECT_FALSE(UB::IsRetreatForbidden(s)) << s.AsShortString().c_str();
-		EXPECT_FALSE(UB::IsAutoResolveForbidden(s)) << s.AsShortString().c_str();
+		EXPECT_FALSE(UB::IsAutoResolveForbidden(s, false)) << s.AsShortString().c_str();
 	}
 }

@@ -50,6 +50,9 @@
 #include "Tile_Surface.h"
 #include "TileDat.h"
 #include "TileDef.h"
+#include "UB_MainQuest.h"
+#include "UB_World.h"
+#include "UnfinishedBusiness.h"
 #include "VObject.h"
 #include "World_Items.h"
 #include "WorldDat.h"
@@ -132,6 +135,8 @@ BOOLEAN GridNoIndoors( UINT32 iMapIndex )
 }
 
 
+/** The default tileset whose surface of the tile type is loaded, plus 1, 0 for
+ * none. With the tilesets of Unfinished Business there are two. */
 static UINT8 gbDefaultSurfaceUsed[NUMBEROFTILETYPES];
 
 
@@ -192,11 +197,11 @@ TILE_SURFACE_RESOURCE GetAdjustedTilesetResource(TileSetID tilesetID, UINT32 uiT
 	ST::string *filename = &gTilesets[tilesetID].zTileSurfaceFilenames[uiTileType];
 	if (filename->empty())
 	{
-		// Try loading from default tileset
-		tilesetID = (gubNumTilesets == JA25_NUM_TILESETS && uiTileType == SPECIALTILES)
-			? DEFAULT_JA25_TILESET     // If the map is SPECIALTILES (and JA25 tilesets available), use DEFAULT_JA25_TILESET
-			: GetDefaultTileset()      // Else use default
-		;
+		// Try loading from default tileset. With the tilesets of Unfinished
+		// Business it depends on the tileset of the map, as there.
+		tilesetID = gubNumTilesets == JA25_NUM_TILESETS
+			? UB::FallbackTileset(tilesetID, uiTileType)
+			: GetDefaultTileset();
 		filename = &gTilesets[tilesetID].zTileSurfaceFilenames[uiTileType];
 	}
 
@@ -217,14 +222,15 @@ try
 
 		auto res = GetAdjustedTilesetResource(tileset_id, i);
 		BOOLEAN fUseDefault = res.isDefaultTileset();
+		UINT8 const default_used = fUseDefault ? static_cast<UINT8>(res.tilesetID + 1) : 0;
 
 		// don't load default surface if already loaded
-		if (fUseDefault && gbDefaultSurfaceUsed[i]) continue;
+		if (fUseDefault && gbDefaultSurfaceUsed[i] == default_used) continue;
 
 		AddTileSurface(res.resourceFileName, i);
 
 		// OK, if we are the default tileset, set value indicating that!
-		gbDefaultSurfaceUsed[i] = fUseDefault;
+		gbDefaultSurfaceUsed[i] = default_used;
 	}
 }
 catch (...)
@@ -2250,6 +2256,9 @@ void TrashWorld(void)
 	TrashExitGrids();
 
 	gfWorldLoaded = FALSE;
+
+	// The sound of the fan of Unfinished Business goes with the world
+	if (UB::IsActive()) UB::UpdateFanSound();
 }
 
 

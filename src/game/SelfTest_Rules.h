@@ -13,4 +13,11 @@ namespace SelfTest
 	 * throw, as before. Without a rock no civilian has anything to throw.
 	 * Called once per frame, returns true at the end. */
 	bool RulesStep();
+
+	/** Unfinished Business: a sector the player has liberated drops the
+	 * detailed placements of the enemy team when the enemies come back
+	 * (PATCH127), the enemies stand there with the basic placements. A
+	 * sector never liberated keeps them. Jagged Alliance 2 has nothing to
+	 * check. Called once per frame, returns true at the end. */
+	bool DetailPlacementsStep();
 }

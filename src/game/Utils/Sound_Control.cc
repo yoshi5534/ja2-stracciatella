@@ -610,6 +610,9 @@ struct POSITIONSND
 	UINT32        uiSoundSampleID;
 	SoundID       iSoundToPlay;
 	const SOLDIERTYPE* SoundSource;
+	/** The file to play instead of iSoundToPlay, nullptr for the sounds of
+	 * Jagged Alliance 2 */
+	char const*   file;
 	BOOLEAN       fAllocated;
 	BOOLEAN       fInActive;
 };
@@ -667,6 +670,41 @@ INT32 NewPositionSnd(INT16 const sGridNo, SOLDIERTYPE const* const SoundSource, 
 	return idx;
 }
 
+
+/** Begin the sound effect, volume 0 */
+static UINT32 StartPositionSnd(POSITIONSND const& p)
+{
+	return p.file ? PlayJA2SampleFromFile(p.file, 0, 0, MIDDLEPAN) : PlayJA2Sample(p.iSoundToPlay, 0, 0, MIDDLEPAN);
+}
+
+
+INT32 NewPositionSndFromFile(INT16 const sGridNo, char const* const file)
+{
+	INT32 const idx = NewPositionSnd(sGridNo, nullptr, NO_SOUND);
+	if (idx == -1) return -1;
+
+	POSITIONSND& p = gPositionSndData[idx];
+	p.file = file;
+	if (!p.fInActive)
+	{ // The sounds are on already, this one begins now
+		p.uiSoundSampleID = StartPositionSnd(p);
+		SetPositionSndsVolumeAndPanning();
+	}
+	return idx;
+}
+
+
+UINT32 CountPositionSndsFromFile(char const* const file)
+{
+	UINT32 n = 0;
+	for (UINT32 i = 0; i != guiNumPositionSnds; ++i)
+	{
+		POSITIONSND const& p = gPositionSndData[i];
+		if (p.fAllocated && p.file && strcmp(p.file, file) == 0) ++n;
+	}
+	return n;
+}
+
 void DeletePositionSnd( INT32 iPositionSndIndex )
 {
 	POSITIONSND *pPositionSnd;
@@ -715,8 +753,7 @@ void SetPositionSndsActive(void)
 		if (!p.fInActive)  continue;
 
 		p.fInActive      = FALSE;
-		// Begin sound effect, Volume 0
-		p.uiSoundSampleID = PlayJA2Sample(p.iSoundToPlay, 0, 0, MIDDLEPAN);
+		p.uiSoundSampleID = StartPositionSnd(p);
 	}
 }
 

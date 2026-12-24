@@ -2,12 +2,15 @@
 
 #include "Animation_Data.h"
 #include "Types.h"
+#include "UB_MainQuest.h"
+
+#include <optional>
 
 /** Rules of the game that Unfinished Business changes (Morale.c,
  * Strategic Merc Handler.c, AIUtils.c, DecideAction.c, Attacks.c, Soldier
- * Create.c and Civ Quotes.c of the original): PATCH016, PATCH139, PATCH144,
- * PATCH150, PATCH160 and PATCH163. Only call them while Unfinished Business
- * is active. */
+ * Create.c, Civ Quotes.c and Ja25_Tactical.c of the original): PATCH006,
+ * PATCH016, PATCH139, PATCH144, PATCH150, PATCH160 and PATCH163. Only call
+ * them while Unfinished Business is active. */
 namespace UB
 {
 	/** The change of morale of the event: -1 for a killed civilian, where
@@ -78,4 +81,10 @@ namespace UB
 	/** How many entries the quote has: 14 for the quotes of the civilians of
 	 * Unfinished Business, otherwise those of Jagged Alliance 2 */
 	UINT8 CivQuoteEntries(UINT8 quote, UINT8 ja2_entries);
+
+	/** Where the sound of the fan of the power plant plays in the loaded
+	 * sector (PATCH006): at its exit in J13 and where the squad arrives in
+	 * J14-1, while it runs. The original plays it in J14-1 also while it
+	 * stands still, but takes it away in J13. Nowhere else. */
+	std::optional<GridNo> FanSoundGridNo(SGPSector const& loaded, FanState fan);
 }

@@ -75,6 +75,10 @@ void EvaluateDeathEffectsToSoldierInitList(SOLDIERTYPE const&);
 void AddProfilesUsingProfileInsertionData(void);
 void AddProfilesNotUsingProfileInsertionData(void);
 void StripEnemyDetailedPlacementsIfSectorWasPlayerLiberated();
+/** Unfinished Business: the placements of the enemy team in the loaded list
+ * lose their detailed placements, as in a sector the player has liberated
+ * before (PATCH127). The basic placements stay as they are. */
+void RemoveEnemyDetailedPlacements();
 bool AddPlacementToWorld(SOLDIERINITNODE*);
 
 #endif

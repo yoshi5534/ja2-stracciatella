@@ -369,9 +369,10 @@ bool SelfTest::UndergroundGroupStep()
 
 bool SelfTest::AutoresolveRetreatStep()
 {
-	static enum { START, LANDING, MAP, PBI, AUTORESOLVE } phase = START;
+	static enum { START, LANDING, ATTACK_MAP, ATTACK_PBI, MAP, PBI, AUTORESOLVE } phase = START;
 	SGPSector const H7(7, 8);
 	SGPSector const H8(8, 8);
+	SGPSector const H9(9, 8);
 	switch (phase)
 	{
 		case START:
@@ -384,6 +385,29 @@ bool SelfTest::AutoresolveRetreatStep()
 		case LANDING:
 			if (!Land()) return false;
 			LeaveSector();
+			phase = ATTACK_MAP;
+			return false;
+
+		case ATTACK_MAP:
+		{
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			// The squad attacks enemies in H9
+			EliminateAllEnemies(H9);
+			SectorInfo[H9.AsByte()].ubNumTroops = 3;
+			GROUP& squad = *GetGroup(FirstMerc().ubGroupID);
+			PlaceGroupInSector(squad, H8, H9, true);
+			phase = ATTACK_PBI;
+			return false;
+		}
+
+		case ATTACK_PBI:
+			if (!IsFacingBattle(H9)) return false;
+			Check(gpBattleGroup && gpBattleGroup->fPlayer, "the squad attacks");
+			SLOGI("Self test: the squad attacks H9, encounter code {}", gubEnemyEncounterCode);
+			Check(CanAutoResolve() != UB::IsActive(), ST::format("the attack of the squad can{} be resolved automatically",
+				UB::IsActive() ? "not" : ""));
+			ActivatePreBattleRetreatAction();
+			Check(!gfPreBattleInterfaceActive, "the squad can retreat from its attack");
 			phase = MAP;
 			return false;
 

@@ -7,6 +7,8 @@
 #include "AIInternals.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
+#include "Auto_Resolve.h"
+#include "Campaign_Types.h"
 #include "Civ_Quotes.h"
 #include "ContentManager.h"
 #include "Directories.h"
@@ -20,6 +22,7 @@
 #include "Items.h"
 #include "Logger.h"
 #include "MapScreen.h"
+#include "Map_Screen_Interface_Bottom.h"
 #include "Message.h"
 #include "Morale.h"
 #include "Overhead.h"
@@ -27,12 +30,14 @@
 #include "Soldier_Control.h"
 #include "Soldier_Create.h"
 #include "Soldier_Find.h"
+#include "Soldier_Init_List.h"
 #include "Soldier_Profile.h"
 #include "Soldier_Tile.h"
 #include "Strategic_Merc_Handler.h"
 #include "Strategic_Status.h"
 #include "Strategic_Town_Loyalty.h"
 #include "Text.h"
+#include "UB_Campaign.h"
 #include "UB_Rules.h"
 #include "UnfinishedBusiness.h"
 #include "World_Items.h"
@@ -548,6 +553,129 @@ bool SelfTest::RulesStep()
 			}
 			TacticalRemoveSoldier(*civ);
 			return true;
+	}
+	return false;
+}
+
+
+namespace
+{
+
+/** The placements of the enemy team in the loaded sector that have a detailed placement */
+int EnemyDetailedPlacements()
+{
+	int n = 0;
+	CFOR_EACH_SOLDIERINITNODE(i)
+	{
+		if (i->pBasicPlacement->bTeam != ENEMY_TEAM) continue;
+		if (i->pDetailedPlacement || i->pBasicPlacement->fDetailedPlacement) ++n;
+	}
+	return n;
+}
+
+
+/** The enemies on the loaded map */
+int EnemiesOnMap()
+{
+	int n = 0;
+	CFOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+	{
+		if (s->bInSector && s->bLife > 0) ++n;
+	}
+	return n;
+}
+
+}
+
+
+bool SelfTest::DetailPlacementsStep()
+{
+	/** Real time until the squad may enter the sector, once nobody talks anymore */
+	constexpr UINT32 MAX_WAIT_MS = 60000;
+	static enum { START, LANDING, MAP, PLACED, ENTERING } phase = START;
+	static enum { H8_NEVER_LIBERATED, H9_BEFORE, H9_LIBERATED } visit = H8_NEVER_LIBERATED;
+	static UINT32 deadline = 0;
+	static int h9_detailed = 0;
+	SGPSector const H7(7, 8);
+	SGPSector const H8(8, 8);
+	SGPSector const H9(9, 8);
+	SGPSector const& sector = visit == H8_NEVER_LIBERATED ? H8 : H9;
+	switch (phase)
+	{
+		case START:
+			if (!UB::IsActive())
+			{
+				SLOGI("Self test: only Unfinished Business drops detailed placements this way");
+				return true;
+			}
+			StartNewGame();
+			HireMercs(0, NUM_HIRED);
+			SetPendingNewScreen(MAP_SCREEN);
+			phase = LANDING;
+			return false;
+
+		case LANDING:
+			if (!Land()) return false;
+			LeaveSector();
+			phase = MAP;
+			return false;
+
+		case MAP:
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			if (visit == H9_LIBERATED)
+			{
+				// The squad has taken H9, then the enemies have come back
+				SECTORINFO& info = SectorInfo[H9.AsByte()];
+				UINT8 const admins = info.ubNumAdmins, troops = info.ubNumTroops, elites = info.ubNumElites;
+				EliminateAllEnemies(H9);
+				UB::SetSectorOwned(H9, true);
+				Check(UB::WasSectorLiberated(H9), "H9 has been liberated");
+				info.ubNumAdmins = admins;
+				info.ubNumTroops = troops;
+				info.ubNumElites = elites;
+			}
+			Check(Place(sector, visit == H8_NEVER_LIBERATED ? H7 : H8) > 0, ST::format("{} has enemies", sector.AsShortString()));
+			deadline = GetJA2Clock() + MAX_WAIT_MS;
+			phase = PLACED;
+			return false;
+
+		case PLACED:
+			if (!AllowedToExitFromMapscreenTo(MAP_EXIT_TO_TACTICAL))
+			{
+				Check(GetJA2Clock() < deadline, ST::format("the squad can enter {}", sector.AsShortString()));
+				return false;
+			}
+			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
+			phase = ENTERING;
+			return false;
+
+		case ENTERING:
+		{
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			CheckSquadIn(sector);
+			int const detailed = EnemyDetailedPlacements();
+			int const enemies = EnemiesOnMap();
+			SLOGI("Self test: {} enemies in {}, {} placements of the enemy team with details", enemies, sector.AsShortString(), detailed);
+			Check(enemies > 0, ST::format("the enemies stand in {}", sector.AsShortString()));
+			switch (visit)
+			{
+				case H8_NEVER_LIBERATED:
+					Check(!UB::WasSectorLiberated(H8) && detailed > 0, "H8, never liberated, keeps the detailed placements of its enemies");
+					visit = H9_BEFORE;
+					break;
+				case H9_BEFORE:
+					Check(!UB::WasSectorLiberated(H9) && detailed > 0, "H9 has detailed placements of its enemies before it is liberated");
+					h9_detailed = detailed;
+					visit = H9_LIBERATED;
+					break;
+				case H9_LIBERATED:
+					Check(detailed == 0, ST::format("liberated H9 drops the detailed placements of its enemies, not {} of {}", detailed, h9_detailed));
+					return true;
+			}
+			LeaveSector();
+			phase = MAP;
+			return false;
+		}
 	}
 	return false;
 }

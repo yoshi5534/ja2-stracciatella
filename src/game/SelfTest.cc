@@ -2230,6 +2230,7 @@ constexpr Test TESTS[] = {
 	{ "flashitems", FlashItemsStep },
 	{ "characters", CharactersStep },
 	{ "p2rules", RulesStep },
+	{ "detailplacements", DetailPlacementsStep },
 	{ "shooting", ShootingStep },
 	{ "saveload", SaveLoadStep },
 	{ "saveload-prelanding", SaveLoadPrelandingStep },

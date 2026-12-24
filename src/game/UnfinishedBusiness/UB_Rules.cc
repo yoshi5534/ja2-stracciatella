@@ -104,4 +104,14 @@ UINT8 CivQuoteEntries(UINT8 const quote, UINT8 const ja2_entries)
 	return CIV_QUOTE_ENEMY_CAN_FIGHT <= quote && quote <= CIV_QUOTE_NOT_ENEMY ? 14 : ja2_entries;
 }
 
+
+std::optional<GridNo> FanSoundGridNo(SGPSector const& loaded, FanState const fan)
+{
+	// Ja25_Tactical.c HandleAddingPowerGenFanSound()
+	if (fan != FanState::Running) return std::nullopt;
+	if (loaded == POWER_PLANT_SECTOR) return FAN_EXIT_GRIDNO;
+	if (loaded == TUNNEL_SECTOR) return TUNNEL_ARRIVAL_GRIDNO;
+	return std::nullopt;
+}
+
 }

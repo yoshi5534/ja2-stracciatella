@@ -36,6 +36,7 @@
 #include "VObject.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
+#include "WorldDat.h"
 #include "WorldDef.h"
 #include "WorldMan.h"
 
@@ -304,6 +305,61 @@ void CheckUBGroundTiles()
 		Check(GroundTile(*GCM->getItem(index)) == std::pair{ type, image },
 			ST::format("item {} lies on the ground as tile {} of type {}", index, image, type));
 	}
+}
+
+
+/** The tileset gives a map of the given tileset the images of every tile
+ * type it has none of. Returns the number of such tile types. */
+int CheckFallback(TileSetID const tileset, TileSetID const fallback, TileSetID const special)
+{
+	int missing = 0;
+	for (UINT32 type = 0; type != NUMBEROFTILETYPES; ++type)
+	{
+		if (!gTilesets[tileset].zTileSurfaceFilenames[type].empty()) continue;
+		++missing;
+		TileSetID const expected = type == SPECIALTILES ? special : fallback;
+		TileSetID const got = GetAdjustedTilesetResource(tileset, type).tilesetID;
+		Check(got == expected, ST::format("a map of tileset {} takes the images of tile type {} from tileset {}, not {}",
+			tileset, type, expected, got));
+	}
+	return missing;
+}
+
+
+/** The images of the items on the ground in the loaded tileset: guns, P1ITEMS and P2ITEMS */
+void CheckItemImages(TileSetID const tileset, UINT32 const guns, UINT32 const p1, UINT32 const p2)
+{
+	LoadMapTileset(tileset);
+	UINT32 const got[]{ gTileSurfaceArray[::GUNS]->vo->SubregionCount(), gTileSurfaceArray[P1ITEMS]->vo->SubregionCount(),
+		gTileSurfaceArray[P2ITEMS]->vo->SubregionCount() };
+	Check(got[0] == guns && got[1] == p1 && got[2] == p2, ST::format("tileset {} has {}, {} and {} images of guns, items and more items, not {}, {} and {}",
+		tileset, guns, p1, p2, got[0], got[1], got[2]));
+}
+
+
+/** Unfinished Business: I13-1 and J13-1 have tileset 1 of Jagged Alliance 2.
+ * As in the original they take the images they lack from tileset 0, the
+ * special tiles from tileset 50. All other maps take them from tileset 50,
+ * the crash site H7 has it itself. */
+void CheckUBTilesetFallback()
+{
+	Check(gTilesets[CAVES_1].zTileSurfaceFilenames[P2ITEMS].empty(), "tileset 1 has no images of P2ITEMS");
+	Check(CheckFallback(CAVES_1, GENERIC_1, DEFAULT_JA25_TILESET) > 0, "tileset 1 lacks images");
+	CheckFallback(DEFAULT_JA25_TILESET, DEFAULT_JA25_TILESET, DEFAULT_JA25_TILESET);
+	CheckFallback(static_cast<TileSetID>(55), DEFAULT_JA25_TILESET, DEFAULT_JA25_TILESET);
+	// Tileset 0 has 50 images of guns, 138 of P1ITEMS and 43 of P2ITEMS, tileset 50 66, 145 and 37
+	CheckItemImages(CAVES_1, 50, 138, 43);
+	CheckGroundTiles(CAVES_1);
+	// The images of tileset 50 come back after those of tileset 0
+	CheckItemImages(DEFAULT_JA25_TILESET, 66, 145, 37);
+}
+
+
+/** Jagged Alliance 2 takes the images a tileset lacks from tileset 0 */
+void CheckJA2TilesetFallback()
+{
+	Check(CheckFallback(CAVES_1, GENERIC_1, GENERIC_1) > 0, "tileset 1 lacks images");
+	CheckItemImages(CAVES_1, 50, 138, 43);
 }
 
 
@@ -691,11 +747,13 @@ bool SelfTest::ItemsStep()
 	{
 		CheckUBItems();
 		CheckUBGroundTiles();
+		CheckUBTilesetFallback();
 	}
 	else
 	{
 		CheckJA2Items();
 		CheckGroundTiles(GENERIC_1);
+		CheckJA2TilesetFallback();
 	}
 	CheckItemRules();
 	return true;

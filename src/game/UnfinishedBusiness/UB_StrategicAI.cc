@@ -512,10 +512,10 @@ bool UB::IsRetreatForbidden(SGPSector const& sector)
 }
 
 
-bool UB::IsAutoResolveForbidden(SGPSector const& sector)
+bool UB::IsAutoResolveForbidden(SGPSector const& sector, bool const player_attacks)
 {
 	// PBI.c ShouldAutoResolveButtonBeDisabled()
-	return sector.z != 0 || sector == SGPSector(15, 11);
+	return player_attacks || sector.z != 0 || sector == SGPSector(15, 11);
 }
 
 
