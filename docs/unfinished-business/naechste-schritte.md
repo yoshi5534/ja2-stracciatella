@@ -245,6 +245,10 @@ Offene Punkte aus 5f:
   (Zustand `ub.quest.ending`), im Hauptmenü ohne Folgen.
 - **Touch am Ende:** Ein Tippen auf das Gesicht beendet einen Abschied erst nach 500 ms (wie mit der
   Maus und im Original); LEERTASTE und ESC tun während der Abschiede nichts.
+- **Indirekte Touch-Geräte** (etwa ein Trackpad unter macOS) schicken SDL-Fingerereignisse mit einer
+  eigenen touchID und zählen im ganzen Fork als Tippen, nicht nur im Abspann. Falls das stört, in
+  `Input.cc` Geräte überspringen, deren `SDL_GetTouchDeviceType` nicht DIRECT ist (Frage für den
+  ganzen Fork, nicht für UB).
 
 Offene Punkte aus 5e:
 

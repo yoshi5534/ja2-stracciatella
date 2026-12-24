@@ -200,16 +200,36 @@ size_t CreditsRows(char const* const file = BINARYDATADIR "/credits.edt")
 constexpr UINT32 MAX_MS_FOR_CREDITS_TAP = 5000;
 
 
+/** Where TapCredits() taps: left of the faces, where the rows scroll */
+constexpr int CREDITS_TAP_X = 100;
+constexpr int CREDITS_TAP_Y = 240;
+/** Frames the credits stay open after a mouse click, in which they would
+ * have closed had the click counted as a tap */
+constexpr int FRAMES_AFTER_CREDITS_CLICK = 10;
+
+
 /** A finger taps the credits left of the faces, where their rows scroll */
 void TapCredits()
 {
 	SDL_TouchFingerEvent e{};
 	e.touchID = 1;
 	e.fingerID = 1;
-	e.x = STD_SCREEN_X + 100;
-	e.y = STD_SCREEN_Y + 240;
+	e.x = STD_SCREEN_X + CREDITS_TAP_X;
+	e.y = STD_SCREEN_Y + CREDITS_TAP_Y;
 	FingerDown(&e);
 	FingerUp(&e);
+}
+
+
+/** The mouse clicks the credits where TapCredits() taps */
+void ClickCredits()
+{
+	SDL_MouseButtonEvent e{};
+	e.button = SDL_BUTTON_LEFT;
+	e.x = STD_SCREEN_X + CREDITS_TAP_X;
+	e.y = STD_SCREEN_Y + CREDITS_TAP_Y;
+	MouseButtonDown(&e);
+	MouseButtonUp(&e);
 }
 
 
@@ -635,11 +655,11 @@ void CheckNewestMail(UB::MailText const& text, ST::string const& when)
 
 
 /** Jagged Alliance 2: the end as Deidranna's death leads to it, after her
- * last quotes. Then the credits once more from the main menu, which a tap
- * ends as on a touch screen. */
+ * last quotes. Then the credits once more from the main menu, which a mouse
+ * click leaves open and a tap ends as on a touch screen. */
 bool JA2EndingStep()
 {
-	static enum { START, VIDEOS, MENU, MENU_CREDITS, TAPPED } phase = START;
+	static enum { START, VIDEOS, MENU, MENU_CREDITS, CLICKED, TAPPED } phase = START;
 	static UINT32 escaped_at = 0;
 	static UINT32 tapped_at = 0;
 	static std::vector<ST::string> videos;
@@ -703,6 +723,15 @@ bool JA2EndingStep()
 
 		case MENU_CREDITS:
 			if (!IsSettledIn(CREDIT_SCREEN)) return false;
+			ClickCredits();
+			frames = 0;
+			phase = CLICKED;
+			return false;
+
+		case CLICKED:
+			Check(guiCurrentScreen == CREDIT_SCREEN && guiPendingScreen != MAINMENU_SCREEN,
+				ST::format("a mouse click leaves the credits of Jagged Alliance 2 open, not screen {}", guiCurrentScreen));
+			if (++frames < FRAMES_AFTER_CREDITS_CLICK) return false;
 			TapCredits();
 			tapped_at = GetJA2Clock();
 			phase = TAPPED;
