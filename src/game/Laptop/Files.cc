@@ -679,7 +679,7 @@ static void HandleSpecialFiles(void)
 	// Unfinished Business has a shorter file of its own (ris25.edt)
 	UB::EnricoFile    const file       = UB::EnricoBackgroundFile(UB::IsActive());
 	FileRecordWidth*  const width_list = CreateWidthRecordsForAruloIntelFile();
-	AutoStringList    const head(LoadStringsIntoFileList(file.text, 0, file.clauses));
+	AutoStringList    const head(LoadStringsIntoFileList(file.text.c_str(), 0, file.clauses));
 	FileString const* const start      = GetFirstStringOnThisPage(head, FILES_TEXT_FONT, 350, FILE_GAP, giFilesPage, MAX_FILE_MESSAGE_PAGE_SIZE, width_list);
 	ClearOutWidthRecordsList(width_list);
 

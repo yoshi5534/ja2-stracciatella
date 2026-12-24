@@ -73,7 +73,7 @@ namespace UB
 	 * of Tracona, without the pictures (Laptop/files.c of the original). */
 	struct EnricoFile
 	{
-		char const* text;
+		ST::string  text;
 		size_t      clauses;
 		char const* map;
 		bool        family_pictures;

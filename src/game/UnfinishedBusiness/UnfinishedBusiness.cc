@@ -228,9 +228,11 @@ ST::string UB::DataFile(ST::string const& name, bool const ub_active)
 
 UB::EnricoFile UB::EnricoBackgroundFile(bool const ub_active)
 {
-	// Laptop/files.c of the original: LENGTH_OF_ENRICO_FILE 39 (JA2 68)
-	if (ub_active) return { BINARYDATADIR "/ris25.edt", 39, LAPTOPDIR "/traconamap.sti", false };
-	return { BINARYDATADIR "/ris.edt", 68, LAPTOPDIR "/arucofilesmap.sti", true };
+	// Laptop/files.c of the original: LENGTH_OF_ENRICO_FILE 39 (JA2 68),
+	// the text from ris25.edt (the row of UB_DATA_FILES)
+	ST::string const text = DataFile(BINARYDATADIR "/ris.edt", ub_active);
+	if (ub_active) return { text, 39, LAPTOPDIR "/traconamap.sti", false };
+	return { text, 68, LAPTOPDIR "/arucofilesmap.sti", true };
 }
 
 

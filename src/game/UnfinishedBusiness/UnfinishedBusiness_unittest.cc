@@ -42,13 +42,13 @@ TEST(UnfinishedBusiness, dataFilesOfTheCampaign)
 TEST(UnfinishedBusiness, enricosFileInTheLaptop)
 {
 	UB::EnricoFile const ub = UB::EnricoBackgroundFile(true);
-	EXPECT_EQ(ST::string(ub.text), "binarydata/ris25.edt");
+	EXPECT_EQ(ub.text, "binarydata/ris25.edt");
 	EXPECT_EQ(ub.clauses, 39u);
 	EXPECT_EQ(ST::string(ub.map), "laptop/traconamap.sti");
 	EXPECT_FALSE(ub.family_pictures);
 
 	UB::EnricoFile const ja2 = UB::EnricoBackgroundFile(false);
-	EXPECT_EQ(ST::string(ja2.text), "binarydata/ris.edt");
+	EXPECT_EQ(ja2.text, "binarydata/ris.edt");
 	EXPECT_EQ(ja2.clauses, 68u);
 	EXPECT_EQ(ST::string(ja2.map), "laptop/arucofilesmap.sti");
 	EXPECT_TRUE(ja2.family_pictures);
