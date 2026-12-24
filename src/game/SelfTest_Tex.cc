@@ -2,6 +2,7 @@
 #include "SelfTest_Complex.h"
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
 #include "ContentManager.h"
@@ -226,18 +227,18 @@ bool UBTexStep()
 	{
 		case START:
 			StartGame(game != DYING);
-			phase = LAND;
+			SELFTEST_PHASE(LAND);
 			return false;
 
 		case LAND:
 			if (!Land(HeliCrashVideo::Broken, 2)) return false;
 			frames = 0;
-			phase = SELECT;
+			SELFTEST_PHASE(SELECT);
 			return false;
 
 		case SELECT:
 			if (!SelectMerc(FIRST_MERC, frames)) return false;
-			phase = game == DYING ? DYING_ENTER : game == RECRUITED_FIRST ? RECRUITED_ENTER : INTRO_ENTER;
+			SELFTEST_PHASE(game == DYING ? DYING_ENTER : game == RECRUITED_FIRST ? RECRUITED_ENTER : INTRO_ENTER);
 			return false;
 
 		case DYING_ENTER:
@@ -246,20 +247,20 @@ bool UBTexStep()
 			CheckCharacterOnMap(UB::TEX, "Tex");
 			// Tex lies dying, too hurt to come out of the toilet
 			CharacterOnMap(UB::TEX)->bLife = OKLIFE - 1;
-			phase = DYING_BETTY;
+			SELFTEST_PHASE(DYING_BETTY);
 			return false;
 		}
 
 		case DYING_BETTY:
 			if (!TalkToBettyWithoutTex("while Tex lies dying")) return false;
 			Kill(*CharacterOnMap(UB::TEX));
-			phase = DEAD_BETTY;
+			SELFTEST_PHASE(DEAD_BETTY);
 			return false;
 
 		case DEAD_BETTY:
 			if (!TalkToBettyWithoutTex("after Tex has died")) return false;
 			game = RECRUITED_FIRST;
-			phase = START;
+			SELFTEST_PHASE(START);
 			return false;
 
 		case RECRUITED_ENTER:
@@ -271,13 +272,13 @@ bool UBTexStep()
 				"Tex wears his camouflage when he joins without action 309");
 			// The greetings, which the test recruit checks
 			EmptyDialogueQueue();
-			phase = RECRUITED_BETTY;
+			SELFTEST_PHASE(RECRUITED_BETTY);
 			return false;
 
 		case RECRUITED_BETTY:
 			if (!TalkToBettyWithoutTex("after Tex has joined the team")) return false;
 			game = INTRODUCED;
-			phase = START;
+			SELFTEST_PHASE(START);
 			return false;
 
 		case INTRO_ENTER:
@@ -294,7 +295,7 @@ bool UBTexStep()
 			gOnSampleFromFile = RecordSample;
 			InitiateConversation(betty, GetSelectedMan(), NPC_INITIAL_QUOTE);
 			frames = 0;
-			phase = BETTY_MENU;
+			SELFTEST_PHASE(BETTY_MENU);
 			return false;
 		}
 
@@ -309,7 +310,7 @@ bool UBTexStep()
 			gQuotes.clear();
 			ClickTalkMenu(TALK_MENU_FRIENDLY);
 			frames = 0;
-			phase = INTRO;
+			SELFTEST_PHASE(INTRO);
 			return false;
 
 		case INTRO:
@@ -335,7 +336,7 @@ bool UBTexStep()
 			Check(tex && tex->sGridNo == TEX_INTRO_GRIDNO, ST::format("Tex has come to {} next to Betty", TEX_INTRO_GRIDNO));
 			Check(GetProfile(UB::TEX).ubLastDateSpokenTo == GetWorldDay(), "introducing himself counts as talking to Tex today (action 308)");
 			Check(gCurrentUIMode != LOCKUI_MODE, "the user interface is usable after the introduction");
-			phase = TALK;
+			SELFTEST_PHASE(TALK);
 			return false;
 		}
 
@@ -351,7 +352,7 @@ bool UBTexStep()
 			gOnCharacterDialogue = RecordQuote;
 			InitiateConversation(CharacterOnMap(UB::TEX), GetSelectedMan(), NPC_INITIAL_QUOTE);
 			frames = 0;
-			phase = MENU;
+			SELFTEST_PHASE(MENU);
 			return false;
 		}
 
@@ -364,7 +365,7 @@ bool UBTexStep()
 			}
 			ClickTalkMenu(TALK_MENU_RECRUIT);
 			frames = 0;
-			phase = RECRUITING;
+			SELFTEST_PHASE(RECRUITING);
 			return false;
 
 		case RECRUITING:
@@ -419,13 +420,13 @@ bool JA2TexStep()
 	{
 		case START:
 			StartGame(false);
-			phase = LAND;
+			SELFTEST_PHASE(LAND);
 			return false;
 
 		case LAND:
 			if (!Land(HeliCrashVideo::Broken, 2)) return false;
 			frames = 0;
-			phase = SELECT;
+			SELFTEST_PHASE(SELECT);
 			return false;
 
 		case SELECT:
@@ -475,7 +476,7 @@ bool SelfTest::TalkToBettyWithoutTex(ST::string const& why)
 			gOnCharacterDialogue = RecordQuote;
 			InitiateConversation(betty, GetSelectedMan(), NPC_INITIAL_QUOTE);
 			frames = 0;
-			phase = MENU;
+			SELFTEST_PHASE(MENU);
 			return false;
 		}
 
@@ -488,7 +489,7 @@ bool SelfTest::TalkToBettyWithoutTex(ST::string const& why)
 			}
 			ClickTalkMenu(TALK_MENU_FRIENDLY);
 			frames = 0;
-			phase = ANSWER;
+			SELFTEST_PHASE(ANSWER);
 			return false;
 
 		case ANSWER:
@@ -507,7 +508,7 @@ bool SelfTest::TalkToBettyWithoutTex(ST::string const& why)
 			if (gfInTalkPanel) DeleteTalkingMenu();
 			Check((gTacticalStatus.uiFlags & ENGAGED_IN_CONV) == 0 && gCurrentUIMode != LOCKUI_MODE,
 				"the user interface is usable after the talk with Betty " + why);
-			phase = OPEN;
+			SELFTEST_PHASE(OPEN);
 			return true;
 	}
 	return false;

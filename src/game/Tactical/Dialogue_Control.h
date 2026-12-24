@@ -209,6 +209,9 @@ void DialogueAdvanceSpeech(void);
 
 BOOLEAN DialogueQueueIsEmpty(void);
 BOOLEAN DialogueQueueIsEmptyAndNobodyIsTalking(void);
+/** For the self tests, which report it when they run out of time */
+size_t DialogueQueueLength();
+bool IsDialogueQueuePaused();
 
 
 // set up and shutdown static external NPC faces

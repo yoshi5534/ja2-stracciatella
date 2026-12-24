@@ -1,5 +1,6 @@
 #include "SelfTest_Hiring.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -968,7 +969,7 @@ bool SelfTest::HiringStep()
 			gAllSpeckQuotes.clear();
 			gOnCharacterDialogue = RecordQuote;
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = MERC_SITE;
+			SELFTEST_PHASE(MERC_SITE);
 			return false;
 		}
 
@@ -978,7 +979,7 @@ bool SelfTest::HiringStep()
 			// Opened by now in Jagged Alliance 2, when the player has read the mail of Speck
 			if (!ub) LaptopSaveInfo.gubPlayersMercAccountStatus = MERC_ACCOUNT_VALID;
 			GoToWebPage(MERC_BOOKMARK);
-			phase = SPECK_INTRO;
+			SELFTEST_PHASE(SPECK_INTRO);
 			return false;
 
 		case SPECK_INTRO:
@@ -994,7 +995,7 @@ bool SelfTest::HiringStep()
 				if (gSpeckQuotes.empty()) return false;
 				Check(gSpeckQuotes.front() == SPECK_QUOTE_FIRST_TIME_IN_0, ST::format("Speck begins the first visit with quote 0, not {}", gSpeckQuotes.front()));
 			}
-			phase = SPECK_AWAY;
+			SELFTEST_PHASE(SPECK_AWAY);
 			return false;
 
 		case SPECK_AWAY:
@@ -1008,13 +1009,13 @@ bool SelfTest::HiringStep()
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			gSpeckQuotes.clear();
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = SPECK_LAPTOP;
+			SELFTEST_PHASE(SPECK_LAPTOP);
 			return false;
 
 		case SPECK_LAPTOP:
 			if (!IsSettledIn(LAPTOP_SCREEN)) return false;
 			GoToWebPage(MERC_BOOKMARK);
-			phase = SPECK_BACK;
+			SELFTEST_PHASE(SPECK_BACK);
 			return false;
 
 		case SPECK_BACK:
@@ -1028,7 +1029,7 @@ bool SelfTest::HiringStep()
 				Check(gSpeckQuotes.front() == SPECK_QUOTE_ALTERNATE_OPENING_1_TOUGH_START, ST::format("Speck begins the second visit with quote 10, not {}", gSpeckQuotes.front()));
 				gSpeckQuotes.clear();
 			}
-			phase = MERC_FILES;
+			SELFTEST_PHASE(MERC_FILES);
 			return false;
 
 		case MERC_FILES:
@@ -1049,7 +1050,7 @@ bool SelfTest::HiringStep()
 			// As the files of M.E.R.C. would show them, one after the other
 			gubCurMercIndex = UINT8(it - ids.begin());
 			guiCurrentLaptopMode = LAPTOP_MODE_MERC_FILES;
-			phase = MERC_BROKE;
+			SELFTEST_PHASE(MERC_BROKE);
 			return false;
 		}
 
@@ -1060,7 +1061,7 @@ bool SelfTest::HiringStep()
 			ST::string const salary = GetMercFilesSalaryString(p);
 			ST::string const expected = ub ? SPrintMoney(p.uiWeeklySalary) : ST::format("{} {}", p.sSalary, MercInfo[MERC_FILES_PER_DAY]);
 			Check(salary == expected, ST::format("the files show the price {}, not {}", expected, salary));
-			phase = MERC_HIRE;
+			SELFTEST_PHASE(MERC_HIRE);
 			if (!ub) return false;
 			// A dollar short of the fee. The next transaction reads the balance from the disk again.
 			gBalance = LaptopSaveInfo.iCurrentBalance;
@@ -1069,7 +1070,7 @@ bool SelfTest::HiringStep()
 			Check(FindSoldierByProfileIDOnPlayerTeam(gMercHired) == nullptr, "M.E.R.C. hires nobody who can't pay the fee");
 			Check(LaptopSaveInfo.iCurrentBalance == INT32(p.uiWeeklySalary) - 1, "M.E.R.C. charges nothing when the money is short");
 			LaptopSaveInfo.iCurrentBalance = gBalance;
-			phase = MERC_CANT_AFFORD;
+			SELFTEST_PHASE(MERC_CANT_AFFORD);
 			return false;
 		}
 
@@ -1080,7 +1081,7 @@ bool SelfTest::HiringStep()
 			Check(guiCurrentLaptopMode == LAPTOP_MODE_MERC, "the laptop shows Speck's page when the money is short");
 			CheckSpeckSaid({ SPECK_QUOTE_PLAYER_CANT_AFFORD_TO_HIRE_MERC }, "when the money is short");
 			guiCurrentLaptopMode = LAPTOP_MODE_MERC_FILES;
-			phase = MERC_HIRE;
+			SELFTEST_PHASE(MERC_HIRE);
 			return false;
 
 		case MERC_HIRE:
@@ -1096,7 +1097,7 @@ bool SelfTest::HiringStep()
 			gBalance = LaptopSaveInfo.iCurrentBalance;
 			Check(Click(MercInfo[MERC_FILES_HIRE]), "the merc of M.E.R.C. can be hired");
 			CheckMercHired();
-			phase = MERC_THANKS;
+			SELFTEST_PHASE(MERC_THANKS);
 			return false;
 
 		case MERC_THANKS:
@@ -1116,25 +1117,25 @@ bool SelfTest::HiringStep()
 				for (UINT16 const q : gSpeckQuotes) Check(q < SPECK_QUOTE_NEW_INTRO_1, ST::format("Speck of Jagged Alliance 2 doesn't say quote {}", q));
 				gSpeckQuotes.clear();
 			}
-			phase = AIM_SITE;
+			SELFTEST_PHASE(AIM_SITE);
 			return false;
 
 		case AIM_SITE:
 			if (!IsOnPage(LAPTOP_MODE_MERC)) return false;
 			GoToWebPage(AIM_BOOKMARK);
-			phase = SORTED;
+			SELFTEST_PHASE(SORTED);
 			return false;
 
 		case SORTED:
 			if (!IsOnPage(LAPTOP_MODE_AIM)) return false;
 			guiCurrentLaptopMode = LAPTOP_MODE_AIM_MEMBERS_SORTED_FILES;
-			phase = FACES;
+			SELFTEST_PHASE(FACES);
 			return false;
 
 		case FACES:
 			if (!IsOnPage(LAPTOP_MODE_AIM_MEMBERS_SORTED_FILES)) return false;
 			guiCurrentLaptopMode = LAPTOP_MODE_AIM_MEMBERS_FACIAL_INDEX;
-			phase = MEMBER;
+			SELFTEST_PHASE(MEMBER);
 			return false;
 
 		case MEMBER:
@@ -1145,20 +1146,20 @@ bool SelfTest::HiringStep()
 			Check(it != AimMercArray.end(), "the merc is on the list of A.I.M.");
 			gbCurrentIndex = UINT8(it - AimMercArray.begin());
 			guiCurrentLaptopMode = LAPTOP_MODE_AIM_MEMBERS;
-			phase = CONTACT;
+			SELFTEST_PHASE(CONTACT);
 			return false;
 		}
 
 		case CONTACT:
 			if (!IsOnPage(LAPTOP_MODE_AIM_MEMBERS)) return false;
 			Check(Click(CharacterInfo[AIM_MEMBER_CONTACT]), "the merc can be contacted");
-			phase = HIRE;
+			SELFTEST_PHASE(HIRE);
 			return false;
 
 		case HIRE:
 			// Once the merc has said hello
 			if (!Click(VideoConfercingText[AIM_MEMBER_HIRE])) return false;
-			phase = TERMS;
+			SELFTEST_PHASE(TERMS);
 			return false;
 
 		case TERMS:
@@ -1176,7 +1177,7 @@ bool SelfTest::HiringStep()
 			gGearCost = GetProfile(gHired).usOptionalGearCost;
 			Check(Click(VideoConfercingText[AIM_MEMBER_TRANSFER_FUNDS]), "the funds can be transferred");
 			CheckHired();
-			phase = LEAVING;
+			SELFTEST_PHASE(LEAVING);
 			return false;
 
 		case LEAVING:
@@ -1195,7 +1196,7 @@ bool SelfTest::HiringStep()
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			// With the merc of A.I.M. and the one of M.E.R.C.
 			HireMercs(0, NUM_HIRED - 2);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -1208,12 +1209,12 @@ bool SelfTest::HiringStep()
 			// The contract of A.I.M. in Jagged Alliance 2 runs out while waiting
 			if (!ub)
 			{
-				phase = BIGGENS;
+				SELFTEST_PHASE(BIGGENS);
 				return false;
 			}
 			// Long past the end of every contract of Jagged Alliance 2
 			end = QuietDaysLater(30);
-			phase = WAITING;
+			SELFTEST_PHASE(WAITING);
 			return false;
 		}
 
@@ -1239,14 +1240,14 @@ bool SelfTest::HiringStep()
 			// The load screen does the same at the end
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckStays();
 			end = QuietDaysLater(8);
-			phase = WAITING_AFTER_LOAD;
+			SELFTEST_PHASE(WAITING_AFTER_LOAD);
 			return false;
 
 		case WAITING_AFTER_LOAD:
@@ -1256,7 +1257,7 @@ bool SelfTest::HiringStep()
 				return false;
 			}
 			CheckStays();
-			phase = BIGGENS;
+			SELFTEST_PHASE(BIGGENS);
 			return false;
 
 		case BIGGENS:
@@ -1264,7 +1265,7 @@ bool SelfTest::HiringStep()
 			Recruit(UB::BIGGENS);
 			gFinancesBeforeBiggens = FinanceFileSize();
 			end = QuietDaysLater(3);
-			phase = BIGGENS_DAYS;
+			SELFTEST_PHASE(BIGGENS_DAYS);
 			return false;
 
 		case BIGGENS_DAYS:
@@ -1275,26 +1276,26 @@ bool SelfTest::HiringStep()
 			}
 			CheckBiggensPaid(3);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = DISMISS_MAP;
+			SELFTEST_PHASE(DISMISS_MAP);
 			return false;
 
 		case DISMISS_MAP:
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			if (DismissInTransit(OtherAimMerc(), MERC_TYPE__AIM_MERC))
 			{
-				phase = DISMISS_CONFIRM;
+				SELFTEST_PHASE(DISMISS_CONFIRM);
 				return false;
 			}
 			// Jagged Alliance 2 lets nobody go before the arrival
 			TryToDismissEast();
-			phase = EAST_CONFIRM;
+			SELFTEST_PHASE(EAST_CONFIRM);
 			return false;
 
 		case DISMISS_CONFIRM:
 			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
 			Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "the player is asked to confirm the dismissal");
 			PressKey(SDLK_RETURN);
-			phase = DISMISS_GONE;
+			SELFTEST_PHASE(DISMISS_GONE);
 			return false;
 
 		case DISMISS_GONE:
@@ -1306,20 +1307,20 @@ bool SelfTest::HiringStep()
 			{
 				// Biff, Gaston is on the team
 				Check(DismissInTransit(BIFF, MERC_TYPE__MERC), "the merc of M.E.R.C. can be dismissed on the way");
-				phase = DISMISS_CONFIRM;
+				SELFTEST_PHASE(DISMISS_CONFIRM);
 				return false;
 			}
 			// The refund of M.E.R.C. doesn't spoil the cost when the merc comes back
 			CheckPersonnelTotalCost(HireInTransit(BIFF, MERC_TYPE__MERC), SPrintMoney(GetProfile(BIFF).uiWeeklySalary));
 			TryToDismissEast();
-			phase = EAST_CONFIRM;
+			SELFTEST_PHASE(EAST_CONFIRM);
 			return false;
 
 		case EAST_CONFIRM:
 			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
 			Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "the player is asked to confirm the dismissal");
 			PressKey(SDLK_RETURN);
-			phase = ub ? EAST_STAYS : EAST_GONE;
+			SELFTEST_PHASE(ub ? EAST_STAYS : EAST_GONE);
 			return false;
 
 		case EAST_STAYS:
@@ -1327,7 +1328,7 @@ bool SelfTest::HiringStep()
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			CheckStaysEast();
 			quiet_since = GetJA2Clock();
-			phase = EAST_QUIET;
+			SELFTEST_PHASE(EAST_QUIET);
 			return false;
 
 		case EAST_QUIET:
@@ -1344,11 +1345,11 @@ bool SelfTest::HiringStep()
 				// fixes it (laptopquest)
 				EndQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
 				SetPendingNewScreen(LAPTOP_SCREEN);
-				phase = SPECK_LATER;
+				SELFTEST_PHASE(SPECK_LATER);
 				return false;
 			}
 			TryToDismissEast();
-			phase = EAST_CONFIRM;
+			SELFTEST_PHASE(EAST_CONFIRM);
 			return false;
 
 		case EAST_GONE:
@@ -1371,7 +1372,7 @@ bool SelfTest::HiringStep()
 			if (!IsSettledIn(LAPTOP_SCREEN)) return false;
 			gSpeckQuotes.clear();
 			GoToWebPage(MERC_BOOKMARK);
-			phase = SPECK_LATER_VISIT;
+			SELFTEST_PHASE(SPECK_LATER_VISIT);
 			return false;
 
 		case SPECK_LATER_VISIT:
@@ -1388,7 +1389,7 @@ bool SelfTest::HiringStep()
 			std::vector<ProfileID> const ids = MercListing();
 			gubCurMercIndex = UINT8(std::find(ids.begin(), ids.end(), UB::STOGIE) - ids.begin());
 			guiCurrentLaptopMode = LAPTOP_MODE_MERC_FILES;
-			phase = SPECK_LATER_FILES;
+			SELFTEST_PHASE(SPECK_LATER_FILES);
 			return false;
 		}
 
@@ -1396,7 +1397,7 @@ bool SelfTest::HiringStep()
 			if (!IsOnPage(LAPTOP_MODE_MERC_FILES)) return false;
 			Check(Click(MercInfo[MERC_FILES_HIRE]), "Stogie can be hired");
 			Check(FindSoldierByProfileIDOnPlayerTeam(UB::STOGIE) != nullptr, "Stogie is hired");
-			phase = SPECK_LATER_THANKS;
+			SELFTEST_PHASE(SPECK_LATER_THANKS);
 			return false;
 
 		case SPECK_LATER_THANKS:
@@ -1408,7 +1409,7 @@ bool SelfTest::HiringStep()
 			Check(UB::GetJerryTalk() == UB::JerryTalk::Done && LaptopSaveInfo.sLastHiredMerc.fHaveDisplayedPopUpInLaptop,
 				"after Jerry's talk the laptop tells where the merc arrives");
 			gOnCharacterDialogue = nullptr;
-			phase = LATER_LEAVING;
+			SELFTEST_PHASE(LATER_LEAVING);
 			return false;
 
 		// Unfinished Business: Stogie and a merc of A.I.M. arrive without a helicopter
@@ -1426,7 +1427,7 @@ bool SelfTest::HiringStep()
 			gLaterHires = { UB::STOGIE, HireInTransit(OtherAimMerc(), MERC_TYPE__AIM_MERC).ubProfile };
 			end = QuietDaysLater(2);
 			EnterTacticalScreen();
-			phase = LATER_ARRIVAL;
+			SELFTEST_PHASE(LATER_ARRIVAL);
 			return false;
 
 		case LATER_ARRIVAL:

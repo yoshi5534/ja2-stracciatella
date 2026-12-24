@@ -1,6 +1,7 @@
 #include "SelfTest_LaptopQuest.h"
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -725,7 +726,7 @@ bool SelfTest::LaptopQuestStep()
 			HireMercs(0, NUM_HIRED);
 			Check(!UB::IsLaptopBroken() && gubQuest[QUEST_FIX_LAPTOP] == QUESTNOTSTARTED, "the laptop works before the flight");
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LAND;
+			SELFTEST_PHASE(LAND);
 			return false;
 
 		case LAND:
@@ -735,7 +736,7 @@ bool SelfTest::LaptopQuestStep()
 			{
 				Check(!UB::IsLaptopBroken() && gubQuest[QUEST_FIX_LAPTOP] == QUESTNOTSTARTED, "Jagged Alliance 2 has no broken laptop");
 				SetPendingNewScreen(LAPTOP_SCREEN);
-				phase = JA2_LAPTOP;
+				SELFTEST_PHASE(JA2_LAPTOP);
 				return false;
 			}
 			SOLDIERTYPE const* const pc = FindSoldierByProfileIDOnPlayerTeam(PLAYER_CHARACTER);
@@ -763,18 +764,18 @@ bool SelfTest::LaptopQuestStep()
 			HaventMadeImpMercEmailCallBack();
 			CheckBroken("after the landing");
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = BROKEN_LAPTOP;
+			SELFTEST_PHASE(BROKEN_LAPTOP);
 			return false;
 		}
 
 		case BROKEN_LAPTOP:
 			if (!VisitSites(BROKEN_SITES)) return false;
-			phase = BROKEN_LEFT;
+			SELFTEST_PHASE(BROKEN_LEFT);
 			return false;
 
 		case BROKEN_LEFT:
 			if (!LeaveLaptop()) return false;
-			phase = BROKEN_J11;
+			SELFTEST_PHASE(BROKEN_J11);
 			return false;
 
 		case BROKEN_J11:
@@ -784,7 +785,7 @@ bool SelfTest::LaptopQuestStep()
 			Check((SectorMailFlags() & UB::SECTOR_MAIL_J11_I12) == 0, "Miguel's mail on J11 is not marked as sent while the laptop is broken");
 			Check(SaveGame("laptopquest-j11", "laptopquest-j11"), "the game can be saved in J11");
 			Load("laptopquest-j11");
-			phase = BROKEN_LOADED;
+			SELFTEST_PHASE(BROKEN_LOADED);
 			return false;
 
 		case BROKEN_LOADED:
@@ -799,7 +800,7 @@ bool SelfTest::LaptopQuestStep()
 			SetPendingNewScreen(MAP_SCREEN);
 			box_seen = false;
 			waited = 0;
-			phase = LOST;
+			SELFTEST_PHASE(LOST);
 			return false;
 
 		case LOST:
@@ -819,7 +820,7 @@ bool SelfTest::LaptopQuestStep()
 				return false;
 			}
 			Load("laptopquest-j11");
-			phase = LOST_LOADED;
+			SELFTEST_PHASE(LOST_LOADED);
 			return false;
 
 		case LOST_LOADED:
@@ -843,21 +844,21 @@ bool SelfTest::LaptopQuestStep()
 			gQuotes.clear();
 			gOnCharacterDialogue = RecordQuote;
 			EnterShopKeeperInterfaceScreen(BETTY);
-			phase = SHOP;
+			SELFTEST_PHASE(SHOP);
 			return false;
 		}
 
 		case SHOP:
 			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
 			ClickFirstGoods();
-			phase = OFFER;
+			SELFTEST_PHASE(OFFER);
 			return false;
 
 		case OFFER:
 			if (!ClickTransaction()) return false;
 			waited = 0;
 			box_seen = false;
-			phase = PAY;
+			SELFTEST_PHASE(PAY);
 			return false;
 
 		case PAY:
@@ -889,7 +890,7 @@ bool SelfTest::LaptopQuestStep()
 			CheckQuestMails(false, "after the purchase");
 			CheckMiguelSorry("after the purchase");
 			Check(LaptopFixedQuotes().empty(), "nobody talks about the laptop in the trade screen");
-			phase = BOUGHT;
+			SELFTEST_PHASE(BOUGHT);
 			return false;
 
 		case BOUGHT:
@@ -904,13 +905,13 @@ bool SelfTest::LaptopQuestStep()
 			DailyUpdateOfArmsDealersInventory();
 			Check(TransmittersOfBetty() == 0, "Betty gets no new transmitter");
 			EnterShopKeeperInterfaceScreen(BETTY);
-			phase = SHOP_LEFT;
+			SELFTEST_PHASE(SHOP_LEFT);
 			return false;
 		}
 
 		case SHOP_LEFT:
 			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
-			phase = SHOP_AGAIN;
+			SELFTEST_PHASE(SHOP_AGAIN);
 			return false;
 
 		case SHOP_AGAIN:
@@ -918,7 +919,7 @@ bool SelfTest::LaptopQuestStep()
 			Check(LaptopFixedQuotes().size() == 1, "the quote about the laptop comes once");
 			Check(SaveGame("laptopquest-fixed", "laptopquest-fixed"), "the game can be saved");
 			Load("laptopquest-fixed");
-			phase = FIXED_LOADED;
+			SELFTEST_PHASE(FIXED_LOADED);
 			return false;
 
 		case FIXED_LOADED:
@@ -930,13 +931,13 @@ bool SelfTest::LaptopQuestStep()
 			Check(Understandings() == 0 && UnderstandingEvents() == 0, "Enrico's understanding waits for the player to open his mail");
 			SetPendingNewScreen(LAPTOP_SCREEN);
 			openings = 0;
-			phase = CONTACT;
+			SELFTEST_PHASE(CONTACT);
 			return false;
 
 		case CONTACT:
 			if (!OpenMail(UB::MAIL_MAKE_CONTACT.offset)) return false;
 			if (++openings < CONTACT_OPENINGS) return false;
-			phase = CONTACT_LEFT;
+			SELFTEST_PHASE(CONTACT_LEFT);
 			return false;
 
 		case CONTACT_LEFT:
@@ -952,18 +953,18 @@ bool SelfTest::LaptopQuestStep()
 			Check(UnderstandingEvents() == 0, "no understanding is planned any more");
 			Check((SectorMailFlags() & UB::SECTOR_MAIL_UNDERSTANDING) != 0, "the understanding is marked as sent");
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = CONTACT_AGAIN;
+			SELFTEST_PHASE(CONTACT_AGAIN);
 			return false;
 
 		case CONTACT_AGAIN:
 			if (!OpenMail(UB::MAIL_MAKE_CONTACT.offset)) return false;
 			Check(UnderstandingEvents() == 0, "opening the mail again plans no understanding");
-			phase = FIXED_LAPTOP;
+			SELFTEST_PHASE(FIXED_LAPTOP);
 			return false;
 
 		case FIXED_LAPTOP:
 			if (!VisitSites(WORKING_SITES)) return false;
-			phase = FIXED_LEFT;
+			SELFTEST_PHASE(FIXED_LEFT);
 			return false;
 
 		case FIXED_LEFT:
@@ -980,7 +981,7 @@ bool SelfTest::LaptopQuestStep()
 			Check(CountMails() == mails, ST::format("no mail comes when the quest ends again, {} came", CountMails() - mails));
 			CheckQuestMails(false, "after the quest ended again");
 			CheckMiguelSorry("after the quest ended again");
-			phase = FIXED_I12;
+			SELFTEST_PHASE(FIXED_I12);
 			return false;
 		}
 
@@ -988,7 +989,7 @@ bool SelfTest::LaptopQuestStep()
 			if (!EnterSector(I12, I11)) return false;
 			CheckMiguelSorry("after entering I12");
 			LeaveSector();
-			phase = FIXED_J13;
+			SELFTEST_PHASE(FIXED_J13);
 			return false;
 
 		case FIXED_J13:
@@ -1002,7 +1003,7 @@ bool SelfTest::LaptopQuestStep()
 			g_gameStates.Set("ub.mail.sector_flags", static_cast<int32_t>(SectorMailFlags() & ~UB::SECTOR_MAIL_POWER_PLANT));
 			Check(SaveGame("laptopquest-j13", "laptopquest-j13"), "the game can be saved in J13");
 			Load("laptopquest-j13");
-			phase = J13_LOADED;
+			SELFTEST_PHASE(J13_LOADED);
 			return false;
 		}
 
@@ -1014,7 +1015,7 @@ bool SelfTest::LaptopQuestStep()
 			CheckMiguelSorry("after loading in J13");
 			Check(GetProfile(UB::JERRY).bMercStatus != MERC_IS_DEAD, "Jerry lives before the squad reaches the tunnel");
 			LeaveSector();
-			phase = TUNNEL;
+			SELFTEST_PHASE(TUNNEL);
 			return false;
 
 		case TUNNEL:
@@ -1040,7 +1041,7 @@ bool SelfTest::LaptopQuestStep()
 			jerry.bMercStatus = status;
 			// Again, with Manuel on the team
 			Load("laptopquest-j11");
-			phase = MANUEL_LOADED;
+			SELFTEST_PHASE(MANUEL_LOADED);
 			return false;
 		}
 
@@ -1076,7 +1077,7 @@ bool SelfTest::LaptopQuestStep()
 			Check(!HasMail(UB::MAIL_MIGUEL_SORRY.offset, UB::MAIL_SENDER_MIGUEL), "Miguel is not sorry with Manuel on the team");
 			gOnCharacterDialogue = RecordQuote;
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = INTRO;
+			SELFTEST_PHASE(INTRO);
 			return false;
 		}
 
@@ -1089,14 +1090,14 @@ bool SelfTest::LaptopQuestStep()
 			Check(!quotes.empty() && quotes.front() == SPECK_QUOTE_NEW_INTRO_1
 				&& std::find(quotes.begin(), quotes.end(), SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_1) == quotes.end(),
 				ST::format("Speck introduces himself on the first visit, says{}", Describe(quotes)));
-			phase = INTRO_LEFT;
+			SELFTEST_PHASE(INTRO_LEFT);
 			return false;
 		}
 
 		case INTRO_LEFT:
 			if (!LeaveLaptop()) return false;
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = GREETING;
+			SELFTEST_PHASE(GREETING);
 			return false;
 
 		case GREETING:
@@ -1105,14 +1106,14 @@ bool SelfTest::LaptopQuestStep()
 			std::vector<UINT16> quotes;
 			if (!ListenToSpeck(quotes)) return false;
 			Check(quotes == SECOND_GREETING, ST::format("Speck greets the player a second time with{}, not{}", Describe(SECOND_GREETING), Describe(quotes)));
-			phase = GREETING_LEFT;
+			SELFTEST_PHASE(GREETING_LEFT);
 			return false;
 		}
 
 		case GREETING_LEFT:
 			if (!LeaveLaptop()) return false;
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = USUAL;
+			SELFTEST_PHASE(USUAL);
 			return false;
 
 		case USUAL:
@@ -1120,7 +1121,7 @@ bool SelfTest::LaptopQuestStep()
 			std::vector<UINT16> quotes;
 			if (!ListenToSpeck(quotes)) return false;
 			CheckUsualGreeting(quotes, "on the next visit");
-			phase = USUAL_LEFT;
+			SELFTEST_PHASE(USUAL_LEFT);
 			return false;
 		}
 
@@ -1128,7 +1129,7 @@ bool SelfTest::LaptopQuestStep()
 			if (!LeaveLaptop()) return false;
 			Check(SaveGame("laptopquest-greeted", "laptopquest-greeted"), "the game can be saved after Speck's second greeting");
 			Load("laptopquest-greeted");
-			phase = USUAL_LOADED;
+			SELFTEST_PHASE(USUAL_LOADED);
 			return false;
 
 		case USUAL_LOADED:

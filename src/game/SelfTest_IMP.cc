@@ -1,5 +1,6 @@
 #include "SelfTest_IMP.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
 #include "Button_System.h"
@@ -470,13 +471,13 @@ bool SelfTest::IMPStep()
 			if (UB::IsActive()) StepsOfUnfinishedBusiness(); else StepsOfJaggedAlliance2();
 			FinishSteps();
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = SITE;
+			SELFTEST_PHASE(SITE);
 			return false;
 
 		case SITE:
 			if (!IsSettledIn(LAPTOP_SCREEN)) return false;
 			GoToWebPage(IMP_BOOKMARK);
-			phase = PROFILING;
+			SELFTEST_PHASE(PROFILING);
 			return false;
 
 		case PROFILING:
@@ -486,7 +487,7 @@ bool SelfTest::IMPStep()
 			SLOGI("Self test: I.M.P. step {} done on page {}", gStep, gSteps[gStep].page);
 			if (++gStep != gSteps.size()) return false;
 			CheckCharacter();
-			phase = LEAVING;
+			SELFTEST_PHASE(LEAVING);
 			return false;
 
 		case LEAVING:
@@ -500,7 +501,7 @@ bool SelfTest::IMPStep()
 			Check(SaveGame("imp", "imp"), "the game can be saved");
 			LoadSavedGame("imp");
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:

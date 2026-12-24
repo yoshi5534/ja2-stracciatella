@@ -1,5 +1,6 @@
 #include "SelfTest_Economy.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
 #include "Auto_Resolve.h"
@@ -301,13 +302,13 @@ bool SelfTest::EconomyStep()
 				if (UB::IsActive()) Check(s->usMedicalDeposit == 0, ST::format("there is no deposit for {}", s->name));
 			}
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = LAPTOP;
+			SELFTEST_PHASE(LAPTOP);
 			return false;
 
 		case LAPTOP:
 			if (!VisitSites()) return false;
 			PressKey(SDLK_ESCAPE);
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
@@ -319,13 +320,13 @@ bool SelfTest::EconomyStep()
 			}
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			CheckMilitiaButton();
-			phase = MAP_KEY;
+			SELFTEST_PHASE(MAP_KEY);
 			return false;
 
 		case MAP_KEY:
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			Check(!fShowMilitia, "the map doesn't show militia");
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -344,7 +345,7 @@ bool SelfTest::EconomyStep()
 			Check(first && second && first->ubGroupID != second->ubGroupID, "there are two squads");
 			PlaceGroupInSector(*GetGroup(second->ubGroupID), H7, H8, false);
 			PlaceGroupInSector(*GetGroup(first->ubGroupID), H7, H8, true);
-			phase = BATTLE;
+			SELFTEST_PHASE(BATTLE);
 			return false;
 		}
 
@@ -354,7 +355,7 @@ bool SelfTest::EconomyStep()
 			KillPreBattleInterface();
 			ChangeSelectedMapSector(H8);
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = SECTOR;
+			SELFTEST_PHASE(SECTOR);
 			return false;
 
 		case SECTOR:

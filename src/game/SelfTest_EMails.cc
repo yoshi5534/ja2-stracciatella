@@ -1,5 +1,6 @@
 #include "SelfTest_EMails.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
 #include "Assignments.h"
@@ -354,7 +355,7 @@ bool SelfTest::EMailsStep()
 			Check(DescribeInbox() == before, ST::format("after loading the inbox holds {}, not {}", before, DescribeInbox()));
 
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = LAPTOP;
+			SELFTEST_PHASE(LAPTOP);
 			return false;
 		}
 
@@ -362,13 +363,13 @@ bool SelfTest::EMailsStep()
 			if (!IsSettledIn(LAPTOP_SCREEN)) return false;
 			guiCurrentLaptopMode = LAPTOP_MODE_EMAIL;
 			frames = 0;
-			phase = MAIL_PROGRAM;
+			SELFTEST_PHASE(MAIL_PROGRAM);
 			return false;
 
 		case MAIL_PROGRAM:
 			if (guiCurrentLaptopMode != LAPTOP_MODE_EMAIL || guiPreviousLaptopMode != LAPTOP_MODE_EMAIL) return false;
 			if (++frames < 30) return false;
-			phase = OPEN;
+			SELFTEST_PHASE(OPEN);
 			return false;
 
 		case OPEN:
@@ -384,7 +385,7 @@ bool SelfTest::EMailsStep()
 			imp_bookmark_before = HasImpBookmark();
 			fOpenMostRecentUnReadFlag = TRUE;
 			frames = 0;
-			phase = OPENED;
+			SELFTEST_PHASE(OPENED);
 			return false;
 
 		case OPENED:
@@ -396,13 +397,13 @@ bool SelfTest::EMailsStep()
 			CheckShownText(*opening);
 			fDisplayMessageFlag = FALSE;
 			frames = 0;
-			phase = CLOSED;
+			SELFTEST_PHASE(CLOSED);
 			return false;
 		}
 
 		case CLOSED:
 			if (++frames < 10) return false;
-			phase = OPEN;
+			SELFTEST_PHASE(OPEN);
 			return false;
 	}
 	return false;

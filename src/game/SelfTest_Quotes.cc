@@ -1,6 +1,7 @@
 #include "SelfTest_Quotes.h"
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -248,7 +249,7 @@ public:
 		{
 			case QUIET:
 				if (!ToMap(since)) return false;
-				phase = MAP;
+				SELFTEST_PHASE(MAP);
 				return false;
 
 			case MAP:
@@ -271,7 +272,7 @@ public:
 				ChangeSelectedMapSector(sector);
 				Check(sSelMap == sector, ST::format("{} is selected on the map", sector));
 				since = 0;
-				phase = PLACED;
+				SELFTEST_PHASE(PLACED);
 				return false;
 			}
 
@@ -283,7 +284,7 @@ public:
 					return false;
 				}
 				RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-				phase = ENTERING;
+				SELFTEST_PHASE(ENTERING);
 				return false;
 
 			case ENTERING:
@@ -292,7 +293,7 @@ public:
 				// Before the first of them could come
 				quotes = TakeDelayedQuotes();
 				SLOGI("Self test: delayed quotes on entering {}:{}", sector, Describe(quotes));
-				phase = SETTLE;
+				SELFTEST_PHASE(SETTLE);
 				return false;
 
 			case SETTLE:
@@ -301,7 +302,7 @@ public:
 				{
 					Check(Merc(id).bInSector, ST::format("merc {} stands on the map of {}", id, sector));
 				}
-				phase = QUIET;
+				SELFTEST_PHASE(QUIET);
 				since = 0;
 				return true;
 		}

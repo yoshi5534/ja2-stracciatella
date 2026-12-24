@@ -1,5 +1,6 @@
 #include "SelfTest_Rules.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -502,13 +503,13 @@ bool SelfTest::RulesStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
 			if (!Land()) return false;
 			deadline = GetJA2Clock() + MAX_DROP_MS;
-			phase = DROPPING;
+			SELFTEST_PHASE(DROPPING);
 			return false;
 
 		case DROPPING:
@@ -539,7 +540,7 @@ bool SelfTest::RulesStep()
 			Check(result == ITEM_HANDLE_OK, ST::format("the civilian can throw his rock at tile {}, not {}", target, static_cast<int>(result)));
 			SLOGI("Self test: civilian on tile {} throws a rock at tile {}", civ->sGridNo, target);
 			deadline = GetJA2Clock() + MAX_THROW_MS;
-			phase = THROWING;
+			SELFTEST_PHASE(THROWING);
 			return false;
 		}
 
@@ -611,13 +612,13 @@ bool SelfTest::DetailPlacementsStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
 			if (!Land()) return false;
 			LeaveSector();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
@@ -636,7 +637,7 @@ bool SelfTest::DetailPlacementsStep()
 			}
 			Check(Place(sector, visit == H8_NEVER_LIBERATED ? H7 : H8) > 0, ST::format("{} has enemies", sector.AsShortString()));
 			deadline = GetJA2Clock() + MAX_WAIT_MS;
-			phase = PLACED;
+			SELFTEST_PHASE(PLACED);
 			return false;
 
 		case PLACED:
@@ -646,7 +647,7 @@ bool SelfTest::DetailPlacementsStep()
 				return false;
 			}
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = ENTERING;
+			SELFTEST_PHASE(ENTERING);
 			return false;
 
 		case ENTERING:
@@ -673,7 +674,7 @@ bool SelfTest::DetailPlacementsStep()
 					return true;
 			}
 			LeaveSector();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 		}
 	}

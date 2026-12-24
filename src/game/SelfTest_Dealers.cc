@@ -1,5 +1,6 @@
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -891,7 +892,7 @@ bool SelfTest::DealersStep()
 			}
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LAND;
+			SELFTEST_PHASE(LAND);
 			return false;
 
 		case LAND:
@@ -905,7 +906,7 @@ bool SelfTest::DealersStep()
 			if (!UB::IsActive())
 			{
 				waited = 0;
-				phase = DEVIN_NEAR;
+				SELFTEST_PHASE(DEVIN_NEAR);
 				return false;
 			}
 			// After the arrival, because the days of upkeep move the world clock
@@ -917,7 +918,7 @@ bool SelfTest::DealersStep()
 			Check(!CheckFact(FACT_PLAYER_BOUGHT_SOMETHING_FROM_RAUL, 0), "nothing bought from Raul yet (fact 407)");
 			Check(gubQuest[QUEST_FIND_ANTIQUE_MUSKET_FOR_RAUL] == QUESTNOTSTARTED, "quest 26 has not started");
 			Check(UB::DealerItemPrice(RAUL_SLOT, UB::BARRETT, 1000) == 1000, "the Barrett costs what it costs before the musket");
-			phase = RAUL_FIRST;
+			SELFTEST_PHASE(RAUL_FIRST);
 			return false;
 		}
 
@@ -930,7 +931,7 @@ bool SelfTest::DealersStep()
 			Check(!CheckFact(FACT_RAULS_INVENTORY_CHANGED_SINCE_LAST_VISIT, 0), "Raul's trade screen clears fact 405");
 			Check(paid >= 100 && CheckFact(FACT_PLAYER_BOUGHT_SOMETHING_FROM_RAUL, 0),
 				ST::format("paying Raul 100 dollars or more ({}) sets fact 407", paid));
-			phase = RAUL_SECOND;
+			SELFTEST_PHASE(RAUL_SECOND);
 			return false;
 
 		case RAUL_SECOND:
@@ -944,13 +945,13 @@ bool SelfTest::DealersStep()
 			gOnCharacterDialogue = RecordQuote;
 			waited = 0;
 			EnterShopKeeperInterfaceScreen(RAUL);
-			phase = MUSKET_SHOP;
+			SELFTEST_PHASE(MUSKET_SHOP);
 			return false;
 
 		case MUSKET_SHOP:
 			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
 			PutOnTable(UB::HAND_CANNON);
-			phase = MUSKET_LOOKED_AT;
+			SELFTEST_PHASE(MUSKET_LOOKED_AT);
 			return false;
 
 		case MUSKET_LOOKED_AT:
@@ -968,7 +969,7 @@ bool SelfTest::DealersStep()
 			Check(TimesSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_49) == 1, "taking the musket back brings quote 49 once");
 			Check(UB::DealerItemPrice(RAUL_SLOT, UB::HAND_CANNON, 500) == 100, "after quote 49 Raul pays 100 dollars for the musket");
 			PutOnTable(UB::HAND_CANNON);
-			phase = MUSKET_AGAIN;
+			SELFTEST_PHASE(MUSKET_AGAIN);
 			return false;
 
 		case MUSKET_AGAIN:
@@ -980,7 +981,7 @@ bool SelfTest::DealersStep()
 			Check(TimesSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_48) == 1, "Raul says quote 48 only once");
 			Check(TimesSaid(RAUL, UB::SK_QUOTE_NPC_SPECIFIC_50) == 1, "the musket on the table again brings quote 50 once");
 			waited = 0;
-			phase = MUSKET_SOLD;
+			SELFTEST_PHASE(MUSKET_SOLD);
 			return false;
 
 		case MUSKET_SOLD:
@@ -993,7 +994,7 @@ bool SelfTest::DealersStep()
 			CheckStock(RAUL_SLOT, "HAND_CANNON", 0);
 			Check(UB::DealerItemPrice(RAUL_SLOT, UB::BARRETT, 1000) == 500, "after the musket the Barrett costs half");
 			waited = 0;
-			phase = MUSKET_OUT;
+			SELFTEST_PHASE(MUSKET_OUT);
 			return false;
 		}
 
@@ -1007,13 +1008,13 @@ bool SelfTest::DealersStep()
 			before = Now();
 			waited = 0;
 			EnterShopKeeperInterfaceScreen(RAUL);
-			phase = CANNON_BALLS;
+			SELFTEST_PHASE(CANNON_BALLS);
 			return false;
 
 		case CANNON_BALLS:
 			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
 			PutOnTable(UB::CLIP_CANNON_BALL);
-			phase = CANNON_BALLS_SELL;
+			SELFTEST_PHASE(CANNON_BALLS_SELL);
 			return false;
 
 		case CANNON_BALLS_SELL:
@@ -1023,7 +1024,7 @@ bool SelfTest::DealersStep()
 				return false;
 			}
 			waited = 0;
-			phase = CANNON_BALLS_SOLD;
+			SELFTEST_PHASE(CANNON_BALLS_SOLD);
 			return false;
 
 		case CANNON_BALLS_SOLD:
@@ -1032,7 +1033,7 @@ bool SelfTest::DealersStep()
 			Check(Now().raul < before.raul, "Raul pays for the cannon balls");
 			CheckStock(RAUL_SLOT, "CLIP_CANNON_BALL", 0);
 			waited = 0;
-			phase = CANNON_BALLS_OUT;
+			SELFTEST_PHASE(CANNON_BALLS_OUT);
 			return false;
 
 		case CANNON_BALLS_OUT:
@@ -1041,7 +1042,7 @@ bool SelfTest::DealersStep()
 				Check(++waited < TRADE_FRAMES, "Raul's trade screen closes");
 				return false;
 			}
-			phase = RAUL_BARRETT;
+			SELFTEST_PHASE(RAUL_BARRETT);
 			return false;
 
 		case RAUL_BARRETT:
@@ -1060,19 +1061,19 @@ bool SelfTest::DealersStep()
 			before = Now();
 			waited = 0;
 			EnterShopKeeperInterfaceScreen(RAUL);
-			phase = RAUL_SHOP;
+			SELFTEST_PHASE(RAUL_SHOP);
 			return false;
 		}
 
 		case RAUL_SHOP:
 			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
 			ClickFirstGoods();
-			phase = RAUL_OFFER;
+			SELFTEST_PHASE(RAUL_OFFER);
 			return false;
 
 		case RAUL_OFFER:
 			if (!ClickTransaction()) return false;
-			phase = RAUL_PAY;
+			SELFTEST_PHASE(RAUL_PAY);
 			return false;
 
 		case RAUL_PAY:
@@ -1095,7 +1096,7 @@ bool SelfTest::DealersStep()
 			CheckStock(RAUL_SLOT, "BARRETT", 0);
 			CheckStock(RAUL_SLOT, "CLIP9_15", stock);
 			Check(RaulHasSoldBarrett(), "Raul knows that he has sold the Barrett");
-			phase = RAUL_LEAVE;
+			SELFTEST_PHASE(RAUL_LEAVE);
 			return false;
 		}
 
@@ -1110,14 +1111,14 @@ bool SelfTest::DealersStep()
 			stock = gArmsDealersInventory[BETTY_SLOT][Item("CANTEEN")].ubTotalItems;
 			waited = 0;
 			EnterShopKeeperInterfaceScreen(BETTY);
-			phase = BETTY_SHOP;
+			SELFTEST_PHASE(BETTY_SHOP);
 			return false;
 		}
 
 		case BETTY_SHOP:
 			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
 			if (!ClickTransaction()) return false;
-			phase = BETTY_PAY;
+			SELFTEST_PHASE(BETTY_PAY);
 			return false;
 
 		case BETTY_PAY:
@@ -1130,13 +1131,13 @@ bool SelfTest::DealersStep()
 			Check(after.raul == before.raul && after.balance == before.balance, "nobody else pays");
 			CheckStock(BETTY_SLOT, "CANTEEN", stock + 1);
 			Check(!CheckFact(FACT_PLAYER_PAID_BETTY_MORE_THEN_X_FOR_ITEM, 0), "selling to Betty does not set fact 403");
-			phase = BETTY_OUT;
+			SELFTEST_PHASE(BETTY_OUT);
 			return false;
 		}
 
 		case BETTY_OUT:
 			if (!LeaveShop()) return false;
-			phase = BETTY_CHEAP;
+			SELFTEST_PHASE(BETTY_CHEAP);
 			return false;
 
 		case BETTY_CHEAP:
@@ -1148,7 +1149,7 @@ bool SelfTest::DealersStep()
 			Check(!CheckFact(FACT_PLAYER_PAID_BETTY_MORE_THEN_X_FOR_ITEM, 0), "paying Betty less than 10 dollars does not set fact 403");
 			Check(HasSaid(BETTY, UB::SK_QUOTE_WHEN_PLAYER_BUYS_PORNO), "Betty comments on the porno magazine (quote 34)");
 			Check(!CheckFact(FACT_PLAYER_BOUGHT_A_TEX_VIDEO_FROM_BETTY, 0), "no video of Tex bought yet (fact 404)");
-			phase = BETTY_VIDEO;
+			SELFTEST_PHASE(BETTY_VIDEO);
 			return false;
 		}
 
@@ -1162,7 +1163,7 @@ bool SelfTest::DealersStep()
 			Check(CheckFact(FACT_PLAYER_PAID_BETTY_MORE_THEN_X_FOR_ITEM, 0), "paying Betty 10 dollars or more sets fact 403");
 			Check(CheckFact(FACT_PLAYER_BOUGHT_A_TEX_VIDEO_FROM_BETTY, 0), "buying a video of Tex sets fact 404");
 			Check(!HasSaid(BETTY, UB::SK_QUOTE_WHEN_PLAYER_BUYS_PORNO), "Betty says nothing about a porno magazine for the video");
-			phase = BETTY_GUN;
+			SELFTEST_PHASE(BETTY_GUN);
 			return false;
 		}
 
@@ -1170,14 +1171,14 @@ bool SelfTest::DealersStep()
 			if (!Offer(BETTY, GLOCK_17)) return false;
 			Check(HasSaid(BETTY, UB::SK_QUOTE_NPC_SPECIFIC_40) && !HasSaid(BETTY, SK_QUOTES_DURING_EVALUATION_STUFF_REJECTED),
 				"Betty turns down a gun with her own words (quote 40)");
-			phase = BETTY_OTHER;
+			SELFTEST_PHASE(BETTY_OTHER);
 			return false;
 
 		case BETTY_OTHER:
 			if (!Offer(BETTY, METALDETECTOR)) return false;
 			Check(HasSaid(BETTY, SK_QUOTES_DURING_EVALUATION_STUFF_REJECTED) && !HasSaid(BETTY, UB::SK_QUOTE_NPC_SPECIFIC_40),
 				"Betty turns down other things as every dealer does (quote 17)");
-			phase = BETTY_LEAVE;
+			SELFTEST_PHASE(BETTY_LEAVE);
 			return false;
 
 		case BETTY_LEAVE:
@@ -1192,7 +1193,7 @@ bool SelfTest::DealersStep()
 			// The load screen does the same at the end
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:
@@ -1217,7 +1218,7 @@ bool SelfTest::DealersStep()
 				return false;
 			}
 			AddDealer(DEVIN);
-			phase = DEVIN_BUY;
+			SELFTEST_PHASE(DEVIN_BUY);
 			return false;
 		}
 
@@ -1232,7 +1233,7 @@ bool SelfTest::DealersStep()
 				Check(!CheckFact(f, 0), ST::format("buying from Devin does not set fact {}", static_cast<int>(f)));
 			}
 			Check(!HasSaid(DEVIN, UB::SK_QUOTE_WHEN_PLAYER_BUYS_PORNO), "Devin has no quote 34");
-			phase = DEVIN_GUN;
+			SELFTEST_PHASE(DEVIN_GUN);
 			return false;
 		}
 

@@ -1,5 +1,6 @@
 #include "SelfTest_Strength.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
 #include "Campaign_Types.h"
@@ -280,7 +281,7 @@ bool SelfTest::StrengthStep(int const difficulty)
 			StartNewGame(difficulty);
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -293,7 +294,7 @@ bool SelfTest::StrengthStep(int const difficulty)
 			SectorInfo[H8.AsByte()].ubNumAdmins = 0;
 			SectorInfo[H8.AsByte()].ubNumTroops = 0;
 			SectorInfo[H8.AsByte()].ubNumElites = 0;
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
@@ -306,7 +307,7 @@ bool SelfTest::StrengthStep(int const difficulty)
 			CheckAndHandleUnloadingOfCurrentWorld();
 			ChangeSelectedMapSector(sector);
 			frames = 0;
-			phase = PLACED;
+			SELFTEST_PHASE(PLACED);
 			return false;
 		}
 
@@ -318,7 +319,7 @@ bool SelfTest::StrengthStep(int const difficulty)
 				return false;
 			}
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = ENTERING;
+			SELFTEST_PHASE(ENTERING);
 			return false;
 
 		case ENTERING:
@@ -347,7 +348,7 @@ bool SelfTest::StrengthStep(int const difficulty)
 			}
 			LeaveSector();
 			++visit;
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 		}
 	}

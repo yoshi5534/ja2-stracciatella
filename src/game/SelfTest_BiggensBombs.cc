@@ -1,6 +1,7 @@
 #include "SelfTest_BiggensBombs.h"
 #include "SelfTest_Complex.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -402,19 +403,19 @@ bool SelfTest::BiggensBombsStep()
 			HireMercs(FIRST_MERC, FIRST_MERC + 1);
 			HireMercs(AIM_MERC, AIM_MERC + 1);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LAND;
+			SELFTEST_PHASE(LAND);
 			return false;
 
 		case LAND:
 			if (!Land(HeliCrashVideo::Broken, 2)) return false;
 			frames = 0;
-			phase = SELECT;
+			SELFTEST_PHASE(SELECT);
 			return false;
 
 		case SELECT:
 			if (!SelectMerc(FIRST_MERC, frames)) return false;
 			frames = 0;
-			phase = HELICOPTER;
+			SELFTEST_PHASE(HELICOPTER);
 			return false;
 
 		case HELICOPTER:
@@ -424,7 +425,7 @@ bool SelfTest::BiggensBombsStep()
 				Check(++frames < HELICOPTER_LEAVE_FRAMES, "the helicopter has dropped the squad and left");
 				return false;
 			}
-			phase = ENTER;
+			SELFTEST_PHASE(ENTER);
 			return false;
 
 		case ENTER:
@@ -448,7 +449,7 @@ bool SelfTest::BiggensBombsStep()
 				PlaceActionItem(start, ACTION_ITEM_BIGGENS_WARNING);
 				target = WalkOverActionItem(*merc, { start }, item_tile);
 				frames = 0;
-				phase = JA2_WARNING;
+				SELFTEST_PHASE(JA2_WARNING);
 				return false;
 			}
 
@@ -475,7 +476,7 @@ bool SelfTest::BiggensBombsStep()
 			gOnCharacterDialogue = RecordQuote;
 			target = WalkOverActionItem(*merc, warnings, item_tile);
 			frames = 0;
-			phase = WARNING;
+			SELFTEST_PHASE(WARNING);
 			return false;
 		}
 
@@ -491,7 +492,7 @@ bool SelfTest::BiggensBombsStep()
 			Check(walk == Walk::Stopped, ST::format("{} stops on Biggens' warning, not on {}", merc->name, merc->sGridNo));
 			SLOGI("Self test: {} walks over the warning on {} and stops on {}", merc->name, item_tile, merc->sGridNo);
 			frames = 0;
-			phase = WARNED;
+			SELFTEST_PHASE(WARNED);
 			return false;
 		}
 
@@ -510,7 +511,7 @@ bool SelfTest::BiggensBombsStep()
 			gQuotes.clear();
 			target = WalkOverActionItem(*merc, ActionItemTiles(ACTION_ITEM_BIGGENS_WARNING), item_tile);
 			frames = 0;
-			phase = WARNING_AGAIN;
+			SELFTEST_PHASE(WARNING_AGAIN);
 			return false;
 		}
 
@@ -534,7 +535,7 @@ bool SelfTest::BiggensBombsStep()
 			Check(TeleportSoldier(*biggens, BIGGENS_COVER_GRIDNO, true), ST::format("Biggens can go to tile {}", BIGGENS_COVER_GRIDNO));
 			TriggerNPCRecord(UB::BIGGENS, BIGGENS_RECORD_DETONATES);
 			frames = 0;
-			phase = BLASTING;
+			SELFTEST_PHASE(BLASTING);
 			return false;
 		}
 
@@ -562,7 +563,7 @@ bool SelfTest::BiggensBombsStep()
 			IgniteExplosion(nullptr, 0, UB::MINE_ENTRANCE_BLAST_GRIDNO, bomb_item, 0);
 			UB::CollapseMineEntrance();
 			frames = 0;
-			phase = SECOND_BLAST;
+			SELFTEST_PHASE(SECOND_BLAST);
 			return false;
 
 		case SECOND_BLAST:
@@ -575,7 +576,7 @@ bool SelfTest::BiggensBombsStep()
 			Check(MapChangesOfType(UB::MINE_SECTOR, SLM_STRUCT) == structs_i13, ST::format("the second explosion adds no structure to the map temp file of I13:{}",
 				Describe(MapChangesOfType(UB::MINE_SECTOR, SLM_STRUCT))));
 			Check(MapChanges(UB::MINE_LEVEL).size() == changes_i13_1, "the second explosion adds nothing to the map temp file of I13-1");
-			phase = BACK;
+			SELFTEST_PHASE(BACK);
 			return false;
 
 		case BACK:
@@ -583,13 +584,13 @@ bool SelfTest::BiggensBombsStep()
 			CheckCollapsed("when the squad comes back to I13");
 			Save("collapsed");
 			Load("collapsed");
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckCollapsed("after loading");
-			phase = IN_MINE;
+			SELFTEST_PHASE(IN_MINE);
 			return false;
 
 		case IN_MINE:
@@ -600,7 +601,7 @@ bool SelfTest::BiggensBombsStep()
 			CheckTunnelClosed("when the squad enters I13-1");
 			Save("i13-1");
 			Load("i13-1");
-			phase = MINE_LOADED;
+			SELFTEST_PHASE(MINE_LOADED);
 			return false;
 		}
 
@@ -608,7 +609,7 @@ bool SelfTest::BiggensBombsStep()
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckTunnelClosed("after loading in I13-1");
 			Load("i13");
-			phase = BEFORE_LOADED;
+			SELFTEST_PHASE(BEFORE_LOADED);
 			return false;
 
 		case BEFORE_LOADED:
@@ -620,7 +621,7 @@ bool SelfTest::BiggensBombsStep()
 				ST::format("a structure stands on tile {}", UB::MINE_ENTRANCE_BLAST_GRIDNO));
 			IgniteExplosion(merc, 0, UB::MINE_ENTRANCE_BLAST_GRIDNO, bomb_item, 0);
 			frames = 0;
-			phase = MERC_BLAST;
+			SELFTEST_PHASE(MERC_BLAST);
 			return false;
 		}
 
@@ -644,7 +645,7 @@ bool SelfTest::BiggensBombsStep()
 			UB::ShowPendingCannotAffordBox();
 			Check(gBoxes == std::vector<ST::string>{ "another box" }, ST::format("the box about the money waits, {} boxes", gBoxes.size()));
 			frames = 0;
-			phase = OTHER_BOX;
+			SELFTEST_PHASE(OTHER_BOX);
 			return false;
 		}
 
@@ -656,7 +657,7 @@ bool SelfTest::BiggensBombsStep()
 			}
 			gMsgBox.bHandled = MSG_BOX_RETURN_OK;
 			frames = 0;
-			phase = POOR_BOX;
+			SELFTEST_PHASE(POOR_BOX);
 			return false;
 
 		case POOR_BOX:
@@ -672,7 +673,7 @@ bool SelfTest::BiggensBombsStep()
 			gOnMessageBox = nullptr;
 			// Again, now with the money
 			Load("i13");
-			phase = FEE_LOADED;
+			SELFTEST_PHASE(FEE_LOADED);
 			return false;
 		}
 
@@ -687,7 +688,7 @@ bool SelfTest::BiggensBombsStep()
 			}
 			UB::OnPayingRPCAnswered(UB::BIGGENS, true);
 			frames = 0;
-			phase = PAYING;
+			SELFTEST_PHASE(PAYING);
 			return false;
 		}
 
@@ -721,14 +722,14 @@ bool SelfTest::BiggensBombsStep()
 			if (phase == JA2_WARNING)
 			{
 				frames = 0;
-				phase = JA2_QUIET;
+				SELFTEST_PHASE(JA2_QUIET);
 				return false;
 			}
 			gOnCharacterDialogue = nullptr;
 			// An explosion without owner by the mine of Unfinished Business
 			IgniteExplosion(nullptr, 0, UB::MINE_ENTRANCE_BLAST_GRIDNO, HAND_GRENADE, 0);
 			frames = 0;
-			phase = JA2_BLAST;
+			SELFTEST_PHASE(JA2_BLAST);
 			return false;
 		}
 
@@ -743,7 +744,7 @@ bool SelfTest::BiggensBombsStep()
 			PlaceActionItem(merc->sGridNo, ACTION_ITEM_BIGGENS_BOMBS);
 			target = WalkOverActionItem(*merc, { merc->sGridNo }, item_tile);
 			frames = 0;
-			phase = JA2_BOMBS;
+			SELFTEST_PHASE(JA2_BOMBS);
 			return false;
 
 		case JA2_BLAST:

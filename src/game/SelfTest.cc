@@ -7,12 +7,13 @@
 #include "SelfTest_CrashScene.h"
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Dialogue.h"
-#include "SelfTest_EMails.h"
 #include "SelfTest_Economy.h"
+#include "SelfTest_EMails.h"
 #include "SelfTest_EndGame.h"
 #include "SelfTest_Ending.h"
 #include "SelfTest_Events.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Hiring.h"
 #include "SelfTest_IMP.h"
 #include "SelfTest_Items.h"
@@ -664,7 +665,7 @@ bool SaveLoadStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -691,7 +692,7 @@ bool SaveLoadStep()
 			UnPauseGame();
 			Check(guiScreenToGotoAfterLoadingSavedGame == GAME_SCREEN, "the saved game continues in tactical");
 			EnterTacticalScreen();
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:
@@ -708,7 +709,7 @@ bool SaveLoadStep()
 			// The same savegame again, the way a player loads it. The name of the quick
 			// save doesn't say what is in the file.
 			WriteSave(GetQuickSaveName(), ReadSave(GivenSave()));
-			phase = QUICK_LOAD;
+			SELFTEST_PHASE(QUICK_LOAD);
 			return false;
 		}
 
@@ -717,13 +718,13 @@ bool SaveLoadStep()
 			// Quick load finds nothing while this is set, as it is at the start of the program
 			gfSaveGame = FALSE;
 			PressKey(SDLK_L, SDL_KMOD_ALT);
-			phase = QUICK_LOAD_REFUSED;
+			SELFTEST_PHASE(QUICK_LOAD_REFUSED);
 			return false;
 
 		case QUICK_LOAD_REFUSED:
 			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
 			PressKey(SDLK_RETURN);
-			phase = LOAD_SCREEN;
+			SELFTEST_PHASE(LOAD_SCREEN);
 			return false;
 
 		case LOAD_SCREEN:
@@ -733,7 +734,7 @@ bool SaveLoadStep()
 			// The load screen selects this one
 			gGameSettings.sCurrentSavedGameName = GetQuickSaveName();
 			PressKey(SDLK_L, SDL_KMOD_CTRL);
-			phase = LOAD_SCREEN_REFUSED;
+			SELFTEST_PHASE(LOAD_SCREEN_REFUSED);
 			return false;
 
 		case LOAD_SCREEN_REFUSED:
@@ -742,7 +743,7 @@ bool SaveLoadStep()
 				if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
 				Check(gMsgBox.usFlags == MSG_BOX_FLAG_OK, "the player is told, not asked");
 				PressKey(SDLK_RETURN);
-				phase = LEAVING;
+				SELFTEST_PHASE(LEAVING);
 			}
 			else if (IsSettledIn(SAVE_LOAD_SCREEN))
 			{
@@ -755,7 +756,7 @@ bool SaveLoadStep()
 			// The first one only clears the selection
 			PressKey(SDLK_ESCAPE);
 			PressKey(SDLK_ESCAPE);
-			phase = BACK;
+			SELFTEST_PHASE(BACK);
 			return false;
 
 		case BACK:
@@ -780,13 +781,13 @@ bool SaveLoadPrelandingStep()
 			// Jerry would greet the squad while the test saves
 			SkipJerrysMapTalk();
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = SAVE;
+			SELFTEST_PHASE(SAVE);
 			return false;
 
 		case SAVE:
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			PressKey(SDLK_S, SDL_KMOD_ALT);
-			phase = LOAD;
+			SELFTEST_PHASE(LOAD);
 			return false;
 
 		case LOAD:
@@ -795,7 +796,7 @@ bool SaveLoadPrelandingStep()
 			// Quick load finds nothing while this is set, as it is at the start of the program
 			gfSaveGame = FALSE;
 			PressKey(SDLK_L, SDL_KMOD_ALT);
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:
@@ -804,7 +805,7 @@ bool SaveLoadPrelandingStep()
 			// A merc is hired before he has a face. A line for a gun he
 			// brings along would lock the pause on the map for good.
 			Check(DialogueQueueIsEmpty() && !PauseStateLocked(), "the mercs hired on the map have nothing to say yet");
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -842,14 +843,14 @@ bool HeliCrashStep()
 			StartNewGame();
 			HireMercs(0, SQUAD);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
 			if (!Land(HeliCrashVideo::TestClip, SQUAD)) return false;
 			Check(SaveGame("helicrash", "helicrash"), "the game can be saved after the landing");
 			GoToMapScreenFromTactical();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
@@ -857,7 +858,7 @@ bool HeliCrashStep()
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
 			frames = 0;
-			phase = phase == MAP ? COMPRESSING : LOADED_COMPRESSING;
+			SELFTEST_PHASE(phase == MAP ? COMPRESSING : LOADED_COMPRESSING);
 			return false;
 
 		case COMPRESSING:
@@ -873,7 +874,7 @@ bool HeliCrashStep()
 			LoadSavedGame("helicrash");
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 		}
 
@@ -882,7 +883,7 @@ bool HeliCrashStep()
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckArrival(SQUAD);
 			GoToMapScreenFromTactical();
-			phase = LOADED_MAP;
+			SELFTEST_PHASE(LOADED_MAP);
 			return false;
 	}
 	return false;
@@ -1530,7 +1531,7 @@ bool MigrationStep()
 			// Where the data have Tex, until the first entry of I10
 			tex_sector = GetProfile(UB::TEX).sSector;
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = BEFORE_LANDING;
+			SELFTEST_PHASE(BEFORE_LANDING);
 			return false;
 
 		case BEFORE_LANDING:
@@ -1550,7 +1551,7 @@ bool MigrationStep()
 			Check(gubQuest[QUEST_FIX_LAPTOP] == QUESTNOTSTARTED && UB::GetJerryTalk() == UB::JerryTalk::None,
 				"before the landing the crash is still to come");
 			Check(UB::IsJerryMapTalkDue(), "Jerry still talks on the map before the flight");
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 		}
 
@@ -1601,7 +1602,7 @@ bool MigrationStep()
 
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 		}
 
@@ -1619,12 +1620,12 @@ bool MigrationStep()
 			// As a save of version 13 has it, which never puts Tex in I10
 			g_gameStates.Set(PLACED_KEY, static_cast<int32_t>(UB::PLACED_MANUEL | UB::PLACED_TEX));
 			GetProfile(UB::TEX).sSector = tex_sector;
-			phase = RESUMED;
+			SELFTEST_PHASE(RESUMED);
 			return false;
 
 		case RESUMED:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
-			phase = IN_I10;
+			SELFTEST_PHASE(IN_I10);
 			return false;
 
 		case IN_I10:
@@ -1640,7 +1641,7 @@ bool MigrationStep()
 			LoadSavedGame("migration-tex");
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = LOADED_IN_I10;
+			SELFTEST_PHASE(LOADED_IN_I10);
 			return false;
 
 		case LOADED_IN_I10:
@@ -1649,7 +1650,7 @@ bool MigrationStep()
 			Check(SelfTest::CharacterOnMap(UB::TEX) == nullptr, "Tex comes to I10 of a save loaded there only with the next entry");
 			Check(!HasNpcSaidQuoteBefore(BETTY, BETTYS_TEX_INTRO), "Betty may introduce Tex once he is there");
 			Check((gTacticalStatus.uiFlags & ENGAGED_IN_CONV) == 0, "the user interface is no longer locked");
-			phase = BETTY_WITHOUT_TEX;
+			SELFTEST_PHASE(BETTY_WITHOUT_TEX);
 			return false;
 
 		case BETTY_WITHOUT_TEX:
@@ -1662,17 +1663,17 @@ bool MigrationStep()
 			CheckTexOfVersion13Migrated(I10, "after the step to version 14 again");
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = RESUMED_IN_I10;
+			SELFTEST_PHASE(RESUMED_IN_I10);
 			return false;
 
 		case RESUMED_IN_I10:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
-			phase = LEFT_I10;
+			SELFTEST_PHASE(LEFT_I10);
 			return false;
 
 		case LEFT_I10:
 			if (!visit.Step(I9, I10)) return false;
-			phase = BACK_IN_I10;
+			SELFTEST_PHASE(BACK_IN_I10);
 			return false;
 
 		case BACK_IN_I10:
@@ -1779,7 +1780,7 @@ bool MercLeavesStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -1795,7 +1796,7 @@ bool MercLeavesStep()
 			Check(!equipment.empty(), "the merc carries something");
 			MakeCharacterDialogueEventContractEnding(*s, false);
 			deadline = GetJA2Clock() + MAX_LEAVE_MS;
-			phase = ASKED;
+			SELFTEST_PHASE(ASKED);
 			return false;
 		}
 
@@ -1817,7 +1818,7 @@ bool MercLeavesStep()
 				// These buttons have no keys. The second one, the start sector, returns NO.
 				gMsgBox.bHandled = MSG_BOX_RETURN_NO;
 			}
-			phase = GONE;
+			SELFTEST_PHASE(GONE);
 			return false;
 
 		case GONE:
@@ -1855,7 +1856,7 @@ bool FirstBattleStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -1871,10 +1872,11 @@ bool FirstBattleStep()
 				return true;
 			}
 			// Not the attack of the enemies of H8 at 7:10, which has a test of
-			// its own
+			// its own. The squad lands at 7:00, the ten minutes would bring
+			// it, and its prebattle interface would pause the game.
 			DeleteAllStrategicEventsOfType(EVENT_UB_ATTACK_START_SECTOR);
 			WarpGameTime(10 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
-			phase = AFTER;
+			SELFTEST_PHASE(AFTER);
 			return false;
 
 		case AFTER:
@@ -1951,7 +1953,7 @@ bool QuietWeekStep()
 			// The contracts must not end in the meantime
 			HireMercs(0, NUM_HIRED, 14);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -1969,7 +1971,7 @@ bool QuietWeekStep()
 				// Neither do the enemies of H8 attack the crash site every morning
 				DeleteAllStrategicEventsOfType(EVENT_UB_ATTACK_START_SECTOR);
 			}
-			phase = WAITING;
+			SELFTEST_PHASE(WAITING);
 			return false;
 
 		case WAITING:
@@ -2023,7 +2025,7 @@ bool TakeSectorStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -2040,7 +2042,7 @@ bool TakeSectorStep()
 			Check(first && second && first->ubGroupID != second->ubGroupID, "there are two squads");
 			PlaceGroupInSector(*GetGroup(second->ubGroupID), h7, h8, false);
 			PlaceGroupInSector(*GetGroup(first->ubGroupID), h7, h8, true);
-			phase = BATTLE;
+			SELFTEST_PHASE(BATTLE);
 			return false;
 		}
 
@@ -2069,7 +2071,7 @@ bool TakeSectorStep()
 			// The load screen does the same at the end
 			UnPauseGame();
 			SetPendingNewScreen(guiScreenToGotoAfterLoadingSavedGame);
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:
@@ -2103,7 +2105,7 @@ bool AllDownStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -2165,7 +2167,7 @@ bool AllDownStep()
 			Check(gubQuest[QUEST_HELD_IN_ALMA] == (UB::IsActive() ? QUESTNOTSTARTED : QUESTINPROGRESS),
 				ST::format("the quest about the prisoners has {}started", UB::IsActive() ? "not " : ""));
 			if (!UB::IsActive()) return true;
-			phase = LOST;
+			SELFTEST_PHASE(LOST);
 			return false;
 		}
 
@@ -2323,6 +2325,8 @@ constexpr Test TESTS[] = {
 
 [[noreturn]] void Finish(int const exitCode, ST::string const& result)
 {
+	// What the game was doing, for a test that fails only now and then
+	if (exitCode != 0) SLOGE("Self test failed, state of the game: {}", DescribeState());
 	std::cout << "SELFTEST " << result << std::endl;
 	// Skip the regular shutdown, it is not part of the test
 	std::_Exit(exitCode);
@@ -2356,7 +2360,8 @@ void SelfTest::Update()
 		}
 		Test const& test = FindTest(name);
 		int const max_frames = started ? test.max_frames : MAX_FRAMES;
-		if (++frames > max_frames)
+		CountFrame(++frames);
+		if (frames > max_frames)
 		{
 			throw std::runtime_error(ST::format("not finished after {} frames, current screen is {}",
 				max_frames, static_cast<int>(guiCurrentScreen)).c_str());
@@ -2368,8 +2373,11 @@ void SelfTest::Update()
 			started = true;
 			// Splash screen and intro alone take about 2400 frames
 			frames = 0;
+			CountFrame(frames);
 		}
 		if (!test.step()) return;
+		// How close the test came to its limit
+		SLOGI("Self test passed after {} of {} frames", frames, max_frames);
 	}
 	catch (std::exception const& e)
 	{

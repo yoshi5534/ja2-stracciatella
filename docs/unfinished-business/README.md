@@ -351,7 +351,10 @@ ohne UB hat.
 `tools/selftest.sh` startet das Spiel ohne Fenster und Ton mit den Originaldaten und eigenem,
 temporärem `HOME`. Der Build braucht `WITH_UNITTESTS=ON`. Ohne das Skript laufen die Tests nicht,
 denn sie überschreiben Spielstände. Scheitert ein Test, bleibt sein Spielprotokoll im Ordner
-`selftest-tmp` des Builds (oder in `SELFTEST_TMP`).
+`selftest-tmp` des Builds (oder in `SELFTEST_TMP`). Darin steht jede Phase des Tests mit Bild und
+Spielzeit, und am Ende der Zustand des Spiels beim Fehlschlag (auch beim Ablauf der Frist):
+Bildschirm, Phase und ihre Dauer, Pause und ihre Sperre mit Grund, Zeitraffer,
+Dialogwarteschlange, sprechendes Gesicht, Gespräch und Meldungsfenster.
 
 ```sh
 BUILD=/pfad/zum/build

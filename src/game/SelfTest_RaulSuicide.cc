@@ -1,6 +1,7 @@
 #include "SelfTest_RaulSuicide.h"
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -275,7 +276,7 @@ bool SelfTest::RaulSuicideStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LAND;
+			SELFTEST_PHASE(LAND);
 			return false;
 
 		case LAND:
@@ -283,7 +284,7 @@ bool SelfTest::RaulSuicideStep()
 			if (!UB::IsActive())
 			{
 				frames = 0;
-				phase = PERKO;
+				SELFTEST_PHASE(PERKO);
 				return false;
 			}
 			// Raul is not in the landing sector
@@ -291,7 +292,7 @@ bool SelfTest::RaulSuicideStep()
 			Check(UB::DoNPCAction(UB::RAUL, UB::NPC_ACTION_RAUL_BLOWS_HIMSELF_UP, RAUL_BLOWS_UP_RECORD), "Unfinished Business handles action 306");
 			Check(!UB::WasRaulBlownUp(), "action 306 outside Raul's sector does nothing");
 			LeaveSector();
-			phase = ENTER;
+			SELFTEST_PHASE(ENTER);
 			return false;
 
 		case PERKO:
@@ -311,7 +312,7 @@ bool SelfTest::RaulSuicideStep()
 		case ENTER:
 			if (!EnterI11()) return false;
 			frames = 0;
-			phase = QUIET;
+			SELFTEST_PHASE(QUIET);
 			return false;
 
 		case QUIET:
@@ -336,7 +337,7 @@ bool SelfTest::RaulSuicideStep()
 			TriggerNPCRecord(UB::RAUL, RAUL_BLOWS_UP_RECORD);
 			left = false;
 			frames = 0;
-			phase = BLOWING_UP;
+			SELFTEST_PHASE(BLOWING_UP);
 			return false;
 		}
 
@@ -386,7 +387,7 @@ bool SelfTest::RaulSuicideStep()
 
 			Check(SaveGame("raul-after", "raul-after"), "the game can be saved after Raul blew himself up");
 			Load("raul-before");
-			phase = LOADED_BEFORE;
+			SELFTEST_PHASE(LOADED_BEFORE);
 			return false;
 		}
 
@@ -407,7 +408,7 @@ bool SelfTest::RaulSuicideStep()
 			CheckDrop(NewWorldItems(before), goods.cash, UB::BARRETT, true);
 			Check(Speakers(QUOTE_GREETING).empty() && Speakers(QUOTE_SMALL_TALK).empty(), "nobody talks about Raul killed otherwise");
 			Load("raul-after");
-			phase = LOADED_AFTER;
+			SELFTEST_PHASE(LOADED_AFTER);
 			return false;
 		}
 

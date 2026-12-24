@@ -1,5 +1,6 @@
 #include "SelfTest_Dialogue.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -228,7 +229,7 @@ bool SelfTest::DialogueStep()
 			CheckRudy("in a new game");
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LAND;
+			SELFTEST_PHASE(LAND);
 			return false;
 
 		case LAND:
@@ -242,7 +243,7 @@ bool SelfTest::DialogueStep()
 			Check(gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] == QUESTNOTSTARTED, "quest 25 has not started");
 			InitiateConversation(&betty, GetSelectedMan(), NPC_INITIAL_QUOTE);
 			frames = 0;
-			phase = MENU;
+			SELFTEST_PHASE(MENU);
 			return false;
 		}
 
@@ -257,7 +258,7 @@ bool SelfTest::DialogueStep()
 			}
 			ClickTalkMenu(TALK_MENU_BUY_SELL);
 			frames = 0;
-			phase = SHOP;
+			SELFTEST_PHASE(SHOP);
 			return false;
 
 		case SHOP:
@@ -277,7 +278,7 @@ bool SelfTest::DialogueStep()
 			gQuotes.clear();
 			gOnCharacterDialogue = RecordQuote;
 			PressKey(SDLK_ESCAPE);
-			phase = LEAVE;
+			SELFTEST_PHASE(LEAVE);
 			return false;
 
 		case LEAVE:

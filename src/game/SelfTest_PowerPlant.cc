@@ -1,6 +1,7 @@
 #include "SelfTest_PowerPlant.h"
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -665,7 +666,7 @@ bool SelfTest::FanStep(int const difficulty)
 			StartNewGame(difficulty);
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -673,14 +674,14 @@ bool SelfTest::FanStep(int const difficulty)
 			// A merc with the quotes of Unfinished Business goes along
 			if (UB::IsActive()) SwapIntoFirstSquad(IMP);
 			LeaveSector();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			Place(j13, SGPSector(12, j13.y));
 			frames = 0;
-			phase = PLACED;
+			SELFTEST_PHASE(PLACED);
 			return false;
 
 		case PLACED:
@@ -693,7 +694,7 @@ bool SelfTest::FanStep(int const difficulty)
 			gOnSampleFromFile = RecordSample;
 			gFanSamples = 0;
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = ENTERING;
+			SELFTEST_PHASE(ENTERING);
 			return false;
 
 		case ENTERING:
@@ -702,7 +703,7 @@ bool SelfTest::FanStep(int const difficulty)
 			if (UB::IsActive()) CheckFanSoundBegan("on entering J13");
 			CheckFence();
 			frames = 0;
-			phase = SHOCKED;
+			SELFTEST_PHASE(SHOCKED);
 			return false;
 
 		case SHOCKED:
@@ -712,7 +713,7 @@ bool SelfTest::FanStep(int const difficulty)
 				Check(++frames < MAX_FRAMES_SHOCKED, "the shock is over");
 				return false;
 			}
-			phase = ARRIVED;
+			SELFTEST_PHASE(ARRIVED);
 			return false;
 
 		case ARRIVED:
@@ -761,7 +762,7 @@ bool SelfTest::FanStep(int const difficulty)
 			EndTurn();
 			CheckFanStopped(ST::format("after {} turns while {} walks to the exit", turns, passer->name));
 			frames = 0;
-			phase = PASSING;
+			SELFTEST_PHASE(PASSING);
 			return false;
 		}
 
@@ -786,7 +787,7 @@ bool SelfTest::FanStep(int const difficulty)
 
 			// Back to before the fan stopped
 			Load("beforestop");
-			phase = LOADED_BEFORE_STOP;
+			SELFTEST_PHASE(LOADED_BEFORE_STOP);
 			return false;
 		}
 
@@ -804,7 +805,7 @@ bool SelfTest::FanStep(int const difficulty)
 			Check(CheckFact(FACT_BIGGENS_ON_TEAM_AND_FAN_STOPPED, 0), "the fan stops with Biggens on the team, which sets fact 423");
 			Save("stopped");
 			Load("stopped");
-			phase = LOADED_STOPPED;
+			SELFTEST_PHASE(LOADED_STOPPED);
 			return false;
 
 		case LOADED_STOPPED:
@@ -817,7 +818,7 @@ bool SelfTest::FanStep(int const difficulty)
 			gOnCharacterDialogue = RecordQuote;
 			SeeFan(Merc(IMP));
 			frames = 0;
-			phase = SEEING_STOPPED;
+			SELFTEST_PHASE(SEEING_STOPPED);
 			return false;
 
 		case SEEING_STOPPED:
@@ -827,7 +828,7 @@ bool SelfTest::FanStep(int const difficulty)
 			Check(IsFlagSet(UB::MQF_FAN_SEEN), "the fan counts as seen");
 			SeeFan(Merc(IMP));
 			frames = 0;
-			phase = SEEING_STOPPED_AGAIN;
+			SELFTEST_PHASE(SEEING_STOPPED_AGAIN);
 			return false;
 
 		case SEEING_STOPPED_AGAIN:
@@ -838,7 +839,7 @@ bool SelfTest::FanStep(int const difficulty)
 			Check(!IsFlagSet(UB::MQF_BIGGENS_EXPLAINED_FAN), "Biggens has not explained the fan");
 			gOnSampleFromFile = RecordSample;
 			alarm = AlarmCase::NoFact424;
-			phase = ALARM_RESET;
+			SELFTEST_PHASE(ALARM_RESET);
 			return false;
 
 		case ALARM_RESET:
@@ -862,7 +863,7 @@ bool SelfTest::FanStep(int const difficulty)
 			gQuotes.clear();
 			gRings = 0;
 			alarm_since = GetJA2Clock();
-			phase = ALARM;
+			SELFTEST_PHASE(ALARM);
 			return false;
 		}
 
@@ -896,12 +897,12 @@ bool SelfTest::FanStep(int const difficulty)
 			}
 			if (alarm != AlarmCase::Done)
 			{
-				phase = ALARM_RESET;
+				SELFTEST_PHASE(ALARM_RESET);
 				return false;
 			}
 			SetFlag(UB::MQF_BIGGENS_EXPLAINED_FAN, false);
 			alarm_since = 0;
-			phase = AFTER_ALARM;
+			SELFTEST_PHASE(AFTER_ALARM);
 			return false;
 		}
 
@@ -912,7 +913,7 @@ bool SelfTest::FanStep(int const difficulty)
 			CheckFanSound(true, "once the fan runs after the battle");
 			Save("afterstop");
 			Load("afterstop");
-			phase = LOADED_AFTER_STOP;
+			SELFTEST_PHASE(LOADED_AFTER_STOP);
 			return false;
 
 		case LOADED_AFTER_STOP:
@@ -923,7 +924,7 @@ bool SelfTest::FanStep(int const difficulty)
 
 			// Once more with the fan standing still. The battle ends while a merc walks to the exit.
 			Load("stopped");
-			phase = LOADED_TO_END_BATTLE;
+			SELFTEST_PHASE(LOADED_TO_END_BATTLE);
 			return false;
 
 		case LOADED_TO_END_BATTLE:
@@ -934,7 +935,7 @@ bool SelfTest::FanStep(int const difficulty)
 			ExitCombatMode();
 			CheckFanStopped(ST::format("while {} walks to the exit after the battle", passer->name));
 			frames = 0;
-			phase = PASSING_AFTER_BATTLE;
+			SELFTEST_PHASE(PASSING_AFTER_BATTLE);
 			return false;
 
 		case PASSING_AFTER_BATTLE:
@@ -950,7 +951,7 @@ bool SelfTest::FanStep(int const difficulty)
 
 			// Once more with the fan standing still, and the whole squad goes through it
 			Load("stopped");
-			phase = LOADED_TO_GO_THROUGH;
+			SELFTEST_PHASE(LOADED_TO_GO_THROUGH);
 			return false;
 
 		case LOADED_TO_GO_THROUGH:
@@ -960,7 +961,7 @@ bool SelfTest::FanStep(int const difficulty)
 			gFanSamples = 0;
 			SquadThroughFan();
 			frames = 0;
-			phase = IN_TUNNEL;
+			SELFTEST_PHASE(IN_TUNNEL);
 			return false;
 
 		case IN_TUNNEL:
@@ -978,14 +979,14 @@ bool SelfTest::FanStep(int const difficulty)
 			// As in the original: the fan runs again once nobody is in J13
 			CheckFanSoundBegan("in J14-1 while the fan stands still");
 			LeaveSector();
-			phase = BACK_MAP;
+			SELFTEST_PHASE(BACK_MAP);
 			return false;
 
 		case BACK_MAP:
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			Place(j13, SGPSector(12, j13.y));
 			frames = 0;
-			phase = BACK_PLACED;
+			SELFTEST_PHASE(BACK_PLACED);
 			return false;
 
 		case BACK_PLACED:
@@ -996,7 +997,7 @@ bool SelfTest::FanStep(int const difficulty)
 			}
 			gFanSamples = 0;
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = BACK;
+			SELFTEST_PHASE(BACK);
 			return false;
 
 		case BACK:
@@ -1009,7 +1010,7 @@ bool SelfTest::FanStep(int const difficulty)
 			gOnCharacterDialogue = RecordQuote;
 			SeeFan(Merc(IMP));
 			frames = 0;
-			phase = SEEING_RUNNING;
+			SELFTEST_PHASE(SEEING_RUNNING);
 			return false;
 
 		case SEEING_RUNNING:
@@ -1020,7 +1021,7 @@ bool SelfTest::FanStep(int const difficulty)
 			ManuelNear(Merc(IMP));
 			SeeFan(Merc(IMP));
 			frames = 0;
-			phase = SEEING_WITH_MANUEL;
+			SELFTEST_PHASE(SEEING_WITH_MANUEL);
 			return false;
 
 		case SEEING_WITH_MANUEL:
@@ -1030,7 +1031,7 @@ bool SelfTest::FanStep(int const difficulty)
 			Check(IsFlagSet(UB::MQF_FAN_SEEN), "the fan counts as seen");
 			SeeFan(Merc(IMP));
 			frames = 0;
-			phase = SEEING_AGAIN;
+			SELFTEST_PHASE(SEEING_AGAIN);
 			return false;
 
 		case SEEING_AGAIN:
@@ -1040,7 +1041,7 @@ bool SelfTest::FanStep(int const difficulty)
 
 			// Loaded in J13 with the fan running, then into J14-1 and back
 			Load("afterstop");
-			phase = LOADED_RUNNING;
+			SELFTEST_PHASE(LOADED_RUNNING);
 			return false;
 
 		case LOADED_RUNNING:
@@ -1048,14 +1049,14 @@ bool SelfTest::FanStep(int const difficulty)
 			CheckFanRuns("after loading");
 			CheckFanSound(true, "after loading in J13");
 			LeaveSector();
-			phase = TUNNEL_MAP;
+			SELFTEST_PHASE(TUNNEL_MAP);
 			return false;
 
 		case TUNNEL_MAP:
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			Place(UB::TUNNEL_SECTOR, SGPSector(13, 10, 1));
 			frames = 0;
-			phase = TUNNEL_PLACED;
+			SELFTEST_PHASE(TUNNEL_PLACED);
 			return false;
 
 		case TUNNEL_PLACED:
@@ -1066,7 +1067,7 @@ bool SelfTest::FanStep(int const difficulty)
 			}
 			gFanSamples = 0;
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = IN_RUNNING_TUNNEL;
+			SELFTEST_PHASE(IN_RUNNING_TUNNEL);
 			return false;
 
 		case IN_RUNNING_TUNNEL:
@@ -1074,14 +1075,14 @@ bool SelfTest::FanStep(int const difficulty)
 			CheckSquadIn(UB::TUNNEL_SECTOR);
 			CheckFanSoundBegan("in J14-1 while the fan runs");
 			LeaveSector();
-			phase = POWER_PLANT_MAP;
+			SELFTEST_PHASE(POWER_PLANT_MAP);
 			return false;
 
 		case POWER_PLANT_MAP:
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			Place(j13, SGPSector(12, j13.y));
 			frames = 0;
-			phase = POWER_PLANT_PLACED;
+			SELFTEST_PHASE(POWER_PLANT_PLACED);
 			return false;
 
 		case POWER_PLANT_PLACED:
@@ -1092,7 +1093,7 @@ bool SelfTest::FanStep(int const difficulty)
 			}
 			gFanSamples = 0;
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = IN_POWER_PLANT;
+			SELFTEST_PHASE(IN_POWER_PLANT);
 			return false;
 
 		case IN_POWER_PLANT:
@@ -1124,7 +1125,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			StartNewGame(difficulty);
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -1132,14 +1133,14 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			// A merc with the quotes of Unfinished Business goes along
 			if (UB::IsActive()) SwapIntoFirstSquad(IMP);
 			LeaveSector();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			Place(j13, SGPSector(12, j13.y));
 			frames = 0;
-			phase = PLACED;
+			SELFTEST_PHASE(PLACED);
 			return false;
 
 		case PLACED:
@@ -1149,7 +1150,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 				return false;
 			}
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = ENTERING;
+			SELFTEST_PHASE(ENTERING);
 			return false;
 
 		case ENTERING:
@@ -1167,7 +1168,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			blast_began = GetWorldTotalSeconds();
 			BlowUpFan();
 			frames = 0;
-			phase = BLASTING;
+			SELFTEST_PHASE(BLASTING);
 			return false;
 
 		case BLASTING:
@@ -1196,7 +1197,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 				"no enemies wait at the entrances, nobody was in the tunnels");
 			Save("blown");
 			Load("blown");
-			phase = LOADED_BLOWN;
+			SELFTEST_PHASE(LOADED_BLOWN);
 			return false;
 
 		case LOADED_BLOWN:
@@ -1205,14 +1206,14 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			CheckFanWreck("after loading");
 			CheckFanSound(false, "after loading with the fan blown up");
 			LeaveSector();
-			phase = BACK_MAP;
+			SELFTEST_PHASE(BACK_MAP);
 			return false;
 
 		case BACK_MAP:
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			Place(j13, SGPSector(12, j13.y));
 			frames = 0;
-			phase = BACK_PLACED;
+			SELFTEST_PHASE(BACK_PLACED);
 			return false;
 
 		case BACK_PLACED:
@@ -1222,7 +1223,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 				return false;
 			}
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = BACK;
+			SELFTEST_PHASE(BACK);
 			return false;
 
 		case BACK:
@@ -1233,7 +1234,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			CheckFanSound(false, "when the squad comes back to the blown up fan");
 			SquadThroughFan();
 			frames = 0;
-			phase = IN_TUNNEL;
+			SELFTEST_PHASE(IN_TUNNEL);
 			return false;
 
 		case IN_TUNNEL:
@@ -1249,7 +1250,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 
 			// Once more: a merc goes through the stopped fan, then the others blow it up
 			Load("beforeblast");
-			phase = LOADED_BEFORE_BLAST;
+			SELFTEST_PHASE(LOADED_BEFORE_BLAST);
 			return false;
 
 		case LOADED_BEFORE_BLAST:
@@ -1259,7 +1260,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			passer = &OtherMerc(0);
 			SendThroughFan(*passer);
 			frames = 0;
-			phase = PASSING;
+			SELFTEST_PHASE(PASSING);
 			return false;
 
 		case PASSING:
@@ -1272,7 +1273,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			Check(UB::LoadMainQuestState().passage == UB::FanPassage::Stopped, "the merc got through the stopped fan");
 			BlowUpFan();
 			frames = 0;
-			phase = BLASTING_STOPPED;
+			SELFTEST_PHASE(BLASTING_STOPPED);
 			return false;
 
 		case BLASTING_STOPPED:
@@ -1297,7 +1298,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			CheckFanBlownUp("after 3 turns");
 			SquadThroughFan();
 			frames = 0;
-			phase = IN_TUNNEL_AGAIN;
+			SELFTEST_PHASE(IN_TUNNEL_AGAIN);
 			return false;
 		}
 
@@ -1320,14 +1321,14 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			// Into K14-1. Only the flag of K14-1 moves its enemies to its entrance,
 			// the original asks for the one of J14-1 (plan decision 5).
 			LeaveSector();
-			phase = SECOND_MAP;
+			SELFTEST_PHASE(SECOND_MAP);
 			return false;
 
 		case SECOND_MAP:
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			Check(Place(UB::SECOND_TUNNEL_SECTOR, UB::TUNNEL_SECTOR) != 0, "K14-1 has enemies");
 			frames = 0;
-			phase = SECOND_PLACED;
+			SELFTEST_PHASE(SECOND_PLACED);
 			return false;
 
 		case SECOND_PLACED:
@@ -1337,7 +1338,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 				return false;
 			}
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = IN_SECOND;
+			SELFTEST_PHASE(IN_SECOND);
 			return false;
 
 		case IN_SECOND:
@@ -1362,7 +1363,7 @@ bool SelfTest::FanBlastStep(int const difficulty)
 			UB::SaveMainQuestState(state);
 			added_to_second = true;
 			LeaveSector();
-			phase = SECOND_MAP;
+			SELFTEST_PHASE(SECOND_MAP);
 			return false;
 		}
 	}

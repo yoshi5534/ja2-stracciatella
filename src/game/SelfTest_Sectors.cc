@@ -1,5 +1,6 @@
 #include "SelfTest_Sectors.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
 #include "Campaign_Types.h"
@@ -219,13 +220,13 @@ bool SelfTest::SectorsStep(int const difficulty)
 			StartNewGame(difficulty);
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
 			if (!Land()) return false;
 			LeaveSector();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
@@ -236,7 +237,7 @@ bool SelfTest::SectorsStep(int const difficulty)
 			SLOGI("Self test: entering {}", sector.AsLongString());
 			strategic = Place(sector, SGPSector::FromShortString(v.from, v.z));
 			frames = 0;
-			phase = PLACED;
+			SELFTEST_PHASE(PLACED);
 			return false;
 		}
 
@@ -248,7 +249,7 @@ bool SelfTest::SectorsStep(int const difficulty)
 				return false;
 			}
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = ENTERING;
+			SELFTEST_PHASE(ENTERING);
 			return false;
 
 		case ENTERING:
@@ -257,7 +258,7 @@ bool SelfTest::SectorsStep(int const difficulty)
 			Visit const& v = VISITS[current];
 			CheckSquadIn(SGPSector::FromShortString(v.sector, v.z));
 			frames = 0;
-			phase = SECTOR;
+			SELFTEST_PHASE(SECTOR);
 			return false;
 		}
 
@@ -285,7 +286,7 @@ bool SelfTest::SectorsStep(int const difficulty)
 			CheckMoneyOfFirstEntry(sector, difficulty);
 
 			frames = 0;
-			phase = QUIET;
+			SELFTEST_PHASE(QUIET);
 			return false;
 		}
 
@@ -298,7 +299,7 @@ bool SelfTest::SectorsStep(int const difficulty)
 			}
 			if (++current == std::size(VISITS)) return true;
 			LeaveSector();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 	}
 	return false;
@@ -322,13 +323,13 @@ bool SelfTest::MarchStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
 			if (!Land()) return false;
 			GoToMapScreenFromTactical();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
@@ -346,7 +347,7 @@ bool SelfTest::MarchStep()
 			RebuildWayPointsForGroupPath(s.pMercPath, *GetGroup(s.ubGroupID));
 			Check(s.fBetweenSectors, ST::format("the squad is on its way to {}", sector));
 			departure = GetWorldTotalMin();
-			phase = WALKING;
+			SELFTEST_PHASE(WALKING);
 			return false;
 		}
 
@@ -377,7 +378,7 @@ bool SelfTest::MarchStep()
 				Check(told == " I9 J13", ST::format("the squad has been told about somebody in I9 and J13, not in{}", told));
 				return true;
 			}
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 		}
 	}

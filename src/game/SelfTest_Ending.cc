@@ -1,6 +1,7 @@
 #include "SelfTest_Ending.h"
 #include "SelfTest_Complex.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -609,7 +610,7 @@ bool SelfTest::MorrisStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -620,13 +621,13 @@ bool SelfTest::MorrisStep()
 				Check(!GCM->getItem(UB::MORRIS_NOTE_ITEM, ItemSystem::nothrow), "Jagged Alliance 2 has no item 336");
 				Check(GetProfile(UB::MORRIS_PROFILE).sSector != UB::MISSILE_SECTOR, "profile 75 is not in L15-3");
 				frames = 0;
-				phase = JA2_DROPPED;
+				SELFTEST_PHASE(JA2_DROPPED);
 				return false;
 			}
 			CheckNoteItem();
 			RemoveEnemiesInL15_3();
 			entry.Leave();
-			phase = IN_L15_3;
+			SELFTEST_PHASE(IN_L15_3);
 			return false;
 
 		case JA2_DROPPED:
@@ -634,7 +635,7 @@ bool SelfTest::MorrisStep()
 			// Deidranna, profile 75
 			character = &CreateCharacterInSightOf(QUEEN, FirstMerc());
 			since = 0;
-			phase = JA2_QUEEN;
+			SELFTEST_PHASE(JA2_QUEEN);
 			return false;
 
 		case JA2_QUEEN:
@@ -650,7 +651,7 @@ bool SelfTest::MorrisStep()
 			// Mike as ever
 			CreateCharacterInSightOf(MIKE, FirstMerc());
 			since = 0;
-			phase = JA2_MIKE;
+			SELFTEST_PHASE(JA2_MIKE);
 			return false;
 
 		case JA2_MIKE:
@@ -676,14 +677,14 @@ bool SelfTest::MorrisStep()
 			Check(!SaysHi() && !gfInTalkPanel && !MorrisHasGreeted(), "Morris doesn't greet a squad of mercs of A.I.M.");
 			Save("alive");
 			Load("alive");
-			phase = LOADED_ALIVE;
+			SELFTEST_PHASE(LOADED_ALIVE);
 			return false;
 
 		case LOADED_ALIVE:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckMorris("after loading");
 			entry.Leave();
-			phase = AGAIN_IN_L15_3;
+			SELFTEST_PHASE(AGAIN_IN_L15_3);
 			return false;
 
 		case AGAIN_IN_L15_3:
@@ -695,7 +696,7 @@ bool SelfTest::MorrisStep()
 			KillMorris();
 			CheckNoteOnTheGround("when Morris has died");
 			frames = 0;
-			phase = DEAD;
+			SELFTEST_PHASE(DEAD);
 			return false;
 
 		case DEAD:
@@ -709,7 +710,7 @@ bool SelfTest::MorrisStep()
 			// As if a merc had seen him just before he died
 			g_gameStates.Set(SAY_HI_KEY, true);
 			since = 0;
-			phase = DEAD_HI;
+			SELFTEST_PHASE(DEAD_HI);
 			return false;
 
 		case DEAD_HI:
@@ -722,21 +723,21 @@ bool SelfTest::MorrisStep()
 			}
 			Save("dead");
 			Load("dead");
-			phase = LOADED_DEAD;
+			SELFTEST_PHASE(LOADED_DEAD);
 			return false;
 
 		case LOADED_DEAD:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckNoteOnTheGround("after loading");
 			entry.Leave();
-			phase = BACK_IN_L15_3;
+			SELFTEST_PHASE(BACK_IN_L15_3);
 			return false;
 
 		case BACK_IN_L15_3:
 			if (!entry.Step(UB::MISSILE_SECTOR, FROM)) return false;
 			Check(!FindSoldierByProfileID(UB::MORRIS_PROFILE), "Morris doesn't come back");
 			CheckNoteOnTheGround("when the squad comes back");
-			phase = START_QUALIFIED;
+			SELFTEST_PHASE(START_QUALIFIED);
 			return false;
 
 		// A new game, with a merc with the quotes of Unfinished Business
@@ -746,7 +747,7 @@ bool SelfTest::MorrisStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING_QUALIFIED;
+			SELFTEST_PHASE(LANDING_QUALIFIED);
 			return false;
 
 		case LANDING_QUALIFIED:
@@ -756,7 +757,7 @@ bool SelfTest::MorrisStep()
 			SwapIntoFirstSquad(IMP);
 			entry.Leave();
 			since = 0;
-			phase = GREETED;
+			SELFTEST_PHASE(GREETED);
 			return false;
 
 		case GREETED:
@@ -764,7 +765,7 @@ bool SelfTest::MorrisStep()
 			SLOGI("Self test: on entering L15-3 Morris is to greet the squad: {}, has greeted it: {}", SaysHi(), MorrisHasGreeted());
 			// Unless the squad has seen him on entering
 			if (!SaysHi() && !MorrisHasGreeted()) LookAtMorris(Merc(IMP));
-			phase = GREETING;
+			SELFTEST_PHASE(GREETING);
 			return false;
 
 		case GREETING:
@@ -780,7 +781,7 @@ bool SelfTest::MorrisStep()
 			DeleteTalkingMenu();
 			Listen();
 			since = 0;
-			phase = ANSWERED;
+			SELFTEST_PHASE(ANSWERED);
 			return false;
 
 		case ANSWERED:
@@ -806,7 +807,7 @@ bool SelfTest::MorrisStep()
 			Check(ProfileIn(HURT_KEY) == IMP, ST::format("Morris is to threaten the merc he has hurt, not {}", ProfileIn(HURT_KEY)));
 			Save("hurt");
 			Load("hurt");
-			phase = HURT_LOADED;
+			SELFTEST_PHASE(HURT_LOADED);
 			return false;
 		}
 
@@ -818,7 +819,7 @@ bool SelfTest::MorrisStep()
 			turn = EndSquadTurn();
 			life = LifeOfMercs();
 			since = 0;
-			phase = FIRST_TURN;
+			SELFTEST_PHASE(FIRST_TURN);
 			return false;
 
 		case FIRST_TURN:
@@ -832,7 +833,7 @@ bool SelfTest::MorrisStep()
 			Check(ProfileIn(HURT_KEY) == IMP, "Morris is to threaten the merc he has hurt again");
 			turn = EndSquadTurn();
 			life = LifeOfMercs();
-			phase = SECOND_TURN;
+			SELFTEST_PHASE(SECOND_TURN);
 			return false;
 
 		case SECOND_TURN:
@@ -845,7 +846,7 @@ bool SelfTest::MorrisStep()
 			MorrisHurts(Merc(AIM), 100);
 			Check(ProfileIn(HURT_KEY) == NO_PROFILE, "Morris doesn't threaten the merc he has killed");
 			turn = EndSquadTurn();
-			phase = THIRD_TURN;
+			SELFTEST_PHASE(THIRD_TURN);
 			return false;
 
 		case THIRD_TURN:
@@ -853,7 +854,7 @@ bool SelfTest::MorrisStep()
 			Check(LinesOf(UB::MORRIS_PROFILE) == morris_lines, ST::format("Morris says nothing to a merc he has killed, heard:{}", Heard()));
 			Listen();
 			KillMorris();
-			phase = MORRIS_DIED;
+			SELFTEST_PHASE(MORRIS_DIED);
 			return false;
 
 		case MORRIS_DIED:
@@ -915,7 +916,7 @@ bool SelfTest::ControlPanelStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -926,12 +927,12 @@ bool SelfTest::ControlPanelStep()
 				CreateItem(CANTEEN, 100, &o);
 				Check(AutoPlaceObject(&FirstMerc(), &o, TRUE), "a merc takes up a canteen");
 				frames = 0;
-				phase = JA2_POCKET;
+				SELFTEST_PHASE(JA2_POCKET);
 				return false;
 			}
 			RemoveEnemiesInL15_3();
 			entry.Leave();
-			phase = IN_L15_3;
+			SELFTEST_PHASE(IN_L15_3);
 			return false;
 
 		case JA2_POCKET:
@@ -954,7 +955,7 @@ bool SelfTest::ControlPanelStep()
 			Check(guiCurrentScreen != MSG_BOX_SCREEN, "the message doesn't come at once");
 			// The world clock of the test stands still in the tactical view
 			WarpGameTime(1, WARPTIME_PROCESS_EVENTS_NORMALLY);
-			phase = NOTE_MESSAGE;
+			SELFTEST_PHASE(NOTE_MESSAGE);
 			return false;
 
 		case NOTE_MESSAGE:
@@ -962,7 +963,7 @@ bool SelfTest::ControlPanelStep()
 			Check(gMsgBox.usFlags == MSG_BOX_FLAG_OK, "the player is told what the note says, not asked");
 			CheckPanelClosed(closed, "while the message is open");
 			PressKey(SDLK_RETURN);
-			phase = PANEL_OPEN;
+			SELFTEST_PHASE(PANEL_OPEN);
 			return false;
 
 		case PANEL_OPEN:
@@ -972,7 +973,7 @@ bool SelfTest::ControlPanelStep()
 			CheckPanelOpen(closed, "when it is revealed once more");
 			PassTheNoteOn();
 			frames = 0;
-			phase = PASSED_ON;
+			SELFTEST_PHASE(PASSED_ON);
 			return false;
 
 		case PASSED_ON:
@@ -984,21 +985,21 @@ bool SelfTest::ControlPanelStep()
 			Check(g_gameStates.Get<int32_t>(NOTE_KEY) == 1, "the state of the note is 1, as in stage 3c");
 			Save("open");
 			Load("open");
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckPanelOpen(closed, "after loading");
 			entry.Leave();
-			phase = AGAIN_IN_L15_3;
+			SELFTEST_PHASE(AGAIN_IN_L15_3);
 			return false;
 
 		case AGAIN_IN_L15_3:
 			if (!entry.Step(UB::MISSILE_SECTOR, FROM)) return false;
 			CheckPanelOpen(closed, "when the squad comes again");
 			Check(guiCurrentScreen != MSG_BOX_SCREEN, "entering L15-3 again shows no message");
-			phase = START_QUALIFIED;
+			SELFTEST_PHASE(START_QUALIFIED);
 			return false;
 
 		// A new game, with a merc with the quotes of Unfinished Business
@@ -1008,7 +1009,7 @@ bool SelfTest::ControlPanelStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING_QUALIFIED;
+			SELFTEST_PHASE(LANDING_QUALIFIED);
 			return false;
 
 		case LANDING_QUALIFIED:
@@ -1018,7 +1019,7 @@ bool SelfTest::ControlPanelStep()
 			// Not about the greeting, see the test morris
 			GetProfile(UB::MORRIS_PROFILE).ubMiscFlags2 |= PROFILE_MISC_FLAG2_SAID_FIRSTSEEN_QUOTE;
 			entry.Leave();
-			phase = IN_L15_3_QUALIFIED;
+			SELFTEST_PHASE(IN_L15_3_QUALIFIED);
 			return false;
 
 		case IN_L15_3_QUALIFIED:
@@ -1036,7 +1037,7 @@ bool SelfTest::ControlPanelStep()
 			Check(DelayedIn(UB::DQ_MORRIS_NOTE_NEW_MERC_DELAY) == 10u, "he asks again in 10 s");
 			WarpGameTime(10, WARPTIME_PROCESS_EVENTS_NORMALLY);
 			since = 0;
-			phase = ASKED;
+			SELFTEST_PHASE(ASKED);
 			return false;
 
 		case ASKED:
@@ -1047,7 +1048,7 @@ bool SelfTest::ControlPanelStep()
 			Check(guiCurrentScreen != MSG_BOX_SCREEN, "no message tells what the note says");
 			Save("asked");
 			Load("asked");
-			phase = ASKED_LOADED;
+			SELFTEST_PHASE(ASKED_LOADED);
 			return false;
 
 		case ASKED_LOADED:
@@ -1064,7 +1065,7 @@ bool SelfTest::ControlPanelStep()
 			CheckPanelClosed(closed, "before he reads it out");
 			WarpGameTime(1, WARPTIME_PROCESS_EVENTS_NORMALLY);
 			since = 0;
-			phase = READING;
+			SELFTEST_PHASE(READING);
 			return false;
 
 		case READING:
@@ -1081,7 +1082,7 @@ bool SelfTest::ControlPanelStep()
 			Check(guiCurrentScreen != MSG_BOX_SCREEN, "no message tells what the note says when it is read out");
 			// In turn-based combat he asks again sooner
 			Load("note");
-			phase = NOTE_LOADED;
+			SELFTEST_PHASE(NOTE_LOADED);
 			return false;
 
 		case NOTE_LOADED:
@@ -1369,7 +1370,7 @@ public:
 	void Start(ST::string const& how, SOLDIERTYPE const& left_behind)
 	{
 		when = how;
-		phase = WAITING_FOR_SWITCH;
+		SELFTEST_PHASE(WAITING_FOR_SWITCH);
 		frames = 0;
 		mercs = MercsWhoRun();
 		left = &left_behind;
@@ -1398,7 +1399,7 @@ public:
 				Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTDONE, ST::format("the quest to destroy the missiles is done {}", when));
 				Check(QuestEndsInHistory() == 1, ST::format("the history notes the end of quest 23 once {}", when));
 				CheckMercsRun();
-				phase = WAITING_FOR_END;
+				SELFTEST_PHASE(WAITING_FOR_END);
 				return false;
 
 			case WAITING_FOR_END:
@@ -1463,7 +1464,7 @@ bool SelfTest::MissileSwitchStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -1472,7 +1473,7 @@ bool SelfTest::MissileSwitchStep()
 			{
 				SetOffAction29InJA2();
 				frames = 0;
-				phase = JA2_ACTION;
+				SELFTEST_PHASE(JA2_ACTION);
 				return false;
 			}
 			// Nobody but the squad in J13 and L15-3
@@ -1484,7 +1485,7 @@ bool SelfTest::MissileSwitchStep()
 			}
 			RemoveEnemiesInL15_3();
 			entry.Leave();
-			phase = IN_J13;
+			SELFTEST_PHASE(IN_J13);
 			return false;
 
 		case JA2_ACTION:
@@ -1499,7 +1500,7 @@ bool SelfTest::MissileSwitchStep()
 			if (!entry.Step(UB::POWER_PLANT_SECTOR, SGPSector(12, UB::POWER_PLANT_SECTOR.y))) return false;
 			SetOffAction29InJ13();
 			frames = 0;
-			phase = J13_ACTION;
+			SELFTEST_PHASE(J13_ACTION);
 			return false;
 
 		case J13_ACTION:
@@ -1507,7 +1508,7 @@ bool SelfTest::MissileSwitchStep()
 			Check(IsQueueDone(), "the action items in J13 have been set off");
 			CheckNoEndingAndUnlocked("after action 29 in J13");
 			entry.Leave();
-			phase = IN_L15_3;
+			SELFTEST_PHASE(IN_L15_3);
 			return false;
 
 		case IN_L15_3:
@@ -1520,7 +1521,7 @@ bool SelfTest::MissileSwitchStep()
 			Check(!(MineCorridorSwitch().fFlags & OBJECT_DISABLED_BOMB), "the switch on 12068 works");
 			StepOnMineCorridorSwitch();
 			frames = 0;
-			phase = MINES_ONCE;
+			SELFTEST_PHASE(MINES_ONCE);
 			return false;
 
 		case MINES_ONCE:
@@ -1537,7 +1538,7 @@ bool SelfTest::MissileSwitchStep()
 			mines = MinesOfTheCorridor();
 			StepOnMineCorridorSwitch();
 			frames = 0;
-			phase = MINES_TWICE;
+			SELFTEST_PHASE(MINES_TWICE);
 			return false;
 
 		case MINES_TWICE:
@@ -1546,7 +1547,7 @@ bool SelfTest::MissileSwitchStep()
 			CheckNoEndingAndUnlocked("after the switch on 12068");
 			// The mines as before, the mercs are going to run
 			Load("before");
-			phase = BEFORE_SWITCH;
+			SELFTEST_PHASE(BEFORE_SWITCH);
 			return false;
 
 		case BEFORE_SWITCH:
@@ -1554,7 +1555,7 @@ bool SelfTest::MissileSwitchStep()
 			CheckNoEndingAndUnlocked("before the switch");
 			UseMissileSwitch();
 			frames = 0;
-			phase = SWITCH_QUESTION;
+			SELFTEST_PHASE(SWITCH_QUESTION);
 			return false;
 
 		case SWITCH_QUESTION:
@@ -1562,7 +1563,7 @@ bool SelfTest::MissileSwitchStep()
 			Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "the player is asked whether to use the switch");
 			use.Start("out of combat", *left);
 			PressKey(SDLK_RETURN);
-			phase = RUNNING;
+			SELFTEST_PHASE(RUNNING);
 			return false;
 
 		case RUNNING:
@@ -1572,7 +1573,7 @@ bool SelfTest::MissileSwitchStep()
 			UB::OnMissileSwitch();
 			Check(!UB::EndingBeginsAt(), "the switch pressed again starts no other end");
 			Check(QuestEndsInHistory() == 1, "the history notes the end of quest 23 only once");
-			phase = TO_MAIN_MENU;
+			SELFTEST_PHASE(TO_MAIN_MENU);
 			return false;
 
 		case TO_MAIN_MENU:
@@ -1582,7 +1583,7 @@ bool SelfTest::MissileSwitchStep()
 			if (guiCurrentScreen == CREDIT_SCREEN) PressKey(SDLK_ESCAPE);
 			if (guiCurrentScreen != MAINMENU_SCREEN) return false;
 			Load("before");
-			phase = LOADED_FOR_COMBAT;
+			SELFTEST_PHASE(LOADED_FOR_COMBAT);
 			return false;
 
 		case LOADED_FOR_COMBAT:
@@ -1590,7 +1591,7 @@ bool SelfTest::MissileSwitchStep()
 			CheckNoEndingAndUnlocked("after loading");
 			EnemyInSight();
 			UseMissileSwitch();
-			phase = COMBAT_QUESTION;
+			SELFTEST_PHASE(COMBAT_QUESTION);
 			return false;
 
 		case COMBAT_QUESTION:
@@ -1598,7 +1599,7 @@ bool SelfTest::MissileSwitchStep()
 			Check(gTacticalStatus.uiFlags & INCOMBAT, "the battle goes on");
 			use.Start("in turn-based combat", *left);
 			PressKey(SDLK_RETURN);
-			phase = COMBAT_RUNNING;
+			SELFTEST_PHASE(COMBAT_RUNNING);
 			return false;
 
 		case COMBAT_RUNNING:

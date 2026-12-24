@@ -1,6 +1,7 @@
 #include "SelfTest_Attacks.h"
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -136,7 +137,7 @@ public:
 		{
 			case LEAVING:
 				GoToMapScreenFromTactical();
-				phase = MAP;
+				SELFTEST_PHASE(MAP);
 				return false;
 
 			case MAP:
@@ -145,7 +146,7 @@ public:
 				Check(PlayerMercsInSector(to) == SelfTest::NUM_HIRED, ST::format("the team is in {}", to));
 				ChangeSelectedMapSector(to);
 				frames = 0;
-				phase = EXIT;
+				SELFTEST_PHASE(EXIT);
 				return false;
 
 			case EXIT:
@@ -156,13 +157,13 @@ public:
 					return false;
 				}
 				RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-				phase = ENTERING;
+				SELFTEST_PHASE(ENTERING);
 				return false;
 
 			case ENTERING:
 				if (guiCurrentScreen != GAME_SCREEN) return false;
 				Check(gWorldSector == to, ST::format("{} is loaded, not {}", to, gWorldSector));
-				phase = LEAVING;
+				SELFTEST_PHASE(LEAVING);
 				return true;
 		}
 		return false;
@@ -382,7 +383,7 @@ public:
 				SelfTest::StartNewGame(DIF_LEVEL_EASY);
 				SelfTest::HireMercs(0, SelfTest::NUM_HIRED);
 				SetPendingNewScreen(MAP_SCREEN);
-				phase = LANDING;
+				SELFTEST_PHASE(LANDING);
 				return false;
 
 			case LANDING:
@@ -436,7 +437,7 @@ bool NoCounterattackStep()
 			SelfTest::StartNewGame(DIF_LEVEL_HARD);
 			SelfTest::HireMercs(0, SelfTest::NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -444,7 +445,7 @@ bool NoCounterattackStep()
 			for (GROUP const* const g : EnemyGroups()) groups.insert(g->ubGroupID);
 			h8 = SectorInfo[H8.AsByte()];
 			end = GetWorldTotalMin() + 8 * 60;
-			phase = WAITING;
+			SELFTEST_PHASE(WAITING);
 			return false;
 
 		case WAITING:
@@ -479,13 +480,13 @@ public:
 				SelfTest::StartNewGame(DIF_LEVEL_HARD);
 				SelfTest::HireMercs(0, SelfTest::NUM_HIRED);
 				SetPendingNewScreen(MAP_SCREEN);
-				phase = LANDING;
+				SELFTEST_PHASE(LANDING);
 				return false;
 
 			case LANDING:
 				if (!SelfTest::Land()) return false;
 				taken = TakeH8();
-				phase = MOVING;
+				SELFTEST_PHASE(MOVING);
 				return false;
 
 			case MOVING:
@@ -546,17 +547,17 @@ public:
 		{
 			case ARRIVING:
 				LetArrive(group, H8);
-				phase = FACING;
+				SELFTEST_PHASE(FACING);
 				return false;
 
 			case FACING:
 				if (!FaceAttack(H8)) return false;
-				phase = ENTERING;
+				SELFTEST_PHASE(ENTERING);
 				return false;
 
 			case ENTERING:
 				if (!SelfTest::IsSettledIn(GAME_SCREEN)) return false;
-				phase = ARRIVING;
+				SELFTEST_PHASE(ARRIVING);
 				return true;
 		}
 		return false;
@@ -589,7 +590,7 @@ bool SelfTest::CounterattackStep()
 			if (!squad.Step()) return false;
 			taken = squad.taken;
 			previous_check = taken;
-			phase = WAITING;
+			SELFTEST_PHASE(WAITING);
 			return false;
 
 		case WAITING:
@@ -623,7 +624,7 @@ bool SelfTest::CounterattackStep()
 			CheckAttackers(*g, H9, H8, rule.base, rule.base + rule.random - 1);
 			attack = g->ubGroupID;
 			attackers = g->ubGroupSize;
-			phase = BATTLE;
+			SELFTEST_PHASE(BATTLE);
 			return false;
 		}
 
@@ -633,7 +634,7 @@ bool SelfTest::CounterattackStep()
 			fought = GetWorldTotalMin();
 			KillEnemies();
 			frames = 0;
-			phase = CLEARING;
+			SELFTEST_PHASE(CLEARING);
 			return false;
 
 		case CLEARING:
@@ -642,12 +643,12 @@ bool SelfTest::CounterattackStep()
 			CheckOwned({ H7, H8 });
 			taken = UB::LoadAttackState().last_battle;
 			Check(taken >= fought, ST::format("the battle has ended after {}, not at {}", fought, taken));
-			phase = LEAVING;
+			SELFTEST_PHASE(LEAVING);
 			return false;
 
 		case LEAVING:
 			if (!move.Step(H8, H7)) return false;
-			phase = WAITING_AWAY;
+			SELFTEST_PHASE(WAITING_AWAY);
 			return false;
 
 		case WAITING_AWAY:
@@ -676,7 +677,7 @@ bool SelfTest::CounterattackStep()
 			CheckProgress(45);
 			Check(UB::LoadAttackState().seek == IndexOf(H8), "the enemies will seek the mercs");
 			attackers = info.ubNumTroops;
-			phase = RETURNING;
+			SELFTEST_PHASE(RETURNING);
 			return false;
 		}
 
@@ -713,7 +714,7 @@ bool SelfTest::AttackWhileTravellingStep()
 			StartNewGame(DIF_LEVEL_HARD);
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -721,7 +722,7 @@ bool SelfTest::AttackWhileTravellingStep()
 			TakeH8();
 			for (GROUP* const g : SquadsIn(H7)) PlaceGroupInSector(*g, H7, H8, false);
 			GoToMapScreenFromTactical();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
@@ -738,7 +739,7 @@ bool SelfTest::AttackWhileTravellingStep()
 				Check(s->fBetweenSectors, ST::format("{} is on the way to H7", s->name));
 			}
 			forced = ForceCheck(H8);
-			phase = TRAVELLING;
+			SELFTEST_PHASE(TRAVELLING);
 			return false;
 
 		case TRAVELLING:
@@ -777,7 +778,7 @@ bool SelfTest::AttackSaveLoadStep()
 	{
 		case TAKING:
 			if (!squad.Step()) return false;
-			phase = FORCING;
+			SELFTEST_PHASE(FORCING);
 			return false;
 
 		case FORCING:
@@ -791,7 +792,7 @@ bool SelfTest::AttackSaveLoadStep()
 			// The load screen does the same at the end
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:
@@ -801,7 +802,7 @@ bool SelfTest::AttackSaveLoadStep()
 			Check(gfCantRetreatInPBI, "the mercs will not be able to retreat");
 			GROUP const* const g = AttackersOf(H8);
 			Check(g && g->ubGroupID == attack.group && g->ubGroupSize == attack.size, "the attackers are still on their way");
-			phase = BATTLE;
+			SELFTEST_PHASE(BATTLE);
 			return false;
 		}
 
@@ -827,7 +828,7 @@ bool SelfTest::AttackFromTheEdgeStep()
 		case TAKING:
 			if (!squad.Step()) return false;
 			Check(!IsWalkable(HIDDEN_GRIDNO), ST::format("nobody can stand on tile {}", HIDDEN_GRIDNO));
-			phase = FORCING;
+			SELFTEST_PHASE(FORCING);
 			return false;
 
 		case FORCING:
@@ -837,7 +838,7 @@ bool SelfTest::AttackFromTheEdgeStep()
 			UB::AttackState state = UB::LoadAttackState();
 			state.gridno = HIDDEN_GRIDNO;
 			UB::SaveAttackState(state);
-			phase = BATTLE;
+			SELFTEST_PHASE(BATTLE);
 			return false;
 		}
 
@@ -862,7 +863,7 @@ bool SelfTest::QuietFrontStep()
 			StartNewGame(DIF_LEVEL_HARD);
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -873,7 +874,7 @@ bool SelfTest::QuietFrontStep()
 			for (size_t i = 1; i <= IndexOf(I11); ++i) EliminateAllEnemies(order[i]);
 			Check(UB::AttackTarget(UB::OwnedSectors()) == IndexOf(I11), "I11 is the target");
 			start = GetWorldTotalMin();
-			phase = WAITING;
+			SELFTEST_PHASE(WAITING);
 			return false;
 		}
 
@@ -916,7 +917,7 @@ bool SelfTest::StartSectorAttackStep()
 		case LANDING:
 			if (!landing.Step()) return false;
 			Check(StartSectorAttackTime() == StartSectorAttackToday() * 60, "the attack on the crash site comes at 7:10");
-			phase = WAITING;
+			SELFTEST_PHASE(WAITING);
 			return false;
 
 		case WAITING:
@@ -953,7 +954,7 @@ bool SelfTest::StartSectorAttackStep()
 			attackers = eg.ubNumAdmins + eg.ubNumTroops + eg.ubNumElites;
 			Check(attackers != 0, "a group of attackers has soldiers");
 			group = g.ubGroupID;
-			phase = ARRIVING;
+			SELFTEST_PHASE(ARRIVING);
 			return false;
 		}
 
@@ -969,7 +970,7 @@ bool SelfTest::StartSectorAttackStep()
 				return false;
 			}
 			Check(g->ubSector == H7, ST::format("the attackers have arrived at the crash site, not in {}", g->ubSector));
-			phase = FACING;
+			SELFTEST_PHASE(FACING);
 			return false;
 		}
 
@@ -977,7 +978,7 @@ bool SelfTest::StartSectorAttackStep()
 			if (!gfPreBattleInterfaceActive || !IsSettledIn(MAP_SCREEN)) return false;
 			Check(gubPBSector == H7, ST::format("the battle is at the crash site, not in {}", gubPBSector));
 			ActivatePreBattleEnterSectorAction();
-			phase = ENTERING;
+			SELFTEST_PHASE(ENTERING);
 			return false;
 
 		case ENTERING:
@@ -995,7 +996,7 @@ bool SelfTest::StartSectorAttackStep()
 			Check(n == attackers, ST::format("{} attackers at the crash site, not {}", attackers, n));
 			KillEnemies();
 			frames = 0;
-			phase = CLEARING;
+			SELFTEST_PHASE(CLEARING);
 			return false;
 		}
 
@@ -1013,7 +1014,7 @@ bool SelfTest::StartSectorAttackStep()
 				Check(e->ubCallbackID != EVENT_UB_DELAY_SOMEONE_IN_SECTOR_MSGBOX, "no box about someone at the crash site comes later");
 			}
 			cleared_at = GetJA2Clock();
-			phase = NO_BOX;
+			SELFTEST_PHASE(NO_BOX);
 			return false;
 
 		case NO_BOX:
@@ -1036,7 +1037,7 @@ bool SelfTest::StartSectorAttackWhileTravellingStep()
 			Check(UB::IsActive(), "Unfinished Business is active");
 			if (!landing.Step()) return false;
 			GoToMapScreenFromTactical();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
@@ -1049,7 +1050,7 @@ bool SelfTest::StartSectorAttackWhileTravellingStep()
 				RebuildWayPointsForGroupPath(s.pMercPath, *g);
 			}
 			Check(GetWorldTotalMin() < StartSectorAttackToday(), "the squad leaves before 7:10");
-			phase = TRAVELLING;
+			SELFTEST_PHASE(TRAVELLING);
 			return false;
 
 		case TRAVELLING:
@@ -1173,7 +1174,7 @@ bool SelfTest::TradeBeforeBattleStep()
 			SelectSoldier(merc, SELSOLDIER_FORCE_RESELECT);
 			talk_menu_seen = false;
 			buy_sell_clicked = false;
-			phase = WAITING;
+			SELFTEST_PHASE(WAITING);
 			return false;
 
 		case WAITING:
@@ -1196,7 +1197,7 @@ bool SelfTest::TradeBeforeBattleStep()
 			WalkUpToTalk(*talker, *betty);
 			Check(talker->ubPendingAction == MERC_TALK, "the other merc sets out to talk to Betty");
 			frames = 0;
-			phase = GIVING;
+			SELFTEST_PHASE(GIVING);
 			return false;
 
 		case GIVING:
@@ -1228,7 +1229,7 @@ bool SelfTest::TradeBeforeBattleStep()
 				Check(merc->pTempObject == nullptr, "the merc has finished giving before the prebattle interface");
 				SLOGI("Self test: walking up to Betty during the warning: talk menu {}, Buy/Sell clicked {}, merc still on his way {}",
 					talk_menu_seen, buy_sell_clicked, talker->ubPendingAction == MERC_TALK);
-				phase = FACING;
+				SELFTEST_PHASE(FACING);
 				return false;
 			}
 			Check(++frames < 20 * 60, "the prebattle interface comes up");

@@ -2,6 +2,7 @@
 #include "SelfTest_Complex.h"
 #include "SelfTest_Ending.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -672,7 +673,7 @@ bool JA2EndingStep()
 			Listen();
 			InternalLeaveTacticalScreen(INTRO_SCREEN);
 			SetIntroType(INTRO_ENDING);
-			phase = VIDEOS;
+			SELFTEST_PHASE(VIDEOS);
 			return false;
 
 		case VIDEOS:
@@ -708,7 +709,7 @@ bool JA2EndingStep()
 			}
 			PressKey(SDLK_ESCAPE);
 			escaped_at = GetJA2Clock();
-			phase = MENU;
+			SELFTEST_PHASE(MENU);
 			return false;
 
 		case MENU:
@@ -718,14 +719,14 @@ bool JA2EndingStep()
 				ST::format("ESC leads from the credits to the main menu, not to screen {}", guiCurrentScreen));
 			if (!IsSettledIn(MAINMENU_SCREEN)) return false;
 			PressKey(SDLK_S);
-			phase = MENU_CREDITS;
+			SELFTEST_PHASE(MENU_CREDITS);
 			return false;
 
 		case MENU_CREDITS:
 			if (!IsSettledIn(CREDIT_SCREEN)) return false;
 			ClickCredits();
 			frames = 0;
-			phase = CLICKED;
+			SELFTEST_PHASE(CLICKED);
 			return false;
 
 		case CLICKED:
@@ -734,7 +735,7 @@ bool JA2EndingStep()
 			if (++frames < FRAMES_AFTER_CREDITS_CLICK) return false;
 			TapCredits();
 			tapped_at = GetJA2Clock();
-			phase = TAPPED;
+			SELFTEST_PHASE(TAPPED);
 			return false;
 
 		case TAPPED:
@@ -803,14 +804,14 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
 			if (!Land()) return false;
 			if (!UB::IsActive())
 			{
-				phase = JA2;
+				SELFTEST_PHASE(JA2);
 				return false;
 			}
 			Check(GCM->doesGameResExists(UB::EndingVideo()) == (data != EndingVideoData::Missing),
@@ -818,7 +819,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			SendOneMercToK15_1();
 			RemoveEnemiesInL15_3();
 			entry.Leave();
-			phase = IN_L15_3;
+			SELFTEST_PHASE(IN_L15_3);
 			return false;
 
 		case JA2:
@@ -833,7 +834,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			Check(SaveGame("ending", "ending"), "the game can be saved before the switch");
 			EnemyInSight();
 			UseMissileSwitch();
-			phase = QUESTION;
+			SELFTEST_PHASE(QUESTION);
 			return false;
 
 		case LOADED:
@@ -859,7 +860,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			Check(!UB::IsLaptopBroken(), "the laptop works the second time");
 			EnemyInSight();
 			UseMissileSwitch();
-			phase = QUESTION;
+			SELFTEST_PHASE(QUESTION);
 			return false;
 
 		case QUESTION:
@@ -870,7 +871,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			seen = {};
 			PressKey(SDLK_RETURN);
 			frames = 0;
-			phase = WAITING;
+			SELFTEST_PHASE(WAITING);
 			return false;
 
 		case WAITING:
@@ -883,7 +884,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTDONE, "the quest to destroy the missiles is done");
 			CheckLockedDuringTheEnd("while the end waits", false);
 			GoToMapScreenFromTactical();
-			phase = ENDING;
+			SELFTEST_PHASE(ENDING);
 			return false;
 
 		case ENDING:
@@ -917,7 +918,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			skipped = 0;
 			tap = NOT_TAPPED;
 			Listen();
-			phase = IN_K16;
+			SELFTEST_PHASE(IN_K16);
 			return false;
 
 		case IN_K16:
@@ -1069,7 +1070,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 					GetJA2Clock() - in_k16_since, GetJA2Clock() - first_line_at, when);
 				mails_checked = false;
 				frames = 0;
-				phase = END_LAPTOP;
+				SELFTEST_PHASE(END_LAPTOP);
 				return false;
 			}
 			Check(CreditsRows() == UB_CREDITS_ROWS, ST::format("the credits of Unfinished Business have {} rows, not {}",
@@ -1083,7 +1084,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 				data == EndingVideoData::Broken ? CreditsWay::RunOut : video ? CreditsWay::EscTwice : CreditsWay::TapTwice,
 				"after the goodbyes with the laptop broken");
 			credits.Step();
-			phase = CREDITS;
+			SELFTEST_PHASE(CREDITS);
 			return false;
 
 		case END_LAPTOP:
@@ -1147,11 +1148,11 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			// The usual credits, the laptop worked
 			credits.Begin(false, UB_FIRST_CREDITS_ROW, CreditsWay::Esc, "after the laptop at the end");
 			credits.Step();
-			phase = CREDITS;
+			SELFTEST_PHASE(CREDITS);
 			return false;
 
 		case CREDITS:
-			if (credits.Step()) phase = MENU;
+			if (credits.Step()) SELFTEST_PHASE(MENU);
 			return false;
 
 		case MENU:
@@ -1167,7 +1168,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 				Check(!UB::TakeNoLaptopCredits(), "loading a game forgets the credits without the laptop");
 				UnPauseGame();
 				EnterTacticalScreen();
-				phase = LOADED;
+				SELFTEST_PHASE(LOADED);
 				return false;
 			}
 			if (!menu_credits)
@@ -1176,17 +1177,17 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 				if (!IsSettledIn(MAINMENU_SCREEN)) return false;
 				menu_credits = true;
 				PressKey(SDLK_S);
-				phase = MENU_CREDITS;
+				SELFTEST_PHASE(MENU_CREDITS);
 				return false;
 			}
-			phase = NEW_GAME;
+			SELFTEST_PHASE(NEW_GAME);
 			return false;
 
 		case MENU_CREDITS:
 			if (guiCurrentScreen != CREDIT_SCREEN) return false;
 			credits.Begin(false, UB_FIRST_CREDITS_ROW, CreditsWay::Esc, "from the main menu");
 			credits.Step();
-			phase = CREDITS;
+			SELFTEST_PHASE(CREDITS);
 			return false;
 
 		case NEW_GAME:
@@ -1201,7 +1202,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			SetPendingNewScreen(LAPTOP_SCREEN);
 			new_game_since = GetJA2Clock();
 			new_game_laptop = false;
-			phase = NEW_GAME_LAPTOP;
+			SELFTEST_PHASE(NEW_GAME_LAPTOP);
 			return false;
 
 		case NEW_GAME_LAPTOP:

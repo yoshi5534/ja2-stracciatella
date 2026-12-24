@@ -58,6 +58,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Ending.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Events.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Game.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Helpers.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Hiring.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_IMP.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/SelfTest_Items.cc

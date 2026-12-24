@@ -229,6 +229,18 @@ BOOLEAN DialogueQueueIsEmpty( )
 }
 
 
+size_t DialogueQueueLength()
+{
+	return ghDialogueQ.size();
+}
+
+
+bool IsDialogueQueuePaused()
+{
+	return gfDialogueQueuePaused;
+}
+
+
 BOOLEAN	DialogueQueueIsEmptyAndNobodyIsTalking()
 {
 	if ( gpCurrentTalkingFace != NULL )

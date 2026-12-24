@@ -1,5 +1,6 @@
 #include "SelfTest_Underground.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -243,13 +244,13 @@ bool SelfTest::UndergroundGroupStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
 			if (!Land()) return false;
 			LeaveSector();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
@@ -260,7 +261,7 @@ bool SelfTest::UndergroundGroupStep()
 				// From the west, as Place() needs a step on the map
 				Place(TIXA_BASEMENT, SGPSector(8, 10, 1));
 				frames = 0;
-				phase = TIXA_BASEMENT_PLACED;
+				SELFTEST_PHASE(TIXA_BASEMENT_PLACED);
 				return false;
 			}
 			// Only the attackers fight in K15-1
@@ -273,7 +274,7 @@ bool SelfTest::UndergroundGroupStep()
 			surface_k15 = NumEnemiesInAnySector(K15);
 			surface_l15 = NumEnemiesInAnySector(L15);
 			attack_gridno = SendAttackers(ATTACKS[attack]);
-			phase = COMPLEX_PBI;
+			SELFTEST_PHASE(COMPLEX_PBI);
 			return false;
 		}
 
@@ -292,7 +293,7 @@ bool SelfTest::UndergroundGroupStep()
 			Check(gfPreBattleInterfaceActive && PlayerMercsInSector(UB::COMPLEX_SECTOR) == mercs,
 				"the mercs cannot retreat underground");
 			ActivatePreBattleEnterSectorAction();
-			phase = COMPLEX_BATTLE;
+			SELFTEST_PHASE(COMPLEX_BATTLE);
 			return false;
 		}
 
@@ -302,7 +303,7 @@ bool SelfTest::UndergroundGroupStep()
 			CheckAttackers(ATTACKS[attack].troops, attack_gridno);
 			KillEnemies();
 			frames = 0;
-			phase = COMPLEX_OVER;
+			SELFTEST_PHASE(COMPLEX_OVER);
 			return false;
 
 		case COMPLEX_OVER:
@@ -314,11 +315,11 @@ bool SelfTest::UndergroundGroupStep()
 			{
 				// Now the squad stands in the loaded K15-1
 				attack_gridno = SendAttackers(ATTACKS[attack]);
-				phase = COMPLEX_PBI;
+				SELFTEST_PHASE(COMPLEX_PBI);
 				return false;
 			}
 			LeaveSector();
-			phase = SURFACE_MAP;
+			SELFTEST_PHASE(SURFACE_MAP);
 			return false;
 
 		case TIXA_BASEMENT_PLACED:
@@ -329,7 +330,7 @@ bool SelfTest::UndergroundGroupStep()
 				return false;
 			}
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = TIXA_BASEMENT_ENTERED;
+			SELFTEST_PHASE(TIXA_BASEMENT_ENTERED);
 			return false;
 
 		case TIXA_BASEMENT_ENTERED:
@@ -337,7 +338,7 @@ bool SelfTest::UndergroundGroupStep()
 			CheckSquadIn(TIXA_BASEMENT);
 			CheckTixaBasement();
 			LeaveSector();
-			phase = SURFACE_MAP;
+			SELFTEST_PHASE(SURFACE_MAP);
 			return false;
 
 		case SURFACE_MAP:
@@ -349,7 +350,7 @@ bool SelfTest::UndergroundGroupStep()
 			GROUP& g = *CreateNewEnemyGroupDepartingFromSector(sector.AsByte(), 0, 3, 0);
 			g.ubPrev = SGPSector(sector.x + 1, sector.y);
 			InitPreBattleInterface(&g, true);
-			phase = SURFACE_PBI;
+			SELFTEST_PHASE(SURFACE_PBI);
 			return false;
 		}
 
@@ -379,13 +380,13 @@ bool SelfTest::AutoresolveRetreatStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
 			if (!Land()) return false;
 			LeaveSector();
-			phase = ATTACK_MAP;
+			SELFTEST_PHASE(ATTACK_MAP);
 			return false;
 
 		case ATTACK_MAP:
@@ -396,7 +397,7 @@ bool SelfTest::AutoresolveRetreatStep()
 			SectorInfo[H9.AsByte()].ubNumTroops = 3;
 			GROUP& squad = *GetGroup(FirstMerc().ubGroupID);
 			PlaceGroupInSector(squad, H8, H9, true);
-			phase = ATTACK_PBI;
+			SELFTEST_PHASE(ATTACK_PBI);
 			return false;
 		}
 
@@ -408,7 +409,7 @@ bool SelfTest::AutoresolveRetreatStep()
 				UB::IsActive() ? "not" : ""));
 			ActivatePreBattleRetreatAction();
 			Check(!gfPreBattleInterfaceActive, "the squad can retreat from its attack");
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
@@ -419,7 +420,7 @@ bool SelfTest::AutoresolveRetreatStep()
 			GROUP& g = *CreateNewEnemyGroupDepartingFromSector(H7.AsByte(), 0, 3, 0);
 			g.ubPrev = H8;
 			InitPreBattleInterface(&g, true);
-			phase = PBI;
+			SELFTEST_PHASE(PBI);
 			return false;
 		}
 
@@ -433,7 +434,7 @@ bool SelfTest::AutoresolveRetreatStep()
 					"the mercs cannot retreat from the crash site in the prebattle interface");
 			}
 			ActivatePreBattleAutoresolveAction();
-			phase = AUTORESOLVE;
+			SELFTEST_PHASE(AUTORESOLVE);
 			return false;
 
 		case AUTORESOLVE:

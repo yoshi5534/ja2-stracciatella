@@ -1,5 +1,6 @@
 #include "SelfTest_Complex.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -100,7 +101,7 @@ SGPSector const I10(10, 9);
 
 void SelfTest::Entry::Leave()
 {
-	phase = QUIET;
+	SELFTEST_PHASE(QUIET);
 	frames = 0;
 }
 
@@ -119,7 +120,7 @@ bool SelfTest::Entry::Step(SGPSector const& sector, SGPSector const& from)
 				return false;
 			}
 			LeaveSector();
-			phase = MAP;
+			SELFTEST_PHASE(MAP);
 			return false;
 
 		case MAP:
@@ -127,7 +128,7 @@ bool SelfTest::Entry::Step(SGPSector const& sector, SGPSector const& from)
 			SLOGI("Self test: entering {}", sector.AsLongString());
 			Place(sector, from);
 			frames = 0;
-			phase = PLACED;
+			SELFTEST_PHASE(PLACED);
 			return false;
 
 		case PLACED:
@@ -138,13 +139,13 @@ bool SelfTest::Entry::Step(SGPSector const& sector, SGPSector const& from)
 				return false;
 			}
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = ENTERING;
+			SELFTEST_PHASE(ENTERING);
 			return false;
 
 		case ENTERING:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckSquadIn(sector);
-			phase = QUIET;
+			SELFTEST_PHASE(QUIET);
 			return true;
 	}
 	return false;
@@ -924,7 +925,7 @@ bool SelfTest::GateStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -932,7 +933,7 @@ bool SelfTest::GateStep()
 			// A merc with the quotes of Unfinished Business goes along
 			if (UB::IsActive()) SwapIntoFirstSquad(IMP);
 			entry.Leave();
-			phase = IN_J13;
+			SELFTEST_PHASE(IN_J13);
 			return false;
 
 		case IN_J13:
@@ -949,7 +950,7 @@ bool SelfTest::GateStep()
 			}
 			BlowUpStructure();
 			frames = 0;
-			phase = EXPLODING_J13;
+			SELFTEST_PHASE(EXPLODING_J13);
 			return false;
 
 		case EXPLODING_J13:
@@ -961,7 +962,7 @@ bool SelfTest::GateStep()
 			}
 			Check(!HasHeardNoise(), "the enemies in the complex don't hear an explosion in J13");
 			entry.Leave();
-			phase = IN_K14;
+			SELFTEST_PHASE(IN_K14);
 			return false;
 
 		case IN_K14:
@@ -971,7 +972,7 @@ bool SelfTest::GateStep()
 			CheckGate();
 			BlowUpStructure();
 			frames = 0;
-			phase = EXPLODING_K14;
+			SELFTEST_PHASE(EXPLODING_K14);
 			return false;
 
 		case EXPLODING_K14:
@@ -979,7 +980,7 @@ bool SelfTest::GateStep()
 			Check(HasHeardNoise(), "the enemies in the complex hear an explosion in K14-1");
 			ForgetNoise();
 			entry.Leave();
-			phase = IN_J14;
+			SELFTEST_PHASE(IN_J14);
 			return false;
 
 		case IN_J14:
@@ -987,7 +988,7 @@ bool SelfTest::GateStep()
 			Check(!HasHeardNoise(), "the enemies in the complex have heard nothing since");
 			BlowUpStructure();
 			frames = 0;
-			phase = EXPLODING_J14;
+			SELFTEST_PHASE(EXPLODING_J14);
 			return false;
 
 		case EXPLODING_J14:
@@ -1013,7 +1014,7 @@ bool SelfTest::FortifiedDoorStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -1021,7 +1022,7 @@ bool SelfTest::FortifiedDoorStep()
 			// A merc with the quotes of Unfinished Business goes along
 			if (UB::IsActive()) SwapIntoFirstSquad(IMP);
 			entry.Leave();
-			phase = UB::IsActive() ? IN_COMPLEX_CLOSED : JA2_IN_K15;
+			SELFTEST_PHASE(UB::IsActive() ? IN_COMPLEX_CLOSED : JA2_IN_K15);
 			return false;
 
 		case IN_COMPLEX_CLOSED:
@@ -1033,7 +1034,7 @@ bool SelfTest::FortifiedDoorStep()
 			Listen();
 			StepOn(FirstMerc(), ActionItemTile(ACTION_ITEM_SEE_FORTIFIED_DOOR));
 			frames = 0;
-			phase = SEEING_DOOR;
+			SELFTEST_PHASE(SEEING_DOOR);
 			return false;
 
 		case SEEING_DOOR:
@@ -1043,21 +1044,21 @@ bool SelfTest::FortifiedDoorStep()
 			Check(HasQuestFlag(UB::MQF_FORTIFIED_DOOR_SEEN), "the fortified door counts as seen");
 			StepOn(Merc(IMP), ActionItemTile(ACTION_ITEM_SEE_FORTIFIED_DOOR));
 			frames = 0;
-			phase = SEEING_DOOR_AGAIN;
+			SELFTEST_PHASE(SEEING_DOOR_AGAIN);
 			return false;
 
 		case SEEING_DOOR_AGAIN:
 			if (!ActionItemsDone(frames)) return false;
 			Check(gQuotes.empty(), ST::format("nobody says anything at the fortified door the second time, heard:{}", Heard()));
 			entry.Leave();
-			phase = IN_TOWN;
+			SELFTEST_PHASE(IN_TOWN);
 			return false;
 
 		case IN_TOWN:
 			if (!entry.Step(I10, SGPSector(9, 9))) return false;
 			CheckDoorPaths(TOWN_DOORS);
 			entry.Leave();
-			phase = IN_K15;
+			SELFTEST_PHASE(IN_K15);
 			return false;
 
 		case IN_K15:
@@ -1067,7 +1068,7 @@ bool SelfTest::FortifiedDoorStep()
 			gQuotes.clear();
 			ActivateSwitchInGridNo(&FirstMerc(), FORTIFIED_DOOR_SWITCH_GRIDNO);
 			frames = 0;
-			phase = SWITCHING;
+			SELFTEST_PHASE(SWITCHING);
 			return false;
 
 		case SWITCHING:
@@ -1081,7 +1082,7 @@ bool SelfTest::FortifiedDoorStep()
 			gQuotes.clear();
 			ActivateSwitchInGridNo(&FirstMerc(), FORTIFIED_DOOR_SWITCH_GRIDNO);
 			frames = 0;
-			phase = SWITCHING_AGAIN;
+			SELFTEST_PHASE(SWITCHING_AGAIN);
 			return false;
 
 		case SWITCHING_AGAIN:
@@ -1090,14 +1091,14 @@ bool SelfTest::FortifiedDoorStep()
 			gOnCharacterDialogue = nullptr;
 			Save("switched");
 			Load("switched");
-			phase = LOADED_SWITCHED;
+			SELFTEST_PHASE(LOADED_SWITCHED);
 			return false;
 
 		case LOADED_SWITCHED:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(UB::LoadMainQuestState().fortified_door_open, "the fortified door is open after loading");
 			entry.Leave();
-			phase = IN_COMPLEX_OPEN;
+			SELFTEST_PHASE(IN_COMPLEX_OPEN);
 			return false;
 
 		case IN_COMPLEX_OPEN:
@@ -1106,7 +1107,7 @@ bool SelfTest::FortifiedDoorStep()
 			CheckDoorPaths(FORTIFIED_DOORS);
 			Save("open");
 			Load("open");
-			phase = LOADED_OPEN;
+			SELFTEST_PHASE(LOADED_OPEN);
 			return false;
 
 		case LOADED_OPEN:
@@ -1130,7 +1131,7 @@ bool SelfTest::FortifiedDoorStep()
 			PlaceActionItem(FirstMerc().sGridNo, ACTION_ITEM_SEE_POWER_GEN_FAN);
 			SetOffBombsInGridNo(&FirstMerc(), FirstMerc().sGridNo, FALSE, 0);
 			frames = 0;
-			phase = JA2_SWITCHING;
+			SELFTEST_PHASE(JA2_SWITCHING);
 			return false;
 
 		case JA2_SWITCHING:
@@ -1157,13 +1158,13 @@ bool SelfTest::ComplexStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
 			if (!Land()) return false;
 			entry.Leave();
-			phase = QUIET;
+			SELFTEST_PHASE(QUIET);
 			return false;
 
 		case QUIET:
@@ -1180,7 +1181,7 @@ bool SelfTest::ComplexStep()
 
 			SetQuestFlag(UB::MQF_NOISE_AT_TUNNEL_GATE, true);
 			entry.Leave();
-			phase = NOISE;
+			SELFTEST_PHASE(NOISE);
 			return false;
 		}
 
@@ -1192,7 +1193,7 @@ bool SelfTest::ComplexStep()
 			LiberateComplex();
 			Save("complex");
 			Load("complex");
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:
@@ -1200,7 +1201,7 @@ bool SelfTest::ComplexStep()
 			Check(HaveEnemiesBeenMoved(), "the enemies have been moved after loading");
 			Check(UB::WasSectorLiberated(UB::COMPLEX_SECTOR), "K15-1 has been liberated after loading");
 			entry.Leave();
-			phase = IN_J13;
+			SELFTEST_PHASE(IN_J13);
 			return false;
 
 		case IN_J13:
@@ -1211,7 +1212,7 @@ bool SelfTest::ComplexStep()
 			Check(UB::WasSectorLiberated(UB::COMPLEX_SECTOR), "K15-1 stays liberated");
 			IgniteExplosion(nullptr, 0, UB::FAN_GRIDNO, TNT, 0);
 			frames = 0;
-			phase = BLASTING;
+			SELFTEST_PHASE(BLASTING);
 			return false;
 
 		case BLASTING:
@@ -1479,7 +1480,7 @@ bool SelfTest::ComplexWalkStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -1488,7 +1489,7 @@ bool SelfTest::ComplexWalkStep()
 			SwapIntoFirstSquad(IMP);
 			RemoveEnemiesOnTheWay();
 			entry.Leave();
-			phase = IN_J14;
+			SELFTEST_PHASE(IN_J14);
 			return false;
 
 		case IN_J14:
@@ -1501,7 +1502,7 @@ bool SelfTest::ComplexWalkStep()
 			Check(!OKForExitAlone() && gfInvalidTraversal,
 				"in J14-1 a merc cannot leave by the edge without his whole squad");
 			LeaveSouth();
-			phase = TO_K14;
+			SELFTEST_PHASE(TO_K14);
 			return false;
 		}
 
@@ -1513,7 +1514,7 @@ bool SelfTest::ComplexWalkStep()
 			SquadTo(Squad(), WayTo(UB::TUNNEL_GATE_GRIDNO, "the gate"), 3);
 			Listen();
 			kicks = 0;
-			phase = KICKING;
+			SELFTEST_PHASE(KICKING);
 			return false;
 
 		case KICKING:
@@ -1541,7 +1542,7 @@ bool SelfTest::ComplexWalkStep()
 			Check(HasHeardNoise(), "the enemies in the complex have heard the kicks");
 			frames = 0;
 			TakeExit(UB::COMPLEX_SECTOR);
-			phase = TO_K15_1;
+			SELFTEST_PHASE(TO_K15_1);
 			return false;
 
 		case TO_K15_1:
@@ -1553,7 +1554,7 @@ bool SelfTest::ComplexWalkStep()
 			OpenDoors();
 			Check(!IsExitReachable(COMPLEX_SECOND_LEVEL), "the closed fortified door keeps the squad from the way down to K15-2");
 			TakeExit(K15);
-			phase = TO_K15;
+			SELFTEST_PHASE(TO_K15);
 			return false;
 
 		case TO_K15:
@@ -1562,7 +1563,7 @@ bool SelfTest::ComplexWalkStep()
 			OpenDoors();
 			SquadTo(Squad(), WayTo(FORTIFIED_DOOR_SWITCH_GRIDNO, "the switch of the fortified door"), 3);
 			ActivateSwitchInGridNo(&FirstMerc(), FORTIFIED_DOOR_SWITCH_GRIDNO);
-			phase = SWITCHING;
+			SELFTEST_PHASE(SWITCHING);
 			return false;
 
 		case SWITCHING:
@@ -1570,14 +1571,14 @@ bool SelfTest::ComplexWalkStep()
 			Check(UB::LoadMainQuestState().fortified_door_open, "the switch in K15 has opened the fortified door");
 			frames = 0;
 			TakeExit(UB::COMPLEX_SECTOR);
-			phase = BACK_TO_K15_1;
+			SELFTEST_PHASE(BACK_TO_K15_1);
 			return false;
 
 		case BACK_TO_K15_1:
 			if (!HasArrived(UB::COMPLEX_SECTOR, frames)) return false;
 			CheckFortifiedDoor(true, "when the squad comes back from K15");
 			TakeExit(COMPLEX_SECOND_LEVEL);
-			phase = TO_K15_2;
+			SELFTEST_PHASE(TO_K15_2);
 			return false;
 
 		case TO_K15_2:
@@ -1586,13 +1587,13 @@ bool SelfTest::ComplexWalkStep()
 			SquadToSouthEdge();
 			Check(OKForExitAlone() == 1, "in K15-2 the selected merc can leave by the edge alone");
 			LeaveSouth();
-			phase = TO_L15_2;
+			SELFTEST_PHASE(TO_L15_2);
 			return false;
 
 		case TO_L15_2:
 			if (!HasArrived(L15_2, frames)) return false;
 			TakeExit(L15_3);
-			phase = TO_L15_3;
+			SELFTEST_PHASE(TO_L15_3);
 			return false;
 
 		case TO_L15_3:

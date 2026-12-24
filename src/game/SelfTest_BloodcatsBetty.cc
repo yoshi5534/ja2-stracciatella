@@ -1,5 +1,6 @@
 #include "SelfTest_BloodcatsBetty.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -314,7 +315,7 @@ bool SelfTest::BloodcatsBettyStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LAND;
+			SELFTEST_PHASE(LAND);
 			return false;
 
 		case LAND:
@@ -322,7 +323,7 @@ bool SelfTest::BloodcatsBettyStep()
 			KillBloodcatElsewhere();
 			if (!UB::IsActive()) return true;
 			LeaveSector();
-			phase = ENTER;
+			SELFTEST_PHASE(ENTER);
 			return false;
 
 		case ENTER:
@@ -346,7 +347,7 @@ bool SelfTest::BloodcatsBettyStep()
 			CheckGoodsNextDay();
 			Check(gubQuest[QUEST_GET_RID_BLOODCATS_AT_BETTYS] == QUESTINPROGRESS, "quest 25 runs until Betty ends it");
 			frames = 0;
-			phase = QUIET;
+			SELFTEST_PHASE(QUIET);
 			return false;
 		}
 
@@ -363,7 +364,7 @@ bool SelfTest::BloodcatsBettyStep()
 			experience = ExperienceGained();
 			InitiateConversation(betty, GetSelectedMan(), NPC_INITIAL_QUOTE);
 			frames = 0;
-			phase = TALK;
+			SELFTEST_PHASE(TALK);
 			return false;
 		}
 
@@ -381,7 +382,7 @@ bool SelfTest::BloodcatsBettyStep()
 			CheckHistory();
 			DeleteTalkingMenu();
 			frames = 0;
-			phase = DONE;
+			SELFTEST_PHASE(DONE);
 			return false;
 
 		case DONE:

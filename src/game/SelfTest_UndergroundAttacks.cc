@@ -1,5 +1,6 @@
 #include "SelfTest_UndergroundAttacks.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
@@ -343,13 +344,13 @@ public:
 				StartNewGame();
 				HireMercs(0, NUM_HIRED);
 				SetPendingNewScreen(MAP_SCREEN);
-				phase = LANDING;
+				SELFTEST_PHASE(LANDING);
 				return false;
 
 			case LANDING:
 				if (!Land()) return false;
 				LeaveSector();
-				phase = MAP;
+				SELFTEST_PHASE(MAP);
 				return false;
 
 			case MAP:
@@ -383,13 +384,13 @@ public:
 					return false;
 				}
 				RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-				phase = ENTERING;
+				SELFTEST_PHASE(ENTERING);
 				return false;
 
 			case ENTERING:
 				if (!IsSettledIn(GAME_SCREEN)) return false;
 				CheckSquadIn(sector);
-				phase = EXIT;
+				SELFTEST_PHASE(EXIT);
 				frames = 0;
 				return true;
 		}
@@ -429,13 +430,13 @@ bool SelfTest::AttackK15_1Step()
 				size = g.ubGroupSize;
 			}
 			neighbours->CheckUnchanged();
-			phase = ABOVE_PBI;
+			SELFTEST_PHASE(ABOVE_PBI);
 			return false;
 
 		case ABOVE_PBI:
 			if (!IsFacingBattle(UB::COMPLEX_SECTOR, size)) return false;
 			ActivatePreBattleEnterSectorAction();
-			phase = ABOVE_BATTLE;
+			SELFTEST_PHASE(ABOVE_BATTLE);
 			return false;
 
 		case ABOVE_BATTLE:
@@ -445,7 +446,7 @@ bool SelfTest::AttackK15_1Step()
 			neighbours->CheckUnchanged();
 			KillEnemies();
 			frames = 0;
-			phase = ABOVE_OVER;
+			SELFTEST_PHASE(ABOVE_OVER);
 			return false;
 
 		case ABOVE_OVER:
@@ -470,13 +471,13 @@ bool SelfTest::AttackK15_1Step()
 			// The tile may be taken by the squad
 			gridno = UB::AttackGridNo();
 			Check(gridno != NOWHERE, "the attackers have a tile near the big door");
-			phase = BELOW_PBI;
+			SELFTEST_PHASE(BELOW_PBI);
 			return false;
 
 		case BELOW_PBI:
 			if (!IsFacingBattle(UB::COMPLEX_SECTOR, size + 1)) return false;
 			ActivatePreBattleEnterSectorAction();
-			phase = BELOW_BATTLE;
+			SELFTEST_PHASE(BELOW_BATTLE);
 			return false;
 
 		case BELOW_BATTLE:
@@ -487,7 +488,7 @@ bool SelfTest::AttackK15_1Step()
 			neighbours->CheckUnchanged();
 			KillEnemies();
 			frames = 0;
-			phase = BELOW_OVER;
+			SELFTEST_PHASE(BELOW_OVER);
 			return false;
 
 		case BELOW_OVER:
@@ -546,14 +547,14 @@ bool SelfTest::AttackL15_2Step()
 			GROUP const& g = CheckAttackGroup(L15_2, L15_2_GRIDNO);
 			group = g.ubGroupID;
 			size = g.ubGroupSize;
-			phase = PBI;
+			SELFTEST_PHASE(PBI);
 			return false;
 		}
 
 		case PBI:
 			if (!IsFacingBattle(L15_2, size)) return false;
 			ActivatePreBattleEnterSectorAction();
-			phase = BATTLE;
+			SELFTEST_PHASE(BATTLE);
 			return false;
 
 		case BATTLE:
@@ -562,7 +563,7 @@ bool SelfTest::AttackL15_2Step()
 			Check(CheckAttackersOnMap(group, size, L15_2_GRIDNO) == 0, "only the attackers are in L15-2");
 			KillEnemies();
 			frames = 0;
-			phase = OVER;
+			SELFTEST_PHASE(OVER);
 			return false;
 
 		case OVER:
@@ -609,7 +610,7 @@ bool SelfTest::AttackUndergroundEmptyStep()
 			Check(state.gridno == NOWHERE && !state.en_route[IndexOf(K15_2)], "no attackers are on their way");
 
 			Place(K15_2, L15_2);
-			phase = ENTERING;
+			SELFTEST_PHASE(ENTERING);
 			return false;
 		}
 
@@ -651,7 +652,7 @@ bool SelfTest::AttackUndergroundSaveLoadStep()
 			GROUP const& g = CheckAttackGroup(UB::COMPLEX_SECTOR, FROM_ABOVE_GRIDNO);
 			group = g.ubGroupID;
 			size = g.ubGroupSize;
-			phase = PBI;
+			SELFTEST_PHASE(PBI);
 			return false;
 		}
 
@@ -668,7 +669,7 @@ bool SelfTest::AttackUndergroundSaveLoadStep()
 			// The load screen does the same at the end
 			UnPauseGame();
 			SetPendingNewScreen(guiScreenToGotoAfterLoadingSavedGame);
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			frames = 0;
 			return false;
 
@@ -680,7 +681,7 @@ bool SelfTest::AttackUndergroundSaveLoadStep()
 			GROUP const& g = CheckAttackGroup(UB::COMPLEX_SECTOR, FROM_ABOVE_GRIDNO);
 			Check(g.ubGroupID == group && g.ubGroupSize == size, "the attackers are the same");
 			ActivatePreBattleEnterSectorAction();
-			phase = BATTLE;
+			SELFTEST_PHASE(BATTLE);
 			return false;
 		}
 
@@ -690,7 +691,7 @@ bool SelfTest::AttackUndergroundSaveLoadStep()
 			Check(CheckAttackersOnMap(group, size, FROM_ABOVE_GRIDNO) == 0, "only the attackers are in K15-1");
 			KillEnemies();
 			frames = 0;
-			phase = OVER;
+			SELFTEST_PHASE(OVER);
 			return false;
 
 		case OVER:

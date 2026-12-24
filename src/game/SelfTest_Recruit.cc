@@ -2,6 +2,7 @@
 #include "SelfTest_Complex.h"
 #include "SelfTest_Dealers.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
 #include "ContentManager.h"
@@ -221,7 +222,7 @@ bool TalkToManuel()
 			SelectSoldier(FindSoldierByProfileIDOnPlayerTeam(FIRST_MERC), SELSOLDIER_FORCE_RESELECT);
 			InitiateConversation(manuel, GetSelectedMan(), NPC_INITIAL_QUOTE);
 			frames = 0;
-			phase = MENU;
+			SELFTEST_PHASE(MENU);
 			return false;
 		}
 
@@ -234,7 +235,7 @@ bool TalkToManuel()
 			}
 			ClickTalkMenu(TALK_MENU_FRIENDLY);
 			frames = 0;
-			phase = ANSWER;
+			SELFTEST_PHASE(ANSWER);
 			return false;
 
 		case ANSWER:
@@ -247,7 +248,7 @@ bool TalkToManuel()
 			DeleteTalkingMenu();
 			Check(GetProfile(UB::MANUEL).ubLastDateSpokenTo != 0, "the player has talked to Manuel");
 			Check(!FindSoldierByProfileIDOnPlayerTeam(UB::MANUEL), "Manuel is not recruited");
-			phase = OPEN;
+			SELFTEST_PHASE(OPEN);
 			return true;
 	}
 	return false;
@@ -342,7 +343,7 @@ bool AskToJoin(UINT8 const profile, UINT8 const merc)
 			gOnCharacterDialogue = RecordQuote;
 			InitiateConversation(npc, GetSelectedMan(), NPC_INITIAL_QUOTE);
 			frames = 0;
-			phase = MENU;
+			SELFTEST_PHASE(MENU);
 			return false;
 		}
 
@@ -355,7 +356,7 @@ bool AskToJoin(UINT8 const profile, UINT8 const merc)
 			}
 			ClickTalkMenu(TALK_MENU_RECRUIT);
 			frames = 0;
-			phase = ANSWER;
+			SELFTEST_PHASE(ANSWER);
 			return false;
 
 		case ANSWER:
@@ -366,7 +367,7 @@ bool AskToJoin(UINT8 const profile, UINT8 const merc)
 					profile, gfInTalkPanel, gBoxes.size(), QuotesOf(profile)));
 				return false;
 			}
-			phase = OPEN;
+			SELFTEST_PHASE(OPEN);
 			return true;
 	}
 	return false;
@@ -410,7 +411,7 @@ bool UBPlacesStep()
 		case START_A:
 		case START_B:
 			StartAnotherGame();
-			phase = phase == START_A ? LAND_A : LAND_B;
+			SELFTEST_PHASE(phase == START_A ? LAND_A : LAND_B);
 			return false;
 
 		case LAND_A:
@@ -419,25 +420,25 @@ bool UBPlacesStep()
 			CheckPlaced(0);
 			Check(CheckFact(FACT_TEX_IS_IN_GAME_AND_ALIVE_IN_STORE, 0), "Tex is in Betty's store (fact 402)");
 			frames = 0;
-			phase = phase == LAND_A ? SELECT_A : SELECT_B;
+			SELFTEST_PHASE(phase == LAND_A ? SELECT_A : SELECT_B);
 			return false;
 
 		case SELECT_A:
 		case SELECT_B:
 			if (!SelectMerc(FIRST_MERC, frames)) return false;
-			phase = phase == SELECT_A ? A_H10 : B_I9;
+			SELFTEST_PHASE(phase == SELECT_A ? A_H10 : B_I9);
 			return false;
 
 		case A_H10:
 			if (!visit.Step(H10, H9)) return false;
 			CheckCharacterOnMap(UB::MANUEL, "Manuel, H10 first");
 			CheckPlaced(UB::PLACED_MANUEL);
-			phase = A_TALK;
+			SELFTEST_PHASE(A_TALK);
 			return false;
 
 		case A_TALK:
 			if (!TalkToManuel()) return false;
-			phase = A_I9;
+			SELFTEST_PHASE(A_I9);
 			return false;
 
 		case A_I9:
@@ -445,27 +446,27 @@ bool UBPlacesStep()
 			Check(!GetProfile(UB::MANUEL).sSector.IsValid(), "Manuel has left the map after the talk");
 			CheckNotOnMap(UB::MANUEL, "Manuel, who came to H10");
 			CheckPlaced(UB::PLACED_MANUEL);
-			phase = A_H10_AGAIN;
+			SELFTEST_PHASE(A_H10_AGAIN);
 			return false;
 
 		case A_H10_AGAIN:
 			if (!visit.Step(H10, H9)) return false;
 			CheckNotOnMap(UB::MANUEL, "Manuel, who has left the map");
-			phase = A_I10;
+			SELFTEST_PHASE(A_I10);
 			return false;
 
 		case A_I10:
 			if (!visit.Step(I10, I9)) return false;
 			CheckCharacterOnMap(UB::TEX, "Tex");
 			CheckPlaced(UB::PLACED_MANUEL | UB::PLACED_TEX);
-			phase = START_B;
+			SELFTEST_PHASE(START_B);
 			return false;
 
 		case B_I9:
 			if (!visit.Step(I9, H9)) return false;
 			CheckCharacterOnMap(UB::MANUEL, "Manuel, I9 first");
 			CheckPlaced(UB::PLACED_MANUEL);
-			phase = B_H10;
+			SELFTEST_PHASE(B_H10);
 			return false;
 
 		case B_H10:
@@ -480,7 +481,7 @@ bool UBPlacesStep()
 			GetProfile(UB::MANUEL).sSector = SGPSector();
 			Check(SaveGame("recruit", "recruit"), "the game can be saved in H10");
 			Load("recruit");
-			phase = B_LOADED;
+			SELFTEST_PHASE(B_LOADED);
 			return false;
 
 		case B_LOADED:
@@ -528,18 +529,18 @@ bool UBFeeStep()
 			HireMercs(AIM_MERC, AIM_MERC + 1);
 			HireForTheStart(UB::STOGIE);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LAND;
+			SELFTEST_PHASE(LAND);
 			return false;
 
 		case LAND:
 			if (!Land(HeliCrashVideo::Broken, 3)) return false;
 			frames = 0;
-			phase = SELECT;
+			SELFTEST_PHASE(SELECT);
 			return false;
 
 		case SELECT:
 			if (!SelectMerc(FIRST_MERC, frames)) return false;
-			phase = ENTER;
+			SELFTEST_PHASE(ENTER);
 			return false;
 
 		case ENTER:
@@ -561,7 +562,7 @@ bool UBFeeStep()
 				biggens.sSalary - 1 - LaptopSaveInfo.iCurrentBalance);
 			balance = LaptopSaveInfo.iCurrentBalance;
 			Check(balance == biggens.sSalary - 1, ST::format("the player has {}, 1 dollar less than the fee", balance));
-			phase = POOR_ASK;
+			SELFTEST_PHASE(POOR_ASK);
 			return false;
 
 		case POOR_ASK:
@@ -572,7 +573,7 @@ bool UBFeeStep()
 			Answer(MSG_BOX_FLAG_YESNO, PayingQuestion(UB::BIGGENS), phase == NO_ASK ? MSG_BOX_RETURN_NO : MSG_BOX_RETURN_YES,
 				"the question about Biggens' fee");
 			frames = 0;
-			phase = phase == POOR_ASK ? POOR_BOX : phase == NO_ASK ? NO_HOSTILE : PAY_JOINED;
+			SELFTEST_PHASE(phase == POOR_ASK ? POOR_BOX : phase == NO_ASK ? NO_HOSTILE : PAY_JOINED);
 			return false;
 
 		case POOR_BOX:
@@ -587,7 +588,7 @@ bool UBFeeStep()
 			check_nothing_paid("without the money");
 			Check(!HasSaid(UB::BIGGENS, QuoteOfRecord(UB::BIGGENS, BIGGENS_HOSTILE)), "Biggens waits for the box to close");
 			frames = 0;
-			phase = POOR_HOSTILE;
+			SELFTEST_PHASE(POOR_HOSTILE);
 			return false;
 
 		case POOR_HOSTILE:
@@ -610,7 +611,7 @@ bool UBFeeStep()
 				phase == POOR_HOSTILE ? 2 : 1, when, gBoxes.size()));
 			gOnMessageBox = nullptr;
 			Load("biggens");
-			phase = phase == POOR_HOSTILE ? NO_LOADED : PAY_LOADED;
+			SELFTEST_PHASE(phase == POOR_HOSTILE ? NO_LOADED : PAY_LOADED);
 			return false;
 		}
 
@@ -619,7 +620,7 @@ bool UBFeeStep()
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			balance = LaptopSaveInfo.iCurrentBalance;
 			Check(balance >= biggens.sSalary, ST::format("the player has the {} for Biggens", biggens.sSalary));
-			phase = phase == NO_LOADED ? NO_ASK : PAY_ASK;
+			SELFTEST_PHASE(phase == NO_LOADED ? NO_ASK : PAY_ASK);
 			return false;
 
 		case PAY_JOINED:
@@ -646,7 +647,7 @@ bool UBFeeStep()
 			InitiateConversation(FindSoldierByProfileIDOnPlayerTeam(UB::BIGGENS), FindSoldierByProfileIDOnPlayerTeam(UB::STOGIE), NPC_INITIAL_QUOTE);
 			clicked = false;
 			frames = 0;
-			phase = AGAIN;
+			SELFTEST_PHASE(AGAIN);
 			return false;
 		}
 
@@ -671,7 +672,7 @@ bool UBFeeStep()
 			Check(PaymentsTo(UB::BIGGENS).size() == 1, "Biggens is paid once after the second talk");
 			Check(SaveGame("biggens-paid", "biggens-paid"), "the game can be saved with Biggens on the team");
 			Load("biggens-paid");
-			phase = PAY_RELOADED;
+			SELFTEST_PHASE(PAY_RELOADED);
 			return false;
 
 		case PAY_RELOADED:
@@ -709,7 +710,7 @@ bool JA2FeeStep()
 			gOnCharacterDialogue = RecordQuote;
 			InitiateConversation(CharacterOnMap(DEVIN), GetSelectedMan(), NPC_INITIAL_QUOTE);
 			frames = 0;
-			phase = MENU;
+			SELFTEST_PHASE(MENU);
 			return false;
 
 		case MENU:
@@ -721,7 +722,7 @@ bool JA2FeeStep()
 			}
 			HandleNPCDoAction(DEVIN, NPC_ACTION_ASK_ABOUT_PAYING_RPC, 0);
 			frames = 0;
-			phase = QUESTION;
+			SELFTEST_PHASE(QUESTION);
 			return false;
 
 		case QUESTION:
@@ -732,7 +733,7 @@ bool JA2FeeStep()
 			}
 			Answer(MSG_BOX_FLAG_YESNO, PayingQuestion(DEVIN), MSG_BOX_RETURN_YES, "Devin's question about paying him");
 			frames = 0;
-			phase = JOINED;
+			SELFTEST_PHASE(JOINED);
 			return false;
 
 		case JOINED:
@@ -780,19 +781,19 @@ bool JA2PlacesStep()
 			}
 			dimitri = GetProfile(DIMITRI).sSector;
 			slay    = GetProfile(SLAY).sSector;
-			phase = H10_VISIT;
+			SELFTEST_PHASE(H10_VISIT);
 			return false;
 
 		case H10_VISIT:
 			if (!visit.Step(H10, H9)) return false;
 			check_unchanged("H10");
-			phase = I9_VISIT;
+			SELFTEST_PHASE(I9_VISIT);
 			return false;
 
 		case I9_VISIT:
 			if (!visit.Step(I9, H9)) return false;
 			check_unchanged("I9");
-			phase = I10_VISIT;
+			SELFTEST_PHASE(I10_VISIT);
 			return false;
 
 		case I10_VISIT:
@@ -825,12 +826,12 @@ bool SelfTest::RecruitStep()
 				HireForTheStart(UB::STOGIE);
 			}
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LAND;
+			SELFTEST_PHASE(LAND);
 			return false;
 
 		case LAND:
 			if (!Land(HeliCrashVideo::Broken, ub ? 4 : 2)) return false;
-			phase = SELECT;
+			SELFTEST_PHASE(SELECT);
 			return false;
 
 		case SELECT:
@@ -840,7 +841,7 @@ bool SelfTest::RecruitStep()
 			if (!SelectMerc(FIRST_MERC, frames)) return false;
 			if (!ub)
 			{
-				phase = PLACES;
+				SELFTEST_PHASE(PLACES);
 				return false;
 			}
 
@@ -871,7 +872,7 @@ bool SelfTest::RecruitStep()
 			CheckSpeakers(QUOTE_REFUSAL_TO_JOIN_LACK_OF_FUNDS, { FIRST_MERC, UB::STOGIE, UB::MANUEL, UB::TEX, UB::GASTON, UB::BIGGENS }, "Biggens");
 			gTalked.clear();
 			frames = 0;
-			phase = GREETINGS;
+			SELFTEST_PHASE(GREETINGS);
 			return false;
 		}
 
@@ -899,7 +900,7 @@ bool SelfTest::RecruitStep()
 				FIRST_MERC, UB::STOGIE, UB::MANUEL, UB::TEX, UB::GASTON, UB::BIGGENS };
 			Check(gTalked == expected, ST::format("the greetings are spoken by{}, not by{}", Describe(expected), Describe(gTalked)));
 			Check(guiCurrentScreen == GAME_SCREEN, "the tactical screen stays after the greetings");
-			phase = PLACES;
+			SELFTEST_PHASE(PLACES);
 			return false;
 		}
 
@@ -907,12 +908,12 @@ bool SelfTest::RecruitStep()
 			if (ub)
 			{
 				if (!UBPlacesStep()) return false;
-				phase = FEE;
+				SELFTEST_PHASE(FEE);
 				return false;
 			}
 			if (!JA2PlacesStep()) return false;
 			frames = 0;
-			phase = JA2_RECRUIT;
+			SELFTEST_PHASE(JA2_RECRUIT);
 			return false;
 
 		case FEE:
@@ -925,7 +926,7 @@ bool SelfTest::RecruitStep()
 			{
 				Check(Speakers(q).empty(), ST::format("recruiting Dimitri brings no quote {} in Jagged Alliance 2", q));
 			}
-			phase = JA2_FEE;
+			SELFTEST_PHASE(JA2_FEE);
 			return false;
 
 		case JA2_FEE:

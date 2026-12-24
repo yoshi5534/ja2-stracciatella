@@ -1,5 +1,6 @@
 #include "SelfTest_CrashScene.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
 #include "Animation_Control.h"
@@ -323,7 +324,7 @@ bool SelfTest::CrashSceneStep()
 			gQuotes.clear();
 			gOnCharacterDialogue = RecordQuote;
 			gOnSampleFromFile = RecordSample;
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -522,7 +523,7 @@ bool SelfTest::CrashSceneStep()
 			Check(UB::IsCrashSceneRunning(), "the crash goes on after loading");
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:
@@ -534,7 +535,7 @@ bool SelfTest::CrashSceneStep()
 			UnPauseGame();
 			EnterTacticalScreen();
 			frames = 0;
-			phase = LOADED_WITHOUT_SCENE;
+			SELFTEST_PHASE(LOADED_WITHOUT_SCENE);
 			return false;
 
 		case LOADED_WITHOUT_SCENE:
@@ -549,7 +550,7 @@ bool SelfTest::CrashSceneStep()
 			LoadSavedGame("crashscene");
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = LOADED_AGAIN;
+			SELFTEST_PHASE(LOADED_AGAIN);
 			return false;
 
 		case LOADED_AGAIN:
@@ -557,7 +558,7 @@ bool SelfTest::CrashSceneStep()
 			Check(UB::IsCrashSceneRunning(), "the crash goes on in the tactical view");
 			EnemyTurnsUp();
 			frames = 0;
-			phase = AFTER_LOAD;
+			SELFTEST_PHASE(AFTER_LOAD);
 			return false;
 
 		case AFTER_LOAD:
@@ -584,7 +585,7 @@ bool SelfTest::CrashSceneStep()
 			CheckEndOfTalk(GetWorldTotalSeconds(), "after loading the game saved during the talk");
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = CUT_OFF_START;
+			SELFTEST_PHASE(CUT_OFF_START);
 			return false;
 
 		case CUT_OFF_START:
@@ -596,7 +597,7 @@ bool SelfTest::CrashSceneStep()
 			gOnCharacterDialogue = RecordQuote;
 			UB::SetJerryTalk(UB::JerryTalk::Talking);
 			cut_off_at = GetJA2Clock();
-			phase = CUT_OFF;
+			SELFTEST_PHASE(CUT_OFF);
 			return false;
 
 		case CUT_OFF:
@@ -615,7 +616,7 @@ bool SelfTest::CrashSceneStep()
 			enemy = &EnemyTurnsUp();
 			UB::SetJerryTalk(UB::JerryTalk::Message);
 			frames = 0;
-			phase = MESSAGE_IN_BATTLE;
+			SELFTEST_PHASE(MESSAGE_IN_BATTLE);
 			return false;
 
 		case MESSAGE_IN_BATTLE:
@@ -627,7 +628,7 @@ bool SelfTest::CrashSceneStep()
 			gQuotes.clear();
 			gOnCharacterDialogue = RecordQuote;
 			frames = 0;
-			phase = MESSAGE_AFTER_BATTLE;
+			SELFTEST_PHASE(MESSAGE_AFTER_BATTLE);
 			return false;
 
 		case MESSAGE_AFTER_BATTLE:
@@ -653,7 +654,7 @@ bool SelfTest::CrashSceneStep()
 			UB::SetJerryTalk(UB::JerryTalk::Waiting);
 			gubQuest[QUEST_FIX_LAPTOP] = QUESTNOTSTARTED;
 			GoToMapScreenFromTactical();
-			phase = LEAVING_MAP;
+			SELFTEST_PHASE(LEAVING_MAP);
 			return false;
 
 		case LEAVING_MAP:
@@ -676,7 +677,7 @@ bool SelfTest::CrashSceneStep()
 			Check(UB::GetJerryTalk() == UB::JerryTalk::Message, "the message waits for the tactical view while H7 is loaded");
 			ChangeSelectedMapSector(h8);
 			frames = 0;
-			phase = LEAVING_EXIT;
+			SELFTEST_PHASE(LEAVING_EXIT);
 			return false;
 		}
 
@@ -689,7 +690,7 @@ bool SelfTest::CrashSceneStep()
 			gQuotes.clear();
 			gOnCharacterDialogue = RecordQuote;
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = LEFT;
+			SELFTEST_PHASE(LEFT);
 			return false;
 
 		case LEFT:
@@ -714,14 +715,14 @@ bool SelfTest::CrashSceneStep()
 			// As the screen of loading games does, which sets up the panels
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = BACK_TACTICAL;
+			SELFTEST_PHASE(BACK_TACTICAL);
 			return false;
 
 		// The squad comes back to the crash site: Jerry is no longer there
 		case BACK_TACTICAL:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			GoToMapScreenFromTactical();
-			phase = BACK_MAP;
+			SELFTEST_PHASE(BACK_MAP);
 			return false;
 
 		case BACK_MAP:
@@ -740,7 +741,7 @@ bool SelfTest::CrashSceneStep()
 			Check(PlayerMercsInSector(h7) != 0, "the squad is back at the crash site");
 			ChangeSelectedMapSector(h7);
 			frames = 0;
-			phase = BACK_EXIT;
+			SELFTEST_PHASE(BACK_EXIT);
 			return false;
 		}
 
@@ -751,7 +752,7 @@ bool SelfTest::CrashSceneStep()
 				return false;
 			}
 			RequestTriggerExitFromMapscreen(MAP_EXIT_TO_TACTICAL);
-			phase = BACK;
+			SELFTEST_PHASE(BACK);
 			return false;
 
 		case BACK:

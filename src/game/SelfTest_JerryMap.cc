@@ -1,5 +1,6 @@
 #include "SelfTest_JerryMap.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
 #include "Dialogue_Control.h"
@@ -183,7 +184,7 @@ bool SelfTest::JerryMapStep()
 			HireMercs(0, 7);
 			Check(UB::IsJerryMapTalkDue(), "Jerry's talk is due at the start");
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = GREETING;
+			SELFTEST_PHASE(GREETING);
 			return false;
 
 		case GREETING:
@@ -191,41 +192,41 @@ bool SelfTest::JerryMapStep()
 			Check(gJerry == std::vector<UINT16>{UB::MILO_QUOTE__OPENING_GREETING_PART_1, UB::MILO_QUOTE__OPENING_GREETING_PART_2},
 				ST::format("Jerry greets 7 mercs with quotes 0 and 1, not{}", Said()));
 			CheckStaysOnTheMap("after the greeting");
-			phase = MORE_1;
+			SELFTEST_PHASE(MORE_1);
 			return false;
 
 		case MORE_1:
-			if (TryToGo(UB::MILO_QUOTE__PLAYER_HAS_MORE_THEN_6_MERCS)) phase = MORE_2;
+			if (TryToGo(UB::MILO_QUOTE__PLAYER_HAS_MORE_THEN_6_MERCS)) SELFTEST_PHASE(MORE_2);
 			return false;
 
 		case MORE_2:
-			if (TryToGo(UB::MILO_QUOTE__PLAYER_HAS_MORE_THEN_6_MERCS_2ND_TIME)) phase = MORE_3;
+			if (TryToGo(UB::MILO_QUOTE__PLAYER_HAS_MORE_THEN_6_MERCS_2ND_TIME)) SELFTEST_PHASE(MORE_3);
 			return false;
 
 		case MORE_3:
 			if (!TryToGo(UB::MILO_QUOTE__PLAYER_HAS_MORE_THEN_6_MERCS_2ND_TIME)) return false;
 			DismissDownTo(FEW_MERCS);
-			phase = FEWER;
+			SELFTEST_PHASE(FEWER);
 			return false;
 
 		case FEWER:
-			if (TryToGo(UB::MILO_QUOTE__PLAYER_HAS_LESS_THEN_6_MERCS)) phase = SAVE;
+			if (TryToGo(UB::MILO_QUOTE__PLAYER_HAS_LESS_THEN_6_MERCS)) SELFTEST_PHASE(SAVE);
 			return false;
 
 		case SAVE:
 			if (!IsMapIdle()) return false;
 			PressKey(SDLK_S, SDL_KMOD_ALT);
-			phase = NONE_1;
+			SELFTEST_PHASE(NONE_1);
 			return false;
 
 		case NONE_1:
 			if (!IsMapIdle()) return false;
 			if (NumberOfMercsOnPlayerTeam() != 0) DismissDownTo(0);
-			if (TryToGo(UB::MILO_QUOTE__PLAYER_HAS_NO_MERCS)) phase = NONE_2;
+			if (TryToGo(UB::MILO_QUOTE__PLAYER_HAS_NO_MERCS)) SELFTEST_PHASE(NONE_2);
 			return false;
 
 		case NONE_2:
-			if (TryToGo(UB::MILO_QUOTE__PLAYER_HAS_NO_MERCS)) phase = LOAD;
+			if (TryToGo(UB::MILO_QUOTE__PLAYER_HAS_NO_MERCS)) SELFTEST_PHASE(LOAD);
 			return false;
 
 		case LOAD:
@@ -235,7 +236,7 @@ bool SelfTest::JerryMapStep()
 			gfSaveGame = FALSE;
 			gJerry.clear();
 			PressKey(SDLK_L, SDL_KMOD_ALT);
-			phase = LOADED;
+			SELFTEST_PHASE(LOADED);
 			return false;
 
 		case LOADED:
@@ -249,14 +250,14 @@ bool SelfTest::JerryMapStep()
 			}
 			Check(!UB::HasJerrySaidMapQuote(UB::MILO_QUOTE__HEADED_TO_TRACONA_QUOTE), "Jerry has not headed off yet");
 			if (!StaysQuiet("on the map after loading")) return false;
-			phase = FULL_HIRE;
+			SELFTEST_PHASE(FULL_HIRE);
 			return false;
 
 		case FULL_HIRE:
 			// The player hires the mercs that Jerry asked for
 			HireMercs(FEW_MERCS, FULL_LOAD);
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = FULL_BACK;
+			SELFTEST_PHASE(FULL_BACK);
 			return false;
 
 		case FULL_BACK:
@@ -267,7 +268,7 @@ bool SelfTest::JerryMapStep()
 			g_gameStates.Set(UNSAVED, true);
 			gfSaveGame = FALSE;
 			PressKey(SDLK_L, SDL_KMOD_ALT);
-			phase = FEW_LOADED;
+			SELFTEST_PHASE(FEW_LOADED);
 			return false;
 
 		case FEW_LOADED:
@@ -276,12 +277,12 @@ bool SelfTest::JerryMapStep()
 			if (!StaysQuietForAWhile("about a full load in a game loaded with fewer mercs")) return false;
 			HireMercs(FEW_MERCS, FULL_LOAD);
 			SetPendingNewScreen(LAPTOP_SCREEN);
-			phase = FULL_BACK_AGAIN;
+			SELFTEST_PHASE(FULL_BACK_AGAIN);
 			return false;
 
 		case FULL_BACK_AGAIN:
 			if (!BackFromTheLaptop()) return false;
-			phase = FULL_QUOTE;
+			SELFTEST_PHASE(FULL_QUOTE);
 			return false;
 
 		case FULL_QUOTE:
@@ -291,7 +292,7 @@ bool SelfTest::JerryMapStep()
 				ST::format("back on the map with 6 mercs, Jerry says that it is a full load (quote 24), not{}", Said()));
 			Check(!IsTimeCompressionOn() && !UB::WasHeliCrashVideoPlayed(), "Jerry doesn't head off by himself");
 			gJerry.clear();
-			phase = GO;
+			SELFTEST_PHASE(GO);
 			return false;
 
 		case GO:
@@ -305,14 +306,14 @@ bool SelfTest::JerryMapStep()
 			Check(SaveGame("jerrymap", "jerrymap"), "the game can be saved after the landing");
 			gJerry.clear();
 			GoToMapScreenFromTactical();
-			phase = LANDED_MAP;
+			SELFTEST_PHASE(LANDED_MAP);
 			return false;
 
 		case LANDED_MAP:
 		case LANDED_LOADED:
 			if (!StaysQuiet("on the map after the landing")) return false;
 			SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
-			phase = phase == LANDED_MAP ? LANDED_GO : LANDED_LOADED_GO;
+			SELFTEST_PHASE(phase == LANDED_MAP ? LANDED_GO : LANDED_LOADED_GO);
 			return false;
 
 		case LANDED_GO:
@@ -324,13 +325,13 @@ bool SelfTest::JerryMapStep()
 			LoadSavedGame("jerrymap");
 			UnPauseGame();
 			EnterTacticalScreen();
-			phase = LANDED_LOADING;
+			SELFTEST_PHASE(LANDED_LOADING);
 			return false;
 
 		case LANDED_LOADING:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			GoToMapScreenFromTactical();
-			phase = LANDED_LOADED;
+			SELFTEST_PHASE(LANDED_LOADED);
 			return false;
 	}
 	return false;

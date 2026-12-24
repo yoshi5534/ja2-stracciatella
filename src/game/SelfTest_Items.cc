@@ -1,5 +1,6 @@
 #include "SelfTest_Items.h"
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
 #include "AmmoTypeModel.h"
@@ -692,7 +693,7 @@ bool SelfTest::ShootingStep()
 			StartNewGame();
 			HireMercs(0, NUM_HIRED);
 			SetPendingNewScreen(MAP_SCREEN);
-			phase = LANDING;
+			SELFTEST_PHASE(LANDING);
 			return false;
 
 		case LANDING:
@@ -703,7 +704,7 @@ bool SelfTest::ShootingStep()
 			CheckRandomEquipment();
 			if (!UB::IsActive()) return true;
 			CheckCheCanteen(*Shooter(0));
-			phase = FIRING;
+			SELFTEST_PHASE(FIRING);
 			return false;
 
 		case FIRING:
@@ -714,7 +715,7 @@ bool SelfTest::ShootingStep()
 			Check(target != shooter->sGridNo, ST::format("there is a tile ahead of {}", shooter->name));
 			Fire(*shooter, UB_GUNS_AT_JA2_NUMBERS[next], target);
 			frames = 0;
-			phase = FLYING;
+			SELFTEST_PHASE(FLYING);
 			return false;
 		}
 
@@ -733,7 +734,7 @@ bool SelfTest::ShootingStep()
 			Check(GetSmokeEffectOnTile(target, 0) == SmokeEffectID::NOTHING,
 				ST::format("item {} leaves no gas", gun));
 			++next;
-			phase = FIRING;
+			SELFTEST_PHASE(FIRING);
 			return false;
 		}
 	}

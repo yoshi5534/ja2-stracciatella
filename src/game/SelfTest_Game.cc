@@ -1,4 +1,5 @@
 #include "SelfTest_Game.h"
+#include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
 #include "Campaign.h"
@@ -225,7 +226,11 @@ bool SelfTest::Land(HeliCrashVideo const video, int const mercs)
 	// Without a video the intro screen comes and goes within a frame, while
 	// it is the pending screen
 	bool const intro = guiCurrentScreen == INTRO_SCREEN || guiPendingScreen == INTRO_SCREEN;
-	if (intro && !on_intro) ++intro_entries;
+	if (intro && !on_intro)
+	{
+		++intro_entries;
+		SLOGI("Self test: on the way to the intro screen, {}", DescribeState());
+	}
 	on_intro = intro;
 	if (intro && guiCurrentScreen != INTRO_SCREEN)
 	{
@@ -270,6 +275,7 @@ bool SelfTest::Land(HeliCrashVideo const video, int const mercs)
 	if (guiCurrentScreen != GAME_SCREEN) return false;
 	if (!arrived)
 	{
+		SLOGI("Self test: in the start sector, {}", DescribeState());
 		bool const ub = UB::IsActive();
 		Check(intro_entries == (ub ? 1 : 0), ST::format("the intro screen comes {} times on the way to the start sector, not {}",
 			ub ? 1 : 0, intro_entries));
