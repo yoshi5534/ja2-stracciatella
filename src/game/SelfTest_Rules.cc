@@ -4,11 +4,13 @@
 #include "SelfTest_World.h"
 
 #include "AIInternals.h"
+#include "Animation_Control.h"
 #include "Animation_Data.h"
 #include "GameLoop.h"
 #include "Isometric_Utils.h"
 #include "Timer_Control.h"
 #include "Item_Types.h"
+#include "Handle_Items.h"
 #include "Items.h"
 #include "Logger.h"
 #include "Message.h"
@@ -21,8 +23,11 @@
 #include "Soldier_Profile.h"
 #include "Soldier_Tile.h"
 #include "Strategic_Merc_Handler.h"
+#include "Strategic_Status.h"
 #include "Text.h"
+#include "UB_Rules.h"
 #include "UnfinishedBusiness.h"
+#include "World_Items.h"
 #include "WorldMan.h"
 
 #include <string_theory/format>
@@ -67,15 +72,18 @@ void SetMorale(SOLDIERTYPE& s, MoraleState const& m)
 
 /** A killed civilian changes the morale as a strategic event of -1 in
  * Unfinished Business, -5 in Jagged Alliance 2. Nobody of the team starts
- * to whine about it: they have done so already, as far as the game knows. */
+ * to whine about it: they have done so already, as far as the game knows.
+ * Afterwards the team and the reputation are as before. */
 void CheckKilledCivilian()
 {
-	std::vector<UINT16> flags;
+	struct Saved { SOLDIERTYPE* s; UINT16 flags; MoraleState morale; };
+	std::vector<Saved> saved;
 	FOR_EACH_IN_TEAM(i, OUR_TEAM)
 	{
-		flags.push_back(i->usQuoteSaidFlags);
+		saved.push_back({ i, i->usQuoteSaidFlags, MoraleOf(*i) });
 		i->usQuoteSaidFlags |= SOLDIER_QUOTE_SAID_LOW_MORAL;
 	}
+	UINT8 const reputation = gStrategicStatus.ubBadReputation;
 
 	SOLDIERTYPE& s = SelfTest::FirstMerc();
 	INT8 const expected = UB::IsActive() ? -1 : -5;
@@ -95,11 +103,13 @@ void CheckKilledCivilian()
 		before.strategic, got.strategic, before.morale, got.morale);
 	Check(got == want, ST::format("a killed civilian changes the morale as {} does, to {} {}, not {} {}",
 		expected, want.strategic, want.morale, got.strategic, got.morale));
-	SetMorale(s, before);
-	RefreshSoldierMorale(&s);
 
-	size_t n = 0;
-	FOR_EACH_IN_TEAM(i, OUR_TEAM) i->usQuoteSaidFlags = flags[n++];
+	for (Saved const& m : saved)
+	{
+		SetMorale(*m.s, m.morale);
+		m.s->usQuoteSaidFlags = m.flags;
+	}
+	gStrategicStatus.ubBadReputation = reputation;
 }
 
 
@@ -170,13 +180,13 @@ GridNo TileAtDistance(SOLDIERTYPE const& merc, INT16 const distance)
 }
 
 
-/** A hostile civilian without a profile and without anything in his pockets,
- * who has seen the merc */
-SOLDIERTYPE& AddHostileCivilian(SOLDIERTYPE const& merc, GridNo const at)
+/** A hostile civilian of the body without a profile and without anything in
+ * his pockets, who has seen the merc */
+SOLDIERTYPE& AddHostileCivilian(SOLDIERTYPE const& merc, GridNo const at, INT8 const body)
 {
 	BASIC_SOLDIERCREATE_STRUCT bp{};
 	bp.bTeam            = CIV_TEAM;
-	bp.bBodyType        = MANCIV;
+	bp.bBodyType        = body;
 	bp.bOrders          = STATIONARY;
 	bp.bAttitude        = AGGRESSIVE;
 	bp.ubCivilianGroup  = NON_CIV_GROUP;
@@ -207,29 +217,82 @@ INT8 TossPocket(SOLDIERTYPE& civ)
 
 
 /** In Unfinished Business a hostile civilian throws the rock in his hand,
- * which the AI thinks better from afar. In Jagged Alliance 2 he has nothing
- * to throw, as before. EstimateThrowDamage() of Jagged Alliance 2 doesn't
- * know rocks, it is only asked in Unfinished Business. */
-void CheckRocks()
+ * which the AI thinks better from afar, if his body can throw: most bodies
+ * of civilians can't. In Jagged Alliance 2 he has nothing to throw, as
+ * before. EstimateThrowDamage() of Jagged Alliance 2 doesn't know rocks, it
+ * is only asked in Unfinished Business. Returns the civilian who can throw
+ * in Unfinished Business, otherwise nullptr. */
+SOLDIERTYPE* CheckRocks()
 {
 	SOLDIERTYPE& merc = SelfTest::FirstMerc();
-	SOLDIERTYPE& civ = AddHostileCivilian(merc, TileAtDistance(merc, 6));
-	Check(TossPocket(civ) == NO_SLOT, "a civilian without anything has nothing to throw");
+	SOLDIERTYPE& man = AddHostileCivilian(merc, TileAtDistance(merc, 6), MANCIV);
+	Check(TossPocket(man) == NO_SLOT, "a civilian without anything has nothing to throw");
+	CreateItem(ROCK, 100, &man.inv[HANDPOS]);
+	Check(TossPocket(man) == NO_SLOT, "a civilian of a body that can't throw doesn't throw his rock");
+	TacticalRemoveSoldier(man);
 
+	SOLDIERTYPE& civ = AddHostileCivilian(merc, TileAtDistance(merc, 6), REGMALE);
+	Check(TossPocket(civ) == NO_SLOT, "a civilian without anything has nothing to throw");
 	CreateItem(ROCK, 100, &civ.inv[HANDPOS]);
 	INT8 const expected = UB::IsActive() ? HANDPOS : NO_SLOT;
 	INT8 const pocket = TossPocket(civ);
 	Check(pocket == expected, ST::format("a civilian with a rock throws from pocket {}, not {}", expected, pocket));
-	if (UB::IsActive())
+	if (!UB::IsActive())
 	{
-		INT32 const far = EstimateThrowDamage(&civ, HANDPOS, &merc, merc.sGridNo);
-		Check(far == 100, ST::format("a rock from 6 tiles is worth 100, not {}", far));
-		Check(TeleportSoldier(civ, TileAtDistance(merc, 3), true), "the civilian can go 3 tiles from the merc");
-		INT32 const close = EstimateThrowDamage(&civ, HANDPOS, &merc, merc.sGridNo);
-		Check(close == 10, ST::format("a rock from 3 tiles is worth 10, not {}", close));
-		Check(TossPocket(civ) == HANDPOS, "the civilian throws the rock from 3 tiles");
+		TacticalRemoveSoldier(civ);
+		return nullptr;
 	}
-	TacticalRemoveSoldier(civ);
+	INT32 const far = EstimateThrowDamage(&civ, HANDPOS, &merc, merc.sGridNo);
+	Check(far == 100, ST::format("a rock from 6 tiles is worth 100, not {}", far));
+	Check(TeleportSoldier(civ, TileAtDistance(merc, 3), true), "the civilian can go 3 tiles from the merc");
+	INT32 const close = EstimateThrowDamage(&civ, HANDPOS, &merc, merc.sGridNo);
+	Check(close == 10, ST::format("a rock from 3 tiles is worth 10, not {}", close));
+	Check(TossPocket(civ) == HANDPOS, "the civilian throws the rock from 3 tiles");
+	return &civ;
+}
+
+
+int RocksOnTheGround()
+{
+	int n = 0;
+	CFOR_EACH_WORLD_ITEM(wi)
+	{
+		if (UB::IsRock(wi.o.usItem)) ++n;
+	}
+	return n;
+}
+
+
+/** A free tile 5 tiles from the civilian and 4 or more from every merc */
+GridNo ThrowTarget(SOLDIERTYPE const& civ)
+{
+	for (GridNo g = 0; g < WORLD_MAX; ++g)
+	{
+		if (PythSpacesAway(civ.sGridNo, g) != 5 || !GridNoOnVisibleWorldTile(g) ||
+			!IsLocationSittableExcludingPeople(g, FALSE) || WhoIsThere2(g, 0))
+		{
+			continue;
+		}
+		bool near_merc = false;
+		CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+		{
+			if (s->bInSector && PythSpacesAway(s->sGridNo, g) < 4) near_merc = true;
+		}
+		if (!near_merc) return g;
+	}
+	Check(false, "there is a free tile 5 tiles from the civilian, away from the squad");
+	return NOWHERE;
+}
+
+
+/** The throw of the civilian is over: the rock has left his hand and lies on
+ * the ground, he stands again and the game is no longer busy with it */
+bool ThrowIsOver(SOLDIERTYPE const& civ, int const rocks_before, UINT8 const busy_before)
+{
+	return civ.inv[HANDPOS].usItem == NOTHING && civ.pTempObject == nullptr &&
+		civ.usAnimState != THROW_ITEM && civ.usAnimState != LOB_ITEM &&
+		civ.usPendingAnimation == NO_PENDING_ANIMATION &&
+		gTacticalStatus.ubAttackBusyCount == busy_before && RocksOnTheGround() == rocks_before + 1;
 }
 
 }
@@ -239,8 +302,13 @@ bool SelfTest::RulesStep()
 {
 	/** Real time for the helicopter of Jagged Alliance 2 to drop the first merc */
 	constexpr UINT32 MAX_DROP_MS = 120000;
-	static enum { START, LANDING, DROPPING } phase = START;
+	/** Real time for a throw, the animations and the flight of the rock */
+	constexpr UINT32 MAX_THROW_MS = 20000;
+	static enum { START, LANDING, DROPPING, THROWING } phase = START;
 	static UINT32 deadline = 0;
+	static SOLDIERTYPE* civ = nullptr;
+	static int rocks_before = 0;
+	static UINT8 busy_before = 0;
 	switch (phase)
 	{
 		case START:
@@ -257,6 +325,7 @@ bool SelfTest::RulesStep()
 			return false;
 
 		case DROPPING:
+		{
 			if (!FirstMerc().bInSector)
 			{
 				Check(GetJA2Clock() < deadline, "the first merc is on the map");
@@ -264,7 +333,34 @@ bool SelfTest::RulesStep()
 			}
 			CheckKilledCivilian();
 			CheckCamouflage();
-			CheckRocks();
+			civ = CheckRocks();
+			if (!civ) return true;
+
+			// The civilian throws as the AI has him do it. Neutral and unseen,
+			// so that no battle starts on the way.
+			civ->bNeutral = TRUE;
+			civ->bSide = Side::FRIENDLY;
+			civ->bOppList[FirstMerc().ubID] = NOT_HEARD_OR_SEEN;
+			GridNo const target = ThrowTarget(*civ);
+			rocks_before = RocksOnTheGround();
+			busy_before = gTacticalStatus.ubAttackBusyCount;
+			ItemHandleResult const result = HandleItem(civ, target, 0, civ->inv[HANDPOS].usItem, FALSE);
+			Check(result == ITEM_HANDLE_OK, ST::format("the civilian can throw his rock at tile {}, not {}", target, static_cast<int>(result)));
+			SLOGI("Self test: civilian on tile {} throws a rock at tile {}", civ->sGridNo, target);
+			deadline = GetJA2Clock() + MAX_THROW_MS;
+			phase = THROWING;
+			return false;
+		}
+
+		case THROWING:
+			if (!ThrowIsOver(*civ, rocks_before, busy_before))
+			{
+				Check(GetJA2Clock() < deadline, ST::format("the throw of the civilian is over (rock in hand {}, temp object {}, animation {}, pending {}, busy {}, rocks {} of {})",
+					civ->inv[HANDPOS].usItem, civ->pTempObject != nullptr, civ->usAnimState, civ->usPendingAnimation,
+					gTacticalStatus.ubAttackBusyCount, RocksOnTheGround(), rocks_before + 1));
+				return false;
+			}
+			TacticalRemoveSoldier(*civ);
 			return true;
 	}
 	return false;

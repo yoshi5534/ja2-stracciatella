@@ -1621,6 +1621,21 @@ INT8 CanNPCAttack(SOLDIERTYPE *pSoldier)
 	return( bCanAttack );
 }
 
+/** The pocket of the first rock of a soldier who can throw it, NO_SLOT
+ * otherwise. The original takes the first thrown item of any civilian, but
+ * the bodies of most civilians have no animation to throw or lob, and the
+ * throw would never start. */
+static INT8 FindRockToThrow(SOLDIERTYPE const& s)
+{
+	if (!IsAnimationValidForBodyType(s, THROW_ITEM) || !IsAnimationValidForBodyType(s, LOB_ITEM)) return NO_SLOT;
+	for (INT8 i = 0; i != NUM_INV_SLOTS; ++i)
+	{
+		if (UB::IsRock(s.inv[i].usItem)) return i;
+	}
+	return NO_SLOT;
+}
+
+
 void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 {
 	if ( TANK( pSoldier ) )
@@ -1653,7 +1668,7 @@ void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 		// Unfinished Business (PATCH160): a civilian with nothing else throws a rock
 		if (UB::IsActive() && pSoldier->bTeam == CIV_TEAM && pBestThrow->bWeaponIn == NO_SLOT)
 		{
-			pBestThrow->bWeaponIn = FindObjClass(pSoldier, IC_THROWN);
+			pBestThrow->bWeaponIn = FindRockToThrow(*pSoldier);
 		}
 	}
 
