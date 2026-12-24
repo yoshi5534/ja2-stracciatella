@@ -26,6 +26,7 @@ add_executable(${LAUNCHER_BINARY}
     "${CMAKE_SOURCE_DIR}/src/sgp/FileMan.cc"
     "${CMAKE_SOURCE_DIR}/src/sgp/SGPFile.cc"
     "${CMAKE_SOURCE_DIR}/src/sgp/SGPStrings.cc"
+    "${CMAKE_SOURCE_DIR}/src/game/UnfinishedBusiness/UB_Launcher.cc"
     ${LOCAL_LAUNCHER_HEADERS}
     StracciatellaLauncher.cc
     Launcher.cc
@@ -81,6 +82,7 @@ target_include_directories(${LAUNCHER_BINARY} PRIVATE
     SDL3::Headers
     "${CMAKE_SOURCE_DIR}/src/externalized"
     "${CMAKE_SOURCE_DIR}/src/game"
+    "${CMAKE_SOURCE_DIR}/src/game/UnfinishedBusiness"
     "${CMAKE_SOURCE_DIR}/src/sgp"
 )
 

@@ -10,6 +10,10 @@ StracciatellaLauncher::StracciatellaLauncher() {
       { Fl_Group* o = new Fl_Group(0, 50, 520, 300, "@> Play  ");
         o->labelsize(16);
         o->labelcolor((Fl_Color)24);
+        { gameChoice = new Fl_Choice(160, 95, 200, 30, "Game:");
+          gameChoice->down_box(FL_BORDER_BOX);
+          gameChoice->align(Fl_Align(FL_ALIGN_TOP_LEFT));
+        } // Fl_Choice* gameChoice
         { editorButton = new Fl_Button(160, 150, 200, 25, "Start Map Editor");
         } // Fl_Button* editorButton
         { playButton = new Fl_Button(160, 185, 200, 55, "Play JA2 Stracciatella");
@@ -40,7 +44,7 @@ StracciatellaLauncher::StracciatellaLauncher() {
           } // Fl_Button* guessVersionButton
           o->end();
         } // Fl_Group* o
-        { Fl_Group* o = new Fl_Group(10, 265, 500, 25, "resizable");
+        { Fl_Group* o = new Fl_Group(10, 290, 500, 25, "resizable");
           o->labeltype(FL_NO_LABEL);
           o->align(Fl_Align(FL_ALIGN_TOP|FL_ALIGN_INSIDE));
           o->end();
@@ -54,6 +58,16 @@ StracciatellaLauncher::StracciatellaLauncher() {
           { browseSaveGameDirectoryButton = new Fl_Button(470, 185, 30, 30, "@fileopen");
             browseSaveGameDirectoryButton->tooltip("Choose JA2 game directory.");
           } // Fl_Button* browseSaveGameDirectoryButton
+          o->end();
+        } // Fl_Group* o
+        { Fl_Group* o = new Fl_Group(10, 225, 500, 50);
+          { ubDirectoryInput = new Fl_Input(20, 240, 440, 30, "Unfinished Business Directory (empty: Data-UB next to Data):");
+            ubDirectoryInput->align(Fl_Align(FL_ALIGN_TOP_LEFT));
+            Fl_Group::current()->resizable(ubDirectoryInput);
+          } // Fl_Input* ubDirectoryInput
+          { browseUBDirectoryButton = new Fl_Button(470, 240, 30, 30, "@fileopen");
+            browseUBDirectoryButton->tooltip("Choose the Unfinished Business data folder (the one with MAPS.SLF).");
+          } // Fl_Button* browseUBDirectoryButton
           o->end();
         } // Fl_Group* o
         o->end();

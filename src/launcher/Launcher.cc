@@ -5,6 +5,7 @@
 #include "Types.h"
 #include "GameRes.h"
 #include "Video.h"
+#include "UB_Launcher.h"
 
 #include "Launcher.h"
 
@@ -14,8 +15,14 @@
 #include <string_theory/string>
 
 #include <algorithm>
+#include <cstring>
 #include <vector>
 #include <limits>
+
+// X11 (through FLTK) defines None, which hides UB::UBDataProblem::None
+#ifdef None
+#undef None
+#endif
 
 #define RESOLUTION_SEPARATOR "x"
 
@@ -125,6 +132,9 @@ void Launcher::show() {
 	saveGameDirectoryInput->callback( (Fl_Callback*)widgetChanged, (void*)(this) );
 	browseJa2DirectoryButton->callback((Fl_Callback *) openGameDirectorySelector, (void *) (this));
 	browseSaveGameDirectoryButton->callback((Fl_Callback *) openSaveGameDirectorySelector, (void *) (this));
+	ubDirectoryInput->callback( (Fl_Callback*)widgetChanged, (void*)(this) );
+	browseUBDirectoryButton->callback((Fl_Callback *) openUBDirectorySelector, (void *) (this));
+	gameChoice->callback( (Fl_Callback*)selectGame, (void*)(this) );
 	gameVersionInput->callback( (Fl_Callback*)selectGameVersion, (void*)(this) );
 	guessVersionButton->callback( (Fl_Callback*)guessVersion, (void*)(this) );
 	scalingModeChoice->callback( (Fl_Callback*)widgetChanged, (void*)(this) );
@@ -177,36 +187,16 @@ void Launcher::initializeInputsFromDefaults() {
 	gameDirectoryInput->value(rustResRootPath.get());
 	RustPointer<char> rustSaveGamePath(EngineOptions_getSaveGameDir(this->engineOptions.get()));
 	saveGameDirectoryInput->value(rustSaveGamePath.get());
+	RustPointer<char> rustUBPath(EngineOptions_getUnfinishedBusinessDir(this->engineOptions.get()));
+	ubDirectoryInput->value(rustUBPath.get());
 
+	std::vector<ST::string> mods;
 	uint32_t n = EngineOptions_getModsLength(this->engineOptions.get());
-	enabledModsBrowser->clear();
 	for (uint32_t i = 0; i < n; ++i) {
 		RustPointer<char> modId(EngineOptions_getMod(this->engineOptions.get(), i));
-		RustPointer<Mod> mod(ModManager_getAvailableModById(this->modManager.get(), modId.get()));
-		if (mod.get() != NULL) {
-			RustPointer<char> modName(Mod_getName(mod.get()));
-
-			enabledModsBrowser->add(modName.get());
-			enabledModsBrowser->data(enabledModsBrowser->size(), modId.release());
-		} else {
-			// @C72 is dark red, should be highlighted because it is not available
-			enabledModsBrowser->add(ST::format("@C72{}", modId.get()).c_str());
-			enabledModsBrowser->data(enabledModsBrowser->size(), modId.release());
-		}
+		mods.emplace_back(modId.get());
 	}
-
-	availableModsBrowser->clear();
-	auto nmods = ModManager_getAvailableModsLength(this->modManager.get());
-	for (uintptr_t i = 0; i < nmods; i++) {
-		RustPointer<Mod> mod(ModManager_getAvailableModByIndex(this->modManager.get(), i));
-		RustPointer<char> modId(Mod_getId(mod.get()));
-		RustPointer<char> modName(Mod_getName(mod.get()));
-		availableModsBrowser->add(modName.get());
-		if (EngineOptions_isModEnabled(this->engineOptions.get(), modId.get())) {
-			availableModsBrowser->hide(availableModsBrowser->size());
-		}
-		availableModsBrowser->data(availableModsBrowser->size(), modId.release());
-	}
+	setEnabledMods(mods);
 
 	GameVersion rustResVersion = EngineOptions_getResourceVersion(this->engineOptions.get());
 	int resourceVersionIndex = 0;
@@ -239,18 +229,65 @@ void Launcher::initializeInputsFromDefaults() {
 	update(false);
 }
 
+std::vector<ST::string> Launcher::getEnabledMods() const {
+	std::vector<ST::string> mods;
+	int nitems = enabledModsBrowser->size();
+	for (int item = 1; item <= nitems; ++item) {
+		mods.emplace_back(static_cast<char*>(enabledModsBrowser->data(item)));
+	}
+	return mods;
+}
+
+// Fills both mod lists: the given mods are enabled in this order, the other available mods are disabled
+void Launcher::setEnabledMods(std::vector<ST::string> const& mods) {
+	availableModsBrowser->clear();
+	auto nmods = ModManager_getAvailableModsLength(this->modManager.get());
+	for (uintptr_t i = 0; i < nmods; i++) {
+		RustPointer<Mod> mod(ModManager_getAvailableModByIndex(this->modManager.get(), i));
+		RustPointer<char> modId(Mod_getId(mod.get()));
+		RustPointer<char> modName(Mod_getName(mod.get()));
+		availableModsBrowser->add(modName.get());
+		if (std::find(mods.begin(), mods.end(), ST::string(modId.get()).to_lower()) != mods.end()) {
+			availableModsBrowser->hide(availableModsBrowser->size());
+		}
+		availableModsBrowser->data(availableModsBrowser->size(), modId.release());
+	}
+
+	enabledModsBrowser->clear();
+	for (ST::string const& modId : mods) {
+		RustPointer<Mod> mod(ModManager_getAvailableModById(this->modManager.get(), modId.c_str()));
+		if (mod.get() != NULL) {
+			RustPointer<char> modName(Mod_getName(mod.get()));
+			void* data = nullptr;
+			for (auto i = availableModsBrowser->size(); i > 0 && data == nullptr; i--) {
+				if (modId == static_cast<char*>(availableModsBrowser->data(i))) {
+					data = availableModsBrowser->data(i);
+				}
+			}
+			enabledModsBrowser->add(modName.get(), data != nullptr ? data : strdup(modId.c_str()));
+		} else {
+			// @C72 is dark red, should be highlighted because it is not available
+			enabledModsBrowser->add(ST::format("@C72{}", modId).c_str(), strdup(modId.c_str()));
+		}
+	}
+	updateGameChoice();
+}
+
+void Launcher::updateGameChoice() {
+	gameChoice->value(UB::CampaignOfMods(getEnabledMods()) == UB::Campaign::UnfinishedBusiness ? 1 : 0);
+}
+
 int Launcher::writeJsonFile() {
 	EngineOptions_setStartInFullscreen(this->engineOptions.get(), fullscreenCheckbox->value());
 	EngineOptions_setStartWithoutSound(this->engineOptions.get(), !playSoundsCheckbox->value());
 
 	EngineOptions_setVanillaGameDir(this->engineOptions.get(), gameDirectoryInput->value());
 	EngineOptions_setSaveGameDir(this->engineOptions.get(), saveGameDirectoryInput->value());
+	EngineOptions_setUnfinishedBusinessDir(this->engineOptions.get(), ubDirectoryInput->value());
 
 	EngineOptions_clearMods(this->engineOptions.get());
-	int nitems = enabledModsBrowser->size();
-	for (int item = 1; item <= nitems; ++item) {
-		char* modId = static_cast<char*>(enabledModsBrowser->data(item));
-		EngineOptions_pushMod(this->engineOptions.get(), modId);
+	for (ST::string const& modId : getEnabledMods()) {
+		EngineOptions_pushMod(this->engineOptions.get(), modId.c_str());
 	}
 
 	int x = (int)resolutionXInput->value();
@@ -290,6 +327,10 @@ void Launcher::populateChoices() {
 		RustPointer<char> scalingModeString(ScalingQuality_toString(scalingMode));
 		this->scalingModeChoice->add(scalingModeString.get());
 	}
+
+	// index 0 and 1, see selectGame and updateGameChoice
+	gameChoice->add("Jagged Alliance 2");
+	gameChoice->add("Unfinished Business");
 }
 
 void Launcher::openGameDirectorySelector(Fl_Widget *btn, void *userdata) {
@@ -367,6 +408,29 @@ void Launcher::openSaveGameDirectorySelector(Fl_Widget *btn, void *userdata) {
 		{
 			ST::string encoded = encodePath(fnfc.filename());
 			window->saveGameDirectoryInput->value(encoded.c_str());
+			window->update(true);
+			break; // FILE CHOSEN
+		}
+	}
+}
+
+void Launcher::openUBDirectorySelector(Fl_Widget *btn, void *userdata) {
+	Launcher* window = static_cast< Launcher* >( userdata );
+	Fl_Native_File_Chooser fnfc;
+	fnfc.title("Select the Unfinished Business data directory (the one with MAPS.SLF)");
+	fnfc.type(Fl_Native_File_Chooser::BROWSE_DIRECTORY);
+	ST::char_buffer decoded = decodePath(window->ubDirectoryInput->value());
+	fnfc.directory(decoded.empty() ? nullptr : decoded.c_str());
+
+	switch ( fnfc.show() ) {
+		case -1:
+			break; // ERROR
+		case  1:
+			break; // CANCEL
+		default:
+		{
+			ST::string encoded = encodePath(fnfc.filename());
+			window->ubDirectoryInput->value(encoded.c_str());
 			window->update(true);
 			break; // FILE CHOSEN
 		}
@@ -538,6 +602,17 @@ void Launcher::startGame(Fl_Widget* btn, void* userdata) {
 	window->writeJsonFile();
 
 	if (!checkGameDirectoryForCommonMistakes(window->gameDirectoryInput->value())) return;
+
+	if (window->gameChoice->value() == 1 &&
+		UB::FindUBDataProblem(window->engineOptions.get()) != UB::UBDataProblem::None) {
+		RustPointer<char> ubDir(EngineOptions_getUnfinishedBusinessDataDir(window->engineOptions.get()));
+		ST::string message = ST::format(UB::LAUNCHER_MISSING_DATA, ubDir.get());
+		fl_message_title("Unfinished Business");
+		int choice = fl_choice("%s", "Stop", "Continue", 0, message.c_str());
+		if (choice != 1) {
+			return;
+		}
+	}
 
 	window->startExecutable(false);
 }
@@ -742,6 +817,7 @@ void Launcher::enableMods(Fl_Widget* widget, void* userdata) {
 		window->selectEnabledMods(widget, userdata);
 		window->enabledModsBrowser->redraw();
 		window->availableModsBrowser->redraw();
+		window->updateGameChoice();
 		window->update(true);
 	}
 }
@@ -770,6 +846,7 @@ void Launcher::disableMods(Fl_Widget* widget, void* userdata) {
 		window->selectAvailableMods(widget, userdata);
 		window->enabledModsBrowser->redraw();
 		window->availableModsBrowser->redraw();
+		window->updateGameChoice();
 		window->update(true);
 	}
 }
@@ -790,6 +867,7 @@ void Launcher::moveUpMods(Fl_Widget* widget, void* userdata) {
 	}
 
 	window->enabledModsBrowser->redraw();
+	window->updateGameChoice();
 	window->update(true);
 }
 
@@ -809,6 +887,15 @@ void Launcher::moveDownMods(Fl_Widget* widget, void* userdata) {
 	}
 
 	window->enabledModsBrowser->redraw();
+	window->updateGameChoice();
+	window->update(true);
+}
+
+void Launcher::selectGame(Fl_Widget* widget, void* userdata) {
+	Launcher* window = static_cast< Launcher* >( userdata );
+	UB::Campaign campaign = window->gameChoice->value() == 1 ? UB::Campaign::UnfinishedBusiness : UB::Campaign::JaggedAlliance2;
+	window->setEnabledMods(UB::ModsForCampaign(window->getEnabledMods(), campaign));
+	window->hideModDetails();
 	window->update(true);
 }
 

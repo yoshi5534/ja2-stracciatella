@@ -145,6 +145,15 @@ pub extern "C" fn EngineOptions_setUnfinishedBusinessDir(
     engine_options.unfinished_business_dir = path_buf_from_c_str_or_panic(unsafe_c_str(ub_dir_ptr));
 }
 
+/// Gets the `EngineOptions.unfinished_business_dir` path as set, unresolved.
+/// Empty when it is not set.
+/// The caller is responsible for the returned memory.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineOptions_getUnfinishedBusinessDir(ptr: *const EngineOptions) -> *mut c_char {
+    let engine_options = unsafe_ref(ptr);
+    c_string_from_path_or_panic(&engine_options.unfinished_business_dir).into_raw()
+}
+
 /// Gets the path of the Unfinished Business data directory that
 /// `EngineOptions_hasUnfinishedBusinessDir` checks.
 /// The caller is responsible for the returned memory.
@@ -424,7 +433,6 @@ mod tests {
             r##"{
   "game_dir": "",
   "save_game_dir": "",
-  "unfinished_business_dir": "",
   "mods": [],
   "res": "100x100",
   "brightness": -1.0,
@@ -450,6 +458,20 @@ mod tests {
         assert!(EngineOptions_hasUnfinishedBusinessDir(&engine_options));
         let got = EngineOptions_getUnfinishedBusinessDataDir(&engine_options);
         assert_eq!(path_buf_from_c_str_or_panic(unsafe_c_str(got)), ub_dir);
+        CString_destroy(got);
+    }
+
+    #[test]
+    fn unfinished_business_dir_getter_should_return_the_setting_unresolved() {
+        let mut engine_options = EngineOptions::default();
+        let got = EngineOptions_getUnfinishedBusinessDir(&engine_options);
+        assert_eq!(str_from_c_str_or_panic(unsafe_c_str(got)), "");
+        CString_destroy(got);
+
+        let c_ub_dir = c_string_from_str("/ub");
+        EngineOptions_setUnfinishedBusinessDir(&mut engine_options, c_ub_dir.as_ptr());
+        let got = EngineOptions_getUnfinishedBusinessDir(&engine_options);
+        assert_eq!(str_from_c_str_or_panic(unsafe_c_str(got)), "/ub");
         CString_destroy(got);
     }
 

@@ -10,6 +10,7 @@
 #include <iterator>
 #include <set>
 #include <optional>
+#include <vector>
 
 struct sortMods {
     bool operator() (ST::string a, ST::string b) const {
@@ -44,9 +45,14 @@ private:
 	void updateLogs();
 	void showModDetails(const ST::string& modName);
 	void hideModDetails();
+	std::vector<ST::string> getEnabledMods() const;
+	void setEnabledMods(std::vector<ST::string> const& mods);
+	void updateGameChoice();
 	static bool checkGameDirectoryForCommonMistakes(const ST::string& gameDir);
 	static void openGameDirectorySelector(Fl_Widget *btn, void *userdata);
 	static void openSaveGameDirectorySelector(Fl_Widget *btn, void *userdata);
+	static void openUBDirectorySelector(Fl_Widget *btn, void *userdata);
+	static void selectGame(Fl_Widget* widget, void* userdata);
 	static void startGame(Fl_Widget* btn, void* userdata);
 	static void startEditor(Fl_Widget* btn, void* userdata);
 	static void guessVersion(Fl_Widget* btn, void* userdata);

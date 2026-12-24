@@ -22,6 +22,7 @@ public:
   StracciatellaLauncher();
   Fl_Double_Window *stracciatellaLauncher;
   Fl_Tabs *tabs;
+  Fl_Choice *gameChoice;
   Fl_Button *editorButton;
   Fl_Button *playButton;
   Fl_Input *gameDirectoryInput;
@@ -30,6 +31,8 @@ public:
   Fl_Button *guessVersionButton;
   Fl_Input *saveGameDirectoryInput;
   Fl_Button *browseSaveGameDirectoryButton;
+  Fl_Input *ubDirectoryInput;
+  Fl_Button *browseUBDirectoryButton;
   Fl_Browser *enabledModsBrowser;
   Fl_Button *enableModsButton;
   Fl_Button *disableModsButton;

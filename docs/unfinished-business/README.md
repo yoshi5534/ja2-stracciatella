@@ -58,6 +58,24 @@ dieses Repository.
 
 ## Einrichten
 
+### Mit dem Launcher (Linux, Windows, macOS)
+
+Der Launcher `ja2-launcher` schreibt `ja2.json`, ohne dass sie von Hand geändert werden muss:
+
+1. Reiter „Data“: unter „JA2 Game Directory“ den JA2-Ordner (der mit `Data`) wählen. Das Feld
+   „Unfinished Business Directory“ bleibt leer, wenn die UB-Dateien als `Data-UB` neben `Data`
+   liegen; sonst den UB-Ordner mit `MAPS.SLF` wählen.
+2. Reiter „Play“: „Game: Unfinished Business“ wählen und „Play JA2 Stracciatella“ drücken.
+   „Game: Jagged Alliance 2“ startet wieder JA2; andere Mods in der Liste bleiben dabei erhalten.
+
+Findet der Launcher den UB-Ordner oder darin `MAPS.SLF` nicht, warnt er vor dem Start und nennt
+den geprüften Ordner („Stop“ bricht ab, „Continue“ startet trotzdem). Die Videos wandelt Schritt 3
+unten um. Der Launcher benutzt dieselbe `ja2.json` wie JA2; wer unter Linux die Einstellungen und
+Spielstände von JA2 getrennt halten will, startet ihn wie das Spiel mit eigenem `HOME` (siehe
+unten).
+
+### Über `ja2.json` (ohne Launcher)
+
 Das Spiel liest seine Einstellungen aus `$HOME/.ja2/ja2.json` und speichert Spielstände in
 `$HOME/.ja2/SavedGames`. UB bekommt hier ein eigenes `HOME`. So bleiben die vorhandenen
 Einstellungen und Spielstände von JA2 unberührt.

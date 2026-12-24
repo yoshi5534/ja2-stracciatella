@@ -36,6 +36,7 @@ pub struct Ja2JsonContent {
     data_dir: Option<PathBuf>,
     game_dir: Option<PathBuf>,
     save_game_dir: Option<PathBuf>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     unfinished_business_dir: Option<PathBuf>,
     mods: Option<Vec<String>>,
     res: Option<Resolution>,
@@ -147,10 +148,13 @@ impl Ja2Json {
 
         copy_to!(engine_options.vanilla_game_dir, content.game_dir);
         copy_to!(engine_options.save_game_dir, content.save_game_dir);
-        copy_to!(
-            engine_options.unfinished_business_dir,
-            content.unfinished_business_dir
-        );
+        // Only written when set, so ja2.json of Jagged Alliance 2 stays as it was
+        if engine_options.unfinished_business_dir != Path::new("") {
+            copy_to!(
+                engine_options.unfinished_business_dir,
+                content.unfinished_business_dir
+            );
+        }
         copy_to!(engine_options.mods, content.mods);
         copy_to!(engine_options.resolution, content.res);
         copy_to!(engine_options.brightness, content.brightness);
@@ -341,6 +345,36 @@ mod tests {
         let mut read_back = EngineOptions::default();
         ja2json.apply_to_engine_options(&mut read_back).unwrap();
         assert_eq!(read_back.unfinished_business_dir, PathBuf::from("/ub"));
+    }
+
+    #[test]
+    fn unfinished_business_dir_with_spaces_survives_write() {
+        let engine_options = EngineOptions {
+            unfinished_business_dir: PathBuf::from("/Games/Unfinished Business/Data"),
+            ..Default::default()
+        };
+        let temp_dir = write_temp_folder_with_ja2_json(b"{}");
+        let ja2json = Ja2Json::from_stracciatella_home(temp_dir.path().join(".ja2"));
+
+        ja2json.write(&engine_options).unwrap();
+
+        let mut read_back = EngineOptions::default();
+        ja2json.apply_to_engine_options(&mut read_back).unwrap();
+        assert_eq!(
+            read_back.unfinished_business_dir,
+            PathBuf::from("/Games/Unfinished Business/Data")
+        );
+    }
+
+    #[test]
+    fn unfinished_business_dir_is_not_written_when_empty() {
+        let temp_dir = write_temp_folder_with_ja2_json(b"{}");
+        let ja2json = Ja2Json::from_stracciatella_home(temp_dir.path().join(".ja2"));
+
+        ja2json.write(&EngineOptions::default()).unwrap();
+
+        let written = std::fs::read_to_string(temp_dir.path().join(".ja2/ja2.json")).unwrap();
+        assert!(!written.contains("unfinished_business_dir"));
     }
 
     #[test]

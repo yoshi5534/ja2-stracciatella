@@ -17,6 +17,10 @@ class StracciatellaLauncher {open
           label {@> Play  } selected
           xywh {0 50 520 300} labelsize 16 labelcolor 24
         } {
+          Fl_Choice gameChoice {
+            label {Game:} open
+            xywh {160 95 200 30} down_box BORDER_BOX align 5
+          } {}
           Fl_Button editorButton {
             label {Start Map Editor}
             xywh {160 150 200 25}
@@ -56,7 +60,7 @@ class StracciatellaLauncher {open
           }
           Fl_Group {} {
             label resizable
-            xywh {10 265 500 25} labeltype NO_LABEL align 17 resizable
+            xywh {10 290 500 25} labeltype NO_LABEL align 17 resizable
           } {}
           Fl_Group {} {
             xywh {10 170 500 50}
@@ -68,6 +72,18 @@ class StracciatellaLauncher {open
             Fl_Button browseSaveGameDirectoryButton {
               label {@fileopen}
               tooltip {Choose JA2 game directory.} xywh {470 185 30 30}
+            }
+          }
+          Fl_Group {} {
+            xywh {10 225 500 50}
+          } {
+            Fl_Input ubDirectoryInput {
+              label {Unfinished Business Directory (empty: Data-UB next to Data):}
+              xywh {20 240 440 30} align 5 resizable
+            }
+            Fl_Button browseUBDirectoryButton {
+              label {@fileopen}
+              tooltip {Choose the Unfinished Business data folder (the one with MAPS.SLF).} xywh {470 240 30 30}
             }
           }
         }

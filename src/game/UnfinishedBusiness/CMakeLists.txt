@@ -10,6 +10,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_GameStart.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_JerryMap.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Laptop.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/UB_Launcher.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_MainQuest.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Mercs.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UB_Morris.cc
@@ -31,6 +32,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_EnemyStrength_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_GameStart_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_JerryMap_unittest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/UB_Launcher_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_MainQuest_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_Mercs_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/UB_Morris_unittest.cc
