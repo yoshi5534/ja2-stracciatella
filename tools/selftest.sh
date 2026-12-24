@@ -170,8 +170,11 @@ run_ub_data_missing() {
 		echo "Self test '$test_name' timed out" >&2
 		exit 1
 	fi
-	if [ $status -eq 0 ]; then
-		echo "Self test '$test_name' failed, the game did not stop at the missing data" >&2
+	# It ends through the termination handler (on iOS the error dialog), not
+	# with some other failure before or after the message
+	if [ $status -ne 134 ] && ! grep -qF "Game has been terminated" "$home/tmp/ja2.log" 2>/dev/null; then
+		echo "Self test '$test_name' failed, the game did not end through the termination handler (exit $status)" >&2
+		tail -n 40 "$home/output.txt" >&2
 		exit 1
 	fi
 	local half

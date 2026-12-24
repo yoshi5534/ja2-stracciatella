@@ -135,6 +135,27 @@ pub extern "C" fn EngineOptions_setSaveGameDir(
     engine_options.save_game_dir = save_game_dir;
 }
 
+/// Sets the `EngineOptions.unfinished_business_dir` path.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineOptions_setUnfinishedBusinessDir(
+    ptr: *mut EngineOptions,
+    ub_dir_ptr: *const c_char,
+) {
+    let engine_options = unsafe_mut(ptr);
+    engine_options.unfinished_business_dir = path_buf_from_c_str_or_panic(unsafe_c_str(ub_dir_ptr));
+}
+
+/// Gets the path of the Unfinished Business data directory that
+/// `EngineOptions_hasUnfinishedBusinessDir` checks.
+/// The caller is responsible for the returned memory.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineOptions_getUnfinishedBusinessDataDir(
+    ptr: *const EngineOptions,
+) -> *mut c_char {
+    let engine_options = unsafe_ref(ptr);
+    c_string_from_path_or_panic(&engine_options.unfinished_business_data_dir()).into_raw()
+}
+
 /// Checks whether the Unfinished Business data directory exists
 /// (`unfinished_business_dir`, otherwise `Data-UB` in the vanilla game dir).
 /// Whether it contains Unfinished Business is only checked by the VFS.
@@ -414,6 +435,22 @@ mod tests {
   "nosound": false
 }"##
         );
+    }
+
+    #[test]
+    fn unfinished_business_data_dir_should_follow_the_setting() {
+        let temp_dir = TempDir::new().unwrap();
+        let ub_dir = temp_dir.path().join("ub");
+        fs::create_dir(&ub_dir).unwrap();
+        let mut engine_options = EngineOptions::default();
+        assert!(!EngineOptions_hasUnfinishedBusinessDir(&engine_options));
+
+        let c_ub_dir = c_string_from_path_or_panic(&ub_dir);
+        EngineOptions_setUnfinishedBusinessDir(&mut engine_options, c_ub_dir.as_ptr());
+        assert!(EngineOptions_hasUnfinishedBusinessDir(&engine_options));
+        let got = EngineOptions_getUnfinishedBusinessDataDir(&engine_options);
+        assert_eq!(path_buf_from_c_str_or_panic(unsafe_c_str(got)), ub_dir);
+        CString_destroy(got);
     }
 
     #[test]

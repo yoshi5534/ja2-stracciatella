@@ -29,8 +29,11 @@ UB::Campaign UB::ApplyStartChoice(EngineOptions* const params, AskCampaign const
 	switch (ChooseStart(EngineOptions_hasUnfinishedBusinessDir(params), mod_in_settings))
 	{
 		case StartChoice::JaggedAlliance2:
-			SLOGI("No Unfinished Business data folder, starting Jagged Alliance 2");
+		{
+			RustPointer<char> const ub_dir{ EngineOptions_getUnfinishedBusinessDataDir(params) };
+			SLOGI("No Unfinished Business data folder at '{}', starting Jagged Alliance 2", ub_dir.get());
 			return Campaign::JaggedAlliance2;
+		}
 
 		case StartChoice::UnfinishedBusiness:
 			SLOGI("Unfinished Business is in the settings, starting it without asking");

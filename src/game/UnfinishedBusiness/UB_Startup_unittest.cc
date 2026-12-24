@@ -79,6 +79,27 @@ TEST_F(UBStartup, modInSettingsStartsUBWithoutAsking)
 	EXPECT_EQ(EngineOptions_getModsLength(params.get()), 1u);
 }
 
+TEST_F(UBStartup, settingsNameAMissingUBDataDirJA2StartsWithoutAsking)
+{
+	AddUBDataDir();
+	EngineOptions_setUnfinishedBusinessDir(params.get(), FileMan::joinPaths(game_dir, "missing").c_str());
+	answer = Campaign::UnfinishedBusiness;
+	EXPECT_EQ(UB::ApplyStartChoice(params.get(), Answer), Campaign::JaggedAlliance2);
+	EXPECT_EQ(questions_asked, 0);
+	EXPECT_EQ(EngineOptions_getModsLength(params.get()), 0u);
+}
+
+TEST_F(UBStartup, settingsNameAnExistingUBDataDirTheQuestionComes)
+{
+	ST::string const ub_dir = FileMan::joinPaths(game_dir, "elsewhere");
+	FileMan::createDir(ub_dir);
+	EngineOptions_setUnfinishedBusinessDir(params.get(), ub_dir.c_str());
+	answer = Campaign::UnfinishedBusiness;
+	EXPECT_EQ(UB::ApplyStartChoice(params.get(), Answer), Campaign::UnfinishedBusiness);
+	EXPECT_EQ(questions_asked, 1);
+	EXPECT_TRUE(EngineOptions_isModEnabled(params.get(), UB::MOD_ID));
+}
+
 TEST_F(UBStartup, chooseStart)
 {
 	EXPECT_EQ(UB::ChooseStart(false, false), StartChoice::JaggedAlliance2);

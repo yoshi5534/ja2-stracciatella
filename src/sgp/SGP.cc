@@ -13,7 +13,6 @@
 #include "SDL3/SDL.h"
 #include "Visualizer.h"
 #include "UILayout.h"
-#include "UB_Startup.h"
 #include "GameRes.h"
 #include "GameMode.h"
 
@@ -47,6 +46,7 @@
 #ifdef SDL_PLATFORM_IOS
 // On iOS SDL has to own the real entry point (UIApplicationMain) and calls our main() later
 #include "SDL3/SDL_main.h"
+#include "UB_Startup.h"
 
 // There is no launcher and no console on iOS, so fatal startup errors are shown in a dialog
 static void ShowFatalErrorDialog(const char* message)
