@@ -2615,7 +2615,11 @@ void MakeCivHostile(SOLDIERTYPE* pSoldier)
 	// default is hostile to player, allied to army
 	Side bNewSide = Side::ENEMY;
 
-	switch (pSoldier->ubProfile)
+	// Profiles 57 to 60 are PGMALE4, Gaston, Stogie and Manuel in Unfinished
+	// Business, who turn against the player like every other civilian
+	ProfileID const profile = UB::IsActive() && MIGUEL <= pSoldier->ubProfile && pSoldier->ubProfile <= DIMITRI ?
+		NO_PROFILE : pSoldier->ubProfile;
+	switch (profile)
 	{
 		case IRA:
 		case DIMITRI:

@@ -1799,7 +1799,9 @@ void HandleNPCDoAction( UINT8 ubTargetNPC, UINT16 usActionCode, UINT8 ubQuoteNum
 			}
 
 			case NPC_ACTION_BOOST_TOWN_LOYALTY:
-				HandleLoyaltyChangeForNPCAction( ubTargetNPC );
+				// Profiles 57 and 76 are PGMALE4 and Jerry in Unfinished Business,
+				// which has no loyalty actions (Interface Dialogue.c)
+				if (!UB::IsActive()) HandleLoyaltyChangeForNPCAction( ubTargetNPC );
 				break;
 
 			// case NPC_ACTION_PENALIZE_TOWN_LOYALTY:

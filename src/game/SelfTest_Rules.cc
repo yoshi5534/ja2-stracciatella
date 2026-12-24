@@ -16,8 +16,10 @@
 #include "Timer_Control.h"
 #include "Item_Types.h"
 #include "Handle_Items.h"
+#include "Interface_Dialogue.h"
 #include "Items.h"
 #include "Logger.h"
+#include "MapScreen.h"
 #include "Message.h"
 #include "Morale.h"
 #include "Overhead.h"
@@ -29,6 +31,7 @@
 #include "Soldier_Tile.h"
 #include "Strategic_Merc_Handler.h"
 #include "Strategic_Status.h"
+#include "Strategic_Town_Loyalty.h"
 #include "Text.h"
 #include "UB_Rules.h"
 #include "UnfinishedBusiness.h"
@@ -433,7 +436,8 @@ void CheckCivQuotes()
 
 /** The militia and a civilian who turn hostile turn against the player.
  * Profile 60 is Dimitri in Jagged Alliance 2, a rebel who turns against the
- * player and the enemy. */
+ * player and the enemy, and Manuel in Unfinished Business, who turns against
+ * the player like every other civilian. */
 void CheckHostileCharacters()
 {
 	SOLDIERTYPE& militia = CreateOffMap(MILITIA_TEAM, REGMALE, SOLDIER_CLASS_GREEN_MILITIA);
@@ -445,20 +449,32 @@ void CheckHostileCharacters()
 	civ.bNeutral = TRUE;
 	MakeCivHostile(&civ);
 	Check(!civ.bNeutral && civ.bSide == Side::ENEMY, ST::format("a civilian turns against the player, side {}", static_cast<int>(civ.bSide)));
-	if (UB::IsActive())
-	{
-		TacticalRemoveSoldier(civ);
-		return;
-	}
 
 	civ.bNeutral  = TRUE;
 	civ.bSide     = Side::ENEMY;
 	civ.ubProfile = DIMITRI;
 	MakeCivHostile(&civ);
-	Check(!civ.bNeutral && civ.bSide == Side::HOSTILE, ST::format("profile 60 turns against the player and the enemy, side {}",
-		static_cast<int>(civ.bSide)));
+	Side const expected = UB::IsActive() ? Side::ENEMY : Side::HOSTILE;
+	Check(!civ.bNeutral && civ.bSide == expected, ST::format("profile 60 turns against side {}, not {}",
+		static_cast<int>(expected), static_cast<int>(civ.bSide)));
 	civ.ubProfile = NO_PROFILE;
 	TacticalRemoveSoldier(civ);
+}
+
+
+/** Profile 76 is Auntie in Jagged Alliance 2, whose action raises the
+ * loyalty of Alma, and Jerry in Unfinished Business, which has no loyalty
+ * actions. Afterwards Alma is as before. */
+void CheckLoyaltyAction()
+{
+	TOWN_LOYALTY& alma = gTownLoyalty[ALMA];
+	TOWN_LOYALTY const before = alma;
+	alma.fStarted = TRUE;
+	HandleNPCDoAction(AUNTIE, NPC_ACTION_BOOST_TOWN_LOYALTY, 0);
+	bool const changed = alma.sChange != before.sChange || alma.ubRating != before.ubRating;
+	alma = before;
+	Check(changed != UB::IsActive(), ST::format("the loyalty action of profile 76 {} the loyalty of Alma",
+		UB::IsActive() ? "doesn't change" : "changes"));
 }
 
 }
@@ -502,6 +518,7 @@ bool SelfTest::RulesStep()
 			CheckCivilianBodies();
 			CheckCivQuotes();
 			CheckHostileCharacters();
+			CheckLoyaltyAction();
 			civ = CheckRocks();
 			if (!civ) return true;
 
