@@ -1938,6 +1938,20 @@ void CheckBloodcats()
 }
 
 
+/** The quests of Unfinished Business run from the landing on, no other quest
+ * starts */
+void CheckQuests()
+{
+	for (int i = 0; i < MAX_QUESTS; ++i)
+	{
+		bool const ub_quest = i == QUEST_DESTROY_MISSLES || i == QUEST_FIX_LAPTOP;
+		UINT8 const expected = ub_quest ? QUESTINPROGRESS : QUESTNOTSTARTED;
+		Check(gubQuest[i] == expected, ST::format("quest {} is {} on day {} at {}:00, not {}",
+			i, ub_quest ? "in progress" : "not started", GetWorldDay(), GetWorldHour(), gubQuest[i]));
+	}
+}
+
+
 /** The squad waits in the start sector. In Unfinished Business eight days pass
  * and nothing happens, while Arulco comes to life within two days. */
 bool QuietWeekStep()
@@ -1945,6 +1959,8 @@ bool QuietWeekStep()
 	static enum { START, LANDING, WAITING } phase = START;
 	static UINT32 end;
 	static ST::string expected;
+	// The strategic AI of Unfinished Business before it was held back
+	static UB::AttackState held;
 	switch (phase)
 	{
 		case START:
@@ -1965,7 +1981,8 @@ bool QuietWeekStep()
 			{
 				// The attacks of Unfinished Business have tests of their own. Until the end
 				// the strategic AI waits as after a battle.
-				UB::AttackState state = UB::LoadAttackState();
+				held = UB::LoadAttackState();
+				UB::AttackState state = held;
 				state.last_battle = end;
 				UB::SaveAttackState(state);
 				// Neither do the enemies of H8 attack the crash site every morning
@@ -1975,6 +1992,20 @@ bool QuietWeekStep()
 			return false;
 
 		case WAITING:
+			if (UB::IsActive())
+			{
+				// Every hour: no enemy moves, nobody takes a sector, no quest of
+				// Arulco begins
+				ST::string const campaign = DescribeCampaign();
+				Check(campaign == expected, ST::format("the campaign is {} on day {} at {}:00, not {}",
+					expected, GetWorldDay(), GetWorldHour(), campaign));
+				CFOR_EACH_GROUP(g)
+				{
+					Check(g->fPlayer, ST::format("there is no enemy group in {} on day {} at {}:00",
+						g->ubSector, GetWorldDay(), GetWorldHour()));
+				}
+				CheckQuests();
+			}
 			if (GetWorldTotalMin() < end)
 			{
 				WarpGameTime(60 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
@@ -1987,8 +2018,36 @@ bool QuietWeekStep()
 				return true;
 			}
 			SelfTest::CheckNoArulcoEvents();
-			Check(DescribeCampaign() == expected, ST::format("the campaign is {}, not {}", expected, DescribeCampaign()));
 			CheckArrival();
+
+			// The attacks come back as they were: the strategic AI waits for
+			// the same battle as before, and the enemies of H8 plan to come
+			// every morning
+			{
+				UB::AttackState state = UB::LoadAttackState();
+				state.last_battle = held.last_battle;
+				UB::SaveAttackState(state);
+				Check(UB::LoadAttackState().last_battle == held.last_battle,
+					ST::format("the strategic AI waits for the battle at minute {} again", held.last_battle));
+				// As the event plans itself again every day.
+				// AddEveryDayStrategicEvent() plans it for today, which has
+				// passed, and it would come at once.
+				AddAdvancedStrategicEvent(EVERYDAY_EVENT, EVENT_UB_ATTACK_START_SECTOR,
+					GetWorldDayInSeconds() + NUM_SEC_IN_DAY + UB::START_SECTOR_ATTACK_TIME * NUM_SEC_IN_MIN, 0);
+				int next_morning = 0;
+				int other_times = 0;
+				for (STRATEGICEVENT const* e = gpEventList; e; e = e->next)
+				{
+					if (e->ubCallbackID != EVENT_UB_ATTACK_START_SECTOR) continue;
+					// At 7:10 within the next day
+					UINT32 const now = GetWorldTotalSeconds();
+					bool const at_7_10 = e->uiTimeStamp > now && e->uiTimeStamp <= now + NUM_SEC_IN_DAY &&
+						e->uiTimeStamp % NUM_SEC_IN_DAY == UB::START_SECTOR_ATTACK_TIME * NUM_SEC_IN_MIN;
+					++(at_7_10 ? next_morning : other_times);
+				}
+				Check(next_morning == 1 && other_times == 0,
+					"the attack on the crash site is planned again, once, for the next morning");
+			}
 			CheckBloodcats();
 
 			// More progress than it takes to bring Mike and Iggy to Arulco
