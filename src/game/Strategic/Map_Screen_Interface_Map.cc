@@ -48,6 +48,8 @@
 #include "Timer_Control.h"
 #include "Town_Militia.h"
 #include "TownModel.h"
+#include "UB_MainQuest.h"
+#include "UB_World.h"
 #include "UnfinishedBusiness.h"
 #include "Vehicles.h"
 #include "Video.h"
@@ -303,6 +305,9 @@ cache_key_t const guiSAMICON{ INTERFACEDIR "/sam.sti" };
 // the mine icon
 cache_key_t const guiMINEICON{ INTERFACEDIR "/mine.sti" };
 
+// the power plant of Unfinished Business
+cache_key_t const guiPOWERPLANTICON{ INTERFACEDIR "/powergenicon.sti" };
+
 // helicopter icon
 cache_key_t const guiHelicopterIcon{ INTERFACEDIR "/helicop.sti" };
 
@@ -482,6 +487,7 @@ static void HandleLowerLevelMapBlit(void);
 static void ShadeMapElem(const SGPSector& sMap, INT32 iColor);
 static void ShowItemsOnMap(void);
 static void ShowSAMSitesOnStrategicMap();
+static void DrawPowerPlantIcon();
 static void ShowTeamAndVehicles();
 static void ShowTownText(void);
 
@@ -558,6 +564,8 @@ void DrawMap(void)
 		}
 
 		ShowSAMSitesOnStrategicMap();
+
+		if (IsPowerPlantIconShown()) DrawPowerPlantIcon();
 
 		// draw mine icons and descriptive text
 		auto && mines{ GCM->getMines() };
@@ -2726,6 +2734,7 @@ void DeleteMapScreenInterfaceMapGraphics()
 	DeleteVideoSurface(guiBIGMAP);
 	RemoveVObject(guiBULLSEYE);
 	RemoveVObject(guiSAMICON);
+	RemoveVObject(guiPOWERPLANTICON);
 	RemoveVObject(guiCHARBETWEENSECTORICONS);
 	RemoveVObject(guiCHARBETWEENSECTORICONSCLOSE);
 	RemoveVObject(guiCHARICONS);
@@ -3667,6 +3676,23 @@ static void HandleShowingOfEnemyForcesInSector(const SGPSector& sSector, UINT8 c
 
 
 static void BlitSAMGridMarkers();
+
+
+bool IsPowerPlantIconShown()
+{
+	return UB::IsActive() &&
+		UB::ShowsPowerPlantIcon(SectorInfo[UB::POWER_PLANT_SECTOR.AsByte()].uiTimeCurrentSectorWasLastLoaded);
+}
+
+
+static void DrawPowerPlantIcon()
+{
+	// Map Screen Interface Map.c DrawPowerGenIcon() of the original, without zoom
+	INT16 x;
+	INT16 y;
+	GetScreenXYFromMapXY(UB::POWER_PLANT_SECTOR, &x, &y);
+	BltVideoObject(guiSAVEBUFFER, guiPOWERPLANTICON, 0, x + 2, y);
+}
 
 
 static void ShowSAMSitesOnStrategicMap()

@@ -10,6 +10,7 @@
 #include "Auto_Resolve.h"
 #include "Button_System.h"
 #include "Campaign_Types.h"
+#include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "Exit_Grids.h"
 #include "Explosion_Control.h"
@@ -17,6 +18,7 @@
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "Game_Events.h"
+#include "GameInstance.h"
 #include "GridSquare.h"
 #include "GameLoop.h"
 #include "GameScreen.h"
@@ -27,6 +29,8 @@
 #include "Item_Types.h"
 #include "Items.h"
 #include "Keys.h"
+#include "Loading_Screen.h"
+#include "LoadingScreenModel.h"
 #include "Logger.h"
 #include "Map_Information.h"
 #include "Map_Screen_Interface_Bottom.h"
@@ -55,6 +59,8 @@
 #include "World_Items.h"
 
 #include <string_theory/format>
+
+#include <set>
 
 #include <algorithm>
 #include <map>
@@ -1423,6 +1429,17 @@ void LeaveSouth()
 }
 
 
+/** The loading screen shown for the last sector the squad went to, one of the
+ * given files (Loading Screen.c of the original: the stairs in the complex
+ * have screens of their own) */
+void CheckLoadingScreen(std::set<ST::string> const& files)
+{
+	ST::string const shown = GCM->getLoadingScreen(gubLastLoadingScreenID)->filename;
+	Check(files.count(shown) != 0, ST::format("the way to {} shows the loading screen {}, not {}",
+		gWorldSector.AsLongString(), *files.begin(), shown));
+}
+
+
 /** Wait until the squad stands in the sector. Returns true once it does. */
 bool HasArrived(SGPSector const& sector, int& frames)
 {
@@ -1523,6 +1540,8 @@ bool SelfTest::ComplexWalkStep()
 
 		case TO_K15_1:
 			if (!HasArrived(UB::COMPLEX_SECTOR, frames)) return false;
+			// From K14-1 on the same level
+			CheckLoadingScreen({ "/ls_basement_generic.sti" });
 			Check(HaveEnemiesBeenMoved(), "the noise has reached the complex");
 			// The fortified door is between the squad and the way down to
 			// K15-2. Only the switch in K15 opens it.
@@ -1535,6 +1554,8 @@ bool SelfTest::ComplexWalkStep()
 
 		case TO_K15:
 			if (!HasArrived(K15, frames)) return false;
+			// Up to the surface: no stairs screen there
+			CheckLoadingScreen({ "/ls_missleday.sti", "/ls_misslenight.sti" });
 			CheckComplexTopCleared();
 			OpenDoors();
 			SquadTo(Squad(), WayTo(FORTIFIED_DOOR_SWITCH_GRIDNO, "the switch of the fortified door"), 3);
@@ -1552,6 +1573,7 @@ bool SelfTest::ComplexWalkStep()
 
 		case BACK_TO_K15_1:
 			if (!HasArrived(UB::COMPLEX_SECTOR, frames)) return false;
+			CheckLoadingScreen({ "/ls_basement.sti" });
 			CheckFortifiedDoor(true, "when the squad comes back from K15");
 			TakeExit(COMPLEX_SECOND_LEVEL);
 			SELFTEST_PHASE(TO_K15_2);
@@ -1559,6 +1581,7 @@ bool SelfTest::ComplexWalkStep()
 
 		case TO_K15_2:
 			if (!HasArrived(COMPLEX_SECOND_LEVEL, frames)) return false;
+			CheckLoadingScreen({ "/ls_basement.sti" });
 			// Two levels down a merc may go alone
 			SquadToSouthEdge();
 			Check(OKForExitAlone() == 1, "in K15-2 the selected merc can leave by the edge alone");
@@ -1568,12 +1591,15 @@ bool SelfTest::ComplexWalkStep()
 
 		case TO_L15_2:
 			if (!HasArrived(L15_2, frames)) return false;
+			CheckLoadingScreen({ "/ls_complexbsmnt.sti" });
 			TakeExit(L15_3);
 			SELFTEST_PHASE(TO_L15_3);
 			return false;
 
 		case TO_L15_3:
-			return HasArrived(L15_3, frames);
+			if (!HasArrived(L15_3, frames)) return false;
+			CheckLoadingScreen({ "/ls_basement.sti" });
+			return true;
 	}
 	return false;
 }

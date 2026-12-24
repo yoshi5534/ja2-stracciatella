@@ -82,3 +82,54 @@ TEST(UBWorld, landTypesHaveANameInEveryLanguage)
 	}
 	EXPECT_EQ(languages, 8);
 }
+
+TEST(UBWorld, stairsBetweenLevels)
+{
+	EXPECT_EQ(UB::StairsBetween(1, 1), UB::Stairs::None);
+	EXPECT_EQ(UB::StairsBetween(0, 1), UB::Stairs::Down);
+	EXPECT_EQ(UB::StairsBetween(1, 2), UB::Stairs::Down);
+	EXPECT_EQ(UB::StairsBetween(2, 1), UB::Stairs::Up);
+	EXPECT_EQ(UB::StairsBetween(1, 0), UB::Stairs::Up);
+}
+
+TEST(UBWorld, stairsInTheComplexHaveTheirLoadingScreens)
+{
+	using UB::Stairs;
+	SGPSector const k15_1(15, 11, 1);
+	SGPSector const k15_2(15, 11, 2);
+	SGPSector const l15_2(15, 12, 2);
+	SGPSector const l15_3(15, 12, 3);
+	auto const screen = [](SGPSector const& s, Stairs st) {
+		char const* const name = UB::StairsLoadingScreen(s, st);
+		return name ? ST::string(name) : ST::string("mapping");
+	};
+	// Loading Screen.c of the original
+	EXPECT_EQ(screen(k15_1, Stairs::Up),   "UPSTAIRS");
+	EXPECT_EQ(screen(k15_1, Stairs::Down), "BASEMENT");
+	EXPECT_EQ(screen(k15_1, Stairs::None), "mapping");
+	EXPECT_EQ(screen(k15_2, Stairs::Up),   "UPSTAIRS");
+	EXPECT_EQ(screen(k15_2, Stairs::Down), "BASEMENT");
+	EXPECT_EQ(screen(k15_2, Stairs::None), "mapping");
+	EXPECT_EQ(screen(l15_2, Stairs::Up),   "UPSTAIRS");
+	EXPECT_EQ(screen(l15_2, Stairs::Down), "mapping");
+	EXPECT_EQ(screen(l15_2, Stairs::None), "mapping");
+	EXPECT_EQ(screen(l15_3, Stairs::Up),   "mapping");
+	EXPECT_EQ(screen(l15_3, Stairs::Down), "BASEMENT");
+	EXPECT_EQ(screen(l15_3, Stairs::None), "mapping");
+	// Everywhere else the mapping decides
+	EXPECT_EQ(screen(SGPSector(15, 11), Stairs::Up), "mapping");
+	EXPECT_EQ(screen(SGPSector(14, 10, 1), Stairs::Down), "mapping");
+	EXPECT_EQ(screen(SGPSector(14, 11, 1), Stairs::Up), "mapping");
+}
+
+TEST(UBWorld, powerPlantIconOnceJ13HasBeenLoaded)
+{
+	EXPECT_FALSE(UB::ShowsPowerPlantIcon(0));
+	EXPECT_TRUE(UB::ShowsPowerPlantIcon(1));
+	EXPECT_TRUE(UB::ShowsPowerPlantIcon(60 * 24 * 3));
+}
+
+TEST(UBWorld, mainMenuBackground)
+{
+	EXPECT_EQ(ST::string(UB::MAIN_MENU_BACKGROUND), "interface/mm24background.sti");
+}

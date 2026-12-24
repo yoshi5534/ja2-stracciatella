@@ -21,8 +21,31 @@
 
 #include <string_theory/format>
 
+#include <optional>
+#include <stdexcept>
+
 
 UINT8 gubLastLoadingScreenID = LOADINGSCREEN_NOTHING;
+
+
+/** The index of the loading screen with the internal name, if there is one */
+static std::optional<UINT8> LoadScreenByName(char const* const name)
+{
+	for (UINT32 i = 0; i <= UINT8_MAX; ++i)
+	{
+		LoadingScreen const* screen;
+		try
+		{
+			screen = GCM->getLoadingScreen(static_cast<UINT8>(i));
+		}
+		catch (std::out_of_range const&)
+		{
+			break;
+		}
+		if (screen->internalName == name) return screen->index;
+	}
+	return std::nullopt;
+}
 
 
 UINT8 GetLoadScreenID(const SGPSector& sector)
@@ -32,6 +55,11 @@ UINT8 GetLoadScreenID(const SGPSector& sector)
 
 	if (UB::IsActive())
 	{
+		// The stairs in the complex have screens of their own
+		if (char const* const stairs = UB::StairsLoadingScreen(sector, UB::GetStairs()))
+		{
+			if (std::optional<UINT8> const id = LoadScreenByName(stairs)) return *id;
+		}
 		bool const visited_h8 = GetSectorFlagStatus(SGPSector(8, 8), SF_ALREADY_VISITED);
 		sector_id = UB::LoadingScreenSector(sector, visited_h8).AsByte();
 	}

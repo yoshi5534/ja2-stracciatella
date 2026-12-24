@@ -107,6 +107,7 @@
 #include "UB_QuestMails.h"
 #include "UB_Quotes.h"
 #include "UB_StrategicAI.h"
+#include "UB_World.h"
 #include "UnfinishedBusiness.h"
 #include "VObject.h"
 #include "VSurface.h"
@@ -259,6 +260,9 @@ void BeginLoadScreen( )
 			GetLoadScreenID(gWorldSector);
 		DisplayLoadScreenWithID(id);
 	}
+
+	// Each move between levels chooses its loading screen once
+	UB::SetStairs(UB::Stairs::None);
 }
 
 static void InitializeMapStructure(void);
@@ -1762,6 +1766,15 @@ void AllMercsWalkedToExitGrid()
 		{
 			SetInsertionDataFromAdjacentMoveDirection(*pPlayer->pSoldier, gubTacticalDirection, gsAdditionalData);
 		}
+
+		// Unfinished Business shows the stairs as the loading screen when
+		// the squad goes to another level of the same sector
+		SGPSector const& from = gpAdjacentGroup->ubSector;
+		if (UB::IsActive() && from.x == gsAdjacentSector.x && from.y == gsAdjacentSector.y)
+		{
+			UB::SetStairs(UB::StairsBetween(from.z, gsAdjacentSector.z));
+		}
+
 		SetGroupSectorValue(gsAdjacentSector, *gpAdjacentGroup);
 
 		gFadeOutDoneCallback = DoneFadeOutExitGridSector;

@@ -27,6 +27,7 @@
 #include "Tactical_Save.h"
 #include "TownModel.h"
 #include "UB_Campaign.h"
+#include "UB_World.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
@@ -201,6 +202,21 @@ bool HasLevel(SGPSector const& sector)
 }
 
 
+/** The map shows the icon of the power plant in J13 once the sector has been
+ * loaded, only in Unfinished Business */
+void CheckPowerPlantIcon(bool const ub)
+{
+	UINT32& loaded = SectorInfo[SGPSector(13, 10).AsByte()].uiTimeCurrentSectorWasLastLoaded;
+	UINT32 const before = loaded;
+	loaded = 0;
+	Check(!IsPowerPlantIconShown(), "the map does not show the power plant before J13 has been loaded");
+	loaded = 1;
+	Check(IsPowerPlantIconShown() == ub, ST::format("the map {} the power plant once J13 has been loaded", ub ? "shows" : "does not show"));
+	loaded = before;
+	if (ub) Check(GCM->doesGameResExists(INTERFACEDIR "/powergenicon.sti"), "the icon of the power plant exists");
+}
+
+
 /** Only the sectors of Unfinished Business can be selected, those below the
  * surface only on their own level. */
 void CheckMapSelection()
@@ -234,6 +250,8 @@ void CheckMapSelection()
 	{
 		Check(!IsMineShownOnMap(mine), ST::format("the map does not show mine {}", mine));
 	}
+
+	CheckPowerPlantIcon(true);
 }
 
 
@@ -442,6 +460,34 @@ void CheckLoadingScreens()
 	{
 		for (bool const night : { false, true }) CheckLoadingScreen(screens, night);
 	}
+
+	// The stairs in the complex (Loading Screen.c of the original)
+	struct StairsScreen { char const* sector; INT8 z; UB::Stairs stairs; char const* file; };
+	StairsScreen const STAIRS[] = {
+		{ "K15", 1, UB::Stairs::Up,   "/ls_upstairs.sti" },
+		{ "K15", 1, UB::Stairs::Down, "/ls_basement.sti" },
+		{ "K15", 2, UB::Stairs::Up,   "/ls_upstairs.sti" },
+		{ "K15", 2, UB::Stairs::Down, "/ls_basement.sti" },
+		{ "L15", 2, UB::Stairs::Up,   "/ls_upstairs.sti" },
+		{ "L15", 2, UB::Stairs::Down, "/ls_complexbsmnt.sti" },
+		{ "L15", 3, UB::Stairs::Down, "/ls_basement.sti" },
+		{ "L15", 3, UB::Stairs::Up,   "/ls_basement_generic.sti" },
+		{ "K14", 1, UB::Stairs::Up,   "/ls_tunnels.sti" },
+	};
+	for (bool const night : { false, true })
+	{
+		guiHour = night ? 0 : 12;
+		for (StairsScreen const& st : STAIRS)
+		{
+			SGPSector const sector = SGPSector::FromShortString(st.sector, st.z);
+			UB::SetStairs(st.stairs);
+			ST::string const shown = GCM->getLoadingScreen(GetLoadScreenID(sector))->filename;
+			Check(shown == st.file, ST::format("{} on the stairs {} has the loading screen {}, not {}",
+				sector, static_cast<int>(st.stairs), st.file, shown));
+			Check(GCM->doesGameResExists(LOADSCREENSDIR + shown), ST::format("{} exists", shown));
+		}
+	}
+	UB::SetStairs(UB::Stairs::None);
 	guiHour = hour;
 }
 
@@ -454,6 +500,7 @@ void CheckArulco()
 	Check(SectorInfo[SEC_P3].ubGarrisonID != NO_GARRISON && SectorInfo[SEC_P3].ubNumElites > 0, "there is a garrison in P3");
 	Check(IsQueenPlanning(), "the queen makes plans");
 	Check(GetLoadScreenID(SGPSector(9, 1)) == LOADINGSCREEN_HELI, "the squad arrives by helicopter");
+	CheckPowerPlantIcon(false);
 	for (INT8 town = FIRST_TOWN; town < NUM_TOWNS; ++town)
 	{
 		bool const hidden = town == TIXA || town == ORTA;

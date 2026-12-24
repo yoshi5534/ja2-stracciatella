@@ -66,6 +66,7 @@
 #include "JAScreens.h"
 #include "LaptopSave.h"
 #include "Logger.h"
+#include "MainMenuScreen.h"
 #include "Map_Information.h"
 #include "Map_Screen_Interface_Map.h"
 #include "Meanwhile.h"
@@ -107,7 +108,9 @@
 #include "UB_QuestMails.h"
 #include "UB_Quotes.h"
 #include "UB_StrategicAI.h"
+#include "UB_World.h"
 #include "UnfinishedBusiness.h"
+#include "VSurface.h"
 #include "World_Items.h"
 #include "WorldDef.h"
 
@@ -118,6 +121,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <exception>
+#include <memory>
 #include <iostream>
 #include <iterator>
 #include <optional>
@@ -247,6 +251,28 @@ bool BootStep()
 	{
 		Check(g_bootVideos == std::vector<ST::string>{ INTRODIR "/splashscreen.smk" },
 			ST::format("Jagged Alliance 2 plays its splash video at the start, {} videos", g_bootVideos.size()));
+	}
+	return true;
+}
+
+
+/** Unfinished Business draws its own background in the main menu, a 16 bit
+ * image of 640x480 pixels without the logo; Jagged Alliance 2 its own. */
+bool MainMenuStep()
+{
+	if (!IsSettledIn(MAINMENU_SCREEN)) return false;
+	if (UB::IsActive())
+	{
+		Check(g_mainMenuBackground == UB::MAIN_MENU_BACKGROUND,
+			ST::format("the main menu shows {}, not {}", UB::MAIN_MENU_BACKGROUND, g_mainMenuBackground));
+		std::unique_ptr<SGPVSurface> const image(AddVideoSurfaceFromFile(UB::MAIN_MENU_BACKGROUND));
+		Check(image->Width() == 640 && image->Height() == 480,
+			ST::format("the background of the main menu has 640x480 pixels, not {}x{}", image->Width(), image->Height()));
+	}
+	else
+	{
+		Check(g_mainMenuBackground == LOADSCREENSDIR "/mainmenubackground.sti",
+			ST::format("the main menu shows the background of Jagged Alliance 2, not {}", g_mainMenuBackground));
 	}
 	return true;
 }
@@ -2291,6 +2317,7 @@ bool WorldStep()
 
 constexpr Test TESTS[] = {
 	{ "boot", BootStep },
+	{ "mainmenu", MainMenuStep },
 	{ "maps", MapsStep },
 	{ "mapsurvey", MapSurveyStep },
 	{ "load", LoadStep },

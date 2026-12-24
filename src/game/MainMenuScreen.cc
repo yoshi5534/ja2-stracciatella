@@ -29,6 +29,8 @@
 #include "Video.h"
 #include "WordWrap.h"
 #include "UILayout.h"
+#include "UB_World.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/format>
 
@@ -365,10 +367,21 @@ static void CreateDestroyMainMenuButtons(BOOLEAN fCreate)
 }
 
 
+ST::string g_mainMenuBackground;
+
+
 static void RenderMainMenu(void)
 {
+	// Unfinished Business has one image without the logo (MainMenuScreen.c of the original)
+	if (UB::IsActive())
+	{
+		BltVideoSurfaceOnce(FRAME_BUFFER, UB::MAIN_MENU_BACKGROUND, STD_SCREEN_X, STD_SCREEN_Y);
+		g_mainMenuBackground = UB::MAIN_MENU_BACKGROUND;
+		return;
+	}
 	BltVideoObject(FRAME_BUFFER, guiMainMenuBackGroundImage, 0, STD_SCREEN_X,       STD_SCREEN_Y     );
 	BltVideoObject(FRAME_BUFFER, guiJa2LogoImage,            0, STD_SCREEN_X + 188, STD_SCREEN_Y + 15);
+	g_mainMenuBackground = guiMainMenuBackGroundImage;
 }
 
 void RenderGameVersion() {

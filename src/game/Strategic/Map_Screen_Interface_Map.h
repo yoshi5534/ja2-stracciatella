@@ -13,6 +13,10 @@ bool IsTownNameShown(INT8 town);
 /** Does the strategic map show the icon, name and outline of this mine? */
 bool IsMineShownOnMap(UINT8 mine);
 
+/** Does the strategic map show the icon of the power plant in J13? Only in
+ * Unfinished Business, once the sector has been loaded. */
+bool IsPowerPlantIconShown();
+
 /** How many enemies the strategic map can show in a sector, if the player knows about them. */
 UINT8 NumEnemiesShownOnMap(const SGPSector& sector);
 

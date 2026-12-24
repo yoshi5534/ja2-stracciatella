@@ -110,5 +110,13 @@
       "internalName": "BASEMENTGENERIC",
       "filename": "/ls_basement_generic.sti"
     }
+  },
+  {
+    "op": "add",
+    "path": "/-",
+    "value": {
+      "internalName": "UPSTAIRS",
+      "filename": "/ls_upstairs.sti"
+    }
   }
 ]
