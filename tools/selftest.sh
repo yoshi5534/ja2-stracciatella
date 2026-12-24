@@ -57,11 +57,15 @@ mkdir -p -- "$tmp_root" && tmp_root=$(abs_dir "$tmp_root") && home=$(mktemp -d "
 trap 'rm -rf -- "$home"; rmdir -- "$tmp_root" 2>/dev/null' EXIT
 mkdir -p "$home/.ja2/SavedGames" "$home/tmp" || exit 1
 
-# Write the settings, with or without Unfinished Business
+# Write the settings, with or without Unfinished Business. ja2-next-to-ub is
+# Jagged Alliance 2 with the folder of Unfinished Business set, as with a
+# Data-UB next to Data on the iPad, which Jagged Alliance 2 leaves alone.
 write_settings() {
 	printf '{\n\t"game_dir": %s,\n' "$(json_string "$game_dir")"
 	if [ "$1" = ub ]; then
 		printf '\t"mods": ["unfinished-business"],\n'
+	fi
+	if [ "$1" = ub ] || [ "$1" = ja2-next-to-ub ]; then
 		printf '\t"unfinished_business_dir": %s,\n' "$(json_string "$ub_dir")"
 	fi
 	printf '\t"resversion": "ENGLISH",\n\t"nosound": true\n}\n'
@@ -182,9 +186,36 @@ run_ub_data_missing() {
 	exit 0
 }
 
+# A restart with saves of both games in one folder, as on the iPad: Jagged
+# Alliance 2 and Unfinished Business save, then each loads its own in a new
+# process and refuses that of the other
+run_restart() {
+	[ -n "$ub_dir" ] || missing "Unfinished Business data directory, $test_name needs it"
+	write_settings ja2-next-to-ub || exit 1
+	run_test restart-save
+	write_settings ub || exit 1
+	run_test restart-save
+	local name
+	for name in restart-ja2 restart-ub QuickSave UBQuickSave; do
+		if [ ! -f "$home/.ja2/SavedGames/$name.sav" ]; then
+			echo "Self test '$test_name' failed, no $name.sav after saving in both games" >&2
+			ls -l "$home/.ja2/SavedGames" >&2
+			exit 1
+		fi
+	done
+	write_settings ja2-next-to-ub || exit 1
+	run_test restart-load
+	write_settings ub || exit 1
+	run_test restart-load
+	echo "SELFTEST PASS $test_name"
+	exit 0
+}
+
 cd -- "$build" || exit 1
 if [ "$test_name" = ub-data-missing ]; then
 	run_ub_data_missing
+elif [ "$test_name" = restart ]; then
+	run_restart
 elif [ "$test_name" = ubsave-refused ]; then
 	# Jagged Alliance 2 gets a save that Unfinished Business has just written
 	[ -n "$ub_dir" ] || missing "Unfinished Business data directory, $test_name needs it"

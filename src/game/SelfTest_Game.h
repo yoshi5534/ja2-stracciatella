@@ -26,6 +26,11 @@ namespace SelfTest
 	 * Business, by helicopter in Jagged Alliance 2. */
 	void CheckArrival(int mercs = NUM_HIRED);
 
+	/** The quest to destroy the missiles runs in Unfinished Business only.
+	 * Jagged Alliance 2 has no quest 23, no fact 422 and no state of
+	 * Unfinished Business. */
+	void CheckMainQuest();
+
 	/** What the data hold as the video of the helicopter crash of Unfinished
 	 * Business: tools/selftest.sh puts a broken file there for most tests,
 	 * the test clip for helicrash. With the test clip, SPACE starts the time

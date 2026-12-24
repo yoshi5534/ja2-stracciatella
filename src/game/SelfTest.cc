@@ -24,6 +24,7 @@
 #include "SelfTest_Quotes.h"
 #include "SelfTest_RaulSuicide.h"
 #include "SelfTest_Recruit.h"
+#include "SelfTest_Restart.h"
 #include "SelfTest_Rules.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_Strength.h"
@@ -316,23 +317,6 @@ bool LoadStep()
 		return false;
 	}
 	return guiCurrentScreen == MAP_SCREEN || guiCurrentScreen == GAME_SCREEN;
-}
-
-
-/** The quest to destroy the missiles runs in Unfinished Business only. Jagged
- * Alliance 2 has no quest 23, no fact 422 and no state of Unfinished Business. */
-void CheckMainQuest()
-{
-	if (UB::IsActive())
-	{
-		Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTINPROGRESS, "the quest to destroy the missiles is in progress");
-		Check(GCM->getItem(UB::MORRIS_NOTE_ITEM, ItemSystem::nothrow), "item 336 is Morris' note");
-		return;
-	}
-	Check(!GCM->getItem(UB::MORRIS_NOTE_ITEM, ItemSystem::nothrow), "Jagged Alliance 2 has no item 336");
-	Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTNOTSTARTED, "Jagged Alliance 2 has not started quest 23");
-	Check(gubFact[FACT_FAN_STOPPPED] == 0, "Jagged Alliance 2 has not set fact 422");
-	Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
 }
 
 
@@ -2352,6 +2336,10 @@ constexpr Test TESTS[] = {
 	{ "saveload-prelanding", SaveLoadPrelandingStep },
 	{ "ubsave", UBSaveStep },
 	{ "ubsave-refused", UBSaveRefusedStep },
+	// The four processes of the test restart in tools/selftest.sh. Without
+	// Unfinished Business the save waits for the helicopter to leave.
+	{ "restart-save", RestartSaveStep, 10 * MAX_FRAMES },
+	{ "restart-load", RestartLoadStep },
 	// Waits for the squad to get up after the crash, then enters I10 twice
 	// and I9, with a talk to Betty
 	{ "migration", MigrationStep, 3 * MAX_FRAMES },

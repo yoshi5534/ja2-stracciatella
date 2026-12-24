@@ -7,6 +7,7 @@
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "Faces.h"
+#include "Facts.h"
 #include "FileMan.h"
 #include "Finances.h"
 #include "Game_Clock.h"
@@ -19,6 +20,7 @@
 #include "Handle_UI.h"
 #include "Interface_Dialogue.h"
 #include "Intro.h"
+#include "ItemModel.h"
 #include "JAScreens.h"
 #include "Logger.h"
 #include "Map_Information.h"
@@ -26,6 +28,7 @@
 #include "MessageBoxScreen.h"
 #include "Merc_Hiring.h"
 #include "Overhead.h"
+#include "Quests.h"
 #include "SaveLoadGameStates.h"
 #include "Soldier_Control.h"
 #include "Soldier_Profile.h"
@@ -159,6 +162,21 @@ void SelfTest::CheckArrival(int const expected_mercs)
 		ST::format("ub.version is {}", UB::STATE_VERSION));
 	Check(UB::WasHeliCrashVideoPlayed(), "the crash has had its turn on the intro screen");
 	CheckProgress(44);
+}
+
+
+void SelfTest::CheckMainQuest()
+{
+	if (UB::IsActive())
+	{
+		Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTINPROGRESS, "the quest to destroy the missiles is in progress");
+		Check(GCM->getItem(UB::MORRIS_NOTE_ITEM, ItemSystem::nothrow), "item 336 is Morris' note");
+		return;
+	}
+	Check(!GCM->getItem(UB::MORRIS_NOTE_ITEM, ItemSystem::nothrow), "Jagged Alliance 2 has no item 336");
+	Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTNOTSTARTED, "Jagged Alliance 2 has not started quest 23");
+	Check(gubFact[FACT_FAN_STOPPPED] == 0, "Jagged Alliance 2 has not set fact 422");
+	Check(!g_gameStates.Serialize().contains("\"ub."), "Jagged Alliance 2 has no state of Unfinished Business");
 }
 
 
