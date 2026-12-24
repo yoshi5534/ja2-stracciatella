@@ -940,6 +940,9 @@ void SaveAndLoad()
  * skips as a player can */
 constexpr UINT32 MAX_MS_GREETING = 60000;
 
+/** How long the laptop may take to show Speck's page again */
+constexpr UINT32 MAX_MS_PAGE = 10000;
+
 /** hiring, or with Speck's visits hiring-speck */
 bool gSpeck = false;
 
@@ -951,7 +954,7 @@ bool Step()
 {
 	static enum { START, MERC_SITE, SPECK_INTRO, SPECK_AWAY, SPECK_LAPTOP, SPECK_BACK, MERC_FILES, MERC_BROKE, MERC_CANT_AFFORD, MERC_HIRE, MERC_THANKS, AIM_SITE, SORTED, FACES, MEMBER, CONTACT, HIRE, TERMS, LEAVING, LANDING, WAITING, LOADED, WAITING_AFTER_LOAD,
 		BIGGENS, BIGGENS_QUIET, BIGGENS_DAYS, DISMISS_MAP, DISMISS_CONFIRM, DISMISS_GONE, EAST_CONFIRM, EAST_STAYS, EAST_QUIET, EAST_GONE,
-		SPECK_LEAVING, SPECK_LANDING, SPECK_LOADED, SPECK_LATER, SPECK_LATER_VISIT, SPECK_LATER_FILES, SPECK_LATER_THANKS, LATER_LEAVING, LATER_SETTLING, LATER_ARRIVAL } phase = START;
+		SPECK_LEAVING, SPECK_LANDING, SPECK_LOADED, SPECK_WAITING, SPECK_MAP, SPECK_LATER, SPECK_LATER_VISIT, SPECK_LATER_FILES, SPECK_LATER_THANKS, LATER_LEAVING, LATER_SETTLING, LATER_ARRIVAL } phase = START;
 	static UINT32 end;
 	static UINT32 asked_at = 0;
 	static UINT32 quiet_since = 0;
@@ -1096,6 +1099,7 @@ bool Step()
 			Check(FindSoldierByProfileIDOnPlayerTeam(gMercHired) == nullptr, "M.E.R.C. hires nobody who can't pay the fee");
 			Check(LaptopSaveInfo.iCurrentBalance == INT32(p.uiWeeklySalary) - 1, "M.E.R.C. charges nothing when the money is short");
 			LaptopSaveInfo.iCurrentBalance = gBalance;
+			asked_at = GetJA2Clock();
 			SELFTEST_PHASE(MERC_CANT_AFFORD);
 			return false;
 		}
@@ -1112,8 +1116,10 @@ bool Step()
 			else if (!IsOnPage(LAPTOP_MODE_MERC))
 			{
 				// IsOnPage() would close a message box
+				Check(GetJA2Clock() - asked_at < MAX_MS_PAGE, "the laptop shows Speck's page when the money is short");
 				return false;
 			}
+			asked_at = 0;
 			guiCurrentLaptopMode = LAPTOP_MODE_MERC_FILES;
 			SELFTEST_PHASE(MERC_HIRE);
 			return false;
@@ -1355,7 +1361,8 @@ bool Step()
 			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
 			Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "the player is asked to confirm the dismissal");
 			PressKey(SDLK_RETURN);
-			SELFTEST_PHASE(ub ? EAST_STAYS : EAST_GONE);
+			if (ub) SELFTEST_PHASE(EAST_STAYS);
+			else SELFTEST_PHASE(EAST_GONE);
 			return false;
 
 		case EAST_STAYS:
@@ -1428,11 +1435,26 @@ bool Step()
 			return false;
 
 		case SPECK_LOADED:
-			if (guiCurrentScreen != MAP_SCREEN)
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			// Day 42 as in a game where the player has waited, as hiring
+			// does: the site of M.E.R.C. of Jagged Alliance 2 goes down,
+			// brings new mercs and has other openings by the day
+			end = QuietDaysLater(41);
+			SELFTEST_PHASE(SPECK_WAITING);
+			return false;
+
+		case SPECK_WAITING:
+			if (GetWorldTotalMin() < end)
 			{
-				if (IsSettledIn(GAME_SCREEN)) SetPendingNewScreen(MAP_SCREEN);
+				WarpGameTime(60 * 60, WARPTIME_PROCESS_EVENTS_NORMALLY);
 				return false;
 			}
+			Check(GetWorldDay() >= 42, ST::format("Speck is visited again on day 42 or later, not on day {}", GetWorldDay()));
+			SetPendingNewScreen(MAP_SCREEN);
+			SELFTEST_PHASE(SPECK_MAP);
+			return false;
+
+		case SPECK_MAP:
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			// Jerry has broken the antenna, the transmitter from Betty fixes
 			// it (laptopquest)

@@ -858,7 +858,8 @@ bool HeliCrashStep()
 			if (!IsSettledIn(MAP_SCREEN)) return false;
 			SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
 			frames = 0;
-			SELFTEST_PHASE(phase == MAP ? COMPRESSING : LOADED_COMPRESSING);
+			if (phase == MAP) SELFTEST_PHASE(COMPRESSING);
+			else SELFTEST_PHASE(LOADED_COMPRESSING);
 			return false;
 
 		case COMPRESSING:
@@ -2040,6 +2041,23 @@ bool QuietWeekStep()
 				}
 				Check(next_morning == 1 && other_times == 0,
 					"the attack on the crash site is planned again, once, for the next morning");
+
+				// And it comes: at 7:10 the enemies of H8 set off for the crash
+				// site, once
+				UINT32 const now = GetWorldTotalSeconds();
+				UINT32 const at = GetWorldDayInSeconds() + NUM_SEC_IN_DAY + UB::START_SECTOR_ATTACK_TIME * NUM_SEC_IN_MIN;
+				WarpGameTime(at - now, WARPTIME_PROCESS_EVENTS_NORMALLY);
+				Check(GetWorldTotalSeconds() == at, ST::format("the time has come to 7:10, not {}", GetWorldTotalSeconds() - at));
+				std::vector<GROUP*> attackers;
+				FOR_EACH_GROUP(g)
+				{
+					if (!g->fPlayer) attackers.push_back(g);
+				}
+				Check(attackers.size() == 1 && attackers[0]->ubSector == SGPSector(UB::CRASH_SITE_SECTOR.x + 1, UB::CRASH_SITE_SECTOR.y) &&
+					attackers[0]->ubNext == UB::CRASH_SITE_SECTOR,
+					ST::format("one group of H8 sets off for the crash site at 7:10, not {} groups", attackers.size()));
+				// The battle has tests of its own
+				for (GROUP* const g : attackers) RemoveGroup(*g);
 			}
 			CheckBloodcats();
 
@@ -2296,8 +2314,9 @@ constexpr Test TESTS[] = {
 	{ "mercleaves", MercLeavesStep },
 	// Hires on two sites, waits weeks and lets mercs talk on their way out
 	{ "hiring", HiringStep, 3 * MAX_FRAMES },
-	// Visits Speck four times, lands and loads a game in between
-	{ "hiring-speck", HiringSpeckStep, 2 * MAX_FRAMES },
+	// Visits Speck four times, lands, loads a game and waits 41 days in
+	// between
+	{ "hiring-speck", HiringSpeckStep, 3 * MAX_FRAMES },
 	// Goes through the I.M.P. site page by page, the quiz takes 32 clicks
 	{ "imp", IMPStep, 2 * MAX_FRAMES },
 	{ "emails", EMailsStep },
