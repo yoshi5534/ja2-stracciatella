@@ -329,8 +329,10 @@ mod tests {
 
     #[test]
     fn unfinished_business_dir_should_survive_write() {
-        let mut engine_options = EngineOptions::default();
-        engine_options.unfinished_business_dir = PathBuf::from("/ub");
+        let engine_options = EngineOptions {
+            unfinished_business_dir: PathBuf::from("/ub"),
+            ..Default::default()
+        };
         let temp_dir = write_temp_folder_with_ja2_json(b"{}");
         let ja2json = Ja2Json::from_stracciatella_home(temp_dir.path().join(".ja2"));
 
