@@ -8,6 +8,8 @@
 extern const SOLDIERTYPE* gUITargetSoldier;
 
 INT8    HandleMoveModeInteractiveClick(UINT16 usMapPos);
+void QuickLoadFromTactical();
+void QuickSaveFromTactical();
 BOOLEAN HandleUIReloading(SOLDIERTYPE* pSoldier);
 void TacticalViewPortTouchCallbackTB(MOUSE_REGION* region, UINT32 reason);
 

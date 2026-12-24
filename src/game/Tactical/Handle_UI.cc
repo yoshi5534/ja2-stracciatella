@@ -206,6 +206,7 @@ static BOOLEAN    gfBeginVehicleCursor            = FALSE;
 static UINT16     gsOutOfRangeGridNo              = NOWHERE;
 static UINT8      gubOutOfRangeMerc               = NOBODY;
 static BOOLEAN    gfOKForExchangeCursor           = FALSE;
+static BOOLEAN IsQuickExchangeTargetUnderCursor();
 static UINT32     guiUIInterfaceSwapCursorsTime   = 0;
 INT16             gsJumpOverGridNo                = 0;
 
@@ -372,6 +373,9 @@ static void ClearEvent(UI_EVENT* pUIEvent);
 static void SetUIMouseCursor(void);
 
 
+static void UpdateTouchRepeatAttack();
+
+
 // MAIN TACTICAL UI HANDLER
 ScreenID HandleTacticalUI(void)
 {
@@ -399,6 +403,8 @@ ScreenID HandleTacticalUI(void)
 	gfUIMouseOnValidCatcher = FALSE;
 	gUIValidCatcher = NULL;
 	gfIgnoreOnSelectedGuy = FALSE;
+
+	UpdateTouchRepeatAttack();
 
 	// Set old event value
 	UIEventKind uiNewEvent = guiCurrentEvent;
@@ -596,7 +602,8 @@ ScreenID HandleTacticalUI(void)
 	if ( gTacticalStatus.fAtLeastOneGuyOnMultiSelect )
 	{
 		// If not in MOVE_MODE, CONFIRM_MOVE_MODE, RUBBERBAND_MODE, stop....
-		if ( gCurrentUIMode != MOVE_MODE && gCurrentUIMode != CONFIRM_MOVE_MODE && gCurrentUIMode != RUBBERBAND_MODE && gCurrentUIMode != ADJUST_STANCE_MODE && gCurrentUIMode != TALKCURSOR_MODE && gCurrentUIMode != LOOKCURSOR_MODE )
+		// Scrolling with two fingers (PAN_MODE) keeps the selection
+		if ( gCurrentUIMode != MOVE_MODE && gCurrentUIMode != CONFIRM_MOVE_MODE && gCurrentUIMode != RUBBERBAND_MODE && gCurrentUIMode != ADJUST_STANCE_MODE && gCurrentUIMode != TALKCURSOR_MODE && gCurrentUIMode != LOOKCURSOR_MODE && gCurrentUIMode != PAN_MODE )
 		{
 			ResetMultiSelection( );
 		}
@@ -638,6 +645,8 @@ void UpdateCurrentCursorTarget() {
 void TacticalViewPortMovementCallback(MOUSE_REGION* region, UINT32 reason) {
 	if (reason & MSYS_CALLBACK_REASON_MOVE && !(reason & MSYS_CALLBACK_REASON_LOST_MOUSE)) {
 		RegisterViewPortPointerPosition(region->MouseXPos, region->MouseYPos);
+		// From now on the pointer itself counts
+		ClearManualCursorPos();
 	}
 	// Update cursor state
 	if (reason & MSYS_CALLBACK_REASON_LOST_MOUSE) {
@@ -658,6 +667,14 @@ void TacticalViewPortMovementCallback(MOUSE_REGION* region, UINT32 reason) {
 }
 
 void TacticalViewPortTouchCallback(MOUSE_REGION* region, UINT32 reason) {
+	if (reason & MSYS_CALLBACK_REASON_TFINGER_DWN)
+	{
+		// Touching the tactical view chooses something else. A position that was
+		// set for an earlier target must not be mistaken for the touched one.
+		ForgetTouchAttack();
+		ClearManualCursorPos();
+	}
+
 	UpdateCurrentCursorTarget();
 
 	if (!(gTacticalStatus.uiFlags & INCOMBAT))
@@ -1201,60 +1218,129 @@ static bool UIHandleInteractiveTilesAndItemsOnTerrain(SOLDIERTYPE* pSoldier, INT
  *
  * With a mouse the cursor is still on the target after an attack, so the
  * next attack only needs the usual clicks. With touch input the attack is
- * confirmed with the touch UI button, so afterwards the cursor is below that
+ * confirmed with the touch UI button, so afterwards the finger is on that
  * button and the target had to be tapped again for every single shot.
  * Remember the target of an attack confirmed by touch and, once the attack is
  * over, go back to confirming an attack on it, as long as it is still able to
- * fight and in the same place. */
+ * fight and visible.
+ *
+ * What is remembered is the target itself and which part of it was aimed at,
+ * not a position on the screen: the view may scroll during an attack, and the
+ * target may stagger, fall or change its stance. */
 static SOLDIERTYPE* gpTouchRepeatAttacker = NULL;
 static SOLDIERTYPE* gpTouchRepeatTarget   = NULL;
-static SGPPoint     gTouchRepeatTargetPos = {};
+// Position of the cursor on the target, relative to the size of its sprite
+static FLOAT        gTouchRepeatAimX = 0.5f;
+static FLOAT        gTouchRepeatAimY = 0.5f;
+// The next attack is set up and waits for confirmation
+static bool         gfTouchRepeatAiming = false;
+
+bool IsTouchMoveDestinationBlocked(SOLDIERTYPE const* const sel)
+{
+	GridNo const map_pos = guiCurrentCursorGridNo;
+	if (!sel || map_pos == NOWHERE) return false;
+	if (GetCurInteractiveTile() != NULL || gUIFullTarget != NULL) return false;
+	return UIOKMoveDestination(sel, map_pos) != 1;
+}
+
+
+void ForgetTouchAttack()
+{
+	gpTouchRepeatTarget = NULL;
+	gfTouchRepeatAiming = false;
+}
 
 static void RememberTouchAttack(SOLDIERTYPE* const attacker, SOLDIERTYPE* const target)
 {
-	if (!gfIsUsingTouch || !target || target == attacker || !IsHostileToOurTeam(*target))
-	{
-		gpTouchRepeatTarget = NULL;
-		return;
-	}
+	bool const same_aim = gfTouchRepeatAiming && target == gpTouchRepeatTarget;
+	ForgetTouchAttack();
+	if (!gfIsUsingTouch || !target || target == attacker || !IsHostileToOurTeam(*target)) return;
+
 	gpTouchRepeatAttacker = attacker;
 	gpTouchRepeatTarget   = target;
-	gTouchRepeatTargetPos = GetCursorPos();
+	// Don't derive it from the cursor again, or it would drift with every attack
+	if (same_aim) return;
+
+	INT16 x;
+	INT16 y;
+	GetSoldierScreenPos(target, &x, &y);
+	SGPPoint const cursor = GetCursorPos();
+	FLOAT const w = std::max<INT16>(target->sBoundingBoxWidth,  1);
+	FLOAT const h = std::max<INT16>(target->sBoundingBoxHeight, 1);
+	gTouchRepeatAimX = std::clamp((cursor.iX - x) / w, 0.1f, 0.9f);
+	gTouchRepeatAimY = std::clamp((cursor.iY - y) / h, 0.1f, 0.9f);
+}
+
+// Put the cursor onto the remembered target. Returns false if that target
+// can't be attacked anymore.
+static bool AimAtTouchRepeatTarget()
+{
+	SOLDIERTYPE* const tgt = gpTouchRepeatTarget;
+	if (!gfIsUsingTouch || !tgt ||
+		GetSelectedMan() != gpTouchRepeatAttacker ||
+		!tgt->bActive || !tgt->bInSector || tgt->bLife < OKLIFE ||
+		tgt->bVisible == -1 || tgt->bLevel != gsInterfaceLevel)
+	{
+		return false;
+	}
+
+	INT16 x;
+	INT16 y;
+	GetSoldierScreenPos(tgt, &x, &y);
+	x += static_cast<INT16>(gTouchRepeatAimX * tgt->sBoundingBoxWidth);
+	y += static_cast<INT16>(gTouchRepeatAimY * tgt->sBoundingBoxHeight);
+	if (x < gViewportRegion.RegionTopLeftX || gViewportRegion.RegionBottomRightX < x ||
+		y < gViewportRegion.RegionTopLeftY || gViewportRegion.RegionBottomRightY < y)
+	{ // Not on the screen
+		return false;
+	}
+
+	SetManualCursorPos(SGPPoint{static_cast<UINT16>(x), static_cast<UINT16>(y)});
+	// Showing the touch UI moves the cursor to this position
+	RegisterViewPortPointerPosition(x, y);
+	// The target is known, so don't search for it below the cursor
+	guiCurrentCursorGridNo = tgt->sGridNo;
+	gUIFullTarget          = tgt;
+	guiUIFullTargetFlags   = GetSoldierFindFlags(*tgt);
+	// Otherwise it counts as a new target, which ends the confirmation
+	gUITargetSoldier       = tgt;
+	return true;
 }
 
 // Returns whether a repeat attack is being set up instead of the normal handling
 static bool HandleTouchRepeatAttack(bool const in_action_mode)
 {
-	SOLDIERTYPE* const tgt = gpTouchRepeatTarget;
-	if (!tgt) return false;
-
-	if (!gfIsUsingTouch ||
-		GetSelectedMan() != gpTouchRepeatAttacker ||
-		!tgt->bActive || !tgt->bInSector || tgt->bLife < OKLIFE)
+	if (!gpTouchRepeatTarget || gfTouchRepeatAiming) return false;
+	// Wait until the attack is over
+	if (gTacticalStatus.ubAttackBusyCount > 0) return false;
+	if (!AimAtTouchRepeatTarget())
 	{
-		gpTouchRepeatTarget = NULL;
+		ForgetTouchAttack();
 		return false;
 	}
 
-	// Put the cursor back onto the target
-	SetManualCursorPos(gTouchRepeatTargetPos);
-	UpdateCurrentCursorTarget();
-	if (gUIFullTarget != tgt)
-	{ // The target moved away
-		gpTouchRepeatTarget = NULL;
-		return false;
+	gfTouchRepeatAiming     = in_action_mode;
+	guiPendingOverrideEvent = in_action_mode ? CA_ON_TERRAIN : M_CHANGE_TO_ACTION;
+	return true;
+}
+
+// Keep the cursor on the target until the next attack is confirmed or cancelled
+static void UpdateTouchRepeatAttack()
+{
+	if (!gfTouchRepeatAiming) return;
+	if ((gCurrentUIMode != ACTION_MODE && gCurrentUIMode != CONFIRM_ACTION_MODE) ||
+		!AimAtTouchRepeatTarget())
+	{
+		ForgetTouchAttack();
+		return;
 	}
 
-	if (in_action_mode)
+	// Single events of the action mode are followed by whatever is below the
+	// pointer, but that is the touch UI and not the target
+	if (guiPendingOverrideEvent == I_DO_NOTHING && guiCurrentEvent != CA_ON_TERRAIN)
 	{
-		gpTouchRepeatTarget = NULL;
 		guiPendingOverrideEvent = CA_ON_TERRAIN;
 	}
-	else
-	{
-		guiPendingOverrideEvent = M_CHANGE_TO_ACTION;
-	}
-	return true;
 }
 
 
@@ -3964,7 +4050,8 @@ static ScreenID UIHandleTOnTerrain(UI_EVENT* pUIEvent)
 {
 	INT16 sTargetGridNo;
 
-	ShowTacticalTouchUI(TacticalTouchUIMode::ConfirmMove);
+	// Touch has a button to swap places instead of the alternating cursor
+	ShowTacticalTouchUI(IsQuickExchangeTargetUnderCursor() ? TacticalTouchUIMode::ConfirmTalk : TacticalTouchUIMode::ConfirmMove);
 
 	const SOLDIERTYPE* const sel = GetSelectedMan();
 	if (sel == NULL) return GAME_SCREEN;
@@ -5330,6 +5417,11 @@ static BOOLEAN IsQuickExchangeTargetUnderCursor()
 
 BOOLEAN ValidQuickExchangePosition(void)
 {
+	// With a mouse the cursor alternates between talking and swapping places
+	// every second, which a touch confirmation button cannot follow. Touch
+	// always talks and swaps places with its own button or a double tap.
+	if (gfIsUsingTouch) return FALSE;
+
 	static BOOLEAN fOldOnValidGuy = FALSE;
 	BOOLEAN fOnValidGuy = IsQuickExchangeTargetUnderCursor();
 

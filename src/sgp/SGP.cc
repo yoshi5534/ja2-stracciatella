@@ -387,6 +387,11 @@ int main(int argc, char* argv[])
 
 		////////////////////////////////////////////////////////////
 
+		#ifdef SDL_PLATFORM_IOS
+		// By default SDL ducks the audio of other apps (e.g. a podcast) while the
+		// game plays sound. Mix with them at full volume instead.
+		SDL_SetHint(SDL_HINT_AUDIO_CATEGORY, "ambient");
+		#endif
 		SDL_Init(SDL_INIT_VIDEO);
 
 		// restore output to the console (on windows when built with MINGW)

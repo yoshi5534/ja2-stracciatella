@@ -479,7 +479,15 @@ void RenderTopmostTacticalInterface()
 			INT8 const bZLevel = GetZLevelOfItemPoolGivenStructure(sActionGridNo, level, pStructure);
 			if (AnyItemsVisibleOnLevel(item_pool, bZLevel))
 			{
-				DrawItemPoolList(item_pool, bZLevel, gusMouseXPos, gusMouseYPos);
+				INT16 sX = gusMouseXPos;
+				INT16 sY = gusMouseYPos;
+				if (gfIsUsingTouch)
+				{
+					// The finger last touched the confirm button, so show the
+					// names next to the items instead
+					GetGridNoScreenPos(gfUIOverItemPoolGridNo, level, &sX, &sY);
+				}
+				DrawItemPoolList(item_pool, bZLevel, sX, sY);
 				// ATE: If over items, remove locator....
 				RemoveFlashItemSlot(item_pool);
 			}

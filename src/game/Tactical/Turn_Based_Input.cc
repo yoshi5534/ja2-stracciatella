@@ -1149,30 +1149,28 @@ void GetPolledKeyboardInput(UIEventKind* puiNewEvent)
 
 	}
 
-	if (_KeyDown(SDLK_DELETE) || gfTouchShowCover)
+	if (_KeyDown(SDLK_DELETE))
 	{
-		if (_KeyDown(SDLK_DELETE)) DisplayCoverOfSelectedGridNo();
-		else DisplayCoverOfGridNo(GetTouchDisplayGridNo());
+		DisplayCoverOfSelectedGridNo( );
 
 		fDeleteDown = TRUE;
 	}
 
-	if (!_KeyDown(SDLK_DELETE) && !gfTouchShowCover && fDeleteDown)
+	if (!_KeyDown(SDLK_DELETE) && fDeleteDown)
 	{
 		RemoveCoverOfSelectedGridNo();
 
 		fDeleteDown = FALSE;
 	}
 
-	if ((_KeyDown(SDLK_END) && !_KeyDown(SHIFT)) || gfTouchShowLineOfSight)
+	if (_KeyDown(SDLK_END) && !_KeyDown(SHIFT))
 	{
-		if (_KeyDown(SDLK_END)) DisplayGridNoVisibleToSoldierGrid();
-		else DisplayGridNoVisibleToSoldierAtGridNo(GetTouchDisplayGridNo());
+		DisplayGridNoVisibleToSoldierGrid( );
 
 		fEndDown = TRUE;
 	}
 
-	if (!_KeyDown(SDLK_END) && !gfTouchShowLineOfSight && fEndDown)
+	if (!_KeyDown(SDLK_END) && fEndDown)
 	{
 		RemoveVisibleGridNoAtSelectedGridNo();
 
@@ -1283,9 +1281,17 @@ void TacticalViewPortTouchCallbackTB(MOUSE_REGION* region, UINT32 reason) {
 					} else if (gCurrentUIMode == MOVE_MODE) {
 						if ( !HandleCheckForExitArrowsInput(TRUE) )
 						{
-							// If we went up in movement mode, change to confirm movement mode
-							gfPlotNewMovement = TRUE;
-							guiPendingOverrideEvent = C_WAIT_FOR_CONFIRM;
+							if (IsTouchMoveDestinationBlocked(selected))
+							{
+								// Stay in movement mode, it marks the tile as not reachable
+								HideTacticalTouchUI();
+							}
+							else
+							{
+								// If we went up in movement mode, change to confirm movement mode
+								gfPlotNewMovement = TRUE;
+								guiPendingOverrideEvent = C_WAIT_FOR_CONFIRM;
+							}
 						}
 					}
 					break;
@@ -1931,11 +1937,7 @@ static void HandleModAlt(UINT32 const key, UIEventKind* const new_event)
 		}
 
 		case 'l':
-			if (!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV))
-			{
-				LeaveTacticalScreen(GAME_SCREEN);
-				DoQuickLoad();
-			}
+			QuickLoadFromTactical();
 			break;
 
 		case 'm':
@@ -1963,19 +1965,7 @@ static void HandleModAlt(UINT32 const key, UIEventKind* const new_event)
 			break;
 
 		case 's':
-			if (!fDisableMapInterfaceDueToBattle && !(gTacticalStatus.uiFlags & ENGAGED_IN_CONV))
-			{
-				if (CanGameBeSaved())
-				{
-					guiPreviousOptionScreen = GAME_SCREEN;
-					DoQuickSave();
-				}
-				else
-				{
-					// Display a message saying the player cannot save now
-					DoMessageBox(MSG_BOX_BASIC_STYLE, zNewTacticalMessages[TCTL_MSG__IRON_MAN_CANT_SAVE_NOW], GAME_SCREEN, MSG_BOX_FLAG_OK, 0, 0);
-				}
-			}
+			QuickSaveFromTactical();
 			break;
 
 		case 'z': // Toggle squad's stealth mode
@@ -3125,6 +3115,32 @@ void HandleHandCursorClick(UINT16 const map_pos, UIEventKind* const new_event)
 			SoldierPickupItem(s, -1, action_gridno, 0);
 			*new_event = A_CHANGE_TO_MOVE;
 		}
+	}
+}
+
+
+void QuickLoadFromTactical()
+{
+	if (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) return;
+
+	LeaveTacticalScreen(GAME_SCREEN);
+	DoQuickLoad();
+}
+
+
+void QuickSaveFromTactical()
+{
+	if (fDisableMapInterfaceDueToBattle || gTacticalStatus.uiFlags & ENGAGED_IN_CONV) return;
+
+	if (CanGameBeSaved())
+	{
+		guiPreviousOptionScreen = GAME_SCREEN;
+		DoQuickSave();
+	}
+	else
+	{
+		// Display a message saying the player cannot save now
+		DoMessageBox(MSG_BOX_BASIC_STYLE, zNewTacticalMessages[TCTL_MSG__IRON_MAN_CANT_SAVE_NOW], GAME_SCREEN, MSG_BOX_FLAG_OK, 0, 0);
 	}
 }
 

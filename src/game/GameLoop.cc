@@ -28,6 +28,7 @@
 #include "GameMode.h"
 #include "FPS.h"
 #include "Logger.h"
+#include "SGPFile.h"
 
 #include <string_theory/format>
 #include <string_theory/string>
@@ -39,6 +40,41 @@ ScreenID guiCurrentScreen = ERROR_SCREEN; // XXX TODO001A had no explicit initia
 ScreenID guiPendingScreen = NO_PENDING_SCREEN;
 
 static BOOLEAN gfCheckForFreeSpaceOnHardDrive = FALSE;
+
+// Write the details of a crash next to the emergency savegame. On devices
+// without a console (iOS, Android) the log is otherwise hard to get at.
+// Returns the file name, or an empty string if it could not be written.
+static ST::string WriteCrashLog(std::exception const& e, char const* what, ST::string const& success, char const* attach)
+{
+	static ST::string const filename = "crashlog-latest.txt";
+	try
+	{
+		ST::string const text = ST::format(
+			"JA2 Stracciatella crash log\n"
+			"Version: {} ({})\n"
+			"Current screen: {}\n"
+			"Pending screen: {}\n"
+			"Previous option screen: {}\n"
+			"\n"
+			"Exception:\n"
+			"{}\n"
+			"\n"
+			"Emergency {} {}.{}\n",
+			g_version_label, g_version_number,
+			static_cast<int>(guiCurrentScreen),
+			static_cast<int>(guiPendingScreen),
+			static_cast<int>(guiPreviousOptionScreen),
+			e.what(), what, success, attach);
+		AutoSGPFile f(GCM->saveGameFiles()->openForWriting(filename, true));
+		f->write(text.c_str(), text.size());
+		return filename;
+	}
+	catch (std::exception const& logException)
+	{
+		SLOGE("Failed to write crash log: {}", logException.what());
+	}
+	return ST::string();
+}
 
 // The InitializeGame function is responsible for setting up all data and Gaming Engine
 // tasks which will run the game
@@ -234,29 +270,43 @@ catch (std::exception const& e)
 
 	if (guiCurrentScreen != MAINMENU_SCREEN)
 	{
-		if (gfEditMode && GameMode::getInstance()->isEditorMode())
+		// The game is in an unknown state, saving may fail as well. Report
+		// that instead of losing the original error.
+		try
 		{
-			what = "map";
-			if (SaveWorldAbsolute("error.dat"))
+			if (gfEditMode && GameMode::getInstance()->isEditorMode())
 			{
-				success = "succeeded (error.dat)";
-				attach = " Do not forget to attach the map.";
+				what = "map";
+				if (SaveWorldAbsolute("error.dat"))
+				{
+					success = "succeeded (error.dat)";
+					attach = " Do not forget to attach the map.";
+				}
+			}
+			else
+			{
+				what = "savegame";
+				auto saveName = GetErrorSaveName();
+				if (SaveGame(saveName, "error savegame"))
+				{
+					success = ST::format("succeeded ({}.sav)", saveName);
+					attach = " Do not forget to attach the savegame.";
+				}
 			}
 		}
-		else
+		catch (std::exception const& saveException)
 		{
-			what = "savegame";
-			auto saveName = GetErrorSaveName();
-			if (SaveGame(saveName, "error savegame"))
-			{
-				success = ST::format("succeeded ({}.sav)", saveName);
-				attach = " Do not forget to attach the savegame.";
-			}
+			success = ST::format("failed ({})", saveException.what());
 		}
 	}
+
+	ST::string const crashLog = WriteCrashLog(e, what, success, attach);
+	ST::string const crashLogStatus = crashLog.empty()
+		? ST::string("The crash log could not be written.")
+		: ST::format("Crash log written to {}.", crashLog);
 	ST::string msg = ST::format(
-		"{}\nCreating an emergency {} {}.\nPlease report this error with a description of the circumstances. {}",
-		e.what(), what, success, attach
+		"{}\nCreating an emergency {} {}.\n{}\nPlease report this error with a description of the circumstances. {}",
+		e.what(), what, success, crashLogStatus, attach
 	);
 	throw std::runtime_error(msg.c_str());
 }

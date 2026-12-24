@@ -24,6 +24,7 @@
 #include "Input.h"
 #include "Handle_UI.h"
 #include "RenderWorld.h"
+#include "Soldier_Find.h"
 #include "Cursors.h"
 #include "Font_Control.h"
 #include "Render_Dirty.h"
@@ -4171,6 +4172,14 @@ static void ItemPopupFullRegionCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iRe
 {
 	if ( InItemStackPopup( ) )
 	{
+		if (gfIsUsingTouch && gpItemPointer == NULL)
+		{
+			// Touch has no right click, so a tap next to the items closes the
+			// popup, as the right click does
+			DeleteItemStackPopup( );
+			fTeamPanelDirty = TRUE;
+			return;
+		}
 		// End stack popup and retain pointer
 		EndItemStackPopupWithItemInHand( );
 	}
@@ -4324,6 +4333,12 @@ void InitializeItemPickupMenu(SOLDIERTYPE* const pSoldier, INT16 const sGridNo, 
 	// First get mouse xy screen location
 	INT16 sX = gusMouseXPos;
 	INT16 sY = gusMouseYPos;
+	if (gfIsUsingTouch && sGridNo != NOWHERE)
+	{
+		// The finger last touched the confirm button, so open the menu next to
+		// the items instead
+		GetGridNoScreenPos(sGridNo, pSoldier->bLevel, &sX, &sY);
+	}
 
 	// CHECK FOR LEFT/RIGHT
 	if (sX + menu.sWidth > SCREEN_WIDTH)

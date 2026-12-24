@@ -4,6 +4,7 @@
 #include "RenderWorld.h"
 #include "Soldier_Control.h"
 #include "Animation_Control.h"
+#include "Cursor_Control.h"
 #include "Animation_Data.h"
 #include "Isometric_Utils.h"
 #include "Interface.h"
@@ -135,8 +136,9 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 			SGPRect soldier_rect;
 			GetSoldierScreenRect(&s, &soldier_rect);
 
-			INT16 const screen_x = gusMouseXPos;
-			INT16 const screen_y = gusMouseYPos;
+			auto  const cursor   = GetCursorPos();
+			INT16 const screen_x = cursor.iX;
+			INT16 const screen_y = cursor.iY;
 
 			bool in_screen_rect = IsPointInScreenRect(screen_x, screen_y, soldier_rect);
 
