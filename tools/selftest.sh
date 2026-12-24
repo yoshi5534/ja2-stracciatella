@@ -34,9 +34,10 @@ missing() {
 	exit 77
 }
 
-# tools/check-package.sh with packages built here: one in order, one without
-# the mod, one with original data, one with a foreign file in the mod, and an
-# AppImage in order. Needs neither a game build nor game data, only zip.
+# tools/check-package.sh with packages built here: one in order (with the
+# editor.slf, empty.slf and test clip that packages hold), one without the mod,
+# ones with original data (a video, Data-UB, a .smk, a .slf), one with a
+# foreign file in the mod, and an AppImage in order. Needs neither a game build nor game data, only zip.
 run_check_package() {
 	local script tmp_root home status expected name
 	script=$(abs_dir "$(dirname -- "$0")")/check-package.sh
@@ -56,10 +57,14 @@ run_check_package() {
 		done
 		(cd -- "$dir" && zip -qr "$zip" .) || exit 1
 	}
-	make_zip good mods/unfinished-business/manifest.json mods/unfinished-business/data/x.json
+	make_zip good mods/unfinished-business/manifest.json mods/unfinished-business/data/x.json \
+		externalized/editor.slf unittests/data/empty.slf unittests/video/testclip.mpg
 	make_zip no-mod mods/other/manifest.json
 	make_zip video mods/unfinished-business/manifest.json mods/unfinished-business/data/x.json intro/intro.mpg
 	make_zip foreign mods/unfinished-business/manifest.json mods/unfinished-business/data/MAPS.SLF
+	make_zip data-ub mods/unfinished-business/manifest.json Data-UB/readme.json
+	make_zip smk mods/unfinished-business/manifest.json Data/Intro/Rebel_cr.SMK
+	make_zip slf mods/unfinished-business/manifest.json Data/MAPS.SLF
 	# An AppImage that unpacks the mod, given with a relative path as in the CI
 	cat > "$home/good.AppImage" <<-'EOF'
 	#!/usr/bin/env bash
@@ -69,7 +74,7 @@ run_check_package() {
 	EOF
 	chmod +x "$home/good.AppImage" || exit 1
 
-	for name in good:0 no-mod:1 video:1 foreign:1 usage:2 appimage:0; do
+	for name in good:0 no-mod:1 video:1 foreign:1 data-ub:1 smk:1 slf:1 usage:2 appimage:0; do
 		expected=${name#*:}
 		name=${name%:*}
 		if [ "$name" = usage ]; then

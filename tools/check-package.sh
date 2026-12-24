@@ -4,8 +4,11 @@
 #
 # Fails if mods/unfinished-business/manifest.json is missing, if a file under
 # mods/unfinished-business/ ends in something else than .json or .lua, or if
-# any file ends in .bik or is named intro.mpg or missileending.mpg (the videos
-# of Unfinished Business, also converted). Names are compared without case.
+# any file is original data: a .bik or .smk video, intro.mpg or
+# missileending.mpg (the videos of Unfinished Business, also converted),
+# anything in a folder Data-UB, or a .slf other than editor.slf (built by
+# release builds) and empty.slf (test data). Names are compared without case.
+# Runs with bash 3.2 (macOS).
 #
 # Exit code: 0 = in order, 1 = failed, 2 = wrong call
 
@@ -16,16 +19,18 @@ if [ $# -ne 1 ]; then
 	exit 2
 fi
 package=$1
+lower_package=$(printf '%s' "$package" | tr '[:upper:]' '[:lower:]')
 
 # One path per line, relative to the root of the package
 list_files() {
-	case ${package,,} in
+	case $lower_package in
 		*.zip|*.apk)
 			unzip -Z1 -- "$package" | grep -v '/$'
 			;;
 		*.appimage)
 			local tmp status appimage
-			appimage=$(realpath -- "$package") && tmp=$(mktemp -d) || return 1
+			appimage=$(cd -- "$(dirname -- "$package")" && pwd)/$(basename -- "$package") &&
+				tmp=$(mktemp -d) || return 1
 			(cd -- "$tmp" && "$appimage" --appimage-extract > /dev/null) &&
 				(cd -- "$tmp/squashfs-root" && find . \( -type f -o -type l \) | sed 's|^\./||')
 			status=$?
@@ -38,7 +43,7 @@ list_files() {
 if [ -d "$package" ]; then
 	files=$(cd -- "$package" && find . \( -type f -o -type l \) | sed 's|^\./||') || exit 1
 elif [ -f "$package" ]; then
-	case ${package,,} in
+	case $lower_package in
 		*.zip|*.apk|*.appimage) ;;
 		*)
 			echo "Not a .zip, .apk, .AppImage or folder: $package" >&2
@@ -64,8 +69,11 @@ while IFS= read -r file; do
 	[ -n "$file" ] && fail "not a .json or .lua file in the mod: $file"
 done < <(grep -iE '(^|/)mods/unfinished-business/' <<< "$files" | grep -viE '\.(json|lua)$')
 while IFS= read -r file; do
-	[ -n "$file" ] && fail "original data of Unfinished Business: $file"
-done < <(grep -iE '\.bik$|(^|/)(intro|missileending)\.mpg$' <<< "$files")
+	[ -n "$file" ] && fail "original game data: $file"
+done < <({
+	grep -iE '\.(bik|smk)$|(^|/)(intro|missileending)\.mpg$|(^|/)data-ub/' <<< "$files"
+	grep -iE '\.slf$' <<< "$files" | grep -viE '(^|/)data-ub/' | grep -viE '(^|/)(editor|empty)\.slf$'
+})
 
 if [ -n "$failed" ]; then
 	exit 1

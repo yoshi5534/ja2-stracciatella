@@ -183,6 +183,10 @@ jobs:
       run: |
         curl --proto '=https' --tlsv1.2 -sSfL https://sh.rustup.rs | sh -s -- -y --default-toolchain=$(cat ./min-rust-version)
 
+    - name: Test the package check
+      shell: bash
+      run: tools/selftest.sh . - - check-package
+
     - name: Run cargo fmt
       shell: bash
       working-directory: ./rust
@@ -195,7 +199,7 @@ jobs:
 
   mac:
     if: github.event_name == 'workflow_dispatch' && inputs.macos
-    name: macOS ${{ inputs.mac_runner }}
+    name: macOS (on request)
     runs-on: ${{ inputs.mac_runner }}
     steps:
     - name: Checkout

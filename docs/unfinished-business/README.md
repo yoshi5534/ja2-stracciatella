@@ -774,9 +774,11 @@ Bink-Decoder fehlen.
 tools/selftest.sh $BUILD - - check-package
 ```
 
-Braucht keine Spieldaten und keinen Build, nur `zip`. Der Fall baut im temporären `HOME` vier ZIPs
-und prüft `tools/check-package.sh` damit: eines in Ordnung (Exit-Code 0), eines ohne die Mod, eines
-mit `intro/intro.mpg` und eines mit einer fremden Datei in der Mod (je 1), dazu ein Skript, das sich
+Braucht keine Spieldaten und keinen Build, nur `zip`; der Job `lint` der CI führt ihn aus. Der Fall
+baut im temporären `HOME` sieben ZIPs und prüft `tools/check-package.sh` damit: eines in Ordnung,
+mit `editor.slf`, `empty.slf` und dem Testclip `testclip.mpg` (Exit-Code 0), eines ohne die Mod,
+eines mit `intro/intro.mpg`, eines mit einer fremden Datei in der Mod, eines mit einem Ordner
+`Data-UB`, eines mit einer `.smk` und eines mit `Data/MAPS.SLF` (je 1), dazu ein Skript, das sich
 wie ein AppImage mit der Mod entpacken lässt und mit relativem Pfad geprüft wird (0), und der Aufruf
 ohne Argument (2).
 
@@ -793,13 +795,15 @@ bisher nur für `master`, `nightly`, Tags und Pull Requests.
 | `Linux` | ubuntu-22.04 | Build mit gcc 10 und der Rust-Version aus `min-rust-version`, `cargo test`, `ja2 -unittests` (die UB-Tests, die Originaldaten brauchen, überspringen sich), `ja2-launcher -help`, AppImage |
 | `Linux mingw64` | ubuntu-24.04 | Build für Windows mit mingw64, ZIP |
 | `Android` | ubuntu-22.04 | APK (Debug, ohne Signaturschlüssel) |
-| `lint` | ubuntu-latest | `cargo fmt --check` und `cargo clippy --all-targets --all-features -- -D warnings` |
+| `lint` | ubuntu-latest | Selbsttest `check-package`, `cargo fmt --check` und `cargo clippy --all-targets --all-features -- -D warnings` |
 | `mac` | wählbar | nur von Hand mit `macos` an, Runner über `mac_runner` (`macos-15`, `macos-15-intel`, `macos-latest`, `macos-14`); Build, Tests, Bundle |
 
 Build und Tests übernehmen die unveränderten Skripte `.ci/ci-setup.sh` und `.ci/ci-build.sh`.
 Danach prüft `tools/check-package.sh` jedes Paket (AppImage, ZIP, APK): Die Mod
 `unfinished-business` mit `manifest.json` muss darin sein, in ihr nur `.json`- und `.lua`-Dateien,
-und nirgends Originaldaten von UB (`.bik`, `intro.mpg`, `missileending.mpg`). Die Pakete liegen
+und nirgends Originaldaten (`.bik`, `.smk`, `intro.mpg`, `missileending.mpg`, ein Ordner `Data-UB`,
+eine `.slf` außer `editor.slf` und `empty.slf`). Die Prüfung läuft auch mit der Bash 3.2 von macOS.
+Die Pakete liegen
 als Artefakte `ub artifacts <Job>` am Lauf (etwa „ub artifacts Linux mingw64“); veröffentlicht wird
 nichts. macOS läuft nicht von selbst, weil die macOS-Runner für den Fork oft keine Kapazität haben;
 ein Lauf, der nach 15 Minuten noch keinen Runner hat, wird abgebrochen.
