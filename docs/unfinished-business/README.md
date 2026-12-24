@@ -599,6 +599,37 @@ tools/selftest.sh $BUILD $JA2 - biggens-bombs
 Daten fehlen. Jeder Test darf höchstens 300 Sekunden laufen. `sectors` und `sectors-hard` brauchen
 je etwa anderthalb Minuten.
 
+### Touch-Modus
+
+Mit `SELFTEST_TOUCH=1` läuft ein Test im Touch-Modus (das Skript setzt `JA2_SELFTEST_TOUCH=1` und
+schreibt `touch only` in die Ausgabe): Jede Eingabe an den geprüften Stellen ist ein Fingertipp
+(`FingerDown`/`FingerUp`) in die Mitte des Knopfs oder der Fläche, statt einer Taste, eines direkten
+Rückrufs oder einer gesetzten Antwort des Meldungsfensters, und eine Taste lässt den Test scheitern
+(„touch only: the test pressed key …“). Prüfungen, die nur Tasten betreffen (Strg+L, LEERTASTE, ESC
+und RÜCKTASTE in `ending`, M, Alt+S, Alt+L und O in `crashscene`), laufen dann nicht; `mainmenu`
+tippt zusätzlich auf „New Game“ und erwartet die Optionen eines neuen Spiels, `crashscene` tippt,
+solange jemand liegt, ins Sichtfeld und auf Speichern und Laden der Touch-Leiste (kein anderer
+Bildschirm, kein `UBQuickSave`). Sprüche werden auch im Touch-Modus übersprungen. `jerrymap`
+speichert und lädt dort ohne Alt+S/Alt+L (das ist nicht Gegenstand der Prüfung). Die UB-eigenen
+Bildschirme laufen so:
+
+```sh
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB mainmenu
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB helicrash
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB crashscene
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB jerrymap
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB laptopquest
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB recruit
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB tex
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB quotes
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB morris
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB controlpanel
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB missileswitch
+SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB ending
+```
+
+`complexwalk` (Ladebilder der Treppen) braucht keine Eingabe und läuft nicht im Touch-Modus.
+
 ### Test des Umwandlungsskripts
 
 ```sh

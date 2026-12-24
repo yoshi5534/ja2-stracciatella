@@ -52,10 +52,12 @@ using SelfTest::FinanceRecordsSince;
 using SelfTest::HeliCrashVideo;
 using SelfTest::HireMercs;
 using SelfTest::IsSettledIn;
+using SelfTest::IsTouchOnly;
 using SelfTest::Land;
 using SelfTest::SelectMerc;
 using SelfTest::SkipLine;
 using SelfTest::StartNewGame;
+using SelfTest::TapBoxButton;
 using SelfTest::TalkIsOver;
 using SelfTest::TalkMenuWaits;
 using SelfTest::gQuotes;
@@ -311,7 +313,8 @@ void Answer(MessageBoxFlags const flags, ST::string const& text, MessageBoxRetur
 	Check(gMsgBox.usFlags == flags, ST::format("{} is a box with the flags {}, not {}", what, int(flags), int(gMsgBox.usFlags)));
 	Check(!gBoxes.empty() && gBoxes.back() == text, ST::format("{} says \"{}\", not \"{}\"", what, text,
 		gBoxes.empty() ? ST::string() : gBoxes.back()));
-	gMsgBox.bHandled = answer;
+	if (IsTouchOnly()) TapBoxButton(answer);
+	else gMsgBox.bHandled = answer;
 }
 
 
@@ -651,7 +654,12 @@ bool UBFeeStep()
 				clicked = true;
 				return false;
 			}
-			if (guiCurrentScreen == MSG_BOX_SCREEN) gMsgBox.bHandled = MSG_BOX_RETURN_YES;
+			if (guiCurrentScreen == MSG_BOX_SCREEN)
+			{
+				// One tap on each box, once it is up
+				if (!IsTouchOnly()) gMsgBox.bHandled = MSG_BOX_RETURN_YES;
+				else if (IsSettledIn(MSG_BOX_SCREEN)) TapBoxButton(MSG_BOX_RETURN_YES);
+			}
 			if (frames < TALK_FRAMES || !TalkIsOver())
 			{
 				SkipLine();

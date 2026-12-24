@@ -6,6 +6,9 @@
 # removed afterwards. SELFTEST_TMP changes where that directory is created.
 # The game log of a failed test stays there, as <test>-<date>.log.
 #
+# SELFTEST_TOUCH=1 runs the test in touch mode (JA2_SELFTEST_TOUCH=1): every
+# input is a tap, and a key pressed by the test fails it.
+#
 # Exit code: 0 = passed, 1 = failed, 77 = data missing
 
 set -u
@@ -41,6 +44,12 @@ test_name=$4
 save=${5:-}
 if [ -n "$save" ] && [ ! -f "$save" ]; then
 	missing "savegame: $save"
+fi
+
+touch_only=
+if [ "${SELFTEST_TOUCH:-}" = 1 ]; then
+	touch_only=1
+	echo "SELFTEST $test_name: touch only"
 fi
 
 tmp_root=${SELFTEST_TMP:-$build/selftest-tmp}
@@ -112,7 +121,7 @@ fi
 run_test() {
 	HOME=$home TMPDIR=$home/tmp \
 		SDL_VIDEO_DRIVER=offscreen SDL_AUDIO_DRIVER=dummy \
-		JA2_SELFTEST=$1 JA2_SELFTEST_SAVE=$save_name JA2_SELFTEST_ISOLATED=1 \
+		JA2_SELFTEST=$1 JA2_SELFTEST_SAVE=$save_name JA2_SELFTEST_ISOLATED=1 JA2_SELFTEST_TOUCH=$touch_only \
 		timeout -k 10 300 ./ja2 > "$home/output.txt" 2>&1
 	local status=$?
 

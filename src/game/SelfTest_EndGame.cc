@@ -114,27 +114,6 @@ constexpr int MAX_FRAMES_FOR_TAP = 10;
 /** A tap ends a line only once it has lasted this long
  * (InternalShutupaYoFace without force) */
 constexpr UINT32 MIN_MS_BEFORE_TAP = 500;
-/** Where the face of the merc who talks pops up in tactical, as
- * HandleTacticalSpeechUI places it with gFacePopupMouseRegion */
-constexpr int FACE_POPUP_X = 10;
-constexpr int FACE_POPUP_Y = 20;
-constexpr int FACE_POPUP_W = 99;
-constexpr int FACE_POPUP_H = 98;
-
-
-/** A finger taps the middle of the face that pops up, as on a touch screen */
-void TapTalkingFace()
-{
-	SDL_TouchFingerEvent e{};
-	e.touchID = 1;
-	e.fingerID = 1;
-	e.x = FACE_POPUP_X + FACE_POPUP_W / 2;
-	e.y = FACE_POPUP_Y + FACE_POPUP_H / 2;
-	FingerDown(&e);
-	FingerUp(&e);
-}
-
-
 /** The line said last, or being said */
 UB::GoodbyeLine LastLine()
 {
@@ -201,25 +180,9 @@ size_t CreditsRows(char const* const file = BINARYDATADIR "/credits.edt")
 constexpr UINT32 MAX_MS_FOR_CREDITS_TAP = 5000;
 
 
-/** Where TapCredits() taps: left of the faces, where the rows scroll */
-constexpr int CREDITS_TAP_X = 100;
-constexpr int CREDITS_TAP_Y = 240;
 /** Frames the credits stay open after a mouse click, in which they would
  * have closed had the click counted as a tap */
 constexpr int FRAMES_AFTER_CREDITS_CLICK = 10;
-
-
-/** A finger taps the credits left of the faces, where their rows scroll */
-void TapCredits()
-{
-	SDL_TouchFingerEvent e{};
-	e.touchID = 1;
-	e.fingerID = 1;
-	e.x = STD_SCREEN_X + CREDITS_TAP_X;
-	e.y = STD_SCREEN_Y + CREDITS_TAP_Y;
-	FingerDown(&e);
-	FingerUp(&e);
-}
 
 
 /** The mouse clicks the credits where TapCredits() taps */
@@ -331,7 +294,7 @@ public:
 
 			case AFTER_ESC:
 				// The tap comes in the next frame
-				if (r.no_laptop && way_ == CreditsWay::TapTwice) return false;
+				if (r.no_laptop && IsTapping()) return false;
 				Check(!r.no_laptop, ST::format("{} in NOLAPTOP.EDT goes on with credits.edt {}", Skipping(), when_));
 				// Until credits.edt has read its first row, which is row 0
 				if (r.record == CREDITS_NOTHING_READ) return false;
@@ -348,10 +311,10 @@ public:
 	}
 
 private:
-	/** ESC, or a tap as on a touch screen */
+	/** ESC, or a tap as on a touch screen, and in touch mode always a tap */
 	void Skip() const
 	{
-		if (way_ == CreditsWay::TapTwice)
+		if (IsTapping())
 		{
 			TapCredits();
 		}
@@ -361,9 +324,14 @@ private:
 		}
 	}
 
+	bool IsTapping() const
+	{
+		return way_ == CreditsWay::TapTwice || IsTouchOnly();
+	}
+
 	char const* Skipping() const
 	{
-		return way_ == CreditsWay::TapTwice ? "a tap" : "ESC";
+		return IsTapping() ? "a tap" : "ESC";
 	}
 
 	void Leave()
@@ -380,42 +348,6 @@ private:
 	UINT32 since_ = 0;
 	bool last_row_read_ = false;
 };
-
-
-/** A finger taps the middle of the button, as on a touch screen */
-void TapButton(GUI_BUTTON const& b)
-{
-	SDL_TouchFingerEvent e{};
-	e.touchID = 1;
-	e.fingerID = 1;
-	e.x = b.X() + b.W() / 2;
-	e.y = b.Y() + b.H() / 2;
-	FingerDown(&e);
-	FingerUp(&e);
-}
-
-
-/** The button that shows the text, nullptr if there is none */
-GUI_BUTTON* ButtonWithText(ST::string const& text)
-{
-	for (GUI_BUTTON* const b : ButtonList)
-	{
-		if (b && ST::string::from_utf32(b->codepoints.data(), b->codepoints.size()) == text) return b;
-	}
-	return nullptr;
-}
-
-
-/** The button of the notice of new mail in the laptop, the only one above
- * the mask of the notice, nullptr if there is none */
-GUI_BUTTON* NewMailNoticeButton()
-{
-	for (GUI_BUTTON* const b : ButtonList)
-	{
-		if (b && b->Area.PriorityLevel == MSYS_PRIORITY_HIGHEST - 2) return b;
-	}
-	return nullptr;
-}
 
 
 bool IsInComplex(SGPSector const& sector)
@@ -766,6 +698,9 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 	static UINT32 first_line_at = 0;
 	static std::vector<UB::GoodbyeLine> expected;
 	static int goodbyes_done = 0;
+	// In touch mode the test taps instead of the keys, and the checks of the
+	// keys alone do not run
+	bool const touch = IsTouchOnly();
 	// The second time SPACE, ESC and BACKSPACE are pressed in the first line
 	static bool keys = false;
 	// Ctrl+L, the load shortcut, is pressed in the wait in K16 and, the
@@ -783,8 +718,8 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 	// it have been checked
 	static bool mails_checked = false;
 	// The test 'ending' leaves the laptop at the end by its power button, as
-	// on a touch screen, the others by ESC
-	bool const power_button = data == EndingVideoData::Broken;
+	// on a touch screen, the others by ESC, but not in touch mode
+	bool const power_button = data == EndingVideoData::Broken || touch;
 	static CreditsWatch credits;
 	// The credits came once from the main menu
 	static bool menu_credits = false;
@@ -869,7 +804,8 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			visits = GetFinalSectorVisits();
 			escaped = false;
 			seen = {};
-			PressKey(SDLK_RETURN);
+			if (touch) TapBoxButton(MSG_BOX_RETURN_YES);
+			else PressKey(SDLK_RETURN);
 			frames = 0;
 			SELFTEST_PHASE(WAITING);
 			return false;
@@ -891,7 +827,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			CheckLockedDuringTheEnd("during the end", video);
 			// The keys come before the intro screen handles its first frame,
 			// when no video has opened yet
-			if (second && !video && !escaped && guiPendingScreen == INTRO_SCREEN && guiCurrentScreen != INTRO_SCREEN)
+			if (second && !video && !touch && !escaped && guiPendingScreen == INTRO_SCREEN && guiCurrentScreen != INTRO_SCREEN)
 			{
 				PressKey(SDLK_SPACE);
 				PressKey(SDLK_ESCAPE);
@@ -899,7 +835,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			}
 			WatchTheVideo(seen, second);
 			if (guiCurrentScreen != GAME_SCREEN || gWorldSector != UB::FINAL_SECTOR) return false;
-			Check(escaped == (second && !video), "SPACE and ESC are pressed on the first frame of the intro");
+			Check(escaped == (second && !video && !touch), "SPACE and ESC are pressed on the first frame of the intro");
 			CheckVideoSeen(seen, video, second);
 			Check(UB::LoadMainQuestState().ending == UB::Ending::Running, "the end runs");
 			Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTDONE, "the quest to destroy the missiles stays done");
@@ -952,7 +888,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			{
 				Check(!UB::AreGoodbyesUnderway(), ST::format("the goodbyes wait for 2 s in K16 {}", when));
 				// Once K16 has faded in, the load shortcut does nothing
-				if (!load_in_wait && gfDisableRegionActive)
+				if (!touch && !load_in_wait && gfDisableRegionActive)
 				{
 					PressKey(SDLK_L, SDL_KMOD_CTRL);
 					load_in_wait = true;
@@ -982,7 +918,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			}
 			else if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking && first_line_at != 0)
 			{
-				if (second && !keys)
+				if (second && !keys && !touch)
 				{
 					// BACKSPACE stops a line in tactical, SPACE and ESC do
 					// nothing while the interface is locked
@@ -1004,15 +940,20 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 						tap_frames = 0;
 						tap = TAPPED;
 					}
+					else if (touch && LastLine() == gLines.front())
+					{
+						// Without the keys the first goodbye is skipped
+						InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+					}
 				}
-				else if (!second && !load_in_line)
+				else if (!second && !load_in_line && !touch)
 				{
 					// The load shortcut does nothing during a goodbye
 					PressKey(SDLK_L, SDL_KMOD_CTRL);
 					load_in_line = true;
 					load_frames = 0;
 				}
-				else if (!second && ++load_frames < FRAMES_AFTER_LOAD_KEY)
+				else if (!second && load_in_line && ++load_frames < FRAMES_AFTER_LOAD_KEY)
 				{
 					// The first goodbye goes on while the key is handled
 				}
@@ -1055,9 +996,9 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			Check(first_line_at != 0, ST::format("the mercs say goodbye {}", when));
 			Check(gLines == expected, ST::format("the goodbyes are{}, not{}", LinesHeard(expected), LinesHeard(gLines)));
 			Check(UB::GoodbyesDone() == goodbyes_done + 1, ST::format("the goodbyes end once {}, not {} times", when, UB::GoodbyesDone() - goodbyes_done));
-			Check(keys == second, "SPACE, ESC and BACKSPACE are pressed in the first goodbye");
-			Check(load_in_wait, ST::format("Ctrl+L is pressed in the wait in K16 {}", when));
-			Check(load_in_line == !second, "Ctrl+L is pressed in the first goodbye");
+			Check(keys == (second && !touch), "SPACE, ESC and BACKSPACE are pressed in the first goodbye");
+			Check(load_in_wait == !touch, ST::format("Ctrl+L is pressed in the wait in K16 {}", when));
+			Check(load_in_line == (!second && !touch), "Ctrl+L is pressed in the first goodbye");
 			Check((tap == TAP_DONE) == second, "a finger taps the face in the second goodbye");
 			Check(!UB::AreGoodbyesUnderway(), ST::format("the goodbyes are over at the {}", second ? "laptop" : "credits"));
 			// Each goodbye plays until the test skips it, the keys may skip
@@ -1176,7 +1117,16 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 				// The credits from the main menu are the usual ones
 				if (!IsSettledIn(MAINMENU_SCREEN)) return false;
 				menu_credits = true;
-				PressKey(SDLK_S);
+				if (touch)
+				{
+					GUI_BUTTON* const b = MainMenuButton(MainMenuItem::Credits);
+					Check(b != nullptr, "the main menu has its button for the credits");
+					TapButton(*b);
+				}
+				else
+				{
+					PressKey(SDLK_S);
+				}
 				SELFTEST_PHASE(MENU_CREDITS);
 				return false;
 			}
@@ -1213,7 +1163,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			{
 				new_game_laptop = true;
 				// The first ESC may close the notice of the new mail
-				if (IsSettledIn(LAPTOP_SCREEN)) PressKey(SDLK_ESCAPE);
+				if (IsSettledIn(LAPTOP_SCREEN)) CloseLaptop();
 				return false;
 			}
 			if (guiCurrentScreen != MAP_SCREEN) return false;

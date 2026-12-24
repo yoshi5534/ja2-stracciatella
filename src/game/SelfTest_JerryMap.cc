@@ -14,6 +14,7 @@
 #include "Map_Screen_Interface_Bottom.h"
 #include "MapScreen.h"
 #include "Merc_Contract.h"
+#include "Options_Screen.h"
 #include "Overhead.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadGameStates.h"
@@ -144,7 +145,7 @@ bool BackFromTheLaptop()
 {
 	if (guiCurrentScreen == LAPTOP_SCREEN)
 	{
-		if (IsSettledIn(LAPTOP_SCREEN)) PressKey(SDLK_ESCAPE);
+		if (IsSettledIn(LAPTOP_SCREEN)) CloseLaptop();
 		return false;
 	}
 	return guiCurrentScreen == MAP_SCREEN && guiPendingScreen == NO_PENDING_SCREEN;
@@ -163,6 +164,37 @@ bool StaysQuietForAWhile(ST::string const& when)
 	if (now - *since < 2000) return false;
 	since.reset();
 	return true;
+}
+
+}
+
+
+namespace
+{
+
+/** Alt+S on the map. In touch mode, where saving is not what the test is
+ * about, the quick save that Alt+S makes, which also notes the map as the
+ * screen that the quick load of the save screen returns to. */
+void QuickSave()
+{
+	if (IsTouchOnly())
+	{
+		guiPreviousOptionScreen = guiCurrentScreen;
+		Save(GetQuickSaveName());
+	}
+	else
+	{
+		PressKey(SDLK_S, SDL_KMOD_ALT);
+	}
+}
+
+
+/** Alt+L on the map. In touch mode, where loading is not what the test is
+ * about, what Alt+L does there. */
+void QuickLoad()
+{
+	if (IsTouchOnly()) DoQuickLoad();
+	else PressKey(SDLK_L, SDL_KMOD_ALT);
 }
 
 }
@@ -215,7 +247,7 @@ bool SelfTest::JerryMapStep()
 
 		case SAVE:
 			if (!IsMapIdle()) return false;
-			PressKey(SDLK_S, SDL_KMOD_ALT);
+			QuickSave();
 			SELFTEST_PHASE(NONE_1);
 			return false;
 
@@ -235,7 +267,7 @@ bool SelfTest::JerryMapStep()
 			// Quick load finds nothing while this is set, as it is at the start of the program
 			gfSaveGame = FALSE;
 			gJerry.clear();
-			PressKey(SDLK_L, SDL_KMOD_ALT);
+			QuickLoad();
 			SELFTEST_PHASE(LOADED);
 			return false;
 
@@ -267,7 +299,7 @@ bool SelfTest::JerryMapStep()
 			Check(gJerry.empty(), ST::format("Jerry waits a moment before he speaks, but{}", Said()));
 			g_gameStates.Set(UNSAVED, true);
 			gfSaveGame = FALSE;
-			PressKey(SDLK_L, SDL_KMOD_ALT);
+			QuickLoad();
 			SELFTEST_PHASE(FEW_LOADED);
 			return false;
 

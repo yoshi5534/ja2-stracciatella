@@ -732,16 +732,6 @@ void FirstMercAtGate()
 }
 
 
-GUI_BUTTON* ButtonAt(INT16 const x, INT16 const y)
-{
-	for (GUI_BUTTON* const b : ButtonList)
-	{
-		if (b && b->X() == x && b->Y() == y) return b;
-	}
-	return nullptr;
-}
-
-
 /** The button of the open door menu at the place */
 GUI_BUTTON* DoorMenuButton(DoorMenuPlace const place)
 {

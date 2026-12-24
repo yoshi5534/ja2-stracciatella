@@ -16,6 +16,7 @@
 #include "GameLoop.h"
 #include "GameScreen.h"
 #include "Handle_UI.h"
+#include "Interface.h"
 #include "Interface_Panels.h"
 #include "Isometric_Utils.h"
 #include "JAScreens.h"
@@ -63,6 +64,42 @@ constexpr UINT16 QUOTE_BRR = QUOTE_DEPARTING_COMMENT_CONTRACT_NOT_RENEWED_OR_48_
 constexpr int MAX_FRAMES_AFTER_LOAD = 2000;
 
 bool gAntennaCrunched = false;
+
+/** The size of the buttons of the touch bar, TACTICAL_TOUCH_UI_BUTTON_SIZE */
+constexpr INT16 TOUCH_BAR_BUTTON_SIZE = 36;
+/** Frames the touch bar may take to show up after the first tap */
+constexpr int MAX_FRAMES_FOR_TOUCH_BAR = 30;
+
+
+/** In touch mode, while mercs lie on the ground: a tap into the view, which
+ * brings up the touch bar, then taps on its buttons for saving and loading,
+ * at the top left of the view, saving above loading (TacticalTouchActionBar).
+ * Called once per frame, returns true once the three taps are done. */
+bool TapLockedView()
+{
+	static int taps = 0;
+	static int frames = 0;
+	if (taps == 0)
+	{
+		TapRegion(gViewportRegion);
+		++taps;
+		frames = 0;
+		return false;
+	}
+	INT16 const x = gViewportRegion.RegionTopLeftX;
+	INT16 const y = gViewportRegion.RegionTopLeftY + (taps - 1) * TOUCH_BAR_BUTTON_SIZE;
+	GUI_BUTTON* const b = ButtonAt(x, y);
+	char const* const what = taps == 1 ? "save" : "load";
+	if (!b)
+	{
+		Check(++frames < MAX_FRAMES_FOR_TOUCH_BAR, ST::format("the touch bar shows its button to {} while mercs lie on the ground", what));
+		return false;
+	}
+	SLOGI("Self test: a tap on the button to {} of the touch bar while mercs lie on the ground", what);
+	TapButton(*b);
+	frames = 0;
+	return ++taps == 3;
+}
 
 void RecordSample(char const* const file)
 {
@@ -353,7 +390,12 @@ bool SelfTest::CrashSceneStep()
 					if (keys_pressed)
 					{
 						Check(guiPendingScreen == NO_PENDING_SCREEN || guiPendingScreen == GAME_SCREEN,
-							ST::format("the keys lead to no other screen while mercs lie on the ground, not to {}", int(guiPendingScreen)));
+							ST::format("the {} lead to no other screen while mercs lie on the ground, not to {}",
+								IsTouchOnly() ? "taps" : "keys", int(guiPendingScreen)));
+					}
+					else if (gfDisableRegionActive && IsTouchOnly())
+					{
+						keys_pressed = TapLockedView();
 					}
 					else if (gfDisableRegionActive)
 					{
@@ -472,8 +514,9 @@ bool SelfTest::CrashSceneStep()
 			}
 			Check(!UB::IsCrashSceneRunning(), "nobody lies on the ground any more");
 			Check(gCurrentUIMode != LOCKUI_MODE && !gfDisableRegionActive, "the interface is free once everybody stands");
-			Check(keys_pressed, "keys were pressed while the interface was locked");
-			Check(!GCM->saveGameFiles()->exists(GetSaveGamePath(GetQuickSaveName())), "the quick save key did nothing while mercs lay on the ground");
+			Check(keys_pressed, IsTouchOnly() ? "the view and the touch bar were tapped while the interface was locked" : "keys were pressed while the interface was locked");
+			Check(!GCM->saveGameFiles()->exists(GetSaveGamePath(GetQuickSaveName())),
+				ST::format("the quick save {} did nothing while mercs lay on the ground", IsTouchOnly() ? "button" : "key"));
 			Check(got_up_after.size() == NUM_HIRED, ST::format("all {} mercs have got up, not {}", NUM_HIRED, got_up_after.size()));
 			for (auto const& [profile, ms] : got_up_after)
 			{
@@ -626,7 +669,7 @@ bool SelfTest::CrashSceneStep()
 			if (IsSettledIn(MSG_BOX_SCREEN))
 			{
 				SLOGI("Self test: a message box after the battle, talk {}, flags {}", int(UB::GetJerryTalk()), int(gMsgBox.usFlags));
-				PressKey(SDLK_RETURN);
+				AcceptBox();
 				return false;
 			}
 			QuietFaces();

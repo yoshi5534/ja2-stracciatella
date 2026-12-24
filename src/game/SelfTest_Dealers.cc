@@ -325,6 +325,11 @@ void AddDealer(ProfileID const id)
 
 void ClickFirstGoods()
 {
+	if (IsTouchOnly())
+	{
+		Tap(FIRST_GOODS_SLOT_X, FIRST_GOODS_SLOT_Y);
+		return;
+	}
 	SDL_MouseButtonEvent e{};
 	e.button = SDL_BUTTON_LEFT;
 	e.x = FIRST_GOODS_SLOT_X;
@@ -340,7 +345,8 @@ bool ClickTransaction()
 	{
 		if (!b || ST::string::from_utf32(b->codepoints.data(), b->codepoints.size()) != SKI_Text[SKI_TEXT_TRANSACTION]) continue;
 		if (!b->Enabled()) return false;
-		b->ClickCallback(b, MSYS_CALLBACK_REASON_POINTER_UP);
+		if (IsTouchOnly()) TapButton(*b);
+		else b->ClickCallback(b, MSYS_CALLBACK_REASON_POINTER_UP);
 		return true;
 	}
 	return false;
@@ -351,12 +357,23 @@ bool LeaveShop()
 {
 	if (guiCurrentScreen == MSG_BOX_SCREEN)
 	{
-		if (IsSettledIn(MSG_BOX_SCREEN)) PressKey(SDLK_RETURN);
+		if (IsSettledIn(MSG_BOX_SCREEN)) AcceptBox();
 		return false;
 	}
 	if (guiCurrentScreen == SHOPKEEPER_SCREEN)
 	{
-		if (IsSettledIn(SHOPKEEPER_SCREEN)) PressKey(SDLK_ESCAPE);
+		if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;
+		if (IsTouchOnly())
+		{
+			// The button that ends the trade, as ESC does
+			GUI_BUTTON* const done = ButtonWithText(SKI_Text[SKI_TEXT_DONE]);
+			Check(done != nullptr, "the trade screen has its button to end the trade");
+			TapButton(*done);
+		}
+		else
+		{
+			PressKey(SDLK_ESCAPE);
+		}
 		return false;
 	}
 	return IsSettledIn(GAME_SCREEN);

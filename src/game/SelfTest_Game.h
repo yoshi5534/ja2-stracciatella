@@ -30,18 +30,21 @@ namespace SelfTest
 	 * Business: tools/selftest.sh puts a broken file there for most tests,
 	 * the test clip for helicrash. With the test clip, SPACE starts the time
 	 * compression, is released on the intro screen and pressed once more
-	 * there to stop the video after 700 ms. */
+	 * there to stop the video after 700 ms. In touch mode a tap on the
+	 * button of the map that compresses the time more starts the flight, and
+	 * a tap on the intro screen stops the video. */
 	enum class HeliCrashVideo { Broken, TestClip };
 
 	/** Let the squad of a new game arrive, starting in the map screen. In
 	 * Unfinished Business the intro screen comes once on the way, and plays
 	 * the video of the crash if it is there, and the squad lies on the
 	 * ground until everybody is up. Then the test closes the message about
-	 * the antenna, skips the lines of Jerry's talk and lets the time pass to
-	 * "brr, it's cold". Before that, Jerry's talk on the map is skipped, unless
-	 * he has greeted the squad and heads off at the next try to go. Returns
-	 * true once the given number of mercs has arrived as it should, and is
-	 * ready for the next new game of the test then. */
+	 * the antenna (in touch mode with a tap on OK), skips the lines of
+	 * Jerry's talk and lets the time pass to "brr, it's cold". Before that,
+	 * Jerry's talk on the map is skipped, unless he has greeted the squad
+	 * and heads off at the next try to go. Returns true once the given
+	 * number of mercs has arrived as it should, and is ready for the next
+	 * new game of the test then. */
 	bool Land(HeliCrashVideo video = HeliCrashVideo::Broken, int mercs = NUM_HIRED);
 	/** In Unfinished Business, let Jerry's talk on the map before the flight
 	 * count as over: he has greeted the player and is ready to go. For the
@@ -49,12 +52,14 @@ namespace SelfTest
 	 * and Land() goes without him. */
 	void SkipJerrysMapTalk();
 
+	/** Fails the test in touch mode (SelfTest::IsTouchOnly()) */
 	void PressKey(SDL_Keycode key, SDL_Keymod mod = SDL_KMOD_NONE);
 
 	/** Has the given screen been shown without interruption for some frames? */
 	bool IsSettledIn(ScreenID screen);
 
-	/** The talk menu is open and waits for the player */
+	/** The talk menu is open and waits for the player. In touch mode its
+	 * entries can be tapped. */
 	bool TalkMenuWaits();
 
 	/** The talk and what comes after it are over, the tactical view is back
@@ -63,12 +68,12 @@ namespace SelfTest
 	bool TalkIsOver();
 
 	/** Clicks the subtitle of the line being said in the talk menu, as a
-	 * player does to skip it. Without sound a line lasts as long as its
-	 * subtitle is long. */
+	 * player does to skip it, in touch mode with a tap. Without sound a line
+	 * lasts as long as its subtitle is long. */
 	void SkipLine();
 
 	/** Moves the pointer onto the entry of the talk menu and clicks it, as
-	 * the mouse system does */
+	 * the mouse system does. In touch mode a tap on the entry. */
 	void ClickTalkMenu(unsigned entry);
 
 	/** Select the merc of the profile once he can be, after the helicopter

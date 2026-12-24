@@ -462,7 +462,8 @@ bool SomeoneBoxComes(UINT32& since)
 		ST::format("the box tells of someone else in the sector, not of {} boxes", gBoxes.size()));
 	Check(!SomeoneBoxDue(), "the box is no longer due once it is up");
 	gBoxes.clear();
-	PressKey(SDLK_RETURN);
+	if (IsTouchOnly()) TapBoxButton(MSG_BOX_RETURN_OK);
+	else PressKey(SDLK_RETURN);
 	since = 0;
 	return true;
 }
@@ -668,7 +669,7 @@ bool BuyFromRaul(UINT16 const item)
 			// The player pays the rest from his account
 			if (guiCurrentScreen == MSG_BOX_SCREEN)
 			{
-				if (IsSettledIn(MSG_BOX_SCREEN)) PressKey(SDLK_RETURN);
+				if (IsSettledIn(MSG_BOX_SCREEN)) AcceptBox();
 				return false;
 			}
 			if (gArmsDealersInventory[slot][item].ubTotalItems != 0)

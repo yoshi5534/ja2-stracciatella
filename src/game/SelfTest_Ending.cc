@@ -943,7 +943,8 @@ bool SelfTest::ControlPanelStep()
 			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
 			Check(gMsgBox.usFlags == MSG_BOX_FLAG_OK, "the player is told what the note says, not asked");
 			CheckPanelClosed(closed, "while the message is open");
-			PressKey(SDLK_RETURN);
+			if (IsTouchOnly()) TapBoxButton(MSG_BOX_RETURN_OK);
+			else PressKey(SDLK_RETURN);
 			SELFTEST_PHASE(PANEL_OPEN);
 			return false;
 
@@ -1549,7 +1550,8 @@ bool SelfTest::MissileSwitchStep()
 			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
 			Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "the player is asked whether to use the switch");
 			use.Start("out of combat", *left);
-			PressKey(SDLK_RETURN);
+			if (IsTouchOnly()) TapBoxButton(MSG_BOX_RETURN_YES);
+			else PressKey(SDLK_RETURN);
 			SELFTEST_PHASE(RUNNING);
 			return false;
 
@@ -1567,7 +1569,11 @@ bool SelfTest::MissileSwitchStep()
 			// The test ending follows the end to the credits, past the
 			// goodbyes in K16
 			QuietFaces();
-			if (guiCurrentScreen == CREDIT_SCREEN) PressKey(SDLK_ESCAPE);
+			if (guiCurrentScreen == CREDIT_SCREEN)
+			{
+				if (IsTouchOnly()) TapCredits();
+				else PressKey(SDLK_ESCAPE);
+			}
 			if (guiCurrentScreen != MAINMENU_SCREEN) return false;
 			Load("before");
 			SELFTEST_PHASE(LOADED_FOR_COMBAT);
@@ -1585,7 +1591,8 @@ bool SelfTest::MissileSwitchStep()
 			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
 			Check(gTacticalStatus.uiFlags & INCOMBAT, "the battle goes on");
 			use.Start("in turn-based combat", *left);
-			PressKey(SDLK_RETURN);
+			if (IsTouchOnly()) TapBoxButton(MSG_BOX_RETURN_YES);
+			else PressKey(SDLK_RETURN);
 			SELFTEST_PHASE(COMBAT_RUNNING);
 			return false;
 

@@ -2,6 +2,7 @@
 #include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
+#include "Button_System.h"
 #include "Campaign.h"
 #include "ContentManager.h"
 #include "Dialogue_Control.h"
@@ -34,6 +35,7 @@
 #include "UB_GameStart.h"
 #include "UB_JerryMap.h"
 #include "UB_MainQuest.h"
+#include "UILayout.h"
 #include "UnfinishedBusiness.h"
 #include "WorldDef.h"
 
@@ -43,9 +45,20 @@
 #include <string_theory/string>
 
 #include <set>
+#include <stdexcept>
 
 extern BOOLEAN gfTacticalDoHeliRun;
 extern BOOLEAN gfFirstHeliRun;
+
+namespace
+{
+
+/** The button of the map that compresses the time more, as
+ * CreateButtonsForMapScreenInterfaceBottom places it */
+constexpr INT16 MAP_TIME_COMPRESS_MORE_X = 528;
+constexpr INT16 MAP_TIME_COMPRESS_MORE_Y = 456;
+
+}
 
 
 void SelfTest::StartNewGame(int const difficulty, bool const sci_fi)
@@ -207,6 +220,14 @@ bool SelfTest::Land(HeliCrashVideo const video, int const mercs)
 			// every tile of the crash site, and go as Jerry would with 6.
 			Check(RequestHeliCrashVideo(), "the map leaves for the crash");
 		}
+		else if (video == HeliCrashVideo::TestClip && IsTouchOnly())
+		{
+			// As a player starts the game on a touch screen: a tap on the
+			// button that compresses the time more
+			GUI_BUTTON* const more = ButtonAt(STD_SCREEN_X + MAP_TIME_COMPRESS_MORE_X, STD_SCREEN_Y + MAP_TIME_COMPRESS_MORE_Y);
+			Check(more != nullptr, "the map has the button that compresses the time more");
+			TapButton(*more);
+		}
 		else if (video == HeliCrashVideo::TestClip)
 		{
 			// As a player starts the game, the release comes later
@@ -259,7 +280,9 @@ bool SelfTest::Land(HeliCrashVideo const video, int const mercs)
 			// The test clip is 1 s long
 			if (video == HeliCrashVideo::TestClip && now - video_first_ms >= 700)
 			{
-				PressKey(SDLK_SPACE);
+				// A tap on the intro screen stops the video as SPACE does
+				if (IsTouchOnly()) Tap(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2);
+				else PressKey(SDLK_SPACE);
 				space_pressed = true;
 			}
 		}
@@ -269,7 +292,8 @@ bool SelfTest::Land(HeliCrashVideo const video, int const mercs)
 	// Jerry has broken the antenna of the laptop
 	if (UB::IsActive() && UB::GetJerryTalk() == UB::JerryTalk::Message && IsSettledIn(MSG_BOX_SCREEN))
 	{
-		PressKey(SDLK_RETURN);
+		if (IsTouchOnly()) TapBoxButton(MSG_BOX_RETURN_OK);
+		else PressKey(SDLK_RETURN);
 		return false;
 	}
 	if (guiCurrentScreen != GAME_SCREEN) return false;
@@ -346,6 +370,11 @@ bool SelfTest::Land(HeliCrashVideo const video, int const mercs)
 
 void SelfTest::PressKey(SDL_Keycode const key, SDL_Keymod const mod)
 {
+	if (IsTouchOnly())
+	{
+		throw std::runtime_error(ST::format("touch only: the test pressed key {} (modifiers {})",
+			SDL_GetKeyName(key), int(mod)).c_str());
+	}
 	SDL_KeyboardEvent e{};
 	e.key = key;
 	e.mod = mod;
@@ -370,7 +399,11 @@ bool SelfTest::IsSettledIn(ScreenID const screen)
 
 bool SelfTest::TalkMenuWaits()
 {
-	return gfInTalkPanel && !gTalkPanel.face->fTalking && DialogueQueueIsEmptyAndNobodyIsTalking();
+	if (!gfInTalkPanel || gTalkPanel.face->fTalking || !DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
+	// In touch mode also as the player sees it: the entries are no longer
+	// shaded. RenderTalkingMenu enables them only after the input of the
+	// frame, a tap before that goes elsewhere.
+	return !IsTouchOnly() || (gTalkPanel.Regions[0].uiFlags & MSYS_REGION_ENABLED);
 }
 
 
@@ -387,6 +420,11 @@ void SelfTest::SkipLine()
 {
 	if (!gfInTalkPanel || !gTalkPanel.fTextRegionOn || !gTalkPanel.face->fTalking) return;
 	MOUSE_REGION& r = gTalkPanel.TextRegion;
+	if (IsTouchOnly())
+	{
+		TapRegion(r);
+		return;
+	}
 	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_DWN);
 	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
 }
@@ -395,6 +433,12 @@ void SelfTest::SkipLine()
 void SelfTest::ClickTalkMenu(unsigned const entry)
 {
 	MOUSE_REGION& r = gTalkPanel.Regions[entry];
+	if (IsTouchOnly())
+	{
+		Check(r.uiFlags & MSYS_REGION_ENABLED, ST::format("entry {} of the talk menu can be tapped", entry));
+		TapRegion(r);
+		return;
+	}
 	r.MovementCallback(&r, MSYS_CALLBACK_REASON_MOVE);
 	r.ButtonCallback(&r, MSYS_CALLBACK_REASON_POINTER_UP);
 }

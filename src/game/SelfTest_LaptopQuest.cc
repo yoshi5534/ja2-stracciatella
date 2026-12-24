@@ -362,7 +362,7 @@ bool VisitSites(std::vector<Site> const& sites)
 	// The connection is slow when it rains
 	if (guiCurrentScreen == MSG_BOX_SCREEN)
 	{
-		if (IsSettledIn(MSG_BOX_SCREEN)) PressKey(SDLK_RETURN);
+		if (IsSettledIn(MSG_BOX_SCREEN)) AcceptBox();
 		return false;
 	}
 	// The page is entered after loading it
@@ -395,7 +395,7 @@ bool LeaveLaptop()
 {
 	if (guiCurrentScreen == LAPTOP_SCREEN)
 	{
-		if (IsSettledIn(LAPTOP_SCREEN)) PressKey(SDLK_ESCAPE);
+		if (IsSettledIn(LAPTOP_SCREEN)) CloseLaptop();
 		return false;
 	}
 	return IsSettledIn(MAP_SCREEN);
@@ -789,7 +789,8 @@ bool SelfTest::LaptopQuestStep()
 				Check(UB::GetPlayerLostFrames() == UB::PLAYER_LOST_FRAMES && gMsgBox.usFlags == MSG_BOX_FLAG_OK,
 					"the map screen tells the player that nobody can be hired");
 				box_seen = true;
-				PressKey(SDLK_RETURN);
+				if (IsTouchOnly()) TapBoxButton(MSG_BOX_RETURN_OK);
+				else PressKey(SDLK_RETURN);
 				return false;
 			}
 			if (!IsSettledIn(MAP_SCREEN)) return false;
@@ -851,7 +852,7 @@ bool SelfTest::LaptopQuestStep()
 					box_seen = true;
 				}
 				// Paying from the account, then the message
-				PressKey(SDLK_RETURN);
+				AcceptBox();
 				return false;
 			}
 			if (!IsSettledIn(SHOPKEEPER_SCREEN)) return false;

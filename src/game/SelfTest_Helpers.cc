@@ -3,6 +3,7 @@
 #include "SelfTest_Game.h"
 #include "SelfTest_World.h"
 
+#include "Button_System.h"
 #include "Dialogue_Control.h"
 #include "EMail.h"
 #include "Explosion_Control.h"
@@ -10,22 +11,30 @@
 #include "Game_Clock.h"
 #include "GameLoop.h"
 #include "Handle_UI.h"
+#include "Input.h"
 #include "Interface_Dialogue.h"
 #include "Isometric_Utils.h"
 #include "JAScreens.h"
 #include "Logger.h"
 #include "MessageBoxScreen.h"
+#include "MouseSystem.h"
 #include "Overhead.h"
 #include "PreBattle_Interface.h"
 #include "SaveLoadGame.h"
 #include "Soldier_Control.h"
 #include "Strategic_Movement.h"
+#include "Text.h"
 #include "Timer_Control.h"
+#include "UILayout.h"
 #include "Weapons.h"
+
+#include "SDL3/SDL.h"
 
 #include <string_theory/format>
 
 #include <algorithm>
+#include <cstdlib>
+#include <cstring>
 
 
 namespace
@@ -134,7 +143,7 @@ bool SelfTest::IsBattleOver(UINT32& since)
 	// What the mercs say about the dead lasts seconds without sound, and the
 	// battle ends only after it
 	QuietFaces();
-	if (guiCurrentScreen == MSG_BOX_SCREEN) PressKey(SDLK_RETURN);
+	if (guiCurrentScreen == MSG_BOX_SCREEN) AcceptBox();
 	if (gTacticalStatus.fEnemyInSector || gTacticalStatus.uiFlags & INCOMBAT) return false;
 	return IsSettledIn(GAME_SCREEN);
 }
@@ -151,6 +160,169 @@ int SelfTest::CountMails()
 	int n = 0;
 	for (Email const* m = pEmailList; m; m = m->Next) ++n;
 	return n;
+}
+
+
+bool SelfTest::IsTouchOnly()
+{
+	static bool const touch = [] {
+		char const* const v = std::getenv("JA2_SELFTEST_TOUCH");
+		return v && std::strcmp(v, "1") == 0;
+	}();
+	return touch;
+}
+
+
+void SelfTest::Tap(INT16 const x, INT16 const y)
+{
+	SDL_TouchFingerEvent e{};
+	e.touchID = 1;
+	e.fingerID = 1;
+	e.x = x;
+	e.y = y;
+	FingerDown(&e);
+	FingerUp(&e);
+}
+
+
+void SelfTest::TapButton(GUI_BUTTON const& b)
+{
+	Tap(b.X() + b.W() / 2, b.Y() + b.H() / 2);
+}
+
+
+void SelfTest::TapRegion(MOUSE_REGION const& r)
+{
+	Tap(r.X() + r.W() / 2, r.Y() + r.H() / 2);
+}
+
+
+void SelfTest::TapBoxButton(MessageBoxReturnValue const answer)
+{
+	Check(gfInMsgBox, ST::format("a message box is open for the tap on answer {}", int(answer)));
+	// The buttons of the box, as DoMessageBox creates them. The others hold
+	// what an earlier box left there.
+	bool ok = false;
+	bool yes_no = false;
+	switch (gMsgBox.usFlags)
+	{
+		case MSG_BOX_FLAG_OK:
+			ok = true;
+			break;
+		case MSG_BOX_FLAG_YESNO:
+		case MSG_BOX_FLAG_CONTINUESTOP:
+		case MSG_BOX_FLAG_OKCONTRACT:
+		case MSG_BOX_FLAG_GENERIC:
+		case MSG_BOX_FLAG_OKSKIP:
+			yes_no = true;
+			break;
+		case MSG_BOX_FLAG_GENERICCONTRACT:
+		case MSG_BOX_FLAG_YESNOLIE:
+			ok = yes_no = true;
+			break;
+		default:
+			break;
+	}
+	GUI_BUTTON const* b = nullptr;
+	switch (answer)
+	{
+		case MSG_BOX_RETURN_OK:  if (ok)     b = gMsgBox.uiOKButton;  break;
+		case MSG_BOX_RETURN_YES: if (yes_no) b = gMsgBox.uiYESButton; break;
+		case MSG_BOX_RETURN_NO:  if (yes_no) b = gMsgBox.uiNOButton;  break;
+		default: break;
+	}
+	Check(b != nullptr, ST::format("the message box (flags {}) has a button for answer {}", int(gMsgBox.usFlags), int(answer)));
+	TapButton(*b);
+}
+
+
+void SelfTest::AcceptBox()
+{
+	if (!IsTouchOnly())
+	{
+		PressKey(SDLK_RETURN);
+		return;
+	}
+	bool const ok = gMsgBox.usFlags == MSG_BOX_FLAG_OK || gMsgBox.usFlags == MSG_BOX_FLAG_GENERICCONTRACT ||
+		gMsgBox.usFlags == MSG_BOX_FLAG_YESNOLIE;
+	TapBoxButton(ok ? MSG_BOX_RETURN_OK : MSG_BOX_RETURN_YES);
+}
+
+
+void SelfTest::TapTalkingFace()
+{
+	Tap(FACE_POPUP_X + FACE_POPUP_W / 2, FACE_POPUP_Y + FACE_POPUP_H / 2);
+}
+
+
+void SelfTest::TapCredits()
+{
+	Tap(STD_SCREEN_X + CREDITS_TAP_X, STD_SCREEN_Y + CREDITS_TAP_Y);
+}
+
+
+GUI_BUTTON* SelfTest::ButtonWithText(ST::string const& text)
+{
+	for (GUI_BUTTON* const b : ButtonList)
+	{
+		if (b && ST::string::from_utf32(b->codepoints.data(), b->codepoints.size()) == text) return b;
+	}
+	return nullptr;
+}
+
+
+GUI_BUTTON* SelfTest::ButtonAt(INT16 const x, INT16 const y)
+{
+	for (GUI_BUTTON* const b : ButtonList)
+	{
+		if (b && b->X() == x && b->Y() == y) return b;
+	}
+	return nullptr;
+}
+
+
+GUI_BUTTON* SelfTest::NewMailNoticeButton()
+{
+	for (GUI_BUTTON* const b : ButtonList)
+	{
+		if (b && b->Area.PriorityLevel == MSYS_PRIORITY_HIGHEST - 2) return b;
+	}
+	return nullptr;
+}
+
+
+void SelfTest::CloseLaptop()
+{
+	if (!IsTouchOnly())
+	{
+		PressKey(SDLK_ESCAPE);
+		return;
+	}
+	if (fNewMailFlag)
+	{
+		GUI_BUTTON* const ok = NewMailNoticeButton();
+		Check(ok != nullptr, "the notice of the new mail has a button");
+		TapButton(*ok);
+		return;
+	}
+	GUI_BUTTON* const power = ButtonWithText(pLaptopIcons[6]);
+	Check(power != nullptr, "the laptop has its power button");
+	TapButton(*power);
+}
+
+
+GUI_BUTTON* SelfTest::MainMenuButton(MainMenuItem const item)
+{
+	// As CreateDestroyMainMenuButtons places them, one below the other with
+	// the entry as their user data
+	constexpr INT16 MAINMENU_Y = 277;
+	constexpr INT16 MAINMENU_Y_SPACE = 37;
+	int const i = static_cast<int>(item);
+	for (GUI_BUTTON* const b : ButtonList)
+	{
+		if (b && b->Y() == STD_SCREEN_Y + MAINMENU_Y + i * MAINMENU_Y_SPACE && b->GetUserData() == i) return b;
+	}
+	return nullptr;
 }
 
 

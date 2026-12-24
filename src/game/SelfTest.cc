@@ -257,9 +257,21 @@ bool BootStep()
 
 
 /** Unfinished Business draws its own background in the main menu, a 16 bit
- * image of 640x480 pixels without the logo; Jagged Alliance 2 its own. */
+ * image of 640x480 pixels without the logo; Jagged Alliance 2 its own. In
+ * touch mode a tap on "New Game" then leads to the options of a new game. */
 bool MainMenuStep()
 {
+	// How long the options of a new game may take to come after the tap, in
+	// real time
+	constexpr UINT32 MAX_MS_FOR_NEW_GAME_OPTIONS = 5000;
+	static UINT32 tapped_at = 0;
+	if (tapped_at != 0)
+	{
+		Check(GetJA2Clock() - tapped_at < MAX_MS_FOR_NEW_GAME_OPTIONS, "a tap on New Game leads to the options of a new game");
+		Check(guiCurrentScreen == MAINMENU_SCREEN || guiCurrentScreen == GAME_INIT_OPTIONS_SCREEN,
+			ST::format("a tap on New Game leads to the options of a new game, not to screen {}", int(guiCurrentScreen)));
+		return IsSettledIn(GAME_INIT_OPTIONS_SCREEN);
+	}
 	if (!IsSettledIn(MAINMENU_SCREEN)) return false;
 	if (UB::IsActive())
 	{
@@ -274,7 +286,12 @@ bool MainMenuStep()
 		Check(g_mainMenuBackground == LOADSCREENSDIR "/mainmenubackground.sti",
 			ST::format("the main menu shows the background of Jagged Alliance 2, not {}", g_mainMenuBackground));
 	}
-	return true;
+	if (!IsTouchOnly()) return true;
+	GUI_BUTTON* const new_game = MainMenuButton(MainMenuItem::NewGame);
+	Check(new_game != nullptr, "the main menu has its button for a new game");
+	TapButton(*new_game);
+	tapped_at = std::max(GetJA2Clock(), 1u);
+	return false;
 }
 
 
