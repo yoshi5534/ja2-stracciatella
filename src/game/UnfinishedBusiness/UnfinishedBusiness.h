@@ -13,6 +13,9 @@ struct SOLDIERTYPE;
 /** Everything specific to the Unfinished Business campaign. */
 namespace UB
 {
+	/** The only place in C++ that knows the id of the Unfinished Business mod. */
+	constexpr char MOD_ID[] = "unfinished-business";
+
 	using ModList = std::vector<std::pair<ST::string, ST::string>>;
 
 	/** Is the Unfinished Business mod part of the given mod list? */

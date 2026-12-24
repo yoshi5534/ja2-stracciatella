@@ -137,8 +137,46 @@ run_test() {
 	exit 1
 }
 
+# Unfinished Business chosen with an empty data folder: the game ends with the
+# message about the missing data in both languages (on iOS in the error dialog)
+run_ub_data_missing() {
+	mkdir -p "$home/empty-ub" || exit 1
+	ub_dir=$home/empty-ub
+	write_settings ub || exit 1
+	# The game aborts: no core dump, and no note of the shell about it
+	(
+		ulimit -c 0
+		HOME=$home TMPDIR=$home/tmp \
+			SDL_VIDEO_DRIVER=offscreen SDL_AUDIO_DRIVER=dummy \
+			JA2_SELFTEST=boot JA2_SELFTEST_ISOLATED=1 \
+			timeout -k 10 60 ./ja2 > "$home/output.txt" 2>&1
+	) 2>/dev/null
+	local status=$?
+
+	if [ $status -eq 124 ] || [ $status -eq 137 ]; then
+		echo "Self test '$test_name' timed out" >&2
+		exit 1
+	fi
+	if [ $status -eq 0 ]; then
+		echo "Self test '$test_name' failed, the game did not stop at the missing data" >&2
+		exit 1
+	fi
+	local half
+	for half in "Unfinished Business data not found" "Keine Daten von Unfinished Business"; do
+		if ! cat "$home/output.txt" "$home/tmp/ja2.log" 2>/dev/null | grep -qF "$half"; then
+			echo "Self test '$test_name' failed, no message: $half" >&2
+			tail -n 40 "$home/output.txt" >&2
+			exit 1
+		fi
+	done
+	echo "SELFTEST PASS $test_name"
+	exit 0
+}
+
 cd -- "$build" || exit 1
-if [ "$test_name" = ubsave-refused ]; then
+if [ "$test_name" = ub-data-missing ]; then
+	run_ub_data_missing
+elif [ "$test_name" = ubsave-refused ]; then
 	# Jagged Alliance 2 gets a save that Unfinished Business has just written
 	[ -n "$ub_dir" ] || missing "Unfinished Business data directory, $test_name needs it"
 	write_settings ub || exit 1

@@ -135,6 +135,15 @@ pub extern "C" fn EngineOptions_setSaveGameDir(
     engine_options.save_game_dir = save_game_dir;
 }
 
+/// Checks whether the Unfinished Business data directory exists
+/// (`unfinished_business_dir`, otherwise `Data-UB` in the vanilla game dir).
+/// Whether it contains Unfinished Business is only checked by the VFS.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineOptions_hasUnfinishedBusinessDir(ptr: *const EngineOptions) -> bool {
+    let engine_options = unsafe_ref(ptr);
+    engine_options.unfinished_business_data_dir().is_dir()
+}
+
 /// Checks if mod is enabled
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineOptions_isModEnabled(ptr: *mut EngineOptions, name: *const c_char) -> bool {

@@ -83,6 +83,9 @@ impl From<Ja2JsonError> for EngineOptionsError {
     }
 }
 
+/// Default Unfinished Business data directory inside the vanilla game dir
+const UNFINISHED_BUSINESS_DEFAULT_DIR: &str = "Data-UB";
+
 /// Struct that is used to store the engines configuration parameters
 #[derive(Debug, PartialEq)]
 pub struct EngineOptions {
@@ -294,6 +297,21 @@ impl EngineOptions {
     pub fn is_mod_enabled(&self, name: &str) -> bool {
         self.mods.contains(&name.to_lowercase())
     }
+
+    /// Path of the Unfinished Business data directory: `unfinished_business_dir`
+    /// if set, otherwise `Data-UB` in the vanilla game dir (case-insensitive).
+    /// The directory might not exist.
+    pub fn unfinished_business_data_dir(&self) -> PathBuf {
+        if self.unfinished_business_dir != Path::new("") {
+            resolve_existing_components(&self.unfinished_business_dir, None, true)
+        } else {
+            resolve_existing_components(
+                Path::new(UNFINISHED_BUSINESS_DEFAULT_DIR),
+                Some(&self.vanilla_game_dir),
+                true,
+            )
+        }
+    }
 }
 
 #[cfg(test)]
@@ -384,5 +402,61 @@ mod tests {
 
         assert!(engine_options.save_game_dir.is_dir());
         assert!(engine_options.save_game_dir.join("testfile").exists())
+    }
+
+    #[test]
+    fn ub_data_dir_defaults_to_data_ub_in_game_dir() {
+        let temp_dir = TempDir::new().unwrap();
+        std::fs::create_dir(temp_dir.path().join("Data-UB")).unwrap();
+        let engine_options = EngineOptions {
+            vanilla_game_dir: temp_dir.path().to_path_buf(),
+            ..EngineOptions::default()
+        };
+
+        let ub_dir = engine_options.unfinished_business_data_dir();
+
+        assert!(ub_dir.ends_with("Data-UB"), "{}", ub_dir.display());
+        assert!(ub_dir.is_dir());
+    }
+
+    #[test]
+    fn ub_data_dir_ignores_case() {
+        let temp_dir = TempDir::new().unwrap();
+        std::fs::create_dir(temp_dir.path().join("data-ub")).unwrap();
+        let engine_options = EngineOptions {
+            vanilla_game_dir: temp_dir.path().to_path_buf(),
+            ..EngineOptions::default()
+        };
+
+        let ub_dir = engine_options.unfinished_business_data_dir();
+
+        assert_eq!(ub_dir, temp_dir.path().join("data-ub"));
+        assert!(ub_dir.is_dir());
+    }
+
+    #[test]
+    fn ub_data_dir_option_wins() {
+        let temp_dir = TempDir::new().unwrap();
+        std::fs::create_dir(temp_dir.path().join("Data-UB")).unwrap();
+        let option_dir = temp_dir.path().join("somewhere/ub-data");
+        std::fs::create_dir_all(&option_dir).unwrap();
+        let engine_options = EngineOptions {
+            vanilla_game_dir: temp_dir.path().to_path_buf(),
+            unfinished_business_dir: option_dir.clone(),
+            ..EngineOptions::default()
+        };
+
+        assert_eq!(engine_options.unfinished_business_data_dir(), option_dir);
+    }
+
+    #[test]
+    fn ub_data_dir_missing() {
+        let temp_dir = TempDir::new().unwrap();
+        let engine_options = EngineOptions {
+            vanilla_game_dir: temp_dir.path().to_path_buf(),
+            ..EngineOptions::default()
+        };
+
+        assert!(!engine_options.unfinished_business_data_dir().is_dir());
     }
 }

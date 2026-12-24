@@ -84,7 +84,6 @@ static DATA_DIR: &str = "data";
 static EXTERNALIZED_DIR: &str = "externalized";
 /// ID of the mod that enables Unfinished Business
 pub const UNFINISHED_BUSINESS_MOD_ID: &str = "unfinished-business";
-static UB_DEFAULT_DIR: &str = "Data-UB";
 /// Map that only exists in the Unfinished Business data
 static UB_MARKER_FILE: &str = "campaigns/unfinished business/h7.dat";
 static EDITOR_SLF_NAME: &str = "editor.slf";
@@ -185,13 +184,8 @@ impl Vfs {
     fn add_unfinished_business_layers(
         &mut self,
         engine_options: &EngineOptions,
-        vanilla_game_dir: &Path,
     ) -> Result<(), VfsInitError> {
-        let ub_dir = if engine_options.unfinished_business_dir != Path::new("") {
-            fs::resolve_existing_components(&engine_options.unfinished_business_dir, None, true)
-        } else {
-            fs::resolve_existing_components(Path::new(UB_DEFAULT_DIR), Some(vanilla_game_dir), true)
-        };
+        let ub_dir = engine_options.unfinished_business_data_dir();
         let not_found = || VfsInitError {
             path: ub_dir.clone(),
             error: io::Error::new(
@@ -307,7 +301,7 @@ impl Vfs {
             .iter()
             .any(|m| m == UNFINISHED_BUSINESS_MOD_ID)
         {
-            self.add_unfinished_business_layers(engine_options, &vanilla_game_dir)?;
+            self.add_unfinished_business_layers(engine_options)?;
         }
 
         // Next is vanilla data dir (required)

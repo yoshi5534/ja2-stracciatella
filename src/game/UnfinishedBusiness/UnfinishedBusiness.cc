@@ -25,9 +25,6 @@
 #include <utility>
 #include <variant>
 
-/** The only place in C++ that knows the id of the Unfinished Business mod. */
-static char const UB_MOD_ID[] = "unfinished-business";
-
 /** The first version of the mod whose saves have OLDEST_READABLE_STATE_VERSION */
 static constexpr std::array<int, 3> MOD_VERSION_OF_OLDEST_READABLE_STATE{0, 11, 0};
 
@@ -35,7 +32,7 @@ bool UB::IsEnabledIn(ModList const& mods)
 {
 	for (auto const& mod : mods)
 	{
-		if (mod.first == UB_MOD_ID) return true;
+		if (mod.first == MOD_ID) return true;
 	}
 	return false;
 }
@@ -81,7 +78,7 @@ static std::optional<std::array<int, 3>> ModVersionIn(UB::ModList const& mods)
 {
 	for (auto const& mod : mods)
 	{
-		if (mod.first == UB_MOD_ID) return ParseVersion(mod.second);
+		if (mod.first == UB::MOD_ID) return ParseVersion(mod.second);
 	}
 	return std::nullopt;
 }

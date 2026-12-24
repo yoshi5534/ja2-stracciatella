@@ -13,6 +13,7 @@
 #include "SDL3/SDL.h"
 #include "Visualizer.h"
 #include "UILayout.h"
+#include "UB_Startup.h"
 #include "GameRes.h"
 #include "GameMode.h"
 
@@ -339,6 +340,11 @@ int main(int argc, char* argv[])
 			#endif
 			return EXIT_FAILURE;
 		}
+
+		#ifdef SDL_PLATFORM_IOS
+		// No launcher on iOS: ask which campaign to play when the Unfinished Business data is there
+		UB::ApplyStartChoice(params.get(), UB::AskCampaignWithMessageBox);
+		#endif
 
 		if (EngineOptions_shouldShowHelp(params.get())) {
 			return EXIT_SUCCESS;
