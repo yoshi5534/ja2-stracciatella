@@ -102,10 +102,8 @@ Findet es dort keine, bricht der Start mit einer Meldung ab, die den geprüften 
    Spiel sie ebenso. Vorhandene Videos überschreibt das Skript nur mit `--force`, und einen Ordner
    innerhalb dieses Repositorys lehnt es ab. Fehlen die Videos, läuft das Spiel ohne sie.
 
-   Für das iPad (später, Etappe 6): Dort gibt es kein ffmpeg. Die Videos also vorher am Rechner
-   umwandeln und dann den UB-Datenordner samt Unterordner `intro` als `Data-UB` neben `Data` in den
-   Ordner der App kopieren. Wer mit `--out` umgewandelt hat, legt diesen Ordner `intro` in den
-   kopierten UB-Datenordner.
+   Für das iPad: Dort gibt es kein ffmpeg. Die Videos also vorher am Rechner umwandeln und den
+   UB-Datenordner samt `intro` kopieren, siehe [Auf dem iPad](#auf-dem-ipad).
 
 ## Starten
 
@@ -119,6 +117,100 @@ Nach Änderungen am Quellcode vorher neu bauen:
 export PATH=$HOME/.cargo/bin:$PATH
 cmake --build /pfad/zum/build -j$(nproc)
 ```
+
+## Auf dem iPad
+
+Die iPad-Version des UB-Branchs enthält JA2 und UB in einer App. Die Spieldaten sind nicht in der
+App, sie kommen wie bei der iPad-Version ohne UB über die Dateien-App dazu.
+
+1. **IPA holen:** Der Workflow `iOS` (`.github/workflows/ios.yml`) baut bei jedem Push auf
+   `feature/unfinished-business` eine unsignierte IPA, das Artefakt `JA2-Stracciatella-iOS` des
+   Laufs auf diesem Branch. Von Hand, etwa wenn ein Lauf mangels macOS-Runner nicht startete:
+
+   ```sh
+   gh workflow run ios.yml --ref feature/unfinished-business
+   ```
+
+   Im Formular bzw. mit `-f runner=macos-15-intel` lässt sich der Runner wählen, falls einer der
+   beiden gerade nicht verfügbar ist. Die IPA enthält außer dem Spiel nur die eigenen Dateien des
+   Forks (darunter die Mod `unfinished-business` aus JSON und Lua), keine Daten von JA2 oder UB.
+
+2. **Installieren** wie die iPad-Version ohne UB: Die IPA muss vor der Installation signiert werden,
+   etwa mit Impactor, SideStore oder AltStore und einer kostenlosen Apple-ID (dann alle 7 Tage neu
+   signieren) oder mit einem bezahlten Entwicklerkonto.
+
+3. **Videos am Rechner umwandeln** (auf dem iPad gibt es kein ffmpeg): wie unter Einrichten,
+   Schritt 3, mit `tools/ub-convert-videos.sh /pfad/zu/UB/data`. Danach liegen
+   `intro/intro.mpg` und `intro/missileending.mpg` im UB-Datenordner. Wer mit `--out` umgewandelt
+   hat, legt den Ordner `intro` von dort in den UB-Datenordner (bzw. in dessen Kopie).
+
+4. **Daten kopieren:** In der Dateien-App unter „Auf meinem iPad“ → „JA2 Stracciatella“ (der Ordner
+   der App) liegt wie bisher der Ordner `Data` von JA2. Den UB-Datenordner (der mit `MAPS.SLF`)
+   samt `intro` daneben kopieren und in `Data-UB` umbenennen:
+
+   ```text
+   JA2 Stracciatella/
+     Data/          JA2, wie bisher
+     Data-UB/       UB, Inhalt des Ordners mit MAPS.SLF
+       intro/
+         intro.mpg
+         missileending.mpg
+       MAPS.SLF
+       …
+     Stracciatella/ Einstellungen und Spielstände, legt die App an
+   ```
+
+   Groß- und Kleinschreibung von `Data-UB` ist egal. Ein `ja2.json` braucht es dafür nicht.
+
+5. **Starten:** Liegt `Data-UB` im Ordner der App, fragt die App bei jedem Start „Which game do you
+   want to play? / Welches Spiel möchtest du spielen?“ mit den Knöpfen „Jagged Alliance 2“ und
+   „Unfinished Business“. Die Wahl gilt nur für diesen Start und wird nicht gespeichert. Ohne
+   `Data-UB` kommt keine Frage, und JA2 startet wie bisher. Steht die Mod `unfinished-business`
+   in `Stracciatella/ja2.json`, startet UB ohne Frage.
+
+**Wenn etwas fehlt:**
+
+- Fehlen die Videos (kein `intro` in `Data-UB`), läuft UB ohne sie: kein Video beim Absturz und am
+  Ende, sonst alles gleich.
+- Liegt in `Data-UB` nicht der richtige Ordner (etwa der Ordner darüber statt des Ordners mit
+  `MAPS.SLF`) oder ist er leer, kommt nach der Wahl „Unfinished Business“ die Meldung „Unfinished
+  Business data not found … / Keine Daten von Unfinished Business …“ mit dem geprüften Ordner, und
+  die App endet. Beim nächsten Start „Jagged Alliance 2“ wählen oder den Ordner richtig kopieren.
+
+**Spielstände:** JA2 und UB speichern im selben Ordner `Stracciatella/SavedGames`. Schnell- und
+Autospeicher sind getrennt (UB schreibt `UBQuickSave` und `UBAuto…`, JA2 `QuickSave` und `Auto…`),
+die gewöhnlichen Plätze teilen sich beide Spiele. Die Liste zeigt die Spielstände beider Spiele
+ohne Kennzeichnung; lädt man einen des anderen Spiels, lehnt das Spiel ihn mit einer Meldung ab,
+und man bleibt im Ladebildschirm. Die Optionen (`Ja2.set`, etwa Lautstärken) gelten für beide
+Spiele.
+
+**Bedienung:** UB hat keine eigene Touch-Bedienung, es nutzt die der iPad-Version (Tippen statt
+Klicken, die Touch-Leiste in der Taktikansicht). Die UB-eigenen Bildschirme sind in den
+Selbsttests allein per Tipp geprüft (siehe [Touch-Modus](#touch-modus)):
+
+| Bildschirm | Per Tipp |
+|---|---|
+| Hauptmenü von UB | „New Game“ |
+| Absturzvideo | Tipp beendet das Video |
+| Absturz, Aufstehen | Tipps ins Sichtfeld und auf Speichern/Laden der Touch-Leiste bewirken nichts, solange jemand liegt |
+| Jerrys Meldung (Antenne) | OK |
+| Jerry auf der Karte, kaputter Laptop, Sender bei Betty | OK, Laptop über den Ausschalter verlassen |
+| Gebühr, „kann nicht zahlen“ (Biggens) | Ja/Nein/OK, Gesprächsmenü |
+| Tex, Manuel | Gesprächsmenü |
+| „Jemand anderes im Sektor“ | OK |
+| Morris' Notiz | OK |
+| Schaltpult, Raketenschalter | Ja |
+| Abschied, Laptop am Ende, Abspann | Gesicht, Mail-Hinweis, Ausschalter, Abspann |
+| Ablehnung eines fremden Spielstands | Platz, Laden, OK |
+
+Die Sichtprüfung auf dem Gerät selbst steht noch aus:
+
+- [ ] Frage beim Start mit `Data-UB`, keine Frage ohne `Data-UB`
+- [ ] „Jagged Alliance 2“: JA2 wie ohne `Data-UB`, JA2-Spielstände laden
+- [ ] „Unfinished Business“: Hauptmenü von UB, neues Spiel, Absturzvideo, Landung in H7
+- [ ] falscher oder leerer `Data-UB`: Meldung, beim nächsten Start JA2 wählbar
+- [ ] Speichern und Schnellspeichern in beiden Spielen, fremder Spielstand wird abgelehnt
+- [ ] die Bildschirme aus der Tabelle oben per Finger
 
 ## Sichtprüfung
 

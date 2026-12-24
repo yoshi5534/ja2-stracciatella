@@ -4,6 +4,8 @@
 # AltStore with a free Apple ID (re-signed every 7 days) or with a paid
 # developer account. The game data of an original Jagged Alliance 2 is not
 # included: copy the `Data` folder into the app's folder in the Files app.
+# On this branch the IPA also contains Unfinished Business, whose data go into
+# the app's folder like `Data`, as `Data-UB`.
 
 name: iOS
 
@@ -18,6 +20,7 @@ on:
   push:
     branches:
       - ios-port
+      - feature/unfinished-business
     tags:
       - 'ios-*'
 
