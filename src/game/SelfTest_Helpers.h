@@ -19,7 +19,8 @@ namespace SelfTest
 
 	/** What the game is doing: the screen, the phase of the test and for how
 	 * long, the pause and its lock, the dialogue queue, the talking face, the
-	 * message box and the time compression. For the log of a failed test. */
+	 * message box, the time compression, combat, the prebattle interface and
+	 * the enemy groups. For the log of a failed test. */
 	ST::string DescribeState();
 
 	/** Skips the line being said, as a player can. Without sound a line
@@ -35,7 +36,7 @@ namespace SelfTest
 	/** All enemies in the sector die at once */
 	void KillEnemies();
 	/** After KillEnemies(): returns true once the battle is over. Skips the
-	 * lines being said and fails after 20 s on GetJA2Clock(), counted from
+	 * lines being said and fails after 10 s on GetJA2Clock(), counted from
 	 * the first call with since 0. */
 	bool IsBattleOver(UINT32& since);
 

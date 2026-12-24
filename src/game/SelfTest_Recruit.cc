@@ -396,7 +396,8 @@ bool UBPlacesStep()
 		case START_A:
 		case START_B:
 			StartAnotherGame();
-			SELFTEST_PHASE(phase == START_A ? LAND_A : LAND_B);
+			if (phase == START_A) SELFTEST_PHASE(LAND_A);
+			else SELFTEST_PHASE(LAND_B);
 			return false;
 
 		case LAND_A:
@@ -405,13 +406,15 @@ bool UBPlacesStep()
 			CheckPlaced(0);
 			Check(CheckFact(FACT_TEX_IS_IN_GAME_AND_ALIVE_IN_STORE, 0), "Tex is in Betty's store (fact 402)");
 			frames = 0;
-			SELFTEST_PHASE(phase == LAND_A ? SELECT_A : SELECT_B);
+			if (phase == LAND_A) SELFTEST_PHASE(SELECT_A);
+			else SELFTEST_PHASE(SELECT_B);
 			return false;
 
 		case SELECT_A:
 		case SELECT_B:
 			if (!SelectMerc(FIRST_MERC, frames)) return false;
-			SELFTEST_PHASE(phase == SELECT_A ? A_H10 : B_I9);
+			if (phase == SELECT_A) SELFTEST_PHASE(A_H10);
+			else SELFTEST_PHASE(B_I9);
 			return false;
 
 		case A_H10:
@@ -558,7 +561,9 @@ bool UBFeeStep()
 			Answer(MSG_BOX_FLAG_YESNO, PayingQuestion(UB::BIGGENS), phase == NO_ASK ? MSG_BOX_RETURN_NO : MSG_BOX_RETURN_YES,
 				"the question about Biggens' fee");
 			frames = 0;
-			SELFTEST_PHASE(phase == POOR_ASK ? POOR_BOX : phase == NO_ASK ? NO_HOSTILE : PAY_JOINED);
+			if (phase == POOR_ASK) SELFTEST_PHASE(POOR_BOX);
+			else if (phase == NO_ASK) SELFTEST_PHASE(NO_HOSTILE);
+			else SELFTEST_PHASE(PAY_JOINED);
 			return false;
 
 		case POOR_BOX:
@@ -596,7 +601,8 @@ bool UBFeeStep()
 				phase == POOR_HOSTILE ? 2 : 1, when, gBoxes.size()));
 			gOnMessageBox = nullptr;
 			Load("biggens");
-			SELFTEST_PHASE(phase == POOR_HOSTILE ? NO_LOADED : PAY_LOADED);
+			if (phase == POOR_HOSTILE) SELFTEST_PHASE(NO_LOADED);
+			else SELFTEST_PHASE(PAY_LOADED);
 			return false;
 		}
 
@@ -605,7 +611,8 @@ bool UBFeeStep()
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			balance = LaptopSaveInfo.iCurrentBalance;
 			Check(balance >= biggens.sSalary, ST::format("the player has the {} for Biggens", biggens.sSalary));
-			SELFTEST_PHASE(phase == NO_LOADED ? NO_ASK : PAY_ASK);
+			if (phase == NO_LOADED) SELFTEST_PHASE(NO_ASK);
+			else SELFTEST_PHASE(PAY_ASK);
 			return false;
 
 		case PAY_JOINED:

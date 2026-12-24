@@ -313,7 +313,8 @@ bool SelfTest::JerryMapStep()
 		case LANDED_LOADED:
 			if (!StaysQuiet("on the map after the landing")) return false;
 			SetGameTimeCompressionLevel(TIME_COMPRESS_5MINS);
-			SELFTEST_PHASE(phase == LANDED_MAP ? LANDED_GO : LANDED_LOADED_GO);
+			if (phase == LANDED_MAP) SELFTEST_PHASE(LANDED_GO);
+			else SELFTEST_PHASE(LANDED_LOADED_GO);
 			return false;
 
 		case LANDED_GO:

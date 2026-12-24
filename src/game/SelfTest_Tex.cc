@@ -234,7 +234,9 @@ bool UBTexStep()
 
 		case SELECT:
 			if (!SelectMerc(FIRST_MERC, frames)) return false;
-			SELFTEST_PHASE(game == DYING ? DYING_ENTER : game == RECRUITED_FIRST ? RECRUITED_ENTER : INTRO_ENTER);
+			if (game == DYING) SELFTEST_PHASE(DYING_ENTER);
+			else if (game == RECRUITED_FIRST) SELFTEST_PHASE(RECRUITED_ENTER);
+			else SELFTEST_PHASE(INTRO_ENTER);
 			return false;
 
 		case DYING_ENTER:

@@ -997,7 +997,8 @@ bool SelfTest::FortifiedDoorStep()
 			// A merc with the quotes of Unfinished Business goes along
 			if (UB::IsActive()) SwapIntoFirstSquad(IMP);
 			entry.Leave();
-			SELFTEST_PHASE(UB::IsActive() ? IN_COMPLEX_CLOSED : JA2_IN_K15);
+			if (UB::IsActive()) SELFTEST_PHASE(IN_COMPLEX_CLOSED);
+			else SELFTEST_PHASE(JA2_IN_K15);
 			return false;
 
 		case IN_COMPLEX_CLOSED:

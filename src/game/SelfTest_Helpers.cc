@@ -16,8 +16,10 @@
 #include "Logger.h"
 #include "MessageBoxScreen.h"
 #include "Overhead.h"
+#include "PreBattle_Interface.h"
 #include "SaveLoadGame.h"
 #include "Soldier_Control.h"
+#include "Strategic_Movement.h"
 #include "Timer_Control.h"
 #include "Weapons.h"
 
@@ -69,15 +71,23 @@ ST::string SelfTest::DescribeState()
 		? ST::format("profile {} (talking {}, speech {}, duration {} ms)", face->ubCharacterNum,
 			face->fTalking != FALSE, face->fValidSpeech != FALSE, face->uiTalkingDuration)
 		: ST::string("none");
+	// Enemies on their way, for a battle that comes unexpectedly
+	ST::string groups;
+	CFOR_EACH_GROUP(g)
+	{
+		if (!g->fPlayer) groups += ST::format(" {}{}", g->ubSector, g->fBetweenSectors ? "->" : "");
+	}
 	ST::string const msg_box = gfInMsgBox ? ST::format("open (flags {})", int(gMsgBox.usFlags)) : ST::string("closed");
 	return ST::format("game time {}, screen {}, pending screen {}, phase {} for {} ms and {} frames, paused {}, paused by the player {}, "
 		"pause lock {} for reason {}, time compression {}, dialogue queue {} (paused {}), talking face {}, "
-		"talk menu {}, conversation {}, message box {}, UI mode {}",
+		"talk menu {}, conversation {}, message box {}, UI mode {}, in combat {}, enemies in the sector {}, "
+		"prebattle interface {} (encounter code {}), enemy groups:{}",
 		WorldTime(), int(guiCurrentScreen), int(guiPendingScreen), gPhase, GetJA2Clock() - gPhaseSince, gFrame - gPhaseFrame,
 		GamePaused() != FALSE, gfPauseDueToPlayerGamePause != FALSE, gfLockPauseState != FALSE,
 		guiLockPauseStateLastReasonId, giTimeCompressMode, DialogueQueueLength(), IsDialogueQueuePaused(),
 		talking, gfInTalkPanel != FALSE, (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) != 0, msg_box,
-		int(gCurrentUIMode));
+		int(gCurrentUIMode), (gTacticalStatus.uiFlags & INCOMBAT) != 0, gTacticalStatus.fEnemyInSector != FALSE,
+		gfPreBattleInterfaceActive != FALSE, gubEnemyEncounterCode, groups.empty() ? ST::string(" none") : groups);
 }
 
 
@@ -114,8 +124,10 @@ void SelfTest::KillEnemies()
 
 bool SelfTest::IsBattleOver(UINT32& since)
 {
-	// The dead fall in real time, which takes about four seconds
-	constexpr UINT32 MAX_MS_BATTLE_END = 20000;
+	// The dead fall in real time, which takes about four seconds. Shared by
+	// counterattack, h7attack, undergroundgroup, attack-k15-1, attack-l15-2
+	// and attack-underground-saveload.
+	constexpr UINT32 MAX_MS_BATTLE_END = 10000;
 	UINT32 const now = GetJA2Clock();
 	if (since == 0) since = std::max(now, 1u);
 	Check(now - since < MAX_MS_BATTLE_END, "the battle ends");
