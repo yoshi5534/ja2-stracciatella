@@ -805,6 +805,17 @@ static void NotifyPlayerOfMercDepartureAndPromptEquipmentPlacement(SOLDIERTYPE& 
 
 	pLeaveSoldier = &s;
 
+	if (UB::IsActive())
+	{
+		// The equipment stays where the merc is, without a message box (Merc
+		// Contract.c of the original)
+		MercDepartEquipmentBoxCallBack(MSG_BOX_RETURN_OK);
+		// As the message box would at its end
+		UnLockPauseState();
+		UnPauseGame();
+		return;
+	}
+
 	if (s.fSignedAnotherContract || s.ubWhatKindOfMercAmI != MERC_TYPE__AIM_MERC)
 	{
 		add_rehire_button = false;

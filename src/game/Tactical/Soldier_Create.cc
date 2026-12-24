@@ -43,6 +43,7 @@
 #include "BloodCatSpawnsModel.h"
 #include "UB_EnemyStrength.h"
 #include "UB_MainQuest.h"
+#include "UB_Rules.h"
 #include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
@@ -1185,6 +1186,11 @@ void CreateDetailedPlacementGivenBasicPlacementInfo( SOLDIERCREATE_STRUCT *pp, B
 						case 1:	pp->bBodyType = BIGMALE; break;
 						case 2: pp->bBodyType = MANCIV; break;
 					}
+				}
+				else if (UB::IsActive())
+				{
+					// Other bodies and no kids in Unfinished Business
+					pp->bBodyType = UB::RandomCivBodyType(Random(100));
 				}
 				else
 				{

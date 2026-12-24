@@ -87,4 +87,8 @@ BOOLEAN ShutDownQuoteBoxIfActive(void);
 
 void BeginCivQuote( SOLDIERTYPE *pCiv, UINT8 ubCivQuoteID, UINT8 ubEntryID, INT16 sX, INT16 sY );
 
+/** The quote and the entry that the box of a civilian shows, false if no box
+ * is shown. The text was found in the file of the quote. */
+bool GetShownCivQuote(UINT8& quote, UINT8& entry);
+
 #endif

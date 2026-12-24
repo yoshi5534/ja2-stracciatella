@@ -79,4 +79,29 @@ INT32 CivRockThrowDamage(UINT16 const distance)
 	return distance < 5 ? 10 : 100;
 }
 
+
+SoldierBodyType RandomCivBodyType(UINT32 const roll)
+{
+	if (roll < 20) return FATCIV;
+	if (roll < 60) return MANCIV;
+	if (roll < 80) return MINICIV;
+	return DRESSCIV;
+}
+
+
+UINT8 CivQuoteForCivilian(bool const neutral, SoldierBodyType const body, bool const hurt)
+{
+	if (neutral) return CIV_QUOTE_NOT_ENEMY;
+	// The civilian can fight
+	if (body == REGMALE || body == REGFEMALE || body == BIGMALE) return CIV_QUOTE_ENEMY_CAN_FIGHT;
+	if (hurt) return CIV_QUOTE_HURT;
+	return CIV_QUOTE_ENEMY_GENERIC;
+}
+
+
+UINT8 CivQuoteEntries(UINT8 const quote, UINT8 const ja2_entries)
+{
+	return CIV_QUOTE_ENEMY_CAN_FIGHT <= quote && quote <= CIV_QUOTE_NOT_ENEMY ? 14 : ja2_entries;
+}
+
 }

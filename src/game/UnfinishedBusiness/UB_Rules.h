@@ -1,11 +1,13 @@
 #pragma once
 
+#include "Animation_Data.h"
 #include "Types.h"
 
 /** Rules of the game that Unfinished Business changes (Morale.c,
- * Strategic Merc Handler.c, AIUtils.c, DecideAction.c and Attacks.c of the
- * original): PATCH016, PATCH139, PATCH160 and PATCH163. Only call them while
- * Unfinished Business is active. */
+ * Strategic Merc Handler.c, AIUtils.c, DecideAction.c, Attacks.c, Soldier
+ * Create.c and Civ Quotes.c of the original): PATCH016, PATCH139, PATCH144,
+ * PATCH150, PATCH160 and PATCH163. Only call them while Unfinished Business
+ * is active. */
 namespace UB
 {
 	/** The change of morale of the event: -1 for a killed civilian, where
@@ -55,4 +57,25 @@ namespace UB
 	 * at the given distance (PATCH160): little up close, where throwing
 	 * looks dumb, much further away. */
 	INT32 CivRockThrowDamage(UINT16 distance);
+
+	/** The body of a civilian without a given body, for a roll of Random(100)
+	 * (PATCH144): 20 % FATCIV, 40 % MANCIV, 20 % MINICIV and 20 % DRESSCIV.
+	 * There are no kids. */
+	SoldierBodyType RandomCivBodyType(UINT32 roll);
+
+	/** The quotes of the civilians of Unfinished Business (PATCH150), where
+	 * Jagged Alliance 2 has CIV_QUOTE_40 to CIV_QUOTE_43 unused */
+	constexpr UINT8 CIV_QUOTE_ENEMY_CAN_FIGHT = 40;
+	constexpr UINT8 CIV_QUOTE_ENEMY_GENERIC   = 41;
+	constexpr UINT8 CIV_QUOTE_HURT            = 42;
+	constexpr UINT8 CIV_QUOTE_NOT_ENEMY       = 43;
+
+	/** What a civilian who is no soldier of the enemy says (PATCH150): a
+	 * neutral one that he isn't an enemy, a hostile one with the body of a
+	 * soldier that he can fight, otherwise that he is hurt or just hostile. */
+	UINT8 CivQuoteForCivilian(bool neutral, SoldierBodyType body, bool hurt);
+
+	/** How many entries the quote has: 14 for the quotes of the civilians of
+	 * Unfinished Business, otherwise those of Jagged Alliance 2 */
+	UINT8 CivQuoteEntries(UINT8 quote, UINT8 ja2_entries);
 }

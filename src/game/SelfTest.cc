@@ -1762,13 +1762,17 @@ bool IsEquipmentOnItsWay()
 
 /** A merc who is neither in the start sector nor in a town can leave the team
  * while the enemy holds the airport. The player can choose where the equipment
- * goes, but in Unfinished Business it stays where the merc is. */
+ * goes, but in Unfinished Business it stays where the merc is, and no message
+ * box comes. */
 bool MercLeavesStep()
 {
+	/** Real time for the dialogue event of the end of the contract */
+	constexpr UINT32 MAX_LEAVE_MS = 10000;
 	static enum { START, LANDING, ASKED, GONE } phase = START;
 	static ProfileID const leaver = static_cast<ProfileID>(NUM_HIRED - 2);
 	static std::multiset<UINT16> equipment;
 	static SGPSector next;
+	static UINT32 deadline = 0;
 	switch (phase)
 	{
 		case START:
@@ -1790,19 +1794,25 @@ bool MercLeavesStep()
 			equipment = CarriedItems(*s);
 			Check(!equipment.empty(), "the merc carries something");
 			MakeCharacterDialogueEventContractEnding(*s, false);
+			deadline = GetJA2Clock() + MAX_LEAVE_MS;
 			phase = ASKED;
 			return false;
 		}
 
 		case ASKED:
-			if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
 			if (UB::IsActive())
 			{
-				Check(gMsgBox.usFlags == MSG_BOX_FLAG_OK, "the player is told that the merc leaves, not asked");
-				PressKey(SDLK_RETURN);
+				Check(guiCurrentScreen != MSG_BOX_SCREEN && !gfInMsgBox, "the player is neither asked nor told that the merc leaves");
+				if (FindSoldierByProfileIDOnPlayerTeam(leaver))
+				{
+					Check(GetJA2Clock() < deadline, "the merc leaves the team");
+					return false;
+				}
+				Check(!gfLockPauseState && !gfGamePaused, "the game is no longer paused");
 			}
 			else
 			{
+				if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
 				Check(gMsgBox.usFlags == MSG_BOX_FLAG_GENERIC, "the player can choose where the equipment goes");
 				// These buttons have no keys. The second one, the start sector, returns NO.
 				gMsgBox.bHandled = MSG_BOX_RETURN_NO;

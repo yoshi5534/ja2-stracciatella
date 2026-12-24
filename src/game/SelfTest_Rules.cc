@@ -3,9 +3,14 @@
 #include "SelfTest_Sectors.h"
 #include "SelfTest_World.h"
 
+#include "AI.h"
 #include "AIInternals.h"
 #include "Animation_Control.h"
 #include "Animation_Data.h"
+#include "Civ_Quotes.h"
+#include "ContentManager.h"
+#include "Directories.h"
+#include "GameInstance.h"
 #include "GameLoop.h"
 #include "Isometric_Utils.h"
 #include "Timer_Control.h"
@@ -32,12 +37,19 @@
 
 #include <string_theory/format>
 
+#include <set>
 #include <vector>
 
 using SelfTest::Check;
 
 namespace
 {
+
+/** What a neutral and a hostile civilian of the body MANCIV say in Jagged
+ * Alliance 2 in Omerta, where the squad lands: its loyalty is extremely low
+ * at the start */
+constexpr UINT8 JA2_NEUTRAL_CIV_QUOTE = CIV_QUOTE_ADULTS_EXTREMLY_LOW_LOYALTY;
+constexpr UINT8 JA2_HOSTILE_CIV_QUOTE = CIV_QUOTE_ADULTS_EXTREMLY_LOW_LOYALTY;
 
 /** What ScreenMsg() shows */
 std::vector<ST::string> gMessages;
@@ -296,6 +308,40 @@ bool ThrowIsOver(SOLDIERTYPE const& civ, int const rocks_before, UINT8 const bus
 }
 
 
+/** In Unfinished Business a civilian without a given body gets one of four,
+ * never that of a kid. In Jagged Alliance 2 there are kids. */
+void CheckCivilianBodies()
+{
+	std::set<INT8> bodies;
+	for (int i = 0; i < 200; ++i)
+	{
+		BASIC_SOLDIERCREATE_STRUCT bp{};
+		bp.bTeam            = CIV_TEAM;
+		bp.bBodyType        = BODY_RANDOM;
+		bp.ubSoldierClass   = SOLDIER_CLASS_NONE;
+		bp.ubCivilianGroup  = NON_CIV_GROUP;
+		bp.usStartingGridNo = SelfTest::FirstMerc().sGridNo;
+		SOLDIERCREATE_STRUCT pp{};
+		CreateDetailedPlacementGivenBasicPlacementInfo(&pp, &bp);
+		bodies.insert(pp.bBodyType);
+	}
+	ST::string seen;
+	for (INT8 const b : bodies) seen += ST::format(" {}", b);
+	SLOGI("Self test: bodies of 200 random civilians:{}", seen);
+	bool const kids = bodies.count(HATKIDCIV) != 0 || bodies.count(KIDCIV) != 0;
+	if (UB::IsActive())
+	{
+		Check(!kids, "there are no kids among the civilians");
+		Check(bodies == std::set<INT8>{ FATCIV, MANCIV, MINICIV, DRESSCIV },
+			ST::format("the civilians have the bodies FATCIV, MANCIV, MINICIV and DRESSCIV, not{}", seen));
+	}
+	else
+	{
+		Check(kids, "there are kids among the civilians");
+	}
+}
+
+
 /** A soldier of the team and the body who is not on the map, so that nobody
  * sees him and no battle starts */
 SOLDIERTYPE& CreateOffMap(INT8 const team, INT8 const body, UINT8 const soldier_class)
@@ -313,6 +359,75 @@ SOLDIERTYPE& CreateOffMap(INT8 const team, INT8 const body, UINT8 const soldier_
 	SOLDIERTYPE* const s = TacticalCreateSoldier(pp);
 	Check(s != nullptr, ST::format("a soldier of team {} can be created", team));
 	return *s;
+}
+
+
+/** The quote the box of the soldier shows, which closes again */
+UINT8 SayCivQuote(SOLDIERTYPE& s, UINT8& entry)
+{
+	s.bCurrentCivQuote      = -1;
+	s.bCurrentCivQuoteDelta = 0;
+	StartCivQuote(&s);
+	UINT8 quote = 0;
+	Check(GetShownCivQuote(quote, entry), ST::format("the box of a soldier of team {} with body {} shows a quote", s.bTeam, s.ubBodyType));
+	SLOGI("Self test: soldier of team {}, body {}, neutral {}, life {}/{} says quote {}, entry {}",
+		s.bTeam, s.ubBodyType, s.bNeutral, s.bLife, s.bLifeMax, quote, entry);
+	ShutDownQuoteBoxIfActive();
+	return quote;
+}
+
+
+/** In Unfinished Business the civilians say the quotes 40 to 43, of 14
+ * entries each: a neutral one that he isn't an enemy, a hostile and hurt one
+ * that he is hurt. The soldiers of the enemy say what they say in Jagged
+ * Alliance 2. */
+void CheckCivQuotes()
+{
+	if (UB::IsActive())
+	{
+		for (UINT8 q = UB::CIV_QUOTE_ENEMY_CAN_FIGHT; q <= UB::CIV_QUOTE_NOT_ENEMY; ++q)
+		{
+			ST::string const file = ST::format(NPCDATADIR "/civ{02d}.edt", q);
+			for (UINT8 e = 0; e < 14; ++e)
+			{
+				Check(!GCM->loadEncryptedString(file, 160 * e, 160).empty(), ST::format("{} has entry {}", file, e));
+			}
+		}
+	}
+
+	SOLDIERTYPE& civ = CreateOffMap(CIV_TEAM, MANCIV, SOLDIER_CLASS_NONE);
+	civ.bNeutral = TRUE;
+	UINT8 entry = 0;
+	UINT8 quote = SayCivQuote(civ, entry);
+	if (UB::IsActive())
+	{
+		Check(quote == UB::CIV_QUOTE_NOT_ENEMY, ST::format("a neutral civilian says quote 43, not {}", quote));
+		Check(entry < 12, ST::format("he says one of the first 12 entries, not {}", entry));
+	}
+	else
+	{
+		Check(quote == JA2_NEUTRAL_CIV_QUOTE, ST::format("a neutral civilian says quote {}, not {}", JA2_NEUTRAL_CIV_QUOTE, quote));
+	}
+
+	civ.bNeutral = FALSE;
+	civ.bSide    = Side::ENEMY;
+	civ.bLife    = civ.bLifeMax - 1;
+	quote = SayCivQuote(civ, entry);
+	if (UB::IsActive())
+	{
+		Check(quote == UB::CIV_QUOTE_HURT, ST::format("a hostile civilian who is hurt says quote 42, not {}", quote));
+	}
+	else
+	{
+		Check(quote == JA2_HOSTILE_CIV_QUOTE, ST::format("a hostile civilian says quote {}, not {}", JA2_HOSTILE_CIV_QUOTE, quote));
+	}
+	TacticalRemoveSoldier(civ);
+
+	SOLDIERTYPE& admin = CreateOffMap(ENEMY_TEAM, REGMALE, SOLDIER_CLASS_ADMINISTRATOR);
+	admin.bAction = AI_ACTION_NONE;
+	quote = SayCivQuote(admin, entry);
+	Check(quote == CIV_QUOTE_ENEMY_ADMIN, ST::format("an administrator of the enemy says quote {}, not {}", CIV_QUOTE_ENEMY_ADMIN, quote));
+	TacticalRemoveSoldier(admin);
 }
 
 
@@ -384,6 +499,8 @@ bool SelfTest::RulesStep()
 			}
 			CheckKilledCivilian();
 			CheckCamouflage();
+			CheckCivilianBodies();
+			CheckCivQuotes();
 			CheckHostileCharacters();
 			civ = CheckRocks();
 			if (!civ) return true;

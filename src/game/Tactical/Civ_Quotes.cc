@@ -24,7 +24,9 @@
 #include "NPC.h"
 #include "Strategic_Mines.h"
 #include "Random.h"
+#include "UB_Rules.h"
 #include "UILayout.h"
+#include "UnfinishedBusiness.h"
 
 #include "ContentManager.h"
 #include "GameInstance.h"
@@ -110,6 +112,8 @@ struct QUOTE_SYSTEM_STRUCT
 	UINT32 uiTimeOfCreation;
 	UINT32 uiDelayTime;
 	SOLDIERTYPE *pCiv;
+	UINT8 ubQuoteID;
+	UINT8 ubEntryID;
 };
 
 
@@ -381,7 +385,17 @@ void BeginCivQuote( SOLDIERTYPE *pCiv, UINT8 ubCivQuoteID, UINT8 ubEntryID, INT1
 	gCivQuoteData.uiDelayTime = FindDelayForString( gzCivQuote ) + 500;
 
 	gCivQuoteData.pCiv = pCiv;
+	gCivQuoteData.ubQuoteID = ubCivQuoteID;
+	gCivQuoteData.ubEntryID = ubEntryID;
+}
 
+
+bool GetShownCivQuote(UINT8& quote, UINT8& entry)
+{
+	if (!gCivQuoteData.bActive) return false;
+	quote = gCivQuoteData.ubQuoteID;
+	entry = gCivQuoteData.ubEntryID;
+	return true;
 }
 
 
@@ -396,6 +410,13 @@ static UINT8 DetermineCivQuoteEntry(SOLDIERTYPE* pCiv, UINT8* pubCivHintToUse, B
 	(*pubCivHintToUse) = 0;
 
 	ubCivType = GetCivType( pCiv );
+
+	// In Unfinished Business the civilians say only whether they are enemies,
+	// can fight or are hurt: no hints, no towns, no groups (Civ Quotes.c)
+	if (UB::IsActive() && ubCivType != CIV_TYPE_ENEMY)
+	{
+		return UB::CivQuoteForCivilian(pCiv->bNeutral, static_cast<SoldierBodyType>(pCiv->ubBodyType), pCiv->bLife < pCiv->bLifeMax);
+	}
 
 	if ( ubCivType == CIV_TYPE_ENEMY )
 	{
@@ -720,7 +741,8 @@ void StartCivQuote( SOLDIERTYPE *pCiv )
 		if ( pCiv->bCurrentCivQuote == -1 )
 		{
 			// Pick random one
-			pCiv->bCurrentCivQuote      = (INT8)Random(gubNumEntries[ubCivQuoteID] - 2);
+			UINT8 const entries = UB::IsActive() ? UB::CivQuoteEntries(ubCivQuoteID, gubNumEntries[ubCivQuoteID]) : gubNumEntries[ubCivQuoteID];
+			pCiv->bCurrentCivQuote      = (INT8)Random(entries - 2);
 			pCiv->bCurrentCivQuoteDelta = 0;
 		}
 

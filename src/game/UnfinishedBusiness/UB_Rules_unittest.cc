@@ -86,3 +86,43 @@ TEST(UBRules, civiliansThrowRocksFromAfar)
 	EXPECT_EQ(UB::CivRockThrowDamage(4), 10);
 	EXPECT_EQ(UB::CivRockThrowDamage(5), 100);
 }
+
+TEST(UBRules, civiliansHaveFourBodiesAndNoKids)
+{
+	EXPECT_EQ(UB::RandomCivBodyType(0), FATCIV);
+	EXPECT_EQ(UB::RandomCivBodyType(19), FATCIV);
+	EXPECT_EQ(UB::RandomCivBodyType(20), MANCIV);
+	EXPECT_EQ(UB::RandomCivBodyType(59), MANCIV);
+	EXPECT_EQ(UB::RandomCivBodyType(60), MINICIV);
+	EXPECT_EQ(UB::RandomCivBodyType(79), MINICIV);
+	EXPECT_EQ(UB::RandomCivBodyType(80), DRESSCIV);
+	EXPECT_EQ(UB::RandomCivBodyType(99), DRESSCIV);
+}
+
+TEST(UBRules, neutralCiviliansAreNoEnemies)
+{
+	EXPECT_EQ(UB::CivQuoteForCivilian(true, REGMALE, true), UB::CIV_QUOTE_NOT_ENEMY);
+	EXPECT_EQ(UB::CIV_QUOTE_NOT_ENEMY, 43);
+}
+
+TEST(UBRules, hostileCiviliansWithASoldiersBodyCanFight)
+{
+	EXPECT_EQ(UB::CivQuoteForCivilian(false, REGMALE, false), UB::CIV_QUOTE_ENEMY_CAN_FIGHT);
+	EXPECT_EQ(UB::CivQuoteForCivilian(false, BIGMALE, true), UB::CIV_QUOTE_ENEMY_CAN_FIGHT);
+	EXPECT_EQ(UB::CIV_QUOTE_ENEMY_CAN_FIGHT, 40);
+}
+
+TEST(UBRules, otherHostileCiviliansAreHurtOrHostile)
+{
+	EXPECT_EQ(UB::CivQuoteForCivilian(false, MANCIV, true), UB::CIV_QUOTE_HURT);
+	EXPECT_EQ(UB::CivQuoteForCivilian(false, FATCIV, false), UB::CIV_QUOTE_ENEMY_GENERIC);
+	EXPECT_EQ(UB::CIV_QUOTE_HURT, 42);
+	EXPECT_EQ(UB::CIV_QUOTE_ENEMY_GENERIC, 41);
+}
+
+TEST(UBRules, quotesOfTheCiviliansHaveFourteenEntries)
+{
+	EXPECT_EQ(UB::CivQuoteEntries(40, 3), 14);
+	EXPECT_EQ(UB::CivQuoteEntries(43, 3), 14);
+	EXPECT_EQ(UB::CivQuoteEntries(39, 3), 3);
+}
