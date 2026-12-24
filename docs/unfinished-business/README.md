@@ -127,16 +127,16 @@ cmake --build /pfad/zum/build -j$(nproc)
 Die iPad-Version des UB-Branchs enthält JA2 und UB in einer App. Die Spieldaten sind nicht in der
 App, sie kommen wie bei der iPad-Version ohne UB über die Dateien-App dazu.
 
-1. **IPA holen:** Der Workflow `iOS` (`.github/workflows/ios.yml`) baut bei jedem Push auf
-   `feature/unfinished-business` eine unsignierte IPA, das Artefakt `JA2-Stracciatella-iOS` des
-   Laufs auf diesem Branch. Von Hand, etwa wenn ein Lauf mangels macOS-Runner nicht startete:
+1. **IPA holen:** Der Workflow `iOS` (`.github/workflows/ios.yml`) baut die unsignierte IPA nur auf
+   Anfrage, weil macOS-Minuten teuer sind: auf GitHub unter Actions → iOS → „Run workflow“ mit dem
+   Branch `feature/unfinished-business`, oder so:
 
    ```sh
    gh workflow run ios.yml --ref feature/unfinished-business
    ```
 
-   Das geht erst, wenn ein Push den Workflow auf dem Branch bekannt gemacht hat; der erste Bau
-   startet also mit dem Push. Im Formular bzw. mit `-f runner=macos-15-intel` lässt sich der Runner
+   Das Artefakt heißt `JA2-Stracciatella-iOS` und bleibt 7 Tage liegen. Ein Tag `ios-*` baut
+   ebenfalls. Im Formular bzw. mit `-f runner=macos-15-intel` lässt sich der Runner
    wählen, falls einer der beiden gerade nicht verfügbar ist. Die IPA enthält außer dem Spiel nur
    freie Dateien von Stracciatella und des Forks (`externalized`, `mods` samt der Mod
    `unfinished-business` aus JSON und Lua, `unittests`), keine Daten von JA2 oder UB.

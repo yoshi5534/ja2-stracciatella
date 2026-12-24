@@ -163,7 +163,7 @@ Vor dem Push:
 - **iOS-Build in der CI** (Stand nach Etappe 6, siehe „Etappe 6: iPad“): Noch kein Lauf mit Runner.
   GitHub hat seit dem 23. Dezember 2026 keine macOS-Runner frei (zwei Läufe von Hand am
   24. Dezember, mit `macos-15-intel` und `macos-15`, wurden nach 15 Minuten nicht angenommen). Die
-  IPA des UB-Branchs baut der Workflow mit dem Push, sobald ein Runner frei ist. Dann prüfen, dass
+  IPA des UB-Branchs entsteht, wenn der Workflow von Hand gestartet wird und ein Runner frei ist. Dann prüfen, dass
   pl_mpeg und `MpegVideo` mit clang ohne Fehler übersetzen (hier ist nur gcc geprüft) und dass die
   IPA den Ordner `mods` mit `unfinished-business` enthält.
 - **Sichtprüfung der Videos** (siehe [README](README.md)): Videos einmal umwandeln, dann Bild und
@@ -508,9 +508,9 @@ die Etappe unter Linux ohne Fenster. Auf dem iPad selbst lief sie noch nie.
   zugleich die erste Prüfung des Fehlerfensters von `ios-port` auf dem Gerät: Kommt gar kein Fenster,
   liegt der Fehler bei `ios-port`, nicht bei UB
 
-**CI:** Der Workflow `iOS` baut die IPA bei jedem Push auf `feature/unfinished-business`. Seit dem
+**CI:** Der Workflow `iOS` baut die IPA nur von Hand (Actions → iOS → „Run workflow“) oder für ein Tag `ios-*`, mit ccache und Cargo-Cache; Artefakte bleiben 7 Tage. Seit dem
 23. Dezember 2026 hat GitHub keine macOS-Runner frei; zwei Läufe von Hand am 24. Dezember wurden nach
-15 Minuten nicht angenommen. Offen: der erste Lauf mit Runner nach dem Push (Exit-Code, clang für
+15 Minuten nicht angenommen. Offen: der erste Lauf mit Runner (Exit-Code, clang für
 pl_mpeg und `MpegVideo`, `mods/unfinished-business` in der IPA). Schlägt clang fehl, wird UB-Code
 hier behoben, JA2-Code auf `ios-port`.
 
