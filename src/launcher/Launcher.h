@@ -9,7 +9,9 @@
 #include <iostream>
 #include <iterator>
 #include <set>
+#include <deque>
 #include <optional>
+#include <string>
 #include <vector>
 
 struct sortMods {
@@ -36,6 +38,7 @@ private:
 	RustPointer<ModManager> modManager;
 	std::optional<RustPointer<SubProcess>> subProcess;
 	Fl_Text_Buffer logsBuffer;
+	std::deque<std::string> modIds; // data of the mod browsers, a deque keeps the pointers valid
 
 	void populateChoices();
 	void startExecutable(bool asEditor);
@@ -48,6 +51,8 @@ private:
 	std::vector<ST::string> getEnabledMods() const;
 	void setEnabledMods(std::vector<ST::string> const& mods);
 	void updateGameChoice();
+	char* storeModId(ST::string const& modId);
+	bool confirmUBData();
 	static bool checkGameDirectoryForCommonMistakes(const ST::string& gameDir);
 	static void openGameDirectorySelector(Fl_Widget *btn, void *userdata);
 	static void openSaveGameDirectorySelector(Fl_Widget *btn, void *userdata);

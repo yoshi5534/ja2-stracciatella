@@ -32,5 +32,5 @@ UB::UBDataProblem UB::FindUBDataProblem(EngineOptions const* const options)
 	if (!EngineOptions_hasUnfinishedBusinessDir(options)) return UBDataProblem::NoDirectory;
 	RustPointer<char> const dir{ EngineOptions_getUnfinishedBusinessDataDir(options) };
 	if (!checkIfRelativePathExists(dir.get(), "maps.slf", true)) return UBDataProblem::NoMapsSlf;
-	return UBDataProblem::None;
+	return UBDataProblem::NoProblem;
 }

@@ -22,7 +22,7 @@ namespace UB
 	 * occurrence. The other mods keep their order. */
 	std::vector<ST::string> ModsForCampaign(std::vector<ST::string> mods, Campaign campaign);
 
-	enum class UBDataProblem { None, NoDirectory, NoMapsSlf };
+	enum class UBDataProblem { NoProblem, NoDirectory, NoMapsSlf };
 
 	/** Checks the directory of EngineOptions_getUnfinishedBusinessDataDir. */
 	UBDataProblem FindUBDataProblem(EngineOptions const* options);

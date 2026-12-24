@@ -98,12 +98,12 @@ TEST_F(UBLauncherData, FindUBDataProblemNoMapsSlf)
 	EXPECT_EQ(UB::FindUBDataProblem(params.get()), UBDataProblem::NoMapsSlf);
 }
 
-TEST_F(UBLauncherData, FindUBDataProblemNone)
+TEST_F(UBLauncherData, FindUBDataProblemNoProblem)
 {
 	ST::string const ub_dir = FileMan::joinPaths(game_dir, "Data-UB");
 	FileMan::createDir(ub_dir);
 	WriteFile(FileMan::joinPaths(ub_dir, "maps.SLF"), "");
-	EXPECT_EQ(UB::FindUBDataProblem(params.get()), UBDataProblem::None);
+	EXPECT_EQ(UB::FindUBDataProblem(params.get()), UBDataProblem::NoProblem);
 }
 
 TEST_F(UBLauncherData, FindUBDataProblemOptionWins)
@@ -112,7 +112,7 @@ TEST_F(UBLauncherData, FindUBDataProblemOptionWins)
 	FileMan::createDir(ub_dir);
 	WriteFile(FileMan::joinPaths(ub_dir, "MAPS.SLF"), "");
 	EngineOptions_setUnfinishedBusinessDir(params.get(), ub_dir.c_str());
-	EXPECT_EQ(UB::FindUBDataProblem(params.get()), UBDataProblem::None);
+	EXPECT_EQ(UB::FindUBDataProblem(params.get()), UBDataProblem::NoProblem);
 }
 
 TEST(UBLauncher, LauncherSettingsRoundTrip)

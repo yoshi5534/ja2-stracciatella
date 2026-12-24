@@ -15,14 +15,8 @@
 #include <string_theory/string>
 
 #include <algorithm>
-#include <cstring>
 #include <vector>
 #include <limits>
-
-// X11 (through FLTK) defines None, which hides UB::UBDataProblem::None
-#ifdef None
-#undef None
-#endif
 
 #define RESOLUTION_SEPARATOR "x"
 
@@ -241,6 +235,8 @@ std::vector<ST::string> Launcher::getEnabledMods() const {
 // Fills both mod lists: the given mods are enabled in this order, the other available mods are disabled
 void Launcher::setEnabledMods(std::vector<ST::string> const& mods) {
 	availableModsBrowser->clear();
+	enabledModsBrowser->clear();
+	modIds.clear(); // the browsers held pointers into it
 	auto nmods = ModManager_getAvailableModsLength(this->modManager.get());
 	for (uintptr_t i = 0; i < nmods; i++) {
 		RustPointer<Mod> mod(ModManager_getAvailableModByIndex(this->modManager.get(), i));
@@ -250,10 +246,9 @@ void Launcher::setEnabledMods(std::vector<ST::string> const& mods) {
 		if (std::find(mods.begin(), mods.end(), ST::string(modId.get()).to_lower()) != mods.end()) {
 			availableModsBrowser->hide(availableModsBrowser->size());
 		}
-		availableModsBrowser->data(availableModsBrowser->size(), modId.release());
+		availableModsBrowser->data(availableModsBrowser->size(), storeModId(modId.get()));
 	}
 
-	enabledModsBrowser->clear();
 	for (ST::string const& modId : mods) {
 		RustPointer<Mod> mod(ModManager_getAvailableModById(this->modManager.get(), modId.c_str()));
 		if (mod.get() != NULL) {
@@ -264,13 +259,32 @@ void Launcher::setEnabledMods(std::vector<ST::string> const& mods) {
 					data = availableModsBrowser->data(i);
 				}
 			}
-			enabledModsBrowser->add(modName.get(), data != nullptr ? data : strdup(modId.c_str()));
+			enabledModsBrowser->add(modName.get(), data != nullptr ? data : storeModId(modId));
 		} else {
 			// @C72 is dark red, should be highlighted because it is not available
-			enabledModsBrowser->add(ST::format("@C72{}", modId).c_str(), strdup(modId.c_str()));
+			enabledModsBrowser->add(ST::format("@C72{}", modId).c_str(), storeModId(modId));
 		}
 	}
 	updateGameChoice();
+}
+
+// The mod browsers keep the id of a mod as their data, a pointer into modIds
+char* Launcher::storeModId(ST::string const& modId) {
+	return modIds.emplace_back(modId.c_str()).data();
+}
+
+// Asks before starting with Unfinished Business chosen and its data missing.
+// Enter, Escape and closing the dialog stop, only "Continue" starts.
+bool Launcher::confirmUBData() {
+	if (gameChoice->value() != 1 ||
+		UB::FindUBDataProblem(engineOptions.get()) == UB::UBDataProblem::NoProblem) {
+		return true;
+	}
+	RustPointer<char> ubDir(EngineOptions_getUnfinishedBusinessDataDir(engineOptions.get()));
+	ST::string message = ST::format(UB::LAUNCHER_MISSING_DATA, ubDir.get());
+	fl_message_title("Unfinished Business");
+	// button 1 is the return button, without button 0 Escape and closing give 0
+	return fl_choice("%s", nullptr, "Stop", "Continue", message.c_str()) == 2;
 }
 
 void Launcher::updateGameChoice() {
@@ -603,16 +617,7 @@ void Launcher::startGame(Fl_Widget* btn, void* userdata) {
 
 	if (!checkGameDirectoryForCommonMistakes(window->gameDirectoryInput->value())) return;
 
-	if (window->gameChoice->value() == 1 &&
-		UB::FindUBDataProblem(window->engineOptions.get()) != UB::UBDataProblem::None) {
-		RustPointer<char> ubDir(EngineOptions_getUnfinishedBusinessDataDir(window->engineOptions.get()));
-		ST::string message = ST::format(UB::LAUNCHER_MISSING_DATA, ubDir.get());
-		fl_message_title("Unfinished Business");
-		int choice = fl_choice("%s", "Stop", "Continue", 0, message.c_str());
-		if (choice != 1) {
-			return;
-		}
-	}
+	if (!window->confirmUBData()) return;
 
 	window->startExecutable(false);
 }
@@ -636,6 +641,7 @@ void Launcher::startEditor(Fl_Widget* btn, void* userdata) {
 			return;
 		}
 	}
+	if (!window->confirmUBData()) return;
 	window->startExecutable(true);
 }
 
