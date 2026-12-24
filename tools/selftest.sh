@@ -34,6 +34,56 @@ missing() {
 	exit 77
 }
 
+# tools/check-package.sh with packages built here: one in order, one without
+# the mod, one with original data, one with a foreign file in the mod. Needs
+# neither a game build nor game data, only zip.
+run_check_package() {
+	local script tmp_root home status expected name
+	script=$(abs_dir "$(dirname -- "$0")")/check-package.sh
+	[ -f "$script" ] || { echo "Self test 'check-package' failed, no script: $script" >&2; exit 1; }
+	command -v zip > /dev/null || missing "zip"
+	tmp_root=${SELFTEST_TMP:-$1/selftest-tmp}
+	mkdir -p -- "$tmp_root" && tmp_root=$(abs_dir "$tmp_root") && home=$(mktemp -d "$tmp_root/selftest.XXXXXX") || exit 1
+	trap 'rm -rf -- "$home"; rmdir -- "$tmp_root" 2>/dev/null' EXIT
+
+	# Name of the package, then its files
+	make_zip() {
+		local zip=$home/$1.zip dir=$home/$1
+		shift
+		local file
+		for file in "$@"; do
+			mkdir -p -- "$dir/${file%/*}" && printf '{}\n' > "$dir/$file" || exit 1
+		done
+		(cd -- "$dir" && zip -qr "$zip" .) || exit 1
+	}
+	make_zip good mods/unfinished-business/manifest.json mods/unfinished-business/data/x.json
+	make_zip no-mod mods/other/manifest.json
+	make_zip video mods/unfinished-business/manifest.json mods/unfinished-business/data/x.json intro/intro.mpg
+	make_zip foreign mods/unfinished-business/manifest.json mods/unfinished-business/data/MAPS.SLF
+
+	for name in good:0 no-mod:1 video:1 foreign:1 usage:2; do
+		expected=${name#*:}
+		name=${name%:*}
+		if [ "$name" = usage ]; then
+			bash "$script" > "$home/output.txt" 2>&1
+		else
+			bash "$script" "$home/$name.zip" > "$home/output.txt" 2>&1
+		fi
+		status=$?
+		if [ $status -ne "$expected" ]; then
+			echo "Self test 'check-package' failed: $name gives $status, expected $expected" >&2
+			cat "$home/output.txt" >&2
+			exit 1
+		fi
+	done
+	echo "SELFTEST PASS check-package"
+	exit 0
+}
+
+if [ "$4" = check-package ]; then
+	run_check_package "$1"
+fi
+
 build=$(abs_dir "$1") && [ -x "$build/ja2" ] || { echo "No ja2 executable in: $1" >&2; exit 1; }
 game_dir=$(abs_dir "$2") || missing "JA2 game directory: $2"
 ub_dir=

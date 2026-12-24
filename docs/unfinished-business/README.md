@@ -767,3 +767,38 @@ unberührt, `--force` überschreibt. Ohne `--out` schreibt es in den UB-Ordner, 
 fehlendes ffmpeg, ffmpeg ohne Bink-Decoder und falsche Argumente geben eine Meldung und einen
 Fehlercode. Exit-Code 0 heißt bestanden, 1 fehlgeschlagen, 77 ffmpeg, ffprobe, python3 oder der
 Bink-Decoder fehlen.
+
+### Test der Paketprüfung
+
+```sh
+tools/selftest.sh $BUILD - - check-package
+```
+
+Braucht keine Spieldaten und keinen Build, nur `zip`. Der Fall baut im temporären `HOME` vier ZIPs
+und prüft `tools/check-package.sh` damit: eines in Ordnung (Exit-Code 0), eines ohne die Mod, eines
+mit `intro/intro.mpg` und eines mit einer fremden Datei in der Mod (je 1), dazu der Aufruf ohne
+Argument (2).
+
+## CI
+
+Der UB-Branch hat einen eigenen Workflow, `.github/workflows/ub-ci.yml` („UB CI“). Er läuft bei
+jedem Push auf `feature/unfinished-business`, außer wenn sich nur `docs/` oder Markdown-Dateien
+ändern, und lässt sich unter Actions → UB CI → „Run workflow“ von Hand starten. Ein neuer Lauf
+auf demselben Branch bricht den laufenden ab. `github-ci.yml` bleibt unverändert und läuft wie
+bisher nur für `master`, `nightly`, Tags und Pull Requests.
+
+| Job | Runner | Was er tut |
+|---|---|---|
+| `Linux` | ubuntu-22.04 | Build mit gcc 10 und der Rust-Version aus `min-rust-version`, `cargo test`, `ja2 -unittests` (die UB-Tests, die Originaldaten brauchen, überspringen sich), `ja2-launcher -help`, AppImage |
+| `Linux mingw64` | ubuntu-24.04 | Build für Windows mit mingw64, ZIP |
+| `Android` | ubuntu-22.04 | APK (Debug, ohne Signaturschlüssel) |
+| `lint` | ubuntu-latest | `cargo fmt --check` und `cargo clippy --all-targets --all-features -- -D warnings` |
+| `mac` | wählbar | nur von Hand mit `macos` an, Runner über `mac_runner` (`macos-15`, `macos-15-intel`, `macos-latest`, `macos-14`); Build, Tests, Bundle |
+
+Build und Tests übernehmen die unveränderten Skripte `.ci/ci-setup.sh` und `.ci/ci-build.sh`.
+Danach prüft `tools/check-package.sh` jedes Paket (AppImage, ZIP, APK): Die Mod
+`unfinished-business` mit `manifest.json` muss darin sein, in ihr nur `.json`- und `.lua`-Dateien,
+und nirgends Originaldaten von UB (`.bik`, `intro.mpg`, `missileending.mpg`). Die Pakete liegen
+als Artefakte `ub artifacts <Job>` am Lauf (etwa „ub artifacts Linux mingw64“); veröffentlicht wird
+nichts. macOS läuft nicht von selbst, weil die macOS-Runner für den Fork oft keine Kapazität haben;
+ein Lauf, der nach 15 Minuten noch keinen Runner hat, wird abgebrochen.

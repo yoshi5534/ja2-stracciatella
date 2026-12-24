@@ -1,0 +1,229 @@
+# CI of the Unfinished Business branch: builds and tests Linux, Windows
+# (mingw64) and Android with the unchanged .ci scripts and checks every
+# package. macOS only on request (Run workflow with macos on). github-ci.yml
+# stays as it is for master and nightly.
+name: UB CI
+
+on:
+  push:
+    branches: [ feature/unfinished-business ]
+    paths-ignore: [ 'docs/**', '**/*.md' ]
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: Build macOS too
+        type: boolean
+        default: false
+      mac_runner:
+        description: macOS runner
+        type: choice
+        options: [ macos-15, macos-15-intel, macos-latest, macos-14 ]
+        default: macos-15
+
+concurrency:
+  group: ub-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        cfg:
+        - name: Linux
+          os: ubuntu-22.04
+          target: linux
+
+        - name: Linux mingw64
+          os: ubuntu-24.04
+          target: linux-mingw64
+
+        - name: Android
+          os: ubuntu-22.04
+          target: android
+
+    name: ${{ matrix.cfg.name }}
+    runs-on: ${{ matrix.cfg.os }}
+    steps:
+    - name: Free Disk Space (Ubuntu)
+      uses: jlumbroso/free-disk-space@main
+      with:
+        tool-cache: false
+        android: false
+        dotnet: true
+        haskell: true
+        large-packages: false
+        docker-images: true
+        swap-storage: true
+
+    - name: Checkout
+      uses: actions/checkout@v5
+
+    - name: Compiler cache (sccache)
+      uses: actions/cache@v5
+      with:
+        path: ~/.cache/sccache
+        key: ub-${{ matrix.cfg.target }}-sccache-v1-${{ github.sha }}
+        restore-keys: |
+          ub-${{ matrix.cfg.target }}-sccache-v1-
+          ${{ matrix.cfg.target }}-sccache-v1-
+
+    - name: Cache Rust deps and build output
+      uses: actions/cache@v5
+      with:
+        path: |
+          ~/.cargo/bin
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          ~/.rustup
+        key: ${{ matrix.cfg.target }}-rust-v2-${{ hashFiles('rust') }}
+        restore-keys: |
+          ${{ matrix.cfg.target }}-rust-v2-${{ hashFiles('rust') }}
+          ${{ matrix.cfg.target }}-rust-v2-
+
+    - uses: libsdl-org/setup-sdl@a966470e7d9b6a5c93eec3f08d5dac370325c860
+      if: matrix.cfg.target == 'linux'
+      id: sdl
+      with:
+        install-linux-dependencies: true
+        add-to-environment: true
+        version: 3-latest
+
+    - name: Set up JDK 18
+      uses: actions/setup-java@v5
+      if: matrix.cfg.target == 'android'
+      with:
+        distribution: temurin
+        java-version: 18
+        cache: 'gradle'
+
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v4
+      if: matrix.cfg.target == 'android'
+
+    - name: Set up environment
+      shell: bash
+      run: |
+        . ${{ github.workspace }}/.ci/ci-setup.sh 2>&1
+        echo "PATH=$PATH" >> $GITHUB_ENV
+      env:
+        CI_TARGET: ${{ matrix.cfg.target }}
+        TARGET_GCC_MAJOR_VERSION: 10
+
+    - name: Build and run tests
+      shell: bash
+      run: ${{ github.workspace }}/.ci/ci-build.sh 2>&1
+      env:
+        CI_NAME: ${{ matrix.cfg.name }}
+        CI_OS: ${{ matrix.cfg.os }}
+        CI_TARGET: ${{ matrix.cfg.target }}
+        CI_REF: ${{ github.ref }}
+        GITHUB_ACCESS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Check package
+      shell: bash
+      run: |
+        set -e
+        shopt -s nullglob
+        packages=(ci-build/ja2-stracciatella_*)
+        [ ${#packages[@]} -gt 0 ] || { echo "No package in ci-build" >&2; exit 1; }
+        for file in "${packages[@]}"; do
+          tools/check-package.sh "${file}"
+        done
+
+    - name: Upload android cmake logs
+      uses: actions/upload-artifact@v6
+      if: failure() && matrix.cfg.target == 'android'
+      with:
+        name: ub android-cmake-logs
+        path: |
+          **/*/cmake_server_log.txt
+          **/*/CMakeOutput.log
+
+    - name: Collect artifacts
+      shell: bash
+      run: |
+        set -e
+        set -x
+        mkdir artifacts
+        for file in ci-build/ja2-stracciatella_*; do
+          cp "${file}" artifacts/
+        done
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: ub artifacts ${{ matrix.cfg.name }}
+        path: ${{ github.workspace }}/artifacts
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5
+
+    - name: Install rustup
+      shell: bash
+      run: |
+        curl --proto '=https' --tlsv1.2 -sSfL https://sh.rustup.rs | sh -s -- -y --default-toolchain=$(cat ./min-rust-version)
+
+    - name: Run cargo fmt
+      shell: bash
+      working-directory: ./rust
+      run: cargo fmt --verbose --all --check
+
+    - name: Run cargo clippy
+      shell: bash
+      working-directory: ./rust
+      run: cargo clippy --all-targets --all-features --verbose -- -D warnings
+
+  mac:
+    if: github.event_name == 'workflow_dispatch' && inputs.macos
+    name: macOS ${{ inputs.mac_runner }}
+    runs-on: ${{ inputs.mac_runner }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5
+
+    - name: Compiler cache (sccache)
+      uses: actions/cache@v5
+      with:
+        path: ~/Library/Caches/Mozilla.sccache
+        key: ub-mac-${{ inputs.mac_runner }}-sccache-v1-${{ github.sha }}
+        restore-keys: |
+          ub-mac-${{ inputs.mac_runner }}-sccache-v1-
+
+    - name: Set up environment
+      shell: bash
+      run: |
+        . ${{ github.workspace }}/.ci/ci-setup.sh 2>&1
+        echo "PATH=$PATH" >> $GITHUB_ENV
+      env:
+        CI_TARGET: mac
+
+    - name: Build and run tests
+      shell: bash
+      run: ${{ github.workspace }}/.ci/ci-build.sh 2>&1
+      env:
+        CI_NAME: macOS ${{ inputs.mac_runner }}
+        CI_OS: ${{ inputs.mac_runner }}
+        CI_TARGET: mac
+        CI_REF: ${{ github.ref }}
+
+    - name: Collect artifacts
+      shell: bash
+      run: |
+        set -e
+        set -x
+        mkdir artifacts
+        for file in ci-build/ja2-stracciatella_*; do
+          cp "${file}" artifacts/
+        done
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v6
+      with:
+        name: ub artifacts macOS ${{ inputs.mac_runner }}
+        path: ${{ github.workspace }}/artifacts
