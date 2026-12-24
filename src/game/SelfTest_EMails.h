@@ -12,4 +12,12 @@ namespace SelfTest
 	 * merc dies. The mails survive a savegame. Jagged Alliance 2 keeps its
 	 * mails. Called once per frame, returns true at the end. */
 	bool EMailsStep();
+
+	/** Enrico's background file in the laptop's files opens at the start of
+	 * a new game. Unfinished Business shows its own, shorter text from
+	 * ris25.edt (39 clauses, each with a text, not those of ris.edt) with
+	 * the map of Tracona; Jagged Alliance 2 its 68 clauses
+	 * from ris.edt with the map of Arulco. Called once per frame, returns
+	 * true at the end. */
+	bool FilesStep();
 }

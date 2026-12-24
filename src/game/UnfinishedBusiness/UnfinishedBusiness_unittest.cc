@@ -32,9 +32,26 @@ TEST(UnfinishedBusiness, dataFilesOfTheCampaign)
 	EXPECT_EQ(UB::DataFile("binarydata/imptext.edt", false), "binarydata/imptext.edt");
 	EXPECT_EQ(UB::DataFile("binarydata/email.edt", true), "binarydata/email25.edt");
 	EXPECT_EQ(UB::DataFile("binarydata/email.edt", false), "binarydata/email.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/ris.edt", true), "binarydata/ris25.edt");
+	EXPECT_EQ(UB::DataFile("binarydata/ris.edt", false), "binarydata/ris.edt");
 	// Files without a counterpart stay
 	EXPECT_EQ(UB::DataFile("binarydata/braydesc.edt", true), "binarydata/braydesc.edt");
 	EXPECT_EQ(UB::DataFile("prof.dat", true), "prof.dat");
+}
+
+TEST(UnfinishedBusiness, enricosFileInTheLaptop)
+{
+	UB::EnricoFile const ub = UB::EnricoBackgroundFile(true);
+	EXPECT_EQ(ST::string(ub.text), "binarydata/ris25.edt");
+	EXPECT_EQ(ub.clauses, 39u);
+	EXPECT_EQ(ST::string(ub.map), "laptop/traconamap.sti");
+	EXPECT_FALSE(ub.family_pictures);
+
+	UB::EnricoFile const ja2 = UB::EnricoBackgroundFile(false);
+	EXPECT_EQ(ST::string(ja2.text), "binarydata/ris.edt");
+	EXPECT_EQ(ja2.clauses, 68u);
+	EXPECT_EQ(ST::string(ja2.map), "laptop/arucofilesmap.sti");
+	EXPECT_TRUE(ja2.family_pictures);
 }
 
 TEST(UnfinishedBusiness, savesStayInTheirCampaign)

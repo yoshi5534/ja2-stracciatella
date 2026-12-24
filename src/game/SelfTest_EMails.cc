@@ -408,3 +408,56 @@ bool SelfTest::EMailsStep()
 	}
 	return false;
 }
+
+
+bool SelfTest::FilesStep()
+{
+	static enum { START, LAPTOP, FILES_PROGRAM } phase = START;
+	static int frames;
+	switch (phase)
+	{
+		case START:
+			StartNewGame();
+			SetPendingNewScreen(LAPTOP_SCREEN);
+			SELFTEST_PHASE(LAPTOP);
+			return false;
+
+		case LAPTOP:
+			if (!IsSettledIn(LAPTOP_SCREEN)) return false;
+			// Enrico's file is unread and opens with the program
+			guiCurrentLaptopMode = LAPTOP_MODE_FILES;
+			frames = 0;
+			SELFTEST_PHASE(FILES_PROGRAM);
+			return false;
+
+		case FILES_PROGRAM:
+		{
+			if (guiCurrentLaptopMode != LAPTOP_MODE_FILES || guiPreviousLaptopMode != LAPTOP_MODE_FILES) return false;
+			if (++frames < 30) return false;
+
+			bool const ub = UB::IsActive();
+			UB::EnricoFile const file = UB::EnricoBackgroundFile(ub);
+			Check(file.clauses == (ub ? 39u : 68u), ST::format("Enrico's file has {} clauses", file.clauses));
+			UINT32 constexpr CLAUSE_SIZE = 400;
+			for (UINT32 i = 0; i < file.clauses; ++i)
+			{
+				Check(!GCM->loadEncryptedString(file.text, CLAUSE_SIZE * i, CLAUSE_SIZE).empty(),
+					ST::format("clause {} of {} has a text", i, file.text));
+			}
+			Check(GCM->doesGameResExists(file.map), ST::format("the map {} of Enrico's file exists", file.map));
+			if (ub)
+			{
+				// The heading is the same, the requested information is about Tracona
+				UINT32 different = 0;
+				for (UINT32 i = 0; i < file.clauses; ++i)
+				{
+					if (GCM->loadEncryptedString(file.text, CLAUSE_SIZE * i, CLAUSE_SIZE) !=
+						GCM->loadEncryptedString(BINARYDATADIR "/ris.edt", CLAUSE_SIZE * i, CLAUSE_SIZE)) ++different;
+				}
+				Check(different != 0, "Enrico's file in Unfinished Business is not the one of Jagged Alliance 2");
+			}
+			return true;
+		}
+	}
+	return false;
+}

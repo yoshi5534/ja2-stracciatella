@@ -212,6 +212,7 @@ static std::pair<char const*, char const*> const UB_DATA_FILES[] =
 	{ BINARYDATADIR "/aimpol.edt",   BINARYDATADIR "/aimpol25.edt" },
 	{ BINARYDATADIR "/imptext.edt",  BINARYDATADIR "/imptxt25.edt" },
 	{ BINARYDATADIR "/email.edt",    BINARYDATADIR "/email25.edt" },
+	{ BINARYDATADIR "/ris.edt",      BINARYDATADIR "/ris25.edt" },
 };
 
 ST::string UB::DataFile(ST::string const& name, bool const ub_active)
@@ -222,6 +223,14 @@ ST::string UB::DataFile(ST::string const& name, bool const ub_active)
 		if (name.compare_i(ja2_file) == 0) return ub_file;
 	}
 	return name;
+}
+
+
+UB::EnricoFile UB::EnricoBackgroundFile(bool const ub_active)
+{
+	// Laptop/files.c of the original: LENGTH_OF_ENRICO_FILE 39 (JA2 68)
+	if (ub_active) return { BINARYDATADIR "/ris25.edt", 39, LAPTOPDIR "/traconamap.sti", false };
+	return { BINARYDATADIR "/ris.edt", 68, LAPTOPDIR "/arucofilesmap.sti", true };
 }
 
 

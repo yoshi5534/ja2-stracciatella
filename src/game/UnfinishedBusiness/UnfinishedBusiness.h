@@ -66,6 +66,20 @@ namespace UB
 	 * file, the name stays. */
 	ST::string DataFile(ST::string const& name, bool ub_active);
 
+	/** Enrico's background file in the laptop's files: the file with its
+	 * texts, how many clauses of 400 characters it has, the map on its first
+	 * page and whether pages 4 and 5 show the pictures of Enrico's son and of
+	 * his wedding. Unfinished Business has 39 clauses in ris25.edt and the map
+	 * of Tracona, without the pictures (Laptop/files.c of the original). */
+	struct EnricoFile
+	{
+		char const* text;
+		size_t      clauses;
+		char const* map;
+		bool        family_pictures;
+	};
+	EnricoFile EnricoBackgroundFile(bool ub_active);
+
 	/** The mercs that Unfinished Business adds to M.E.R.C., in profile slots
 	 * that Jagged Alliance 2 gives to Carlos and Ira. */
 	constexpr UINT8 GASTON = 58;

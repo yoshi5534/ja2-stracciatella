@@ -19,6 +19,7 @@
 
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "UnfinishedBusiness.h"
 
 #include <string_theory/string>
 
@@ -80,7 +81,6 @@ enum
 #define FILES_LIST_Y			(85 + STD_SCREEN_Y)
 #define FILES_LIST_W			107
 #define FILES_LIST_H			12
-#define LENGTH_OF_ENRICO_FILE		68
 #define MAX_FILE_MESSAGE_PAGE_SIZE	325
 #define PREVIOUS_FILE_PAGE_BUTTON_X	(553 + STD_SCREEN_X)
 #define PREVIOUS_FILE_PAGE_BUTTON_Y	(53 + STD_SCREEN_Y)
@@ -676,8 +676,10 @@ static FileRecordWidth* CreateWidthRecordsForAruloIntelFile(void);
 
 static void HandleSpecialFiles(void)
 {
+	// Unfinished Business has a shorter file of its own (ris25.edt)
+	UB::EnricoFile    const file       = UB::EnricoBackgroundFile(UB::IsActive());
 	FileRecordWidth*  const width_list = CreateWidthRecordsForAruloIntelFile();
-	AutoStringList    const head(LoadStringsIntoFileList(BINARYDATADIR "/ris.edt", 0, LENGTH_OF_ENRICO_FILE));
+	AutoStringList    const head(LoadStringsIntoFileList(file.text, 0, file.clauses));
 	FileString const* const start      = GetFirstStringOnThisPage(head, FILES_TEXT_FONT, 350, FILE_GAP, giFilesPage, MAX_FILE_MESSAGE_PAGE_SIZE, width_list);
 	ClearOutWidthRecordsList(width_list);
 
@@ -724,11 +726,17 @@ static void HandleSpecialFiles(void)
 	fOnLastFilesPageFlag = !i;
 
 	// place pictures
-	switch (giFilesPage)
+	if (giFilesPage == 0)
 	{
-		case 0: BltVideoObjectOnce(FRAME_BUFFER, LAPTOPDIR "/arucofilesmap.sti", 0, STD_SCREEN_X + 300, STD_SCREEN_Y + 270); break; // Picture of country
-		case 4: BltVideoObjectOnce(FRAME_BUFFER, LAPTOPDIR "/enrico_y.sti",      0, STD_SCREEN_X + 260, STD_SCREEN_Y + 225); break; // Kid pic
-		case 5: BltVideoObjectOnce(FRAME_BUFFER, LAPTOPDIR "/enrico_w.sti",      0, STD_SCREEN_X + 260, STD_SCREEN_Y +  85); break; // Wedding pic
+		BltVideoObjectOnce(FRAME_BUFFER, file.map, 0, STD_SCREEN_X + 300, STD_SCREEN_Y + 270); // Picture of country
+	}
+	else if (file.family_pictures)
+	{
+		switch (giFilesPage)
+		{
+			case 4: BltVideoObjectOnce(FRAME_BUFFER, LAPTOPDIR "/enrico_y.sti", 0, STD_SCREEN_X + 260, STD_SCREEN_Y + 225); break; // Kid pic
+			case 5: BltVideoObjectOnce(FRAME_BUFFER, LAPTOPDIR "/enrico_w.sti", 0, STD_SCREEN_X + 260, STD_SCREEN_Y +  85); break; // Wedding pic
+		}
 	}
 }
 
