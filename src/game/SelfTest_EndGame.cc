@@ -350,6 +350,30 @@ private:
 };
 
 
+/** No message box is open or on its way, and no save or load screen */
+void CheckNoBox(ST::string const& when)
+{
+	Check(!gfInMsgBox && guiCurrentScreen != MSG_BOX_SCREEN && guiPendingScreen != MSG_BOX_SCREEN,
+		ST::format("no message box comes {}", when));
+	Check(guiCurrentScreen != SAVE_LOAD_SCREEN && guiPendingScreen != SAVE_LOAD_SCREEN,
+		ST::format("no save or load screen comes {}", when));
+}
+
+
+/** In touch mode: a tap on the button of the touch bar for saving, then on
+ * the one for loading. Returns false if the bar is not up. */
+bool TapSaveAndLoad(ST::string const& when)
+{
+	GUI_BUTTON* const save = TouchBarButton(TouchBarItem::Save);
+	GUI_BUTTON* const load = TouchBarButton(TouchBarItem::Load);
+	if (!save || !load) return false;
+	SLOGI("Self test: taps on the buttons of the touch bar for saving and loading {}", when);
+	TapButton(*save);
+	TapButton(*load);
+	return true;
+}
+
+
 bool IsInComplex(SGPSector const& sector)
 {
 	return sector.x == 15 && (sector.y == 11 || sector.y == 12);
@@ -704,10 +728,20 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 	// The second time SPACE, ESC and BACKSPACE are pressed in the first line
 	static bool keys = false;
 	// Ctrl+L, the load shortcut, is pressed in the wait in K16 and, the
-	// first time, in the first goodbye
+	// first time, in the first goodbye. In touch mode the view and the
+	// buttons of the touch bar for saving and loading are tapped instead.
 	static bool load_in_wait = false;
 	static bool load_in_line = false;
 	static int load_frames = 0;
+	static TouchBarTaps wait_taps;
+	static TouchBarTaps line_taps;
+	// In touch mode the buttons of the touch bar for saving and loading are
+	// also tapped in the first frame after the question about the switch, the
+	// first time, and in the first frame after the goodbyes: before the
+	// interface is locked and before the screen fades out
+	static bool tried_after_question = false;
+	static bool tapped_after_question = false;
+	static bool tapped_after_goodbyes = false;
 	// How many goodbyes the test has skipped
 	static size_t skipped = 0;
 	// The second time the second goodbye is ended by a tap on the face
@@ -807,10 +841,21 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			if (touch) TapBoxButton(MSG_BOX_RETURN_YES);
 			else PressKey(SDLK_RETURN);
 			frames = 0;
+			tried_after_question = false;
+			tapped_after_question = false;
 			SELFTEST_PHASE(WAITING);
 			return false;
 
 		case WAITING:
+			CheckNoBox("while the end waits");
+			if (touch && !tried_after_question && guiCurrentScreen == GAME_SCREEN)
+			{
+				tried_after_question = true;
+				tapped_after_question = TapSaveAndLoad("in the first frame after the question");
+				// After loading the panel and its touch bar are new, the bar
+				// comes only with the first frame of the tactical view
+				Check(tapped_after_question || second, "the touch bar is up in the first frame after the question");
+			}
 			if (!UB::EndingBeginsAt())
 			{
 				Check(++frames < MAX_FRAMES_FOR_SWITCH, "the switch sets off action 29");
@@ -824,6 +869,7 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			return false;
 
 		case ENDING:
+			CheckNoBox("during the end");
 			CheckLockedDuringTheEnd("during the end", video);
 			// The keys come before the intro screen handles its first frame,
 			// when no video has opened yet
@@ -850,6 +896,9 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			keys = false;
 			load_in_wait = false;
 			load_in_line = false;
+			wait_taps = {};
+			line_taps = {};
+			tapped_after_goodbyes = false;
 			load_frames = 0;
 			skipped = 0;
 			tap = NOT_TAPPED;
@@ -859,6 +908,12 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 
 		case IN_K16:
 			Check(guiPendingScreen != MAP_SCREEN, ST::format("the map does not open {}", when));
+			CheckNoBox(ST::format("in K16 {}", when));
+			if (touch && !tapped_after_goodbyes && UB::GoodbyesDone() == goodbyes_done + 1 &&
+				guiCurrentScreen == GAME_SCREEN && !gfDisableRegionActive)
+			{
+				tapped_after_goodbyes = TapSaveAndLoad(ST::format("in the first frame after the goodbyes {}", when));
+			}
 			if (!gLines.empty() && first_line_at == 0)
 			{
 				// The goodbyes have begun in this frame: who says them
@@ -887,11 +942,19 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			if (first_line_at == 0)
 			{
 				Check(!UB::AreGoodbyesUnderway(), ST::format("the goodbyes wait for 2 s in K16 {}", when));
-				// Once K16 has faded in, the load shortcut does nothing
-				if (!touch && !load_in_wait && gfDisableRegionActive)
+				// Once K16 has faded in, the load shortcut and the touch bar do
+				// nothing
+				if (!load_in_wait && gfDisableRegionActive)
 				{
-					PressKey(SDLK_L, SDL_KMOD_CTRL);
-					load_in_wait = true;
+					if (touch)
+					{
+						load_in_wait = wait_taps.Step(ST::format("in the wait in K16 {}", when));
+					}
+					else
+					{
+						PressKey(SDLK_L, SDL_KMOD_CTRL);
+						load_in_wait = true;
+					}
 				}
 			}
 			else if (UB::GoodbyesDone() == goodbyes_done)
@@ -946,11 +1009,19 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 						InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
 					}
 				}
-				else if (!second && !load_in_line && !touch)
+				else if (!second && !load_in_line)
 				{
-					// The load shortcut does nothing during a goodbye
-					PressKey(SDLK_L, SDL_KMOD_CTRL);
-					load_in_line = true;
+					// The load shortcut and the touch bar do nothing during a
+					// goodbye
+					if (touch)
+					{
+						load_in_line = line_taps.Step("in the first goodbye");
+					}
+					else
+					{
+						PressKey(SDLK_L, SDL_KMOD_CTRL);
+						load_in_line = true;
+					}
 					load_frames = 0;
 				}
 				else if (!second && load_in_line && ++load_frames < FRAMES_AFTER_LOAD_KEY)
@@ -997,8 +1068,10 @@ bool SelfTest::EndingStep(EndingVideoData const data)
 			Check(gLines == expected, ST::format("the goodbyes are{}, not{}", LinesHeard(expected), LinesHeard(gLines)));
 			Check(UB::GoodbyesDone() == goodbyes_done + 1, ST::format("the goodbyes end once {}, not {} times", when, UB::GoodbyesDone() - goodbyes_done));
 			Check(keys == (second && !touch), "SPACE, ESC and BACKSPACE are pressed in the first goodbye");
-			Check(load_in_wait == !touch, ST::format("Ctrl+L is pressed in the wait in K16 {}", when));
-			Check(load_in_line == (!second && !touch), "Ctrl+L is pressed in the first goodbye");
+			Check(load_in_wait, ST::format("{} in the wait in K16 {}", touch ? "the touch bar is tapped" : "Ctrl+L is pressed", when));
+			Check(load_in_line == !second, ST::format("{} in the first goodbye", touch ? "the touch bar is tapped" : "Ctrl+L is pressed"));
+			Check(!touch || tapped_after_goodbyes, ST::format("the touch bar is tapped in the first frame after the goodbyes {}", when));
+			Check(!GCM->saveGameFiles()->exists(GetSaveGamePath(GetQuickSaveName())), ST::format("nobody saved quickly during the end {}", when));
 			Check((tap == TAP_DONE) == second, "a finger taps the face in the second goodbye");
 			Check(!UB::AreGoodbyesUnderway(), ST::format("the goodbyes are over at the {}", second ? "laptop" : "credits"));
 			// Each goodbye plays until the test skips it, the keys may skip

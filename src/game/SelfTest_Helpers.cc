@@ -12,6 +12,7 @@
 #include "GameLoop.h"
 #include "Handle_UI.h"
 #include "Input.h"
+#include "Interface.h"
 #include "Interface_Dialogue.h"
 #include "Isometric_Utils.h"
 #include "JAScreens.h"
@@ -308,6 +309,43 @@ void SelfTest::CloseLaptop()
 	GUI_BUTTON* const power = ButtonWithText(pLaptopIcons[6]);
 	Check(power != nullptr, "the laptop has its power button");
 	TapButton(*power);
+}
+
+
+GUI_BUTTON* SelfTest::TouchBarButton(TouchBarItem const item)
+{
+	// TACTICAL_TOUCH_UI_BUTTON_SIZE
+	constexpr INT16 TOUCH_BAR_BUTTON_SIZE = 36;
+	INT16 const x = gViewportRegion.RegionTopLeftX;
+	INT16 const y = gViewportRegion.RegionTopLeftY + (item == TouchBarItem::Load ? TOUCH_BAR_BUTTON_SIZE : 0);
+	return ButtonAt(x, y);
+}
+
+
+bool SelfTest::TouchBarTaps::Step(ST::string const& when)
+{
+	// Frames the touch bar may take to show up after the first tap
+	constexpr int MAX_FRAMES_FOR_TOUCH_BAR = 30;
+	if (taps_ == 0)
+	{
+		TapRegion(gViewportRegion);
+		++taps_;
+		frames_ = 0;
+		return false;
+	}
+	if (taps_ == 3) return true;
+	TouchBarItem const item = taps_ == 1 ? TouchBarItem::Save : TouchBarItem::Load;
+	char const* const what = item == TouchBarItem::Save ? "save" : "load";
+	GUI_BUTTON* const b = TouchBarButton(item);
+	if (!b)
+	{
+		Check(++frames_ < MAX_FRAMES_FOR_TOUCH_BAR, ST::format("the touch bar shows its button to {} {}", what, when));
+		return false;
+	}
+	SLOGI("Self test: a tap on the button to {} of the touch bar {}", what, when);
+	TapButton(*b);
+	frames_ = 0;
+	return ++taps_ == 3;
 }
 
 

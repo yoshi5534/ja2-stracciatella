@@ -605,13 +605,16 @@ Mit `SELFTEST_TOUCH=1` läuft ein Test im Touch-Modus (das Skript setzt `JA2_SEL
 schreibt `touch only` in die Ausgabe): Jede Eingabe an den geprüften Stellen ist ein Fingertipp
 (`FingerDown`/`FingerUp`) in die Mitte des Knopfs oder der Fläche, statt einer Taste, eines direkten
 Rückrufs oder einer gesetzten Antwort des Meldungsfensters, und eine Taste lässt den Test scheitern
-(„touch only: the test pressed key …“). Prüfungen, die nur Tasten betreffen (Strg+L, LEERTASTE, ESC
-und RÜCKTASTE in `ending`, M, Alt+S, Alt+L und O in `crashscene`), laufen dann nicht; `mainmenu`
-tippt zusätzlich auf „New Game“ und erwartet die Optionen eines neuen Spiels, `crashscene` tippt,
-solange jemand liegt, ins Sichtfeld und auf Speichern und Laden der Touch-Leiste (kein anderer
-Bildschirm, kein `UBQuickSave`). Sprüche werden auch im Touch-Modus übersprungen. `jerrymap`
-speichert und lädt dort ohne Alt+S/Alt+L (das ist nicht Gegenstand der Prüfung). Die UB-eigenen
-Bildschirme laufen so:
+(„touch only: the test pressed key …“). Prüfungen, die nur Tasten betreffen (LEERTASTE, ESC und
+RÜCKTASTE in `ending`), laufen dann nicht. An Stelle der Tasten tippt der Test auf die Touch-Leiste:
+`crashscene`, solange jemand liegt, ins Sichtfeld und auf Speichern und Laden (keine Meldung, kein
+anderer Bildschirm, kein `UBQuickSave`), nach dem Aufstehen auf Laden (die Ja/Nein-Frage kommt,
+Nein lässt das Spiel); `ending` statt Strg+L in der Wartezeit in K16 und in der ersten
+Abschiedszeile, dazu im ersten Bild nach der Frage am Schalter und nach den Abschieden (keine
+Meldung, kein Lade- oder Speicherbildschirm, kein Schnellspeicher). `mainmenu` tippt zusätzlich auf
+„New Game“ und erwartet die Optionen eines neuen Spiels. Sprüche werden auch im Touch-Modus
+übersprungen. `jerrymap` speichert und lädt dort ohne Alt+S/Alt+L, mit dem, was die Tasten aufrufen
+(das ist nicht Gegenstand der Prüfung). Die UB-eigenen Bildschirme laufen so:
 
 ```sh
 SELFTEST_TOUCH=1 tools/selftest.sh $BUILD $JA2 $UB mainmenu

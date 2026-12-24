@@ -3,11 +3,14 @@
 #include "SelfTest_Helpers.h"
 #include "SelfTest_World.h"
 
+#include "ContentManager.h"
 #include "Dialogue_Control.h"
 #include "Faces.h"
 #include "Game_Clock.h"
 #include "GameLoop.h"
+#include "GameInstance.h"
 #include "GameScreen.h"
+#include "GameSettings.h"
 #include "Interface_Panels.h"
 #include "JAScreens.h"
 #include "Map_Screen_Interface.h"
@@ -173,14 +176,15 @@ namespace
 {
 
 /** Alt+S on the map. In touch mode, where saving is not what the test is
- * about, the quick save that Alt+S makes, which also notes the map as the
- * screen that the quick load of the save screen returns to. */
+ * about, what Alt+S does there. */
 void QuickSave()
 {
 	if (IsTouchOnly())
 	{
+		Check(CanGameBeSaved(), "the game can be saved on the map");
 		guiPreviousOptionScreen = guiCurrentScreen;
-		Save(GetQuickSaveName());
+		DoQuickSave();
+		Check(GCM->saveGameFiles()->exists(GetSaveGamePath(GetQuickSaveName())), "the quick save is there");
 	}
 	else
 	{

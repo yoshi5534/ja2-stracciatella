@@ -65,42 +65,6 @@ constexpr int MAX_FRAMES_AFTER_LOAD = 2000;
 
 bool gAntennaCrunched = false;
 
-/** The size of the buttons of the touch bar, TACTICAL_TOUCH_UI_BUTTON_SIZE */
-constexpr INT16 TOUCH_BAR_BUTTON_SIZE = 36;
-/** Frames the touch bar may take to show up after the first tap */
-constexpr int MAX_FRAMES_FOR_TOUCH_BAR = 30;
-
-
-/** In touch mode, while mercs lie on the ground: a tap into the view, which
- * brings up the touch bar, then taps on its buttons for saving and loading,
- * at the top left of the view, saving above loading (TacticalTouchActionBar).
- * Called once per frame, returns true once the three taps are done. */
-bool TapLockedView()
-{
-	static int taps = 0;
-	static int frames = 0;
-	if (taps == 0)
-	{
-		TapRegion(gViewportRegion);
-		++taps;
-		frames = 0;
-		return false;
-	}
-	INT16 const x = gViewportRegion.RegionTopLeftX;
-	INT16 const y = gViewportRegion.RegionTopLeftY + (taps - 1) * TOUCH_BAR_BUTTON_SIZE;
-	GUI_BUTTON* const b = ButtonAt(x, y);
-	char const* const what = taps == 1 ? "save" : "load";
-	if (!b)
-	{
-		Check(++frames < MAX_FRAMES_FOR_TOUCH_BAR, ST::format("the touch bar shows its button to {} while mercs lie on the ground", what));
-		return false;
-	}
-	SLOGI("Self test: a tap on the button to {} of the touch bar while mercs lie on the ground", what);
-	TapButton(*b);
-	frames = 0;
-	return ++taps == 3;
-}
-
 void RecordSample(char const* const file)
 {
 	if (ST::string(file).to_lower() == UB::ANTENNA_SOUND) gAntennaCrunched = true;
@@ -321,12 +285,17 @@ bool SelfTest::CrashSceneStep()
 {
 	static enum
 	{
-		START, LANDING, LOADED, LOADED_WITHOUT_SCENE, LOADED_AGAIN, AFTER_LOAD, CUT_OFF_START, CUT_OFF,
+		START, LANDING, TOUCH_LOAD, AFTER_SCENE, LOADED, LOADED_WITHOUT_SCENE, LOADED_AGAIN, AFTER_LOAD, CUT_OFF_START, CUT_OFF,
 		MESSAGE_IN_BATTLE, MESSAGE_AFTER_BATTLE, LEAVING_MAP, LEAVING_EXIT, LEFT, BACK_TACTICAL, BACK_MAP, BACK_EXIT, BACK
 	} phase = START;
 	static SOLDIERTYPE* enemy = nullptr;
 	static UINT32 cut_off_at = 0;
 	static bool keys_pressed = false;
+	// In touch mode the taps while mercs lie on the ground, and after the
+	// scene the steps of the tap on the touch bar's Load
+	static TouchBarTaps locked_taps;
+	static int load_step = 0;
+	static UINT32 touch_load_since = 0;
 	static bool landed = false;
 	static UINT32 landed_at = 0;
 	static bool saved = false;
@@ -354,6 +323,11 @@ bool SelfTest::CrashSceneStep()
 			return false;
 
 		case LANDING:
+			if (ub && locked_taps.Started() && UB::IsCrashSceneRunning())
+			{
+				Check(!gfInMsgBox && guiCurrentScreen != MSG_BOX_SCREEN && guiPendingScreen != MSG_BOX_SCREEN,
+					"the taps open no message box while mercs lie on the ground");
+			}
 			if (ub && guiCurrentScreen == MSG_BOX_SCREEN && UB::GetJerryTalk() == UB::JerryTalk::Message && !message_seen)
 			{
 				message_seen = true;
@@ -395,7 +369,7 @@ bool SelfTest::CrashSceneStep()
 					}
 					else if (gfDisableRegionActive && IsTouchOnly())
 					{
-						keys_pressed = TapLockedView();
+						keys_pressed = locked_taps.Step("while mercs lie on the ground");
 					}
 					else if (gfDisableRegionActive)
 					{
@@ -530,7 +504,17 @@ bool SelfTest::CrashSceneStep()
 			gOnCharacterDialogue = RecordQuote;
 			CheckBrr();
 			gOnCharacterDialogue = nullptr;
+			if (IsTouchOnly())
+			{
+				load_step = 0;
+				touch_load_since = 0;
+				SELFTEST_PHASE(TOUCH_LOAD);
+				return false;
+			}
+			SELFTEST_PHASE(AFTER_SCENE);
+			[[fallthrough]];
 
+		case AFTER_SCENE:
 			Check(saved, "the game was saved in the middle of the crash");
 			Check(SaveGame("afterscene", "afterscene"), "the game can be saved after the crash");
 			LoadSavedGame("crashscene");
@@ -557,6 +541,40 @@ bool SelfTest::CrashSceneStep()
 			EnterTacticalScreen();
 			SELFTEST_PHASE(LOADED);
 			return false;
+
+		case TOUCH_LOAD:
+		{
+			// Once everybody stands the same tap on the touch bar's Load
+			// asks whether to load the quick save, and No keeps the game.
+			// The face of a merc who talks pops up over the button, so the
+			// tap waits until nobody talks.
+			constexpr UINT32 MAX_MS_FOR_TOUCH_LOAD = 20000;
+			if (load_step == 0 && touch_load_since == 0) touch_load_since = std::max(GetJA2Clock(), 1u);
+			Check(GetJA2Clock() - touch_load_since < MAX_MS_FOR_TOUCH_LOAD,
+				ST::format("the touch bar's Load asks and No keeps the game, step {}", load_step));
+			if (load_step == 0)
+			{
+				QuietFaces();
+				if (!DialogueQueueIsEmptyAndNobodyIsTalking() || !IsSettledIn(GAME_SCREEN)) return false;
+				GUI_BUTTON* const load = TouchBarButton(TouchBarItem::Load);
+				Check(load != nullptr, "the touch bar shows its button to load once everybody stands");
+				TapButton(*load);
+				load_step = 1;
+				return false;
+			}
+			if (load_step == 1)
+			{
+				if (!IsSettledIn(MSG_BOX_SCREEN)) return false;
+				Check(gMsgBox.usFlags == MSG_BOX_FLAG_YESNO, "the touch bar's Load asks whether to load");
+				TapBoxButton(MSG_BOX_RETURN_NO);
+				load_step = 2;
+				return false;
+			}
+			if (!IsSettledIn(GAME_SCREEN)) return false;
+			Check(guiPendingScreen == NO_PENDING_SCREEN || guiPendingScreen == GAME_SCREEN, "No to the quick load keeps the tactical view");
+			SELFTEST_PHASE(AFTER_SCENE);
+			return false;
+		}
 
 		case LOADED:
 			// Until the scene has locked the interface again

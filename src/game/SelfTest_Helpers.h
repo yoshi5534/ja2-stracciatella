@@ -97,6 +97,29 @@ namespace SelfTest
 	 * power button. Either may take more than one call. */
 	void CloseLaptop();
 
+	/** The buttons of the touch bar in tactical for the quick save and the
+	 * quick load, at the top left of the view, saving above loading, as
+	 * TacticalTouchActionBar places them. nullptr if the bar is not up. */
+	enum class TouchBarItem { Save, Load };
+	GUI_BUTTON* TouchBarButton(TouchBarItem);
+
+	/** A tap into the middle of the view, which brings up the touch bar,
+	 * then taps on its buttons for saving and loading, one per frame. Fails
+	 * if the buttons do not come within 30 frames. */
+	class TouchBarTaps
+	{
+	public:
+		/** Called once per frame, returns true once the three taps are
+		 * done. The text says when, for the log and a failure. */
+		bool Step(ST::string const& when);
+		/** The first tap is done */
+		bool Started() const { return taps_ > 0; }
+
+	private:
+		int taps_ = 0;
+		int frames_ = 0;
+	};
+
 	/** The entries of the main menu, from the top */
 	enum class MainMenuItem { NewGame, LoadGame, Preferences, Credits, Quit };
 	/** The button of the entry in the main menu, nullptr if there is none */
