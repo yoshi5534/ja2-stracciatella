@@ -340,13 +340,13 @@ void CheckItemImages(TileSetID const tileset, UINT32 const guns, UINT32 const p1
 /** Unfinished Business: I13-1 and J13-1 have tileset 1 of Jagged Alliance 2.
  * As in the original they take the images they lack from tileset 0, the
  * special tiles from tileset 50. All other maps take them from tileset 50,
- * the crash site H7 has it itself. */
+ * as J13 with tileset 55. */
 void CheckUBTilesetFallback()
 {
 	Check(gTilesets[CAVES_1].zTileSurfaceFilenames[P2ITEMS].empty(), "tileset 1 has no images of P2ITEMS");
 	Check(CheckFallback(CAVES_1, GENERIC_1, DEFAULT_JA25_TILESET) > 0, "tileset 1 lacks images");
-	CheckFallback(DEFAULT_JA25_TILESET, DEFAULT_JA25_TILESET, DEFAULT_JA25_TILESET);
-	CheckFallback(static_cast<TileSetID>(55), DEFAULT_JA25_TILESET, DEFAULT_JA25_TILESET);
+	// Tileset 50 of H7 is the fallback itself. J13 has tileset 55.
+	Check(CheckFallback(static_cast<TileSetID>(55), DEFAULT_JA25_TILESET, DEFAULT_JA25_TILESET) > 0, "tileset 55 lacks images");
 	// Tileset 0 has 50 images of guns, 138 of P1ITEMS and 43 of P2ITEMS, tileset 50 66, 145 and 37
 	CheckItemImages(CAVES_1, 50, 138, 43);
 	CheckGroundTiles(CAVES_1);

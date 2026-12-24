@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Animation_Data.h"
+#include "JA2Types.h"
 #include "Types.h"
-#include "UB_MainQuest.h"
 
 #include <optional>
 
@@ -13,6 +13,9 @@
  * them while Unfinished Business is active. */
 namespace UB
 {
+	/** The state of the fan of the power plant, see UB_MainQuest.h */
+	enum class FanState;
+
 	/** The change of morale of the event: -1 for a killed civilian, where
 	 * Jagged Alliance 2 has -5 (PATCH016), the change of Jagged Alliance 2
 	 * for all other events. */
@@ -83,8 +86,9 @@ namespace UB
 	UINT8 CivQuoteEntries(UINT8 quote, UINT8 ja2_entries);
 
 	/** Where the sound of the fan of the power plant plays in the loaded
-	 * sector (PATCH006): at its exit in J13 and where the squad arrives in
-	 * J14-1, while it runs. The original plays it in J14-1 also while it
-	 * stands still, but takes it away in J13. Nowhere else. */
+	 * sector (PATCH006), as in the original: at its exit in J13 while it
+	 * runs, where the squad arrives in J14-1 while it runs or stands still
+	 * (it runs again once nobody is in J13). Not once it is blown up, nowhere
+	 * else. */
 	std::optional<GridNo> FanSoundGridNo(SGPSector const& loaded, FanState fan);
 }

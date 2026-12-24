@@ -957,6 +957,7 @@ bool SelfTest::FanStep(int const difficulty)
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			CheckFanStopped("after loading");
 			Check(UB::LoadMainQuestState().passage == UB::FanPassage::NotYet, "the squad has not got through the fan yet");
+			gFanSamples = 0;
 			SquadThroughFan();
 			frames = 0;
 			phase = IN_TUNNEL;
@@ -974,7 +975,8 @@ bool SelfTest::FanStep(int const difficulty)
 			// Nobody was left in J13 to see the fan run again
 			Check(UB::LoadMainQuestState().fan == UB::FanState::Stopped, "the fan in J13 still stands still");
 			Check(UB::LoadMainQuestState().passage == UB::FanPassage::Stopped, "the squad got through the stopped fan");
-			CheckFanSound(false, "in J14-1 while the fan stands still");
+			// As in the original: the fan runs again once nobody is in J13
+			CheckFanSoundBegan("in J14-1 while the fan stands still");
 			LeaveSector();
 			phase = BACK_MAP;
 			return false;

@@ -3,6 +3,7 @@
 #include "Item_Types.h"
 #include "Morale.h"
 #include "Overhead_Types.h"
+#include "UB_MainQuest.h"
 #include "UB_Rules.h"
 
 using UB::MoraleCondition;
@@ -131,11 +132,12 @@ TEST(UBRules, fanSoundsWhereItRuns)
 {
 	EXPECT_EQ(UB::FanSoundGridNo({ 13, 10, 0 }, UB::FanState::Running), std::optional<GridNo>(10979));
 	EXPECT_EQ(UB::FanSoundGridNo({ 14, 10, 1 }, UB::FanState::Running), std::optional<GridNo>(19749));
+	// The fan in J13 runs again once nobody is there, as in the original
+	EXPECT_EQ(UB::FanSoundGridNo({ 14, 10, 1 }, UB::FanState::Stopped), std::optional<GridNo>(19749));
 }
 
-TEST(UBRules, fanIsSilentWhenStoppedOrBlownUpAndElsewhere)
+TEST(UBRules, fanIsSilentWhenStoppedInJ13OrBlownUpAndElsewhere)
 {
-	EXPECT_EQ(UB::FanSoundGridNo({ 14, 10, 1 }, UB::FanState::Stopped), std::nullopt);
 	EXPECT_EQ(UB::FanSoundGridNo({ 13, 10, 0 }, UB::FanState::Stopped), std::nullopt);
 	EXPECT_EQ(UB::FanSoundGridNo({ 13, 10, 0 }, UB::FanState::BlownUp), std::nullopt);
 	EXPECT_EQ(UB::FanSoundGridNo({ 14, 10, 1 }, UB::FanState::BlownUp), std::nullopt);

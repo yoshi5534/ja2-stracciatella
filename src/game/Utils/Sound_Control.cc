@@ -613,6 +613,10 @@ struct POSITIONSND
 	/** The file to play instead of iSoundToPlay, nullptr for the sounds of
 	 * Jagged Alliance 2 */
 	char const*   file;
+	/** The sound of an object that stays on its tile, never quieter than 5
+	 * (POSITION_SOUND_STATIONARY_OBJECT of Unfinished Business). Jagged
+	 * Alliance 2 has none. */
+	bool          stationary;
 	BOOLEAN       fAllocated;
 	BOOLEAN       fInActive;
 };
@@ -684,7 +688,8 @@ INT32 NewPositionSndFromFile(INT16 const sGridNo, char const* const file)
 	if (idx == -1) return -1;
 
 	POSITIONSND& p = gPositionSndData[idx];
-	p.file = file;
+	p.file       = file;
+	p.stationary = true;
 	if (!p.fInActive)
 	{ // The sounds are on already, this one begins now
 		p.uiSoundSampleID = StartPositionSnd(p);
@@ -877,6 +882,8 @@ void SetPositionSndsVolumeAndPanning(void)
 		{ // Limit volume
 			if (volume > 10) volume = 10;
 		}
+		// Make sure you can always hear it
+		if (p.stationary && volume < 5) volume = 5;
 		SoundSetVolume(p.uiSoundSampleID, volume);
 
 		INT8 const pan = PositionSoundDir(p.sGridNo);

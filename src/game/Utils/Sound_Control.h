@@ -393,8 +393,9 @@ INT8 SoundVolume( INT8 bInitialVolume, INT16 sGridNo );
 
 INT32 NewPositionSnd(INT16 sGridNo, SOLDIERTYPE const* SoundSource, SoundID);
 /** A sound of an object that stays on its tile, from a file, played with
- * PlayJA2SampleFromFile(). Jagged Alliance 2 has none, Unfinished Business
- * the fan of the power plant. The file must outlast the sound. */
+ * PlayJA2SampleFromFile() and never quieter than 5, so that it can always be
+ * heard. Jagged Alliance 2 has none, Unfinished Business the fan of the power
+ * plant. The file must outlast the sound. */
 INT32 NewPositionSndFromFile(INT16 sGridNo, char const* file);
 /** How many position sounds play the file. For the self test. */
 UINT32 CountPositionSndsFromFile(char const* file);

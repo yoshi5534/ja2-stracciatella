@@ -218,7 +218,7 @@ namespace UB
 	void ApplyFanToLoadedMap();
 
 	/** The sound of the running fan (PATCH006) */
-	constexpr char FAN_SOUND[] = "sounds/powergenfan.wav";
+	inline constexpr char FAN_SOUND[] = "sounds/powergenfan.wav";
 
 	/** Let the sound of the fan play in the loaded sector where
 	 * FanSoundGridNo() says, or take it away, also when no sector is loaded:

@@ -17,7 +17,8 @@ namespace SelfTest
 	 * wonders about it, with fact 424 a merc knows it, and after Biggens has
 	 * explained it nobody says anything. The sound of the fan plays once
 	 * while it runs, in J13 and in J14-1, also after loading and going from
-	 * one to the other, and never while it stands still. In Jagged Alliance 2
+	 * one to the other. In J13 it is silent while the fan stands still, in
+	 * J14-1 it plays then as well, as in the original. In Jagged Alliance 2
 	 * nothing of this happens. Called once per frame, returns true at the
 	 * end. */
 	bool FanStep(int difficulty);

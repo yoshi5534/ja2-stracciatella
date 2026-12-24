@@ -3,6 +3,7 @@
 #include "Item_Types.h"
 #include "Morale.h"
 #include "Overhead_Types.h"
+#include "UB_MainQuest.h"
 
 namespace UB
 {
@@ -107,10 +108,10 @@ UINT8 CivQuoteEntries(UINT8 const quote, UINT8 const ja2_entries)
 
 std::optional<GridNo> FanSoundGridNo(SGPSector const& loaded, FanState const fan)
 {
-	// Ja25_Tactical.c HandleAddingPowerGenFanSound()
-	if (fan != FanState::Running) return std::nullopt;
-	if (loaded == POWER_PLANT_SECTOR) return FAN_EXIT_GRIDNO;
-	if (loaded == TUNNEL_SECTOR) return TUNNEL_ARRIVAL_GRIDNO;
+	// strategicmap.c HandlePowerGenFanSoundModification() and
+	// HandleFirstPartOfTunnelFanSound(), Ja25_Tactical.c StopPowerGenFan()
+	if (loaded == POWER_PLANT_SECTOR && fan == FanState::Running) return FAN_EXIT_GRIDNO;
+	if (loaded == TUNNEL_SECTOR && fan != FanState::BlownUp) return TUNNEL_ARRIVAL_GRIDNO;
 	return std::nullopt;
 }
 
