@@ -117,6 +117,14 @@ jobs:
         CI_TARGET: ${{ matrix.cfg.target }}
         TARGET_GCC_MAJOR_VERSION: 10
 
+    # Without a cached build, the first compilers of the Android build start
+    # the sccache server together and time out waiting for it
+    - name: Start sccache
+      shell: bash
+      run: sccache --start-server
+      env:
+        SCCACHE_IDLE_TIMEOUT: 0
+
     - name: Build and run tests
       shell: bash
       run: ${{ github.workspace }}/.ci/ci-build.sh 2>&1

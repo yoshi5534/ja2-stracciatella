@@ -24,9 +24,9 @@ list_files() {
 			unzip -Z1 -- "$package" | grep -v '/$'
 			;;
 		*.appimage)
-			local tmp status
-			tmp=$(mktemp -d) || return 1
-			(cd -- "$tmp" && "$(realpath -- "$package")" --appimage-extract > /dev/null) &&
+			local tmp status appimage
+			appimage=$(realpath -- "$package") && tmp=$(mktemp -d) || return 1
+			(cd -- "$tmp" && "$appimage" --appimage-extract > /dev/null) &&
 				(cd -- "$tmp/squashfs-root" && find . \( -type f -o -type l \) | sed 's|^\./||')
 			status=$?
 			rm -rf -- "$tmp"

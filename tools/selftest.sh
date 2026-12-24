@@ -35,8 +35,8 @@ missing() {
 }
 
 # tools/check-package.sh with packages built here: one in order, one without
-# the mod, one with original data, one with a foreign file in the mod. Needs
-# neither a game build nor game data, only zip.
+# the mod, one with original data, one with a foreign file in the mod, and an
+# AppImage in order. Needs neither a game build nor game data, only zip.
 run_check_package() {
 	local script tmp_root home status expected name
 	script=$(abs_dir "$(dirname -- "$0")")/check-package.sh
@@ -60,12 +60,22 @@ run_check_package() {
 	make_zip no-mod mods/other/manifest.json
 	make_zip video mods/unfinished-business/manifest.json mods/unfinished-business/data/x.json intro/intro.mpg
 	make_zip foreign mods/unfinished-business/manifest.json mods/unfinished-business/data/MAPS.SLF
+	# An AppImage that unpacks the mod, given with a relative path as in the CI
+	cat > "$home/good.AppImage" <<-'EOF'
+	#!/usr/bin/env bash
+	[ "$1" = --appimage-extract ] || exit 1
+	mkdir -p squashfs-root/usr/share/ja2/mods/unfinished-business &&
+		printf '{}\n' > squashfs-root/usr/share/ja2/mods/unfinished-business/manifest.json
+	EOF
+	chmod +x "$home/good.AppImage" || exit 1
 
-	for name in good:0 no-mod:1 video:1 foreign:1 usage:2; do
+	for name in good:0 no-mod:1 video:1 foreign:1 usage:2 appimage:0; do
 		expected=${name#*:}
 		name=${name%:*}
 		if [ "$name" = usage ]; then
 			bash "$script" > "$home/output.txt" 2>&1
+		elif [ "$name" = appimage ]; then
+			(cd -- "$home" && bash "$script" good.AppImage) > "$home/output.txt" 2>&1
 		else
 			bash "$script" "$home/$name.zip" > "$home/output.txt" 2>&1
 		fi

@@ -776,8 +776,9 @@ tools/selftest.sh $BUILD - - check-package
 
 Braucht keine Spieldaten und keinen Build, nur `zip`. Der Fall baut im temporären `HOME` vier ZIPs
 und prüft `tools/check-package.sh` damit: eines in Ordnung (Exit-Code 0), eines ohne die Mod, eines
-mit `intro/intro.mpg` und eines mit einer fremden Datei in der Mod (je 1), dazu der Aufruf ohne
-Argument (2).
+mit `intro/intro.mpg` und eines mit einer fremden Datei in der Mod (je 1), dazu ein Skript, das sich
+wie ein AppImage mit der Mod entpacken lässt und mit relativem Pfad geprüft wird (0), und der Aufruf
+ohne Argument (2).
 
 ## CI
 
