@@ -1,7 +1,9 @@
 # Unfinished Business: Fortschritt
 
-Stand: Etappe 5f (Abschied und Laptop am Ende), Dezember 2026. Die Etappen 3 und 4
-sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
+Stand: Etappe 5g (Reste der Priorität 2 und Aufräumen), Dezember 2026. Die Etappen 3 und 4 und
+die Teile 5a bis 5g sind abgeschlossen, jede Zeile der Patch-Tabelle ist erledigt oder mit Grund
+weggelassen. Als Nächstes spielt der Nutzer durch (5h), danach kommt Etappe 6. Anleitung:
+[README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -85,9 +87,9 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
   Etappe 2b verursacht das nicht, der Grund ist noch nicht untersucht.
 
 **Selbsttests**
-- `firstbattle` mit UB scheitert selten bei der Landung an der Prüfung „time passes at normal
-  speed“ (das Spiel ist pausiert oder im Zeitraffer). Der nächste Lauf besteht. Die Rate und die
-  Hilfen zur Diagnose stehen unter „Etappe 4a“. Der Grund ist nicht bekannt.
+- `firstbattle` mit UB scheiterte selten bei der Landung an der Prüfung „time passes at normal
+  speed“ (das Spiel ist pausiert oder im Zeitraffer). Seit dad206be1 bestand er 84 Läufe in Folge.
+  Der Grund ist nicht erklärt, der Punkt bleibt offen. Stand und Diagnose stehen unter „Etappe 5g“.
 
 **Fehler, die JA2 auch ohne UB hat**
 - Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war, und auch nicht nach dem
@@ -98,6 +100,10 @@ sind abgeschlossen, Etappe 5 läuft. Anleitung: [README.md](README.md).
   ersten Zeitraffer diese Sekunde ab.
 
 **Fehler von JA2, hier behoben (auch ohne UB)**
+- Miliz und Zivilisten, die feindlich werden, wechseln wieder die Seite (`MakeCivHostile`, seit 5g,
+  7585df63a, auch in `ios-port` als a03db7fab). Seit 47c9cb927 im Original-Projekt blieb Miliz, die
+  der Spieler angreift, auf seiner Seite, und die Rebellen wurden nur gegen den Spieler feindlich.
+  Im Original-Projekt noch offen. Siehe „Etappe 5g“. Test: `p2rules` mit `-`.
 - Den Abspann verlässt seit 5f auch ein Tippen wie ESC (5f80b7b98, auch in `ios-port`); vorher ging
   das auf dem iPad gar nicht. Siehe „Etappe 5f“. Test: `ending` mit `-`.
 - Absturz durch blinkende Gegenstände (seit 5e, 17a7ff471 und 127e83217, auch in `ios-port`): Wurde
@@ -233,7 +239,8 @@ Bekannte Grenzen:
   nicht bekannt. Seit der Nachbesserung nennt die Prüfung den Zustand der Pause (Sperre und ihr
   Grund, Pause durch den Spieler, Zeitraffer, Bildschirm, Meldungsfenster), und `tools/selftest.sh`
   behält bei einem Fehler das Spielprotokoll. Ein Verdacht: die Meldung „jemand im Sektor“ für
-  Jerry in H7, die im selben Bild aufgehen könnte, in dem der Test prüft.
+  Jerry in H7, die im selben Bild aufgehen könnte, in dem der Test prüft. Stand seit 5g: siehe
+  „Etappe 5g“, Selbsttests.
 
 ## Etappe 4b: Abweichungen und Grenzen
 
@@ -321,7 +328,8 @@ Bekannte Grenzen:
 
 - **Vorteile der VAL:** Dass sie leise ist, steht nicht unter den Vorteilen in der Beschreibung.
   Der Text steht im Original im Programm, nicht in den UB-Daten, und der Fork hat keine
-  Datenstelle dafür.
+  Datenstelle dafür. In 5g weggelassen (PATCH060 06150414): Es bräuchte einen neuen Text in allen
+  Sprachen, und die Waffe ist leise.
 - **Calico 950:** Das Original gibt ihr einen Abzug für Feuerstöße von 4. Die Pistolen des Forks
   haben dafür kein Feld. Feuerstöße kann sie ohnehin nicht.
 - **Editor:** Setzt man mit UB im Editor eine Kreatur, bekommt sie die Waffen der Nummern 43 bis 48
@@ -329,7 +337,9 @@ Bekannte Grenzen:
 - **Faustschläge:** Die Sicherheitsprüfung in `CalcChanceHTH` lässt im Fork auch leere Hände zu
   (`IC_NONE | IC_PUNCH`), das Original nur `IC_PUNCH`. Das ist eine ältere Abweichung des Forks,
   auch ohne UB.
-- **Tileset 1:** Zwei UB-Karten (I13-1 und J13-1) benutzen das JA2-Tileset 1. Für alles, was es
+- **Tileset 1** (erledigt in 5g, siehe „Etappe 5g“, Regel 11: der Fork nimmt jetzt wie das
+  Original Tileset 0; der Rest dieses Punkts beschreibt den Stand davor): Zwei UB-Karten (I13-1 und
+  J13-1) benutzen das JA2-Tileset 1. Für alles, was es
   nicht selbst hat, nimmt das Original Tileset 0, der Fork mit UB-Daten Tileset 50. Dort zeigen
   deshalb Gegenstände mit den Waffenbildern 50 bis 59 und den P1ITEMS-Bildern 138 bis 144 ihr echtes
   Bild auf dem Boden, im Original das erste Bild ihrer Gruppe. Bei P2ITEMS ist es umgekehrt (Tileset
@@ -339,6 +349,315 @@ Bekannte Grenzen:
   Händler von UB kamen in 4e.
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
+
+## Etappe 5g: Reste der Priorität 2 und Aufräumen
+
+Die letzten Spielregeln von UB gelten, und die Selbsttests laufen stabiler
+([Plan](../superpowers/plans/2026-12-24-unfinished-business-stage-5g.md), e3d493094..76b4c99fc und
+der Commit mit diesem Absatz). Neu ist das Modul `UB_Rules` mit reinen Funktionen für Zahlen und
+Tabellen (Moral, Tarnung, Steine, Zivilisten, Zitate, Ventilator-Ton) und den Unit-Tests
+`UBRules.*`. Die JA2-Dateien rufen es nur hinter `UB::IsActive()` auf. Ohne UB bleibt JA2
+unverändert. Einzige Ausnahme ist `MakeCivHostile` (siehe „Fehler von JA2, hier behoben“). Damit
+steht jede Zeile der Patch-Tabelle auf „erledigt“, „schon vorhanden“ oder „weggelassen“.
+
+**Regeln.**
+
+1. **Moral (PATCH016):** Mit UB kostet ein getöteter Zivilist −1 Moral (strategisches Ereignis,
+   `Morale.c:44`), ohne UB weiter −5. *Berichtigt:* Die alte Zeile der Tabelle („Abzug ist −5 statt
+   −1“) beschrieb den Fork vor 5g, nicht UB.
+2. **Tarnung (PATCH163):** Mit UB nimmt die Tarnung um 3 je Stunde ab. Bei 3 oder weniger fällt sie
+   auf 0, mit Meldung (`Strategic Merc Handler.c:1082`, Vergleichscommit 42c9279a). Ohne UB bleibt es
+   bei 2. Getarnte Söldner (Tex, `CAMOUFLAGED`) sind wie bisher ausgenommen. *Berichtigt:* Die alte
+   Zeile („2 statt 3“) und die Forschungsnotiz beschrieben den Fork.
+3. **Moral der KI (PATCH139):** Mit UB ändert `CalcMorale` die Moral nach den Befehlen so:
+   - nicht unter Feuer +1, Schock −1, dann der Atem wie in JA2
+   - Leben über 75: +1
+   - sonst unter 40: −1, unter 28: noch einmal −1 und höchstens `MORALE_WORRIED`
+
+   Das „nicht unter Feuer +1“ von JA2 am Ende entfällt, die Begrenzung bleibt. In
+   `DecideActionRed` versteckt sich ein hoffnungsloser Soldat mit +2 statt +1. Ein besorgter sucht
+   mit −2 statt −1 und versteckt sich mit +2 statt +1. Den auskommentierten Block „verletzt/unter
+   Feuer“ des Originals gibt es nicht, wie ausgeliefert.
+4. **Steine (PATCH160):** Mit UB gilt für Steine (`ROCK`, `ROCK2`):
+   - kein Sicherheitsabstand
+   - die Sparregel für Würfe gilt nicht
+   - Schaden nur auf dem Zielfeld
+   - `EstimateThrowDamage` für Zivilisten: 10 unter 5 Feldern Abstand, sonst 100
+
+   Ein Zivilist ohne Werfer und Granate nimmt einen Stein, aber nur, wenn sein Körper werfen und
+   lobben kann (REGMALE, BIGMALE, STOCKYMALE, REGFEMALE; siehe „Fehler des Originals“). Folge:
+   Zufällige Zivilisten von UB (Regel 5) werfen nie. Werfen können nur Zivilisten mit dem Körper
+   eines Soldaten aus den Platzierungen der Karten. Eine Probe über alle 24 Karten fand 24 solche
+   Zivilisten ohne Profil (in H11, I10 und I11); 6 in I10 und 5 in I11 tragen einen Stein, die anderen
+   ein Kampfmesser. Feindlich gewordene Bürger von I10 und I11 können also werfen. Ein Soldat des
+   Feindes nimmt nie einen Stein, wie in JA2.
+5. **Zivilisten (PATCH144):** Ein Zivilist mit zufälligem Körper wird mit UB zu 20 % FATCIV, zu 40 %
+   MANCIV und zu je 20 % MINICIV und DRESSCIV, nie zum Kind. Ohne UB gibt es weiter Kinder.
+   *Weggelassen:* Die Umbenennung der Zivilgruppen 15 bis 18 ist nur ein Name im Quelltext. Das
+   Ereignis „Meinung der Städte“ gibt es im Fork nicht.
+6. **Zitate der Zivilisten (PATCH150):** Ein Zivilist, der kein Soldat des Feindes ist, sagt mit UB
+   nur Zitate aus 40 bis 43. Je 14 Einträge stehen in `civ40.edt` bis `civ43.edt` der UB-Daten.
+   - 43: neutral
+   - 40: feindlich, mit dem Körper eines Soldaten (REGMALE, REGFEMALE, BIGMALE)
+   - 42: sonst verletzt
+   - 41: sonst feindlich
+
+   Es gibt keine Hinweise, keine Sektordateien, kein Kauern und keine Bettler. Soldaten des Feindes
+   (Drohung, verletzt, Elite, Verwaltung) und JA2 ohne UB bleiben bei ihrer Tabelle. Wie im Original
+   sagt auch Miliz oder eine Figur mit Profil eins der Zitate 40 bis 43, falls sie je
+   `StartCivQuote` erreicht. Das Textfenster blockiert die übrige Eingabe nicht, auch auf Touch
+   nicht.
+7. **JA2-Figuren in UB-Plätzen (PATCH107 de653828, PATCH019):** Neu hinter `!UB::IsActive()` sind nur
+   zwei Stellen:
+   - `MakeCivHostile`: Stogie, Manuel, PGMALE4 und Gaston (in JA2 Ira, Dimitri, Miguel, Carlos)
+     werden wie jeder Zivilist gegen den Spieler feindlich, nicht gegen beide Seiten.
+   - `NPC_ACTION_BOOST_TOWN_LOYALTY`: UB hat keine Loyalität. Das Original bricht dort für jede
+     Figur ab (`Assert(0)`).
+
+   Alle anderen Stellen waren schon abgesichert oder wirken in UB nie, siehe die Tabelle unten. Den
+   Abschnitt PATCH107 672d4983 deckt diese Prüfung mit ab. PATCH019 ist seit 4a erledigt.
+8. **Abgang (PATCH154):** Geht ein Söldner, kommt mit UB kein Fenster, wie ausgeliefert
+   (`Merc Contract.c:1195-1230`). Seine Ausrüstung bleibt in seinem Sektor
+   (`MercDepartEquipmentBoxCallBack(MSG_BOX_RETURN_OK)`), danach sind Pause und Sperre frei. Damit
+   entfällt auch der Knopf „Vertrag verlängern“ dieses Fensters. Die Fragen nach Omerta und Drassen
+   kommen ohnehin nie, denn `equipment_shipment` ist aus. Die Rückfallmeldung für Söldner ohne
+   Profil bleibt, denn jeder Söldner von UB hat ein Profil.
+9. **Ventilator-Ton (PATCH006, Rest):** `sounds/powergenfan.wav` spielt wie im Original als
+   ortsfestes Positionsgeräusch:
+   - in J13 auf Feld 10979, nur bei laufendem Ventilator; beim Anhalten verstummt er, beim Anlaufen
+     ist er wieder da
+   - in J14-1 auf 19749, bei laufendem *und* angehaltenem Ventilator
+     (`HandleFirstPartOfTunnelFanSound`); der Ventilator läuft wieder an, sobald niemand in J13 ist
+   - nach dem Sprengen nirgends
+
+   Ortsfeste Geräusche haben mindestens Lautstärke 5 (`Sound Control.c:1094-1101`), damit der
+   Ventilator immer zu hören ist. JA2 kennt diese Art nicht, seine eigenen Geräusche behalten ihre
+   Lautstärke. `Sound_Control` hat dafür neu Positionsgeräusche aus einer Datei
+   (`NewPositionSndFromFile`), ohne Soldat. JA2 benutzt sie nicht. `UB::UpdateFanSound()` läuft
+   nach jedem Wechsel des Zustands, nach dem Laden jeder Karte und in `TrashWorld`, auch vor dem
+   Laden eines Spielstands. So ist der Ton nie im Spielstand und spielt nie doppelt.
+   *Berichtigt gegenüber dem Plan:* Entscheidung 9 hielt den Ton bei angehaltenem Ventilator in J14-1
+   für einen Fehler des Originals. Das Review von Task 3 zeigte, dass er gewollt ist (afd96538f).
+10. **Detail-Platzierungen (PATCH127, Rest):** Mit UB nimmt `PrepareEnemyForSectorBattle` ganz am
+    Anfang jedem Platz des Feindteams seine Detail-Platzierung, wenn der Sektor je befreit war
+    (`UB::WasSectorLiberated`), auch im Untergrund (`Ja25 Strategic Ai.c:2609-2642`). Kehren Gegner
+    zurück, kommen sie als gewöhnliche Soldaten. Das betrifft nur die geladene Liste, nichts
+    Gespeichertes. Die JA2-Regel `StripEnemyDetailedPlacementsIfSectorWasPlayerLiberated` bleibt
+    daneben unverändert. Erledigt damit Entscheidung 7 von 3b.
+11. **Tileset (offener Punkt aus 4a und 4b):** Wie im Original (`worlddef.c:454-475`) nimmt mit
+    UB-Tilesets eine Karte mit JA2-Tileset (unter 50) fehlende Bilder aus Tileset 0 und nur
+    `SPECIALTILES` aus 50 (`UB::FallbackTileset`). Alle anderen Karten nehmen weiter 50. Das betrifft
+    I13-1 und J13-1. Dort zeigen Gegenstände mit den Waffenbildern 50 bis 59 und den P1ITEMS-Bildern
+    138 bis 144 jetzt wie im Original das erste Bild ihrer Gruppe, und P2ITEMS hat 43 Bilder.
+    Ersetzt die Grenze „Tileset 1“ unter „Etappe 4b“.
+12. **Automatische Berechnung (PATCH108):** Den Vorteil von 21 gibt es seit 442078037 nicht mehr,
+    `UB::IsAutoResolveForbidden` seit 06e60d977. Neu ist der Fall „die angreifende Gruppe ist die des
+    Spielers“ (`gpBattleGroup->fPlayer`). Im Spiel sieht man ihn nicht: Mit UB bekommt ein Angriff
+    des Spielers schon `ENTERING_ENEMY_SECTOR_CODE`, und das sperrt die Berechnung bereits. Er ist nur
+    eine Absicherung wie im Original. `fForceRetreatButtonToBeDisabled` benutzt auch das Original
+    nicht.
+
+**Nur geprüft, dann erledigt** (Task 5):
+
+- **PATCH061** (umbenannte Dateien): Jede Datei mit eigenem Namen von UB (`*25*`, `JA25*`,
+  `NOLAPTOP.EDT`) wird gelesen, siehe die Zeile der Tabelle. Neu in 5g:
+  - `RIS25.EDT`: Enricos Akte im Programm „Dateien“ des Laptops hat mit UB 39 Absätze, die Karte
+    `traconamap.sti` und keine Familienbilder (`Laptop/files.c`). Vorher las der Fork `RIS.EDT` von
+    JA2. Der Name kommt aus `UB::DataFile` (6f75d9fee, 5183a0229); das gehört zu PATCH017 (4f585617),
+    der nicht in der Tabelle steht.
+  - Drei Bilder von UB ohne „25“ im Namen (76b4c99fc):
+    - Das Hauptmenü zeigt mit UB nur `interface/mm24background.sti` (640×480, bei
+      `STD_SCREEN_X/Y`), ohne Hintergrund und Logo von JA2. Die Knöpfe bleiben.
+    - Die Karte zeigt `interface/powergenicon.sti` in J13, sobald J13 einmal geladen war
+      (`uiTimeCurrentSectorWasLastLoaded`), nur an der Oberfläche.
+    - Der neue Ladebildschirm `UPSTAIRS` (`ls_upstairs.sti`) steht am Ende von
+      `loading-screens.patch.json`. Hinauf nach K15-1, K15-2 oder L15-2 kommt die Treppe, hinab
+      nach K15-1, K15-2 oder L15-3 der Keller (`ls_basement.sti`), sonst die Zuordnung der Mod
+      (`Loading Screen.c:285-345`). Die Richtung merkt sich `AllMercsWalkedToExitGrid` bis zum
+      Ladebildschirm, sie wird nicht gespeichert.
+
+  Unbenutzt mit Grund bleiben `PROEDIT25.EXE` (ein Editor) und `JA25UPDATEBASE.STI` (nur im
+  Bildschirm für den Import, der entfällt).
+- **PATCH096:** UB hat nur die Quests 23 bis 26, die Ereignisse 79 bis 83 und die Fakten 400 bis
+  424, alle da.
+- **PATCH128 a9715356:** Mails beim Start, in den Sektoren, nach der Laptop-Quest samt
+  Beförderungen und „Verstanden“, am Ende. Enricos Fortschrittsmails, `ENRICO_CONGRATS` und der
+  Brief für den ersten Söldner liegen hinter `campaign_arulco_events`.
+- **PATCH147:** Sperre ab Spalte 14 mit Spruch, A.I.M. ohne Vertrag, Vertragsbeginn, Entlassen
+  unterwegs, Schirm, Gaben, keine Kosten für Ausrüstung. `StartSomeMercsOnAssignment` rechnet 3 statt
+  5 je Stufe, und Gaston ist immer da.
+- **PATCH169:** Jeder `DQ_*`-Fall hat seinen Ort in `UB::SayDelayedMercQuote` oder einen eigenen Weg:
+  - Locator: Zeitgeber 3 s
+  - die beiden Fälle des Endes: auf der Spieluhr, 5f
+  - `MORRIS_NOTE_DISPLAY_NOTE_2`: nie eingeplant, 5e
+  - John Kulbas Zitat beim Anheuern: nie, nur mit Import
+- **Aktionscodes der NPC-Skripte:** Alle 158 `.NPC` in `NPCDATA.SLF` von UB sind dekodiert. Eigene
+  Skripte hat UB nur für 059 bis 064 und 073 bis 077. Sie benutzen die JA2-Aktionen 1, 4, 21 bis 24,
+  39, 51, 52 und 212 und die UB-Aktionen 301, 302 und 304 bis 310. Die Aktionen von JA2 für Keller,
+  Fatimas Brief, Miguel, Roboter, Königin, Heirat und Slay stehen nur in Skripten von JA2, die UB nie
+  lädt. `000.npc` hat 102 und 262 nur in Einträgen, die ein anderes Skript anstoßen müsste; keins
+  von UB tut das. Keine Absicherung nötig.
+
+**Weggelassen** (mit Grund in der Tabelle):
+
+- **PATCH025, PATCH041, PATCH042, PATCH043, PATCH044** (Zeichenreihenfolge des Ventilators,
+  `SOLDIER_Z`, `IsGridNoInRadiusOfSweetSpot` nur dafür): nur Darstellung. Das bräuchte einen eigenen
+  Weg für den Z-Puffer im Zeichnen, den JA2 und `ios-port` teilen. Das Original nennt es selbst einen
+  Behelf. Der Wechsel der Grafik ist da. In 5h ansehen; stört es, wird es eine eigene Etappe.
+- **PATCH060 06150414** („leise“ unter den Vorteilen der VAL): Das Wort steht nur im Programm von UB,
+  der Fork bräuchte einen neuen Text in allen Sprachen. Die Waffe ist leise (Ton und Schalldämpfer
+  seit 4b).
+- **PATCH118 426c6966 und 8490de54** (Kartenformat 27, eingebettetes Radarbild): Alle 24 Karten
+  (Format 26) laden. Keine ausgelieferte Karte hat Format 27, eigene Karten gehören nicht zu UB.
+
+**Fehler des Originals, hier behoben** (im Code vermerkt):
+
+- **`ROCK2`:** `CalcBestThrow` schätzt im Original nur für `ROCK` den Schaden neben dem Zielfeld mit
+  0, für `ROCK2` mit dem Abzug je Feld wie bei Granaten. An den beiden anderen Stellen
+  (Sicherheitsabstand, Sparregel) prüft es beide. Hier gilt für beide Steine überall dasselbe.
+- **Zivilisten ohne Wurfanimation:** Das Original lässt jeden Zivilisten den ersten Gegenstand der
+  Klasse `IC_THROWN` werfen. Die Körper MANCIV, FATCIV, MINICIV und DRESSCIV haben aber keine
+  Animation `THROW_ITEM`/`LOB_ITEM`. Der Wurf startet nie, und die KI hängt bis zum Brecher der
+  Verklemmung. Hier nimmt nur ein Zivilist, dessen Körper werfen und lobben kann, einen Stein, und
+  nur `ROCK` oder `ROCK2` (e5f11542b).
+- **Zwischenspeicher der Tilesets:** `gbDefaultSurfaceUsed` merkt sich jetzt, aus welchem
+  Rückfall-Tileset (0 oder 50) eine Bildgruppe geladen ist. Sonst behielte I13-1 nach einer Karte
+  mit Tileset 50 deren Bilder. Das Original hat dieselbe Lücke. Ohne UB gibt es nur Tileset 0, also
+  kein eigener Commit für JA2.
+
+**Fehler von JA2, hier behoben (auch ohne UB):** `MakeCivHostile` setzt die Seite wieder
+(7585df63a, in `ios-port` als a03db7fab). Seit „Convert Side into enum class“ (47c9cb927, im
+Original-Projekt) rechnete die Funktion die neue Seite aus, wies sie aber nicht mehr zu. In JA2 blieb
+so Miliz, die der Spieler angreift, auf seiner Seite. Dimitri, Miguel, Carlos, Ira, Madlab, Dynamo,
+Shank, Maria und Angel und die Rebellen wurden nur gegen den Spieler feindlich, nicht gegen beide
+Seiten. Im Original-Projekt (`upstream/master`) ist der Fehler noch offen: ein Kandidat für einen
+Pull Request, aber nur, wenn der Nutzer es will. Test: `p2rules` mit und ohne UB.
+
+**Abweichungen:**
+
+- **Abgang:** Nach dem Abgang ohne Fenster ruft der Fork `UnLockPauseState()` und `UnPauseGame()`,
+  wie das Fenster an seinem Ende, das Original nur `UnLockPauseState()`. So bleibt das Spiel nicht
+  pausiert (`Merc_Contract.cc`).
+- **Ventilator-Ton beim Verlassen:** Verlässt der Trupp einen Sektor, ohne dass eine neue Karte lädt,
+  bleibt das Geräusch angelegt, bis die nächste Karte geladen wird (`TrashWorld`). Das Original
+  nimmt es beim Verlassen weg (`strategicmap.c:4744`). Auf der Karte sind alle Positionsgeräusche
+  stumm, man hört den Unterschied nicht.
+- **Treppen:** Das Original speichert den Merker der Richtung im Spielstand. Hier ist er flüchtig,
+  denn ein geladener Spielstand zeigt ohnehin den gespeicherten Ladebildschirm.
+
+**JA2-Figuren in UB-Plätzen** (Bestandsaufnahme aus Task 2; Plätze 57 bis 65 und 73 bis 77: 57
+MIGUEL → PGMALE4, 58 CARLOS → Gaston, 59 IRA → Stogie, 60 DIMITRI → Manuel, 61 DEVIN → Biggens, 62
+ROBOT → John Kulba, 63 HAMOUS → Roboter, 64 SLAY → Tex, 65 RPC65 → Slay, 73 DARREL → Betty, 74 PERKO
+→ Raul, 75 QUEEN → Morris, 76 AUNTIE → Jerry, 77 ENRICO → Rudy):
+
+| Stelle im Fork | JA2-Profil | in UB | Absicherung | Folge |
+|---|---|---|---|---|
+| `Overhead.cc` `MakeCivHostile` | IRA, DIMITRI, MIGUEL, CARLOS | Stogie, Manuel, PGMALE4, Gaston | **neu** `!UB::IsActive()` (79ab9278b) | wie jeder Zivilist gegen den Spieler (Original aus) |
+| `Interface_Dialogue.cc` `NPC_ACTION_BOOST_TOWN_LOYALTY` | MIGUEL, AUNTIE | PGMALE4, Jerry | **neu** `!UB::IsActive()` (79ab9278b) | keine Loyalität (Original `Assert(0)` für jede Figur) |
+| `StrategicMap.cc` `HandleRPCDescriptionOfSector`, `Tactical_Turns.cc` `HandleRPCDescription` | 57 bis 60 | PGMALE4, Gaston, Stogie, Manuel | `campaign_arulco_events` | Sektorbeschreibung startet nie |
+| `Dialogue_Control.cc` `SayQuoteFromAnyBodyInSector` | IRA, MIGUEL, DIMITRI | | `UB::IsActive()` | gut |
+| `Handle_UI.cc` Gespräch mit eigenem Söldner | DIMITRI, IRA | | `UB::IsActive()` | gut |
+| `Soldier_Profile.cc` Rekrutierung von Ira, Slay am letzten Tag | IRA, SLAY | Stogie, Tex | `UB::IsActive()` | gut |
+| `Quests.cc` Fakten zu Dimitri, Ira, Slay, Königin, Perko | | | `IsFactOfReplacedCharacter` | gut |
+| `Strategic_Event_Handler.cc` Morgenereignisse | DEVIN, HAMOUS | Biggens, Roboter | `campaign_arulco_events` | gut |
+| `Strategic_Event_Handler.cc` `NPC_ACTION_READY_ROBOT` | ROBOT | John Kulba | keine | nur über das Skript von Madlab (JA2) |
+| `Strategic_Merc_Handler.cc` `UpdateBuddyAndHatedCounters` | DEVIN, SLAY | | `UB::IsActive()` (61, 64) | bleibt, gleiches Verhalten wie das Original |
+| `StrategicMap.cc` `HandleSlayDailyEvent`, `Hourly_Update.cc` `HourlyCheckIfSlayAloneSoHeCanLeave` | SLAY | Tex | `UB::IsActive()` bzw. `campaign_arulco_events` | gut (PATCH019, 4a) |
+| `StrategicMap.cc` Roboter bei Madlab, `Overhead.cc` Tod des Roboters | ROBOT | John Kulba | `UB::IsActive()` | gut |
+| `Overhead.cc` Tod von Roboter oder Slay als Zivilist | ROBOT, SLAY | | `campaign_arulco_events` | gut |
+| `Overhead.cc` Tod von Slay im Team, Carmen | SLAY | Tex | keine | Carmen ist in UB nie auf der Karte |
+| `Overhead.cc` Angriff auf Slay (`IsSlay`), Carmen angegriffen | SLAY | Tex | `IsSlay` / Carmen fehlt | gut |
+| `Overhead.cc` Tod der Königin | QUEEN | Morris | `campaign_arulco_events` / `UB::IsActive()` | gut |
+| `AIMain.cc`, `DecideAction.cc`, `Rotting_Corpses.cc` | QUEEN | Morris | `UB::IsActive()` | gut |
+| `SkillCheck.cc` `LIE_TO_QUEEN_CHECK` | QUEEN | Morris | `UB::IsActive()` | gut |
+| `Soldier_Control.cc`, `Personnel.cc`, `NPC.cc` | ROBOT | John Kulba | `UB::IsActive()` | gut |
+| `Rotting_Corpses.cc` Kopf `HEAD_4` | SLAY | Tex | keine | Original prüft 64 ebenso |
+| `AIUtils.cc`, `Attacks.cc`, `FindLocations.cc`, `OppList.cc` `ATTACKSLAYONLY` | SLAY | Tex | keine | Original prüft 64 ebenso, nur mit Carmen |
+| `World_Items.cc` Besitz der Terroristen, der Königin | SLAY, QUEEN | Tex, Morris | keine / Sektor P3-1 | Original prüft 64 ebenso, P3-1 gibt es in UB nicht |
+| `Soldier_Profile.cc` Terroristen, `Files.cc` Akte von Slay | SLAY | Tex | keine | nur über die Quest der Terroristen, nie in UB |
+| `Soldier_Init_List.cc` Eiswagen, Palast | HAMOUS, QUEEN | | Eiswagen nie im Team / Sektor P3 | bleibt |
+| `Intro.cc` Endvideo | MIGUEL | | `UB::IsActive()` | gut |
+| `Meanwhile.cc`, `Queen_Command.cc`, `Strategic_AI.cc`, `NPC.cc` (`LoadQuoteFile`) | QUEEN | Morris | `campaign_meanwhiles` / Spielstand < 24 | nie in UB |
+| `NPC.cc` `RefreshNPCScriptRecord(AUNTIE, 8)` | AUNTIE | Jerry | Spielstand < 92 | nie |
+| `NPC.cc` Spruch 64, `Interface_Dialogue.cc` Aktionen für Keller, Fatima, Miguel, Roboter, Königin, Heirat, Slay | 57 bis 60, 62, 64, 73, 75 | | keine | nur über Aktionscodes von JA2-Skripten, die UB nie lädt (Task 5) |
+| `Strategic_Town_Loyalty.cc` übrige Fälle | AUNTIE | Jerry | über die neue Sperre | gut |
+| `SaveLoadGame.cc` Rüstung des Roboters | ROBOT | John Kulba | Spielstand ≤ 87 | nie |
+| `Turn_Based_Input.cc` Taste 7 | ROBOT | John Kulba | nur Testtasten | bleibt |
+
+**Selbsttests** (Task 4):
+
+- **Zustand beim Fehlschlag:** Jeder Fehlschlag schreibt vorher den Zustand des Spiels ins
+  Spielprotokoll (`SelfTest::DescribeState`), auch der Ablauf der Bildfrist und jede Frist mit
+  `CheckInTime`. Das Protokoll enthält: Spielzeit, Bildschirm, Phase und ihre Dauer, Pause, Sperre
+  mit Grund, Zeitraffer, Länge der Dialogwarteschlange, sprechendes Gesicht, Gespräch,
+  Meldungsfenster und UI-Modus. Jede Phase meldet sich mit Bild und Spielzeit (`SELFTEST_PHASE`).
+  `DialogueQueueLength()` und `IsDialogueQueuePaused()` lesen nur, sie ändern JA2 nicht.
+- **`hiring`** lief ab und zu in seine Frist. Das war ein Fehler des Tests, kein Fehler des Spiels:
+  Die Phase, in der Stogie und ein Söldner von A.I.M. ankommen, ließ nur alle 30 Bilder eine Stunde
+  vergehen. Jetzt wartet sie einmal, bis die Taktik steht, und lässt dann jedes Bild eine Stunde
+  vergehen. Specks Besuche sind jetzt der eigene Test `hiring-speck` (Besuch an Tag 42 wie früher,
+  Speck empfiehlt Biff beim Anheuern von Stogie). Biggens' Begrüßungen überspringt `hiring` wie ein
+  Spieler, statt die Warteschlange zu leeren.
+- **`quietweek`** hält die Angriffe von UB nur während der acht Tage zurück und stellt sie danach
+  her. Der Angriff von H8 kommt am nächsten Morgen um 7:10, genau eine Gruppe bricht auf.
+- **`attack-k15-1`** lief einmal in seine Frist. Das Ende des Kampfes wartet jetzt mit einer Frist
+  von 10 s auf der Spieluhr (sechs Tests), `attack-k15-1` hat 6000 Bilder.
+- **`missileswitch`** misst die Zeit bis zum Ende zwischen dem letzten und dem jetzigen Bild auf der
+  Spieluhr, statt mit 500 ms Spielraum.
+- **Gemeinsame Hilfen** stehen in `SelfTest_Helpers` (Zitate, Gegner töten, Kampfende, Explosion,
+  Mails zählen, Speichern, Laden, Gesichter überspringen, Phase und Zustand).
+- **`firstbattle` bleibt offen:** Seit dad206be1 gab es keinen Fehlschlag in 84 Läufen mit UB (48 +
+  32 + 4) und 2 ohne UB. Alle drei gesehenen Fehlschläge (20. und zweimal 21. Dezember) liegen
+  zwischen 12c2de161 (Angriff von H8 auf die Absturzstelle um 7:10) und dad206be1, der diesen Angriff
+  vor den zehn Minuten nach der Landung löscht. Ohne das Löschen scheitert der Test heute mit
+  derselben Meldung (pausiert, Sperre 11, `LOCK_PAUSE_PREBATTLE_CURRENT_SQUAD`), aber in jedem Lauf.
+  Warum es damals nur selten scheiterte, ist nicht erklärt. Kommt der Fehler wieder, steht der
+  Zustand im Spielprotokoll: Spielzeit, Phase, Pause und Sperre mit Grund, Kampf, Gegner im Sektor,
+  Vor-Kampf-Fenster mit Begegnungscode und alle Gegnergruppen mit Sektor.
+
+**Spielstände.** `UB::STATE_VERSION` bleibt 15, die Mod 0.15.0. Nach Regel 2 ist kein Schritt nötig.
+Es gibt keine neuen Schlüssel unter `ub.`, nichts Neues außerhalb von `ub.*` beim neuen Spiel oder
+an einem einmaligen Auslöser und keine Änderung an den Skripten. Ton, Platzierungen,
+Ladebildschirm der Treppe, Symbol des Kraftwerks und die Regeln ergeben sich bei jedem Laden neu. Der
+neue Ladebildschirm `UPSTAIRS` steht am Ende der Liste, die vorhandenen behalten ihre Nummern.
+`migration` liest weiter die Versionen 11 bis 15.
+
+**Grenzen.**
+
+- Nur headless geprüft, nicht im Bild oder mit Ton: der Ventilator-Ton (Selbsttests laufen ohne Ton,
+  die Untergrenze 5 prüft kein Test), die Zitate der Zivilisten im Textfenster, ein Steinwurf im
+  Kampf, das Hauptmenü, das Symbol des Kraftwerks und die Ladebildschirme der Treppen (siehe README,
+  Sichtprüfung).
+- **Steinwurf:** `p2rules` wirft einen Stein über `HandleItem` bis zum Ende, die Entscheidung der KI
+  im Kampf (`DecideActionBlack`) läuft nicht im Test. Im Test fand `CalcBestThrow` aus 6 Feldern ein
+  Ziel, verwarf es aber mit der Regel des Originals am Ende (Trefferchance unter 70 % auf leicht).
+  Aus 3 Feldern war der Wurf möglich. In 5h ansehen, ob feindliche Bürger von I10 und I11 werfen.
+- **Ohne UB** kennt `EstimateThrowDamage` keine Steine. JA2 fragt es dafür nie, weil
+  `CheckIfTossPossible` dort nur Granaten und Werfer nimmt. Kein erreichbarer Fehler.
+- **Hinterwäldler:** Das Zitat der Gruppe Hicks (`OppList.cc`) bleibt unverändert. UB hat auf den
+  Karten keine solche Gruppe (nicht geprüft).
+- Den Weg hinauf nach K15-1, K15-2 und L15-2 geht kein Selbsttest, nur `world` und die Unit-Tests
+  `UBWorld.*`. Das Hauptmenü von UB (640×480) füllt größere Bildschirme nicht; das für `ios-port` in
+  Etappe 6 prüfen.
+- Knappe Bildbudgets der Selbsttests mit UB (Bilder/Budget): `attack-edge` 2582/3000,
+  `attack-saveload` 2470/3000, `complex` 2394/3000. Jeder Test schreibt „Self test passed after N of
+  M frames“ ins Protokoll. Ob die Budgets besser in Echtzeit gemessen würden, ist offen.
+- `EmptyDialogueQueue()` steht noch an sieben Stellen der Selbsttests (`BloodcatsBetty.cc`,
+  `SelfTest.cc`, `LaptopQuest.cc`, `PowerPlant.cc`, `Tex.cc`), älter als 5g und gegen die Regel der
+  Selbsttests. Nach 5g durch `QuietFaces()` mit Frist ersetzen.
+- Die großen Dateien der Selbsttests (`SelfTest.cc`, `SelfTest_Attacks.cc`, `SelfTest_Complex.cc`,
+  `SelfTest_Ending.cc`) bleiben groß.
+- `p2rules` prüft die Zitate im Landesektor statt in I10: Die Regel von UB hängt nicht vom Sektor
+  ab, und ohne UB ist der Landesektor Omerta. Für den Test sind `UpdateSoldierMorale` und
+  `EstimateThrowDamage` nicht mehr `static`, sonst unverändert.
+- Andere Bildzähler in den Tests (30 ruhige Bilder bei Bildschirmwechseln) sind keine Wartezeiten in
+  Echtzeit und bleiben. Der Name der Phase ist einer für alle Hilfsklassen eines Tests; gleiche Namen
+  werden nicht neu gemeldet.
+
+Prüfung: Unit-Tests `UBRules.*`, `UBWorld.*`, `UBStrategicAI.*` und `UnfinishedBusiness.*`; die
+Selbsttests `p2rules`, `mercleaves`, `fan`, `fanblast`, `items`, `autoresolve-retreat`, `world`,
+`files`, `mainmenu`, `hiring`, `hiring-speck` und `quietweek` mit UB und mit `-`,
+`detailplacements` und `complexwalk` nur mit UB (README). Dazu die Sichtprüfung im README.
 
 ## Etappe 5f: Abschied und Laptop am Ende
 
@@ -1732,7 +2051,7 @@ Entscheidungen des Plans:
    25, 26 und 29 kennt das Spiel, sie tun bis Etappe 3c und 4 nichts und erzeugen keine Warnung mehr.
 7. **„Je befreit“** steht im Spielstand (`ub.liberated`). Es ersetzt in `HaveMercsBeenInComplex` die
    Frage „gehört K15-1 jetzt dem Spieler“. Das Entfernen der Detail-Platzierungen in
-   zurückeroberten Sektoren fehlt, siehe unten.
+   zurückeroberten Sektoren kam in 5g (siehe „Etappe 5g“, Regel 10).
 8. **PATCH109 ganz:** kein Rückzug und keine automatische Berechnung im Untergrund und in K15, kein
    Rückzug in H7.
 9. **PATCH171 ganz:** Gegner und Zivilisten gehen nicht durch die geschlossenen Türen in K15 und
@@ -1788,10 +2107,10 @@ Bekannte Grenzen:
 - **Keine Zitate und Hinweise.** Niemand sagt dem Spieler, dass Lärm am Tor die Gegner im Komplex
   warnt, dass das Tor verschlossen ist oder dass der Schalter in K15 die Tür in K15-1 öffnet. Seit 5e
   sagen die Söldner mit den Sprüchen von UB das Tor, die Tür und den Schalter an.
-- **Detail-Platzierungen** in zurückeroberten Sektoren werden nicht entfernt (`Ja25 Strategic
-  Ai.c:2609-2622`). Kehren Gegner in einen Sektor zurück, den der Spieler schon einmal befreit hat,
-  stehen sie wieder auf den Plätzen der Karte, mit deren Ausrüstung. Im Original kommen sie dann
-  als gewöhnliche Soldaten.
+- **Detail-Platzierungen** (erledigt in 5g, „Etappe 5g“, Regel 10) in zurückeroberten Sektoren
+  wurden bis 5g nicht entfernt (`Ja25 Strategic Ai.c:2609-2622`). Kehrten Gegner in einen Sektor
+  zurück, den der Spieler schon einmal befreit hatte, standen sie wieder auf den Plätzen der Karte,
+  mit deren Ausrüstung. Im Original kommen sie dann als gewöhnliche Soldaten.
 - **Pausensperre:** In einem Selbsttest blieb die Kartenansicht einmal gesperrt
   (`PauseStateLocked`), nachdem Söldner gesprochen hatten. Der Grund ist nicht bekannt. Die
   Selbsttests warten seither, bis niemand mehr spricht, bevor der Trupp den Sektor verlässt.
@@ -1816,7 +2135,8 @@ Umsetzung dazukam:
 3. **Zaun-Schock in J13 (PATCH202)** ist übernommen. Der Schock spielt wie im Original den Ton der
    elektrischen Tür (die Entscheidung 1 schließt nur Alarm und Ventilator aus).
 4. **Darstellung des Ventilators:** nur der Tausch der Grafik (Untertyp 1 und 7) und das
-   Neuzeichnen, nicht die Zeichenreihenfolge (PATCH024/025/041/042/044). Bleibt offen.
+   Neuzeichnen, nicht die Zeichenreihenfolge (PATCH024/025/041/042/044). In 5g weggelassen, siehe
+   „Etappe 5g“.
 5. **Tunnel 2:** Das Original prüft in K14-1 das Kennzeichen für Tunnel 1 (`strategicmap.c:5513`),
    ein Fehler. Hier prüft K14-1 das Kennzeichen für Tunnel 2.
 
@@ -1840,13 +2160,13 @@ Bekannte Grenzen:
 
 - **Kein Hinweis für den Spieler.** Ohne Zitate und Textfenster erfährt niemand, dass der
   Ventilator anhält oder gesprengt werden kann. Seit 5e geben die Söldner mit den Sprüchen von UB den
-  Hinweis, der Alarm läutet; das Geräusch des laufenden Ventilators bleibt 5g.
+  Hinweis, der Alarm läutet. Seit 5g ist auch der Ventilator zu hören (siehe „Etappe 5g“).
 - **Bedingung zum Anhalten:** Die Zufallsbedingung des Originals („ein zufällig gewählter markierter
   Platz ist belegt und sein Gegner ist der Sterbende“) kann nie zutreffen, denn der Sterbende ist
   schon nicht mehr am Leben. Sie ist 1:1 übernommen. Praktisch hält der Ventilator an, wenn höchstens
   zwei markierte Gegner leben. Von den vier Plätzen sind meist nur zwei oder drei besetzt.
 - **Zeichenreihenfolge** des Ventilators (Söldner davor oder dahinter) ist nicht abgestimmt. Wie
-  Untertyp 7 im Spiel aussieht, hat noch niemand angesehen.
+  Untertyp 7 im Spiel aussieht, hat noch niemand angesehen. In 5g weggelassen, in 5h ansehen.
 - Ein schwacher Sprengstoff, der den laufenden Ventilator nur beschädigt, öffnet den Ausgang, lässt
   aber die Grafik des laufenden Ventilators stehen (wie im Original).
 - Die Kennzeichen „Gegner in Tunnel 1/2“ werden nie gelöscht, wie im Original: Jedes spätere Laden
@@ -1902,16 +2222,16 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 
 - **erledigt**: in diesem Branch umgesetzt
 - **schon vorhanden**: konnte Stracciatella bereits
-- **offen**: fehlt ganz oder teilweise. Das gilt auch, wenn es die JSON-Datei schon gibt, die Mod
+- **offen**: fehlt ganz oder teilweise (seit 5g keine Zeile mehr). Das gilt auch, wenn es die JSON-Datei schon gibt, die Mod
   den UB-Wert aber noch nicht setzt. Die Etappe ist nach dem
   [Entwurf](../superpowers/specs/2026-12-13-unfinished-business-design.md) geschätzt.
 - **weggelassen**: bewusst nicht übernommen
 
-| Priorität | erledigt | schon vorhanden | offen | weggelassen |
-|---|---|---|---|---|
-| 1 | 20 | 5 | 6 | 0 |
-| 2 | 80 | 2 | 18 | 2 |
-| 0 (PATCH041/042) | 0 | 0 | 2 | 0 |
+| Priorität | erledigt | schon vorhanden | weggelassen |
+|---|---|---|---|
+| 1 | 23 | 5 | 3 |
+| 2 | 95 | 2 | 5 |
+| 0 (PATCH041/042) | 0 | 0 | 2 |
 
 ### Priorität 1
 
@@ -1919,30 +2239,30 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 |---|---|---|---|---|---|
 | PATCH018 | 4c74b47c | Campaign/StartSeq | introduce START_SECTOR_X and START_SECTOR_Y defines | schon vorhanden | Startsektor kommt aus `game.json`, die Mod setzt H7 (2949bcfbd) |
 | PATCH020 | c41920c5 | TileEngine/Tileset | add tileset enum entries | schon vorhanden | `World_Tileset_Enums.h` |
-| PATCH025 | c8b1c1c8 | Engine/TileEngine | add hack necessary to render the fan in J13 | offen | Teilweise: Der Ventilator wechselt seine Grafik und wird neu gezeichnet (6065835ce). Zeichenreihenfolge fehlt, `Z_AWARE_DYNAMIC_TILE` (PATCH024) auch |
+| PATCH025 | c8b1c1c8 | Engine/TileEngine | add hack necessary to render the fan in J13 | weggelassen | Der Ventilator wechselt seine Grafik und wird neu gezeichnet (6065835ce). Die Zeichenreihenfolge (mit `Z_AWARE_DYNAMIC_TILE`, PATCH024) ist nur Darstellung und bräuchte einen eigenen Weg für den Z-Puffer im Zeichnen, den JA2 und `ios-port` teilen; das Original nennt es selbst einen Behelf. In 5h ansehen, stört es, eigene Etappe (5g) |
 | PATCH055 | 0dee07fd | Engine/DisableFeature | no strategic ai | erledigt | Schalter `queen_ai`: keine Garnisonen, Patrouillen und Pläne der Königin (39d57ad39) |
 | PATCH058 | dfc2997a | Campaign/StartSeq | handling game start sequence | erledigt | Der Trupp landet auf den Absturzfeldern in H7 (e2485020f, 562db37bc). H7 gehört nach der Landung dem Spieler (db7dc2518). Das Video des Absturzes spielt nach Jerrys Satz 21 (8d02bec95, c0a876ca8). Absturzszene, Jerry und kaputter Laptop (bdab55347..d3f4be06c), spätere Söldner ohne Hubschrauber (Etappe 5b) |
-| PATCH061 | 805fd3a2 | Data | renamed some resource files | offen | Teilweise: Die Karten kommen aus dem UB-Ordner (391142fca), die Gegenstandstexte aus `ITMDSC25.EDT` (ecdcd10b6). Weitere Dateien in Etappe 5 |
-| PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | offen | Teilweise: Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f), endet am Raketenschalter (ed4726654), Texte im Questverlauf aus `QUESTS25.EDT` (e4a305847). Quest 24 (1f52aa66a, 9871667a3), 25 (09b3549f1) und 26 (8276b0f3b). Die anderen Quests von UB Etappe 5 |
+| PATCH061 | 805fd3a2 | Data | renamed some resource files | erledigt | Jede Datei mit UB-eigenem Namen wird gelesen: `JA25PROF.DAT` und `QUESTS25.EDT` (99213a317, e4a305847), `ITMDSC25.EDT` (ecdcd10b6), `AIMPOL25.EDT` (42feba4fb), `IMPTXT25.EDT` (bb4ff6212), `EMAIL25.EDT` (2f22a8595), `NOLAPTOP.EDT` (713e860f0), Karten aus dem UB-Ordner (391142fca), `RIS25.EDT` für Enricos Akte (6f75d9fee, 5183a0229; gehört zu PATCH017 4f585617). Dazu Hauptmenü `MM24BACKGROUND.STI`, Symbol `POWERGENICON.STI` und Ladebild `LS_UPSTAIRS.STI` (76b4c99fc). Unbenutzt: `PROEDIT25.EXE` (Editor), `JA25UPDATEBASE.STI` (nur für den Import) |
+| PATCH096 | 38c8a340 | Campaign/Quests | adding UB quests and events | erledigt | Quest 23 läuft ab Spielstart, Fakt 422 (9a19a460f), endet am Raketenschalter (ed4726654), Texte aus `QUESTS25.EDT` (e4a305847). Quest 24 (1f52aa66a, 9871667a3), 25 (09b3549f1, c514f9531), 26 (8276b0f3b), Ereignisse 79 bis 83 (12c2de161, bfb3f963a), Fakten 400 bis 424 (ebf9bb154). UB hat keine weiteren Quests (geprüft in 5g) |
 | PATCH110 | 5d7b2b7f | Data | DATA - update strategic movement costs | erledigt | 92e840de2. Wo UB für Hin- und Rückweg verschiedene Kosten hat, gilt der höhere Wert |
 | PATCH111 | 9cd5b3a7 | Data | DATA - update SAM air control table | erledigt | Luftraumtabelle nur Nullen (92e840de2) |
 | PATCH112 | 42e4908e | Data | DATA - update town sectors | erledigt | Varrez (H11, I10, I11) und die verlassene Mine (I13), alle anderen Städte ohne Sektoren (92e840de2) |
-| PATCH118 | 426c6966 | Map | supporting new map format | offen | Teilweise: Alle 24 Karten (Format 5.0/26) laden, eine fehlende Karte ist ein Fehler (391142fca, 16f3272e7, c688c9058). Die Unterscheidung alter und neuer Karten fehlt |
+| PATCH118 | 426c6966 | Map | supporting new map format | weggelassen | Alle 24 Karten (Format 5.0/26) laden, eine fehlende Karte ist ein Fehler (391142fca, 16f3272e7, c688c9058). Die Unterscheidung für Format 27 braucht keine ausgelieferte Karte, eigene Karten gehören nicht zu UB (5g) |
 | PATCH118 | 842ad3ab | Map | MAP - handling diff map versions | schon vorhanden | `ValidateAndUpdateMapVersionIfNecessary` in `Map_Information.cc`. Die Vorlage stellt nur die JA2-Funktion wieder her |
-| PATCH118 | 8490de54 | Map | MAP - new map minor version and radarmap handling | offen | Teilweise: Fehlt ein Radarbild (K16), bleibt das Radar leer (7e115da31). Format 27 fehlt, die Originalkarten haben Format 26 und kein eingebettetes Radarbild |
+| PATCH118 | 8490de54 | Map | MAP - new map minor version and radarmap handling | weggelassen | Fehlt ein Radarbild (K16), bleibt das Radar leer (7e115da31). Format 27 mit eingebettetem Radarbild hat keine ausgelieferte Karte (alle Format 26), eigene Karten gehören nicht zu UB (5g) |
 | PATCH119 | a9d2a98a | TileEngine/Tileset | MAP - handling of JA25 new tilesets | schon vorhanden | `WorldDef.cc` |
 | PATCH120 | e3baf3c7 | TileEngine/Tileset | TILESET - handle new default tileset | schon vorhanden | `WorldDef.cc`, `GetDefaultTileset` |
 | PATCH121 | 8fb81ae1 | Campaign/StartSeq | special handling for sector H7 | erledigt | e2485020f, 8da0f4132 |
 | PATCH123 | 5171b51f | Campaign/Sectors | handling UB mission specific explosions and bomb triggers | erledigt | Sprengen des Ventilators (a86b311ce), Lärm durch Explosionen in J14-1 und K14-1, Schalter der befestigten Tür (Aktion 28), Aktionen 25 bis 29 bekannt (66654390b, e49959194), Raketenschalter (Aktion 29 in L15-3) und einmaliger Druckschalter 12068 (ed4726654), Biggens' Aktionsgegenstände 25 und 26 und Einsturz des Mineneingangs in I13 (6cf79d22c). Zitat zu Aktion 27 und die Hinweise der Söldner (c8e564037) |
 | PATCH127 | 06b484eb | StrategicAI | SAI - update sector status | erledigt | Besitz unter `ub.owned_sectors` (39d57ad39). Jeder Besitzwechsel setzt die Zeiten und Wahrscheinlichkeiten der Angriffe zurück (c715a297f) |
-| PATCH127 | 802bb5cc | StrategicAI | SAI - Strategic AI 2.5 | offen | Teilweise: Gegner zu Beginn (39d57ad39), Angriffsregeln (c715a297f), Angriffe an der Oberfläche (9b30d2846), erster Angriff auf H7 (12c2de161), „je befreit“ (21947dbb8), Gruppen im Untergrund (06e60d977), Angriffe im Untergrund mit Wahl der Ebene und sofortiger Kampfvorschau (951341580). Es fehlt das Entfernen der Detail-Platzierungen in zurückeroberten Sektoren (Etappe 3b, Entscheidung 7) |
+| PATCH127 | 802bb5cc | StrategicAI | SAI - Strategic AI 2.5 | erledigt | Gegner zu Beginn (39d57ad39), Angriffsregeln (c715a297f), Angriffe an der Oberfläche (9b30d2846), erster Angriff auf H7 (12c2de161), „je befreit“ (21947dbb8), Gruppen im Untergrund (06e60d977), Angriffe im Untergrund mit Wahl der Ebene und sofortiger Kampfvorschau (951341580), Detail-Platzierungen in zurückeroberten Sektoren entfernt (8911d55d9) |
 | PATCH127 | 838de8af | StrategicAI | SAI - Strategic AI 2.5 | erledigt | Ereignis 79, täglich um 7:10 Uhr (12c2de161) |
 | PATCH127 | 88f97d74 | StrategicAI | handle update SAI | erledigt | Prüfung in jedem Bild auf der taktischen und der Kartenansicht (9b30d2846), Zustand beim Spielstart (c715a297f) |
 | PATCH128 | 62538090 | Campaign/Sectors | no omerta | erledigt | Omerta hat in UB keine Sektoren (92e840de2), die Abfrage in `Player_Command.cc` greift nie |
 | PATCH128 | d903dcc0 | Campaign/Sectors | no omerta | erledigt | Wie oben, die Abfrage in `Keys.cc` greift nie |
 | PATCH140 | 9380b39c | Campaign/NPC | Logic related to NPC Morris | erledigt | Morris in L15-3 mit seiner Notiz (3e15f824f), Notiz öffnet das Schaltpult (b373443f3). Gespräch, Drohung, Tod und die vorgelesene Notiz (c7ced9ef1, b8f028eb3) |
 | PATCH140 | 05b0fc15 | Campaign/Quests | main quest DESTROY MISSLES | erledigt | Start (seit 3a über `UB::StartMainQuest`), Zustand im Spielstand, Geld in H9 und I10 (9a19a460f), Schalter und Ende bis zum Abspann (ed4726654, 646a5bd0c). Das Video des Endes (97d5423cd). Abschiede, Laptop mit Enricos Mail und Abspann ohne Laptop (a0124d4d6, f34175ec2, 713e860f0) |
-| PATCH141 | 608bdd8c | Campaign/Sectors | CAMPAIGN - more power generator fan logic | erledigt | Anhalten, Anlaufen, Sprengen, Durchgang (6065835ce, a86b311ce). Ohne Zitate und Töne, Grafik nur getauscht |
+| PATCH141 | 608bdd8c | Campaign/Sectors | CAMPAIGN - more power generator fan logic | erledigt | Anhalten, Anlaufen, Sprengen, Durchgang (6065835ce, a86b311ce). Grafik nur getauscht. Zitate und Alarm seit 5e (5b7fc4cb3, c8e564037), Ton des Ventilators seit 5g (8911d55d9, afd96538f) |
 | PATCH141 | 63ddc4f2 | Campaign/Sectors | PowerGen sector logic | erledigt | Wie oben, dazu Gegner im Tunnel (a86b311ce) |
 | PATCH166 | 7f55d90a | Campaign/Sectors | Campaign - sector modification | erledigt | Geld in H9 und I10, Ventilator in J13 beim Laden (9a19a460f, 6065835ce), befestigte Tür beim Betreten von K15-1 (e49959194), Gegner in K15-1 nach Lärm am Tor (21947dbb8), Schaltpult in L15-3 beim Betreten und Laden (b373443f3) |
 | PATCH167 | f894c8d8 | Campaign/Sectors | CAMPAIGN - handling the complex entrance gate | erledigt | e49959194. Treten am Tor macht Lärm, ob es aufgeht oder nicht. Ohne Zitat und ohne den einmaligen Abbruch, der nur dem Zitat dient (Entscheidung 5) |
@@ -1953,16 +2273,16 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 
 | Patch | Vorlage | Bereich | Beschreibung | Status | Commit oder Grund |
 |---|---|---|---|---|---|
-| PATCH006 | 45ecca24 | Data | add new sounds | offen | Teilweise: Töne von Barrett, VAL und Hand Cannon (ecdcd10b6), Knicklicht beim Zünden (2dceb458c, b11e10aad). Der Ton des Ventilators (`powergenfan.wav`) fehlt, siehe PATCH141 |
+| PATCH006 | 45ecca24 | Data | add new sounds | erledigt | Töne von Barrett, VAL und Hand Cannon (ecdcd10b6), Knicklicht beim Zünden (2dceb458c, b11e10aad), Ton des Ventilators `powergenfan.wav` in J13 und J14-1 wie im Original, Lautstärke mindestens 5 (8911d55d9, afd96538f) |
 | PATCH013 | 3a1f55d9 | DisableFeature | no meanwhiles | erledigt | Schalter `meanwhiles` (31eed03fc, 442078037) |
 | PATCH014 | 0bb5e26b | DisableFeature | no medical deposits | erledigt | Schalter `medical_deposits` (7474e2d43) |
 | PATCH015 | 588051ec | DisableFeature | no insurance | erledigt | Schalter `insurance`: kein tägliches Ereignis (442078037), die Seite ist nicht erreichbar (7474e2d43) |
-| PATCH016 | 91cf4f8c | Campaign/Civ | decrease penalty for killing civillians | offen | Etappe 5. Abzug ist −5 statt −1. Die Loyalität der Städte fällt mit dem Schalter `town_loyalty` schon weg (7474e2d43) |
-| PATCH019 | 9a40d982 | Campaign/NPC | disable events related to Slay | offen | Etappe 5 |
+| PATCH016 | 91cf4f8c | Campaign/Civ | decrease penalty for killing civillians | erledigt | Mit UB −1 Moral für einen getöteten Zivilisten, ohne UB −5 (e3d493094). Die Loyalität der Städte fällt mit dem Schalter `town_loyalty` weg (7474e2d43) |
+| PATCH019 | 9a40d982 | Campaign/NPC | disable events related to Slay | erledigt | `HandleSlayDailyEvent` mit UB aus, `HourlyCheckIfSlayAloneSoHeCanLeave` hinter `campaign_arulco_events` (Etappe 4a, Test `characters`), in 5g mit PATCH107 noch einmal geprüft |
 | PATCH031 | 647a37b2 | Items/Weapons | deactivate LARGE_CREATURE_GAS | erledigt | Kein Code nötig: Das Gas kommt nur aus den Daten von 48, mit UB die VAL (ecdcd10b6). Der Selbsttest `shooting` prüft es (ccbca1367) |
 | PATCH033 | b6afc268 | Engine/TileEngine | play BREAK_LIGHT_IGNITING sound in NewLightEffect() | erledigt | Ton als Wert der Lichtwirkung, für Knicklicht, Leuchtgranate und Stolperleuchte (2dceb458c, b11e10aad) |
-| PATCH043 | 0fd9e964 | Engine | add IsGridNoInRadiusOfSweetSpot() | offen | Etappe 3 |
-| PATCH044 | ec4c3ae6 | TileEngine/SOLDIER_Z | use SOLDIER_Z flag (AKA soldier Z buffer writing) to render soldiers near "The Fan" | offen | Wie PATCH041. Braucht PATCH041/042 |
+| PATCH043 | 0fd9e964 | Engine | add IsGridNoInRadiusOfSweetSpot() | weggelassen | Nur für die Zeichenreihenfolge am Ventilator benutzt, siehe PATCH025 (5g) |
+| PATCH044 | ec4c3ae6 | TileEngine/SOLDIER_Z | use SOLDIER_Z flag (AKA soldier Z buffer writing) to render soldiers near "The Fan" | weggelassen | Wie PATCH025: nur Darstellung, braucht PATCH041/042 und einen eigenen Weg für den Z-Puffer (5g) |
 | PATCH045 | 59c65c26 | DisableFeature | no terrorists | erledigt | Schalter `terrorists` (442078037) |
 | PATCH046 | fedc5df4 | DisableFeature | no carmen | erledigt | Schalter `terrorists` (442078037, 7474e2d43) |
 | PATCH050 | 2fea69f3 | DisableFeature | no air raid | schon vorhanden | Luftangriffe gibt es in Stracciatella nicht |
@@ -1977,7 +2297,7 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH058 | a29e16d4 | Campaign/StartSeq | no intro video after main menu | erledigt | e2485020f |
 | PATCH058 | 5e74e99a | Engine | Option to exit from strategic to intro screen | erledigt | `MAP_EXIT_TO_INTRO` für das Video des Absturzes (8d02bec95) |
 | PATCH059 | 9f098ee0 | Campaign/NPC | no mike, no iggy, add morris | erledigt | Mit UB kein Mike und kein Joey, Morris spricht den Trupp an (c7ced9ef1). Der Gruß von Profil 68 (in JA2 Iggy, Eintrag 9) beim ersten Sehen bleibt, wie im Original (opplist.c behält den Fall von IGGY) |
-| PATCH060 | 06150414 | Items/Weapons | pros of VAL_SILENT | offen | Der Text steht im Original im Programm, nicht in den UB-Daten. Der Fork hat keine Datenstelle dafür |
+| PATCH060 | 06150414 | Items/Weapons | pros of VAL_SILENT | weggelassen | Das Wort „leise“ steht nur im Programm von UB, der Fork bräuchte einen neuen Text in allen Sprachen. Die Waffe ist leise (Ton und Schalldämpfer seit 4b, 2dceb458c) (5g) |
 | PATCH060 | 1b971a8a | Items/Weapons | CHE_GUEVARA_CANTEEN can be used as a Canteen | erledigt | 2dceb458c |
 | PATCH060 | 2fcceea5 | Items/Weapons | adding GL_FLARE | erledigt | Gegenstand 154, passt in beide Granatwerfer (ecdcd10b6, 2dceb458c) |
 | PATCH060 | 32e1f0a8 | Items/Weapons | add new UB weapons and items | erledigt | Alle Gegenstände mit Werten, Namen aus `ITMDSC25.EDT` und Bildern (ecdcd10b6), keine undefinierten Gegenstände auf den Karten (3e5012cd2), Bodenbilder wie im Original (cced6a68a) |
@@ -2007,16 +2327,16 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH103 | 57e03be5 | DisableFeature | Ja25 no surrender | erledigt | Schalter `prisoners` (442078037) |
 | PATCH104 | bbda2bb8 | DisableFeature | no queen | erledigt | Schalter `queen_ai` (39d57ad39) |
 | PATCH104 | fecca3b3 | DisableFeature | Ja25 no queen | erledigt | Der Tod der Königin hat nur mit `arulco_events` Folgen (442078037, 7474e2d43) |
-| PATCH107 | 672d4983 | Campaign/NPC | removing code of RPC and NPC who are not in JA 2.5 | offen | Etappe 5 |
-| PATCH107 | de653828 | Campaign/NPC | removing code of RPC and NPC who are not in JA 2.5 | offen | Etappe 5 |
-| PATCH108 | d2f4cc93 | Engine | Update strategic layer AutoResolve | offen | Teilweise: Der Spieler bekommt beim Zusammentreffen keinen Vorteil von 21 mehr (442078037). Weitere Unterschiede sind nicht geprüft |
+| PATCH107 | 672d4983 | Campaign/NPC | removing code of RPC and NPC who are not in JA 2.5 | erledigt | Mit de653828 geprüft: jede Stelle zu den Plätzen 57 bis 65 und 73 bis 77 ist abgesichert oder wirkt in UB nie (Tabelle unter „Etappe 5g“, 79ab9278b) |
+| PATCH107 | de653828 | Campaign/NPC | removing code of RPC and NPC who are not in JA 2.5 | erledigt | `MakeCivHostile` und `NPC_ACTION_BOOST_TOWN_LOYALTY` mit UB aus (79ab9278b), alle anderen Stellen waren schon abgesichert (Tabelle unter „Etappe 5g“) |
+| PATCH108 | d2f4cc93 | Engine | Update strategic layer AutoResolve | erledigt | Kein Vorteil von 21 mehr (442078037), `UB::IsAutoResolveForbidden` (06e60d977), dazu der Angriff der Gruppe des Spielers (8911d55d9) |
 | PATCH109 | 4ca0e17a | Campaign/Sectors | Disallow retreat from certain sectors at AutoResolve prompt | erledigt | 06e60d977, 1a792d51f. Kein Rückzug im Untergrund, in K15 und H7, keine automatische Berechnung im Untergrund und in K15. Der Rückzugsknopf der automatischen Berechnung ist nur dort aus, nicht überall wie im Original |
 | PATCH113 | df4fd02e | LoadScreens | add loading screens | erledigt | Zuordnung für alle 23 Sektoren, H7 bis zum ersten Besuch von H8 mit dem Absturzbild (92e840de2) |
 | PATCH123 | 63d4a343 | Campaign/NPC | HasNpcSaidQuoteBefore function | erledigt | `HasNpcSaidQuoteBefore` (88814bfb6) |
 | PATCH124 | 9ad057c0 | Dealer | DATA - new arms dealer inventory | erledigt | Angebot von Raul und Betty, Merker im Datenpatch (e07a47568) |
 | PATCH125 | 22bf608d | Campaign/Sectors | no airport | erledigt | Schalter `helicopter` und `bobby_ray` (7474e2d43) |
 | PATCH126 | 072a59ec | Campaign/Sectors | DATA - changed underground sectors; removed facilities | erledigt | Die acht UB-Ebenen (92e840de2), keine Minen (7474e2d43) |
-| PATCH128 | a9715356 | Laptop | update email handling | offen | Teilweise: Spielstart-Mails, I.M.P.-Mails, Antworten und Erstattungen, abgeschaltete Mails und Verteiler mit UB zuerst (2f22a8595, 0d768a03a). Mails zu Quests, Miguel und die Beförderungen: Etappe 5 |
+| PATCH128 | a9715356 | Laptop | update email handling | erledigt | Spielstart-Mails, I.M.P.-Mails, Antworten und Erstattungen, abgeschaltete Mails und Verteiler mit UB zuerst (2f22a8595, 0d768a03a), Mails der Sektoren (bf5657be0), nach der Laptop-Quest mit Beförderungen und „Verstanden“ (9871667a3), Enricos Fortschrittsmails und Brief hinter `campaign_arulco_events` (442078037), Glückwünsche am Ende (f34175ec2) |
 | PATCH130 | cb699f1a | Campaign/Sectors | updated for UB map sectors | erledigt | Nur UB-Sektoren sind passierbar und wählbar (92e840de2, 7e115da31). Selbsttest `sectors` betritt alle 23 |
 | PATCH131 | ba88eab1 | Campaign/Sectors | removed handling related to vanilla towns | erledigt | Städte ohne Sektoren (92e840de2), ohne Loyalität, Miliz und Minen (7474e2d43) |
 | PATCH132 | 70809a14 | ArmsDealer | changed shops/armsdealer | erledigt | Regeln für Betty und Raul (c514f9531). Bobby Rays Teil entfällt, Bobby Ray ist mit UB aus. Zitate und Preissonderfälle (09b3549f1, 8276b0f3b) |
@@ -2026,23 +2346,23 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 | PATCH135 | c6b4f522 | Campaign/Quests | disable some irrelevant vanilla quests and events | erledigt | Schalter `arulco_events` (442078037) |
 | PATCH136 | 1bfb4e0d | StrategicAI | adjustment for enemy difficulty | erledigt | Ortswerte, Faktoren und Werte nach Schwierigkeit (39e56c6c3), je Gegner nur einmal (5dea570ec). Der Abzug für Mineneinkommen fällt mit dem Schalter `campaign_mine_income` weg, den Bonus für importierte Söldner gibt es nicht |
 | PATCH136 | 2ba45ed0 | StrategicAI | adjust enemy difficulty by team's exp level | erledigt | Erfahrungsstufe nach dem Laden eines Sektors (39e56c6c3), je Gegner nur einmal (5dea570ec) |
-| PATCH139 | d5c98164 | Tactical | TAI - adjust morale handling | offen | Etappe 5 |
+| PATCH139 | d5c98164 | Tactical | TAI - adjust morale handling | erledigt | `CalcMorale` und `DecideActionRed` mit den Werten von UB (e3d493094) |
 | PATCH142 | ebf63d24 | Campaign/RPC | RPC biggens | erledigt | Einmalige Gebühr über das Gespräch, Fakten 421 und 423 (fb337b13e), Bomben, gesperrte Ausgänge und Einsturz des Mineneingangs in I13 (6cf79d22c) |
 | PATCH143 | 3d8d4c82 | Campaign/RPC | RPC Tex | erledigt | Platz in I10 (5bba1cc17), Vorstellung mit Betty und Tarnung (2c05072cf, dd0353456) |
-| PATCH144 | b22a1440 | Campaign/NPC | civilians in UB towns | offen | Etappe 5 |
+| PATCH144 | b22a1440 | Campaign/NPC | civilians in UB towns | erledigt | Zufällige Zivilisten FATCIV/MANCIV/MINICIV/DRESSCIV, keine Kinder (68962229c). Weggelassen: die Umbenennung der Zivilgruppen 15 bis 18 (nur ein Name); „Meinung der Städte“ gibt es im Fork nicht |
 | PATCH146 | 241163eb | Campaign | updated cinematic videos | erledigt | Umwandlung mit `tools/ub-convert-videos.sh` (92693ba77), Wiedergabe mit pl_mpeg (fcfcfacb4, e553d857b), Video des Endes (97d5423cd), des Absturzes (8d02bec95) |
-| PATCH147 | 67332318 | Merc/Contracts | more merc hiring stuff | offen | Teilweise: Verträge ohne Ende, Anzeige auf Karte und Personal, Vertragsbeginn, Söldner beim Start anderswo (42feba4fb, a4efc98f6), Schirm von M.E.R.C. (f2568a37f), Entlassen unterwegs, Sperre ab Spalte 14 (e99044353), Kosten im Personal (Korrektur nach 38d9f79e8). Die Gaben nach der Laptop-Quest fehlen (Etappe 5), der Spruch bei der Sperre auch (Etappe 5) |
-| PATCH150 | 1e5d775f | Campaign/NPC | update civilian quotes for UB | offen | Etappe 5 |
-| PATCH154 | 95c5a35e | Merc/Contracts | merc departing equipment handling | offen | Teilweise: Ein vor der Ankunft entlassener Söldner bringt keine Ausrüstung zurück und es kommt keine Frage nach ihrem Ort (PATCH081, e99044353). Etappe 5: Die Meldung für Söldner ohne Profil steht noch in `Map_Screen_Interface.cc`, die Fragen nach Omerta und Drassen auch |
+| PATCH147 | 67332318 | Merc/Contracts | more merc hiring stuff | erledigt | Verträge ohne Ende, Anzeige auf Karte und Personal, Vertragsbeginn, Söldner beim Start anderswo, 3 statt 5 je Stufe, Gaston immer da (42feba4fb, a4efc98f6), Schirm von M.E.R.C. (f2568a37f), Entlassen unterwegs, Sperre ab Spalte 14 (e99044353), Spruch bei der Sperre (b1ec61c95), Gaben nach der Laptop-Quest (e188ec075, c8fa60191), Kosten im Personal (Korrektur nach 38d9f79e8) |
+| PATCH150 | 1e5d775f | Campaign/NPC | update civilian quotes for UB | erledigt | Zitate 40 bis 43 aus `civ40.edt` bis `civ43.edt` für Zivilisten, die keine Soldaten des Feindes sind (68962229c) |
+| PATCH154 | 95c5a35e | Merc/Contracts | merc departing equipment handling | erledigt | Vor der Ankunft entlassen: keine Ausrüstung, keine Frage (PATCH081, e99044353). Beim Abgang kein Fenster, die Ausrüstung bleibt im Sektor (68962229c). Die Rückfallmeldung für Söldner ohne Profil bleibt (jeder UB-Söldner hat eins) |
 | PATCH159 | 9c3d50e0 | TacticalAI | TAI AI handling of Flare | erledigt | 2dceb458c. Der zweite Teil (Sicherheitsabstand im Granatwerfer) greift im Original nie, der Fork halbiert ihn für alle Lichter |
-| PATCH160 | 278936cc | TacticalAI/Civ | TAI Civ  throwing rocks | offen | Etappe 5 |
+| PATCH160 | 278936cc | TacticalAI/Civ | TAI Civ  throwing rocks | erledigt | Steine ohne Sicherheitsabstand und Sparregel, Schaden nur auf dem Zielfeld, auch für `ROCK2` (e3d493094); nur Zivilisten mit Wurfanimation nehmen einen Stein (e5f11542b) |
 | PATCH161 | 3be358df | Items/Weapons | HAND_CANNON handling | erledigt | 2dceb458c |
-| PATCH163 | 42c9279a | Engine | camo decay rate | offen | Etappe 5. Abnahme ist 2 statt 3 pro Stunde |
+| PATCH163 | 42c9279a | Engine | camo decay rate | erledigt | Mit UB 3 je Stunde, ohne UB 2 (e3d493094) |
 | PATCH164 | 49e3df81 | Engine | Must take into account the UNDERGROUND sectors | erledigt | Die Karte zeigt Gegner im Untergrund (7e115da31). Was der Spieler weiß, kommt noch aus den Merkern der Oberfläche |
 | PATCH167 | 925bbc3c | TacticalAI | CAMPAIGN - handling SetEnemiesToFindThePlayerMercs | erledigt | 9b30d2846. Nach einem Angriff suchen die Gegner den Trupp, sobald er den Sektor betritt |
 | PATCH168 | 8dd03c89 | Merc/Quotes | part of new gun quote implementation | erledigt | Beide Aufrufe, beim Ablegen und nach dem Aufheben (769006099) |
 | PATCH168 | dfa05d08 | Merc/Quotes | merc quotes for new weapons | erledigt | 769006099, 845ae0eae; ohne Gesicht nur gemerkt (aa1e8a351) |
-| PATCH169 | 3048cc13 | Merc/Quotes | QUOTE - implement DelayedMercQuote | offen | Teilweise: `DelayedMercQuote` mit Ereignis 80, übersteht Speichern und Laden (bfb3f963a). `DQ_JERRY_BROKE_TRANSMITTER` und „Brr“ seit 5b (dad206be1). Notiz und Morris seit 5e (c7ced9ef1). Die übrigen `DQ_*`-Fälle füllt 5f |
+| PATCH169 | 3048cc13 | Merc/Quotes | QUOTE - implement DelayedMercQuote | erledigt | `DelayedMercQuote` mit Ereignis 80 (bfb3f963a), `DQ_JERRY_BROKE_TRANSMITTER` und „Brr“ (dad206be1), Notiz und Morris (c7ced9ef1), Locator (b373443f3), Ende auf der Spieluhr (a0124d4d6, 97d5423cd), Sprüche der Sektoren und des Ventilators (5b7fc4cb3, c8e564037). `MORRIS_NOTE_DISPLAY_NOTE_2` wird nie eingeplant (5e) |
 | PATCH171 | 319959a9 | TacticalAI | CAMPAIGN prevents NPC / enemies entering certain doors | erledigt | e49959194. Türen in I10, K15 und K15-1 |
 | PATCH174 | 80c2e413 | TacticalAI | AI can't use under-glauncher's | erledigt | 2dceb458c |
 | PATCH177 | b3579f1f | Items/Weapons | VAL_SILENT is silenced without a silencer | erledigt | 2dceb458c |
@@ -2060,5 +2380,5 @@ mehrere. Die Commits unter „Commit oder Grund“ gehören zu diesem Repository
 
 | Patch | Vorlage | Bereich | Beschreibung | Status | Commit oder Grund |
 |---|---|---|---|---|---|
-| PATCH041 | 0b53688c | TileEngine/SOLDIER_Z | add SOLDIER_Z flag (AKA soldier Z buffer writing), remove unused SOLDIER_MULTITILE_NZ flag | offen | Zeichenreihenfolge des Ventilators, nicht abgestimmt (3a). `SOLDIER_Z` gibt es nicht |
-| PATCH042 | 4ddba880 | TileEngine/SOLDIER_Z | handle SOLDIER_Z flag (AKA soldier Z buffer writing) | offen | Wie PATCH041. `SOLDIER_Z` gibt es nicht |
+| PATCH041 | 0b53688c | TileEngine/SOLDIER_Z | add SOLDIER_Z flag (AKA soldier Z buffer writing), remove unused SOLDIER_MULTITILE_NZ flag | weggelassen | Wie PATCH025: Zeichenreihenfolge des Ventilators, nur Darstellung (5g) |
+| PATCH042 | 4ddba880 | TileEngine/SOLDIER_Z | handle SOLDIER_Z flag (AKA soldier Z buffer writing) | weggelassen | Wie PATCH041 (5g) |

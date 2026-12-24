@@ -4,11 +4,12 @@ Stand: 24. Dezember 2026. Etappe 3 (3a bis 3d) und Etappe 4 (4a bis 4f: Figuren,
 Anheuern, I.M.P., Händler, E-Mails und Speck) sind abgeschlossen. Etappe 5 (Gespräche, Begleiter,
 Nebenquests und die Reste der Priorität 2) ist mit dem Nutzer abgestimmt und läuft: Die Teile 5a
 (Grundlagen für Dialoge, lesbare Spielstände), 5b (Absturz, Jerry, kaputter Laptop), 5c (Betty,
-Raul, Quests 24 bis 26, Quest-Mails), 5d (Manuel, Biggens, Tex), 5e (Söldner-Zitate und Morris) und
-5f (Abschied und Laptop am Ende) sind fertig, als Nächstes kommt 5g. Siehe „Etappe 5“ unten.
+Raul, Quests 24 bis 26, Quest-Mails), 5d (Manuel, Biggens, Tex), 5e (Söldner-Zitate und Morris), 5f
+(Abschied und Laptop am Ende) und 5g (Reste der Priorität 2 und Aufräumen) sind fertig. Als Nächstes
+spielt der Nutzer durch (5h), danach kommt Etappe 6. Siehe „Etappe 5“ unten.
 
-Die iPad-Version (`ios-port`) und Unfinished Business bleiben komplett getrennt: kein Merge in
-eine der beiden Richtungen.
+Die iPad-Version (`ios-port`) bleibt frei von Unfinished Business. In Etappe 6 wird `ios-port` in den
+UB-Branch gemergt (Entscheidung des Nutzers vom 22. Dezember 2026), nicht umgekehrt.
 
 ## Überblick
 
@@ -17,7 +18,9 @@ eine der beiden Richtungen.
 | 1 | iPad-Version testen (Branch `ios-port`, getrennt von UB) | yoshi5534 | läuft |
 | 2 | UB unter Linux ausprobieren, Sichtprüfung aus dem [README](README.md) | yoshi5534 | jederzeit |
 | 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler, E-Mails | Claude | fertig (4a bis 4f) |
-| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a bis 5f fertig, als Nächstes 5g |
+| 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a bis 5g fertig |
+| 3c | Etappe 5h: Durchspielen unter Linux, Fehlerbehebung | yoshi5534, Claude | als Nächstes |
+| 3d | Etappe 6: `ios-port` in den UB-Branch mergen, iPad-Version mit UB | Claude | nach 5h |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -75,7 +78,7 @@ bleiben, steht in [progress.md](progress.md) unter „Etappe 4a“, „Etappe 4b
 Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b seit 4c nicht mehr, die
 von 4c bis 4e seit 4f nicht mehr (Zustand 10, Mod 0.10.0).
 
-Als Nächstes: Etappe 5, Teil 5g (siehe unten).
+Als Nächstes: Durchspielen (5h), danach Etappe 6 (siehe „Etappe 5“ unten).
 
 Offene Punkte aus 4f:
 
@@ -84,7 +87,8 @@ Offene Punkte aus 4f:
   Die Selbsttests laufen ohne Ton, ob Ton und Text zusammenpassen, prüft nur der Mensch.
 - **Specks Begrüßung** nur beim ersten Besuch nach dem Öffnen des Laptops, wie in JA2.
 - **Finanzen:** Die Erstattung steht weiter als Anheuerung mit positivem Betrag im Konto, wie im Original.
-- **Test `hiring`** hat etwa 53 Sekunden. Specks Teil ließe sich in einen eigenen Test verlegen.
+- **Test `hiring`** hatte etwa 53 Sekunden. Specks Teil ist seit 5g der eigene Test `hiring-speck`
+  (erledigt in 5g).
 - **Kleinigkeiten aus den Reviews:** Die Einführung von I.M.P. hängt noch an
   `CanCreateAnotherIMPCharacter`; im Test von 4f ist die Antwort für Meltdown (Anfang 176) nur über die
   gezeigten Einträge geprüft, nicht über die Darstellung im Bildschirm.
@@ -108,7 +112,8 @@ Offene Punkte aus 4c:
   Meldung der Entlassungssperre ganz zu lesen.
 - **Specks Sprüche und die Mails zur Erstattung** (erledigt in 4f).
 - **Etappe 5:** die Gaben nach der Laptop-Quest (Messer, Feldflasche, Uhr; erledigt in 5c), der Spruch eines
-  Söldners, der ab Spalte 14 nicht geht, Biggens' einmalige Zahlung über sein Gespräch.
+  Söldners, der ab Spalte 14 nicht geht (erledigt in 5e), Biggens' einmalige Zahlung über sein
+  Gespräch (erledigt in 5d).
 
 Offene Punkte aus 4e (Händler), für Etappe 5:
 
@@ -126,28 +131,28 @@ Offene Punkte aus 4e (Händler), für Etappe 5:
 
 Offene Punkte aus 4a und 4b:
 
-- **Tileset 1:** Die Karten I13-1 und J13-1 benutzen das JA2-Tileset 1. Für fehlende Bilder nimmt
-  das Original Tileset 0, der Fork Tileset 50. Einige Bodenbilder von Gegenständen weichen dort
-  ab, siehe [progress.md](progress.md). Prüfen, ob der Fork mit UB auf Tileset 0 zurückfallen soll.
-- **VAL:** Dass sie leise ist, fehlt unter den Vorteilen in der Beschreibung. Der Text steht im
-  Original im Programm, der Fork hat keine Datenstelle dafür.
-- **Editor:** Eine Kreatur, die man mit UB im Editor setzt, bekommt UB-Waffen (Nummern 43 bis 48
-  und 57).
+- **Tileset 1** (erledigt in 5g): Die Karten I13-1 und J13-1 benutzen das JA2-Tileset 1. Für
+  fehlende Bilder nimmt der Fork mit UB jetzt wie das Original Tileset 0 (Sichtprüfung in 5h).
+- **VAL** (in 5g weggelassen, PATCH060): Dass sie leise ist, fehlt unter den Vorteilen in der
+  Beschreibung. Der Text steht im Original im Programm, der Fork bräuchte einen neuen Text in allen
+  Sprachen.
+- **Editor** (bleibt, Editor und eigene Karten gehören nicht zu UB): Eine Kreatur, die man mit UB im
+  Editor setzt, bekommt UB-Waffen (Nummern 43 bis 48 und 57).
 - **Kleines Porträt von Maria:** UB streicht es, die Mod behält es (harmlos, Maria fehlt in UB).
-- **`firstbattle` mit UB** scheitert selten an „time passes at normal speed“ bei der Landung, zweimal
-  gesehen. Rate siehe [progress.md](progress.md). Scheitert er wieder, nennt die Meldung den Zustand
+- **`firstbattle` mit UB** (bleibt offen, Stand unter „Offene Punkte aus 5g“) scheitert selten an
+  „time passes at normal speed“ bei der Landung, zweimal gesehen. Rate siehe [progress.md](progress.md). Scheitert er wieder, nennt die Meldung den Zustand
   der Pause, und das Spielprotokoll bleibt im Ordner `selftest-tmp` des Builds. Damit den Grund
   suchen, ohne den Test zu wiederholen.
-- **Anwerben:** Die UB-Regeln in `RecruitRPC` (Tex getarnt, Spruch, Aktion 309) in Etappe 5
-  übernehmen. Den Vertragsbeginn setzt seit 4c jedes Anwerben.
-- **Gesprächsaktionen** von JA2 mit JA2-Figuren und die UB-Aktionen 301 bis 310: Etappe 5.
+- **Anwerben** (erledigt in 5d): Die UB-Regeln in `RecruitRPC` (Tex getarnt, Spruch, Aktion 309). Den Vertragsbeginn setzt seit 4c jedes Anwerben.
+- **Gesprächsaktionen** von JA2 mit JA2-Figuren und die UB-Aktionen 301 bis 310 (erledigt: 5a bis
+  5d; in 5g geprüft, dass die Skripte von UB keine Aktion von JA2 mit JA2-Figuren benutzen).
 - **Gesicht von Jerry** (erledigt in 5b): Das Original lädt Jerry (76) mit den Gesichtern für
   Gespräche ohne Figur vor. Der Fork lädt solche Gesichter bei Bedarf (`GetExternalNPCFace`), Jerrys
   Gespräch auf der Karte benutzt das.
 - **Spruchtabellen ab Profil 75:** `QArray.cc` prüft die Profilnummer nicht gegen die Größe der
   Tabellen, wie im Original. Nur ändern, falls je eine Figur ab 75 dorthin gelangt.
-- **Faustschläge:** Die Sicherheitsprüfung lässt im Fork auch leere Hände zu (`IC_NONE`), das
-  Original nicht. Eine ältere Abweichung des Forks, auch ohne UB.
+- **Faustschläge** (bleibt, eine Änderung träfe JA2): Die Sicherheitsprüfung lässt im Fork auch
+  leere Hände zu (`IC_NONE`), das Original nicht. Eine ältere Abweichung des Forks, auch ohne UB.
 
 Vor dem Push:
 
@@ -176,19 +181,19 @@ Offene Punkte aus Etappe 3:
   `JA25PROF.DAT`.
 - Kein Selbsttest für die Sprengung des Ventilators, während Söldner in K14-1 stehen. Dafür braucht
   es einen auf zwei Sektoren geteilten Trupp.
-- Sichtprüfung des angehaltenen Ventilators (Untertyp 7) und Abstimmung der Zeichenreihenfolge,
-  siehe [progress.md](progress.md).
-- Detail-Platzierungen in zurückeroberten Sektoren werden nicht entfernt (Entscheidung 7 von 3b,
-  `Ja25 Strategic Ai.c:2609-2622`).
-- Pausensperre auf der Kartenansicht, einmal nach Söldner-Zitaten in einem Selbsttest gesehen. Beim
-  nächsten Auftreten den Grund der Sperre ins Log schreiben.
+- Sichtprüfung des angehaltenen Ventilators (Untertyp 7) und der Zeichenreihenfolge (in 5g
+  weggelassen, PATCH025/041 bis 044; in 5h ansehen), siehe [progress.md](progress.md).
+- Detail-Platzierungen in zurückeroberten Sektoren (erledigt in 5g, 8911d55d9).
+- Pausensperre auf der Kartenansicht, einmal nach Söldner-Zitaten in einem Selbsttest gesehen
+  (erledigt in 5g: jede Frist schreibt jetzt Sperre und Grund ins Spielprotokoll).
 - `attack-l15-2` stellt den Sektorwechsel nur mit dem Merker `gfTacticalTraversal` nach.
-- In `ApproachOf` (`UB_StrategicAI.cc`) fehlt ein Kommentar, dass der Rückfall nie erreicht wird.
-- Die Hilfsfunktionen der Selbsttests (Betreten, Laden, Speichern, Gegner töten) stehen doppelt in
-  mehreren Dateien. `SelfTest_Attacks.cc`, `SelfTest_Complex.cc`,
-  `SelfTest_UndergroundAttacks.cc` und `SelfTest_Ending.cc` sind groß geworden.
-- Kleinigkeiten aus den Reviews von 3c: `missileswitch` lässt 500 ms Spielraum für die Zeit
-  zwischen Schalter und Prüfung, das kann auf einem langsamen Rechner knapp werden. Ein Söldner mit
+- In `ApproachOf` (`UB_StrategicAI.cc`) fehlte ein Kommentar, dass der Rückfall nie erreicht wird
+  (erledigt in 5g).
+- Die Hilfsfunktionen der Selbsttests (Betreten, Laden, Speichern, Gegner töten) standen doppelt in
+  mehreren Dateien (erledigt in 5g: `SelfTest_Helpers`). `SelfTest_Attacks.cc`, `SelfTest_Complex.cc`,
+  `SelfTest_UndergroundAttacks.cc` und `SelfTest_Ending.cc` sind groß geworden (bleibt).
+- Kleinigkeiten aus den Reviews von 3c: `missileswitch` ließ 500 ms Spielraum für die Zeit
+  zwischen Schalter und Prüfung (erledigt in 5g: Messung auf der Spieluhr). Ein Söldner mit
   Profil lädt beim Entstehen jedes Mal den Zustand der Hauptquest.
 
 ## Etappe 5: Gespräche, Begleiter, Nebenquests
@@ -205,8 +210,8 @@ Linux durchgespielt hat. Sie hat acht Teile, je mit eigenem Plan (Überblick im
 | 5d | Manuel, Biggens (Bomben, Bezahlung), Tex | fertig, 6e51b7057..6cf79d22c und der Commit für Spielstände und Dokumentation danach ([Plan](../superpowers/plans/2026-12-22-unfinished-business-stage-5d.md)) |
 | 5e | Söldner-Zitate und Hinweise (Ventilator, Tor, Tür, Notiz), Morris | fertig, 5b7fc4cb3..617013243 und der Commit für Spielstände und Dokumentation danach ([Plan](../superpowers/plans/2026-12-23-unfinished-business-stage-5e.md)) |
 | 5f | Abschiedszitate und Laptop am Ende, Abspann ohne Laptop (`NOLAPTOP.EDT`) | fertig, a0124d4d6..d4097a384 und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-23-unfinished-business-stage-5f.md)) |
-| 5g | Restliche Einträge der Priorität 2 | als Nächstes |
-| 5h | Durchspielen durch den Nutzer, Fehlerbehebung | offen |
+| 5g | Restliche Einträge der Priorität 2, stabile Selbsttests | fertig, e3d493094..76b4c99fc und der Dokumentationscommit danach ([Plan](../superpowers/plans/2026-12-24-unfinished-business-stage-5g.md)) |
+| 5h | Durchspielen durch den Nutzer, Fehlerbehebung | als Nächstes |
 
 **Entscheidungen des Nutzers (21. Dezember 2026):**
 
@@ -223,6 +228,57 @@ Linux durchgespielt hat. Sie hat acht Teile, je mit eigenem Plan (Überblick im
 der Migration mit, und neue Schlüssel unter `ub.` haben Standardwerte. Die Regeln stehen in
 [progress.md](progress.md) unter „Etappe 5a“.
 
+**Etappe 5 ist umgesetzt (5a bis 5g).** Jede Zeile der Patch-Tabelle in [progress.md](progress.md)
+ist erledigt oder mit Grund weggelassen. Als Nächstes spielt der Nutzer die Kampagne unter Linux
+durch (5h), Fehler daraus behebt Claude. Danach kommt Etappe 6: `ios-port` wird in den UB-Branch
+gemergt (Entscheidung des Nutzers vom 22. Dezember 2026), damit der UB-Branch die iPad-Version mit
+JA2 und UB baut. `ios-port` selbst bleibt frei von UB.
+
+**Fragen an den Nutzer:**
+
+- **Zeile 0 des JA2-Abspanns** (aus 5f, siehe unten): beheben oder lassen?
+- **Pull Request für `MakeCivHostile`:** Der Fehler von JA2, den 5g behebt (7585df63a, in `ios-port`
+  als a03db7fab), ist im Original-Projekt noch offen (entstanden in 47c9cb927). Er wäre ein Kandidat
+  für einen Pull Request, aber nur, wenn der Nutzer das will.
+
+Offene Punkte aus 5g:
+
+- **Sichtprüfung in 5h** (siehe [README](README.md)):
+  - der Ton des Ventilators in J13 und J14-1, beim Anhalten, Wiederanlaufen und Sprengen
+  - die Zivilisten ohne Kinder und ihre Zitate in I9, I10 und I11, ein Steinwurf feindlicher Bürger
+    von I10 oder I11 (nur Zivilisten mit dem Körper eines Soldaten werfen, zufällige Zivilisten von
+    UB nie)
+  - die Gegenstände auf dem Boden in I13-1 und J13-1
+  - das Hauptmenü, das Symbol des Kraftwerks, die Ladebilder der Treppen, Enricos Akte
+  - der Abgang ohne Fenster
+  - **das Zeichnen der Söldner am Ventilator:** PATCH025 und 041 bis 044 sind weggelassen; stört
+    es, wird es eine eigene Etappe.
+- **`firstbattle` mit UB bleibt offen:** Seit dad206be1 bestand er 84 Läufe in Folge, der Grund der
+  früheren seltenen Fehlschläge ist nicht erklärt (progress.md, „Etappe 5g“). Kommt er wieder, steht
+  der Zustand im Spielprotokoll (`selftest-tmp` des Builds): Pause, Sperre mit Grund, Kampf,
+  Vor-Kampf-Fenster und alle Gegnergruppen.
+- **`EmptyDialogueQueue()` in den Selbsttests:** sieben Stellen, älter als 5g und gegen die Regel der
+  Selbsttests (`BloodcatsBetty.cc` zweimal, `SelfTest.cc` zweimal, `LaptopQuest.cc`,
+  `PowerPlant.cc`, `Tex.cc`). Durch `QuietFaces()` mit Frist auf der Spieluhr ersetzen; jede Stelle
+  braucht eigene Läufe.
+- **Bildbudgets:** `attack-edge`, `attack-saveload` und `complex` brauchen mit UB 80 bis 86 % ihrer
+  Bilder. Ob die Budgets besser in Echtzeit gemessen würden, ist offen.
+- **Etappe 6 (iOS):** Das Hauptmenü von UB ist ein Bild von 640×480, zentriert über
+  `STD_SCREEN_X/Y`. Prüfen, ob `ios-port` das Hauptmenü für andere Bildschirmgrößen anders anordnet
+  oder skaliert und ob das Bild dort richtig sitzt.
+- **Bleiben mit Grund** (Entscheidung 15 des Plans):
+  - **Kreaturen im Editor** bekommen mit UB UB-Waffen: Editor und eigene Karten gehören nicht zu UB,
+    Kreaturen gibt es in UB nicht.
+  - **Faustschläge mit `IC_NONE`:** Der Fork braucht es, weil `NOTHING` bei ihm `IC_NONE` ist; eine
+    Änderung träfe JA2.
+  - **Spruch ohne Gesicht** im Motor von JA2: UB ruft das nicht mehr auf, in JA2 nie gesehen.
+- **Kleinigkeiten:** Den Weg hinauf nach K15-1, K15-2 und L15-2 geht kein Selbsttest, nur `world`
+  und die Unit-Tests. Ob es in UB eine Gruppe Hicks gibt (Zitat bei Nacht), ist nicht geprüft.
+
+Stand der älteren offenen Punkte nach 5g: Die Punkte, die 5g erledigt hat, tragen unten „erledigt in
+5g“. Die Sichtprüfungen der Listen unten gehören zum Durchspielen (5h). Alle übrigen Punkte bleiben
+mit dem Grund, der bei ihnen steht.
+
 Offene Punkte aus 5f:
 
 - **Frage an den Nutzer: Zeile 0 des JA2-Abspanns.** Der Fork überspringt in JA2 die erste Zeile von
@@ -234,9 +290,9 @@ Offene Punkte aus 5f:
   Sprechen (auch der Söldner in anderen Sektoren), der Laptop mit Enricos Mail, der Text aus
   `NOLAPTOP.EDT`, Tempo, Farben und Abstände und der Wechsel zum gewöhnlichen Abspann, ESC und Tippen.
   Die Selbsttests laufen ohne Bild und Ton.
-- **`hiring` mit UB** läuft ab und zu in die Frist („not finished after 9000 frames, current screen
-  is 5“, in 5d und 5f gesehen, ohne Bezug zum Ende). In 5g den Grund suchen; das Spielprotokoll
-  bleibt im Ordner `selftest-tmp` des Builds.
+- **`hiring` mit UB** (erledigt in 5g) lief ab und zu in die Frist. Grund war ein Fehler des
+  Tests, kein Fehler des Spiels: Die Phase der Ankunft ließ nur alle 30 Bilder eine Stunde vergehen
+  (progress.md, „Etappe 5g“). Specks Besuche sind jetzt der Test `hiring-speck`.
 - **Abspann:** Kommen ein Tippen und ESC (oder zwei ESC) im selben Bild während `NOLAPTOP.EDT`, endet
   der Abspann ganz (wie zwei ESC im Original). Ein Tippen auf ein Gesicht im Abspann prüft kein Test
   (nur die Priorität der Mausbereiche).
@@ -254,8 +310,9 @@ Offene Punkte aus 5e:
 
 - **Sichtprüfung** (siehe [README](README.md)): Ton und Untertitel der Zitate, der Alarm in J13,
   Morris' Gespräch, die vorgelesene Notiz, das Fenster „jemand im Sektor“ nur bei Manuel.
-- **Spruch ohne Gesicht** (Motor von JA2): Ein Spruch für einen Söldner ohne Gesicht sperrt die
-  Pause, `ExecuteCharacterDialogue` gibt sie dann nicht frei. Mit UB ruft das niemand mehr auf.
+- **Spruch ohne Gesicht** (Motor von JA2, bleibt): Ein Spruch für einen Söldner ohne Gesicht sperrt die
+  Pause, `ExecuteCharacterDialogue` gibt sie dann nicht frei. Mit UB ruft das niemand mehr auf, in JA2
+  nie gesehen.
 - **flashitems** muss der letzte Test bleiben, falls Selbsttests je in einem Prozess hintereinander
   laufen.
 - **Neue Waffe beim Anheuern im Laptop:** Ein so angeheuerter Söldner kommentiert eine neue Waffe
@@ -340,6 +397,8 @@ Offene Punkte aus 5a:
     sich hat, Morris' Gruß und die neuen Waffen im Gepäck (Zustand 15).
   - **5f:** kein Schritt nötig, alles Neue des Endes ist flüchtig und ab dem Schalter lässt sich
     nicht speichern (Zustand bleibt 15).
+  - **5g:** kein Schritt nötig, Ton, Platzierungen und Regeln ergeben sich bei jedem Laden neu
+    (Zustand bleibt 15).
 
 ### Gesammelte Punkte
 
@@ -357,8 +416,9 @@ Alles, was in Etappe 4 für Etappe 5 liegen blieb (Teil in Klammern, wo schon zu
   Profil 75 (`QArray.cc` prüft die Größe nicht; nur ändern, falls je eine Figur ab 75 dorthin gelangt).
 - **Maria:** UB streicht ihr kleines Porträt, die Mod behält es (harmlos).
 - Morris' Zitate und die H8-Warnung (erledigt in 5e; John Kulba entfällt, kein Import).
-- **Abgang von Söldnern** (PATCH154): die Fragen nach Omerta und Drassen und die Meldung für Söldner
-  ohne Profil in `Map_Screen_Interface.cc` (der Teil vor der Ankunft ist seit 4c erledigt).
+- **Abgang von Söldnern** (PATCH154, erledigt in 5g): Mit UB kommt beim Abgang kein Fenster, die
+  Ausrüstung bleibt im Sektor. Die Fragen nach Omerta und Drassen kommen ohnehin nie, die Meldung für
+  Söldner ohne Profil bleibt (jeder UB-Söldner hat eins).
 - **Fakt 423** (erledigt in 5d): Biggens im Trupp, wenn der Ventilator anhält.
 
 **Quests und Händler**
@@ -390,30 +450,32 @@ und der Erinnerung von I.M.P. seit 5b. Die Glückwünsche des Endes (sechs Fassu
 
 **Reste der Priorität 2 und Technik**
 
-- Tabelle in [progress.md](progress.md) (alle Zeilen „offen“ mit Verweis auf Etappe 5), darunter
-  PATCH163 (Tarnung nimmt 2 statt 3 pro Stunde ab), PATCH139 (Moral der KI) und PATCH160 (Zivilisten
-  werfen Steine).
-- **Mit Etappe 5 anpassen:** `quietweek` hält die Angriffe von UB zurück und prüft Gegnergruppen nur
-  am Ende.
+- Tabelle in [progress.md](progress.md) (erledigt in 5g: keine Zeile mehr „offen“), darunter
+  PATCH163 (Tarnung mit UB 3 pro Stunde), PATCH139 (Moral der KI) und PATCH160 (Zivilisten werfen
+  Steine).
+- **`quietweek`** (erledigt in 5g): hält die Angriffe von UB nur während der acht Tage zurück und
+  prüft die Gegnergruppen jede Stunde.
 
 **Offene technische Punkte aus Etappe 4** (kein Teil von Etappe 5, aber zu klären):
 
 - **„Jemand ist noch im Sektor“ nach Kämpfen in H7** (erledigt in 5e): Mit UB gilt die Regel des
   Originals, nur Manuels Sektor.
-- `firstbattle` mit UB scheitert selten an „time passes at normal speed“ (zweimal gesehen).
-- **Tileset-Rückfall** für I13-1 und J13-1: Das Original nimmt Tileset 0, der Fork 50. Prüfen, ob der
-  Fork mit UB auf Tileset 0 zurückfallen soll.
-- **Kreaturen im Editor** bekommen mit UB UB-Waffen.
-- **VAL:** Der Vorteil „leise“ fehlt im Beschreibungstext (der Text steht im Original im Programm).
-- **Faustschläge:** Die Sicherheitsprüfung lässt im Fork auch leere Hände zu, ältere Abweichung.
-- **Test-Aufräumen:** Hilfsfunktionen der Selbsttests stehen mehrfach, `hiring` ist lang.
+- `firstbattle` mit UB scheitert selten an „time passes at normal speed“ (bleibt offen, siehe
+  „Offene Punkte aus 5g“).
+- **Tileset-Rückfall** für I13-1 und J13-1 (erledigt in 5g): Der Fork nimmt mit UB wie das Original
+  Tileset 0.
+- **Kreaturen im Editor** bekommen mit UB UB-Waffen (bleibt: Editor gehört nicht zu UB).
+- **VAL:** Der Vorteil „leise“ fehlt im Beschreibungstext (in 5g weggelassen, PATCH060).
+- **Faustschläge:** Die Sicherheitsprüfung lässt im Fork auch leere Hände zu, ältere Abweichung
+  (bleibt, eine Änderung träfe JA2).
+- **Test-Aufräumen** (erledigt in 5g): gemeinsame Hilfen in `SelfTest_Helpers`, `hiring` geteilt.
 
 ## Zurückgestellt, nicht dringend
 
 - Selbsttest `world` prüft nur „passierbar/gesperrt“, nicht die Geländeart, und Blutkatzen nur auf
   leicht.
-- `quietweek` prüft Gegnergruppen nur am Ende und hält die Angriffe von UB zurück. Für Etappe 5
-  anpassen, dann gibt es Quests.
+- ~~`quietweek` prüft Gegnergruppen nur am Ende und hält die Angriffe von UB zurück.~~ Erledigt in
+  5g: Er hält sie nur während der acht Tage zurück und prüft jede Stunde.
 - Kein Test für die Gefangennahme bei automatisch berechneten Gefechten.
 - Kein Test für einen verlorenen Kampf im angegriffenen Sektor.
 - Söldner-Zitate, die in einem feindlichen Sektor beginnen, endeten in den Selbsttests ohne Bildschirm
