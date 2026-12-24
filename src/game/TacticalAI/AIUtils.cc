@@ -24,6 +24,8 @@
 #include "ContentManager.h"
 #include "GameInstance.h"
 #include "WeaponModels.h"
+#include "UB_Rules.h"
+#include "UnfinishedBusiness.h"
 
 //
 // CJC's DG->JA2 conversion notes
@@ -1770,39 +1772,48 @@ INT8 CalcMorale(SOLDIERTYPE *pSoldier)
 	}
 
 
-	// if still full of energy
-	if (pSoldier->bBreath > 75)
-		bMoraleCategory++;
+	if (UB::IsActive())
+	{
+		// Unfinished Business (PATCH139): a hit and wounds weigh more
+		UB::MoraleCondition const condition{ pSoldier->bUnderFire != 0, pSoldier->bShock > 0, pSoldier->bBreath, pSoldier->bLife };
+		bMoraleCategory = UB::AdjustAIMorale(bMoraleCategory, condition);
+	}
 	else
 	{
-		// if getting a bit low on breath
-		if (pSoldier->bBreath < 40)
-			bMoraleCategory--;
+		// if still full of energy
+		if (pSoldier->bBreath > 75)
+			bMoraleCategory++;
+		else
+		{
+			// if getting a bit low on breath
+			if (pSoldier->bBreath < 40)
+				bMoraleCategory--;
 
-		// if getting REALLY low on breath
-		if (pSoldier->bBreath < 10)
-			bMoraleCategory--;
+			// if getting REALLY low on breath
+			if (pSoldier->bBreath < 10)
+				bMoraleCategory--;
+		}
+
+
+		// if still very healthy
+		if (pSoldier->bLife > 75)
+			bMoraleCategory++;
+		else
+		{
+			// if getting a bit low on life
+			if (pSoldier->bLife < 40)
+				bMoraleCategory--;
+
+			// if getting REALLY low on life
+			if (pSoldier->bLife < 20)
+				bMoraleCategory--;
+		}
+
+
+		// if soldier is currently not under fire
+		if (!pSoldier->bUnderFire)
+			bMoraleCategory++;
 	}
-
-
-	// if still very healthy
-	if (pSoldier->bLife > 75)
-		bMoraleCategory++;
-	else
-	{
-		// if getting a bit low on life
-		if (pSoldier->bLife < 40)
-			bMoraleCategory--;
-
-		// if getting REALLY low on life
-		if (pSoldier->bLife < 20)
-			bMoraleCategory--;
-	}
-
-
-	// if soldier is currently not under fire
-	if (!pSoldier->bUnderFire)
-		bMoraleCategory++;
 
 
 	// if adjustments made it outside the allowed limits

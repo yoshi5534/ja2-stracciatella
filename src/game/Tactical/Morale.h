@@ -61,6 +61,9 @@ struct MoraleEvent
 extern void HandleMoraleEvent(SOLDIERTYPE* pSoldier, INT8 bMoraleEvent, const SGPSector& sMap);
 extern void RefreshSoldierMorale( SOLDIERTYPE * pSoldier );
 extern INT8 GetMoraleModifier( const SOLDIERTYPE * pSoldier );
+/** Change the morale of the soldier by the given change of the given
+ * MoraleEventType, after his attitude and where he is */
+void UpdateSoldierMorale(SOLDIERTYPE* pSoldier, UINT8 ubType, INT8 bMoraleMod);
 
 void HourlyMoraleUpdate( void );
 void DailyMoraleUpdate( SOLDIERTYPE *pSoldier );

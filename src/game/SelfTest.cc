@@ -23,6 +23,7 @@
 #include "SelfTest_Quotes.h"
 #include "SelfTest_RaulSuicide.h"
 #include "SelfTest_Recruit.h"
+#include "SelfTest_Rules.h"
 #include "SelfTest_Sectors.h"
 #include "SelfTest_Strength.h"
 #include "SelfTest_Tex.h"
@@ -2218,6 +2219,7 @@ constexpr Test TESTS[] = {
 	// A pile of items flashes once and no longer after it has gone
 	{ "flashitems", FlashItemsStep },
 	{ "characters", CharactersStep },
+	{ "p2rules", RulesStep },
 	{ "shooting", ShootingStep },
 	{ "saveload", SaveLoadStep },
 	{ "saveload-prelanding", SaveLoadPrelandingStep },

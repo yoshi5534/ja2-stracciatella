@@ -29,6 +29,7 @@
 #include "ExplosiveModel.h"
 #include "GameInstance.h"
 #include "UB_Items.h"
+#include "UB_Rules.h"
 #include "UnfinishedBusiness.h"
 #include "WeaponModels.h"
 #include "policy/GamePolicy.h"
@@ -353,9 +354,6 @@ static BOOLEAN CloseEnoughForGrenadeToss(INT16 sGridNo, INT16 sGridNo2)
 }
 
 
-static INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIERTYPE* pOpponent, INT16 sGridno);
-
-
 static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 {
 	// September 9, 1998: added code for LAWs (CJC)
@@ -408,7 +406,15 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 	{
 		// else it's a plain old grenade, now in his hand
 		bPayloadPocket = HANDPOS;
-		ubSafetyMargin = GCM->getExplosive(pSoldier->inv[ bPayloadPocket ].usItem)->getSafetyMargin();
+		if (UB::IsActive() && UB::IsRock(pSoldier->inv[bPayloadPocket].usItem))
+		{
+			// Unfinished Business (PATCH160): a rock of a civilian hurts nobody next to the target
+			ubSafetyMargin = 0;
+		}
+		else
+		{
+			ubSafetyMargin = GCM->getExplosive(pSoldier->inv[ bPayloadPocket ].usItem)->getSafetyMargin();
+		}
 		usGrenade = pSoldier->inv[ bPayloadPocket ].usItem;
 	}
 
@@ -573,7 +579,8 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 	}
 
 	// this is try to minimize enemies wasting their (limited) toss attacks, with the exception of break lights
-	if (usGrenade != BREAK_LIGHT)
+	// and, in Unfinished Business (PATCH160), rocks
+	if (usGrenade != BREAK_LIGHT && !(UB::IsActive() && UB::IsRock(usGrenade)))
 	{
 		switch( ubDiff )
 		{
@@ -722,9 +729,18 @@ static void CalcBestThrow(SOLDIERTYPE* pSoldier, ATTACKTYPE* pBestThrow)
 
 						if (usOppDist)
 						{
-							// reduce the estimated damage for his distance from gridno
-							// use 100% at range 0, 80% at range 1, and 60% at range 2, etc.
-							iEstDamage = (iEstDamage * (100 - (20 * usOppDist))) / 100;
+							if (UB::IsActive() && UB::IsRock(usGrenade))
+							{
+								// Unfinished Business (PATCH160): a rock hurts only whom it hits.
+								// The original checks only ROCK here, ROCK2 is a rock as well.
+								iEstDamage = 0;
+							}
+							else
+							{
+								// reduce the estimated damage for his distance from gridno
+								// use 100% at range 0, 80% at range 1, and 60% at range 2, etc.
+								iEstDamage = (iEstDamage * (100 - (20 * usOppDist))) / 100;
+							}
 						}
 						else
 						{
@@ -1401,10 +1417,16 @@ static INT32 EstimateShotDamage(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pOpponent, U
 }
 
 
-static INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIERTYPE* pOpponent, INT16 sGridno)
+INT32 EstimateThrowDamage(SOLDIERTYPE* pSoldier, UINT8 ubItemPos, SOLDIERTYPE* pOpponent, INT16 sGridno)
 {
 	INT32 iExplosDamage = 0, iBreathDamage = 0, iArmourAmount = 0, iDamage = 0;
 	INT8  bSlot;
+
+	// Unfinished Business (PATCH160): civilians throw rocks, rather from afar
+	if (UB::IsActive() && pSoldier->bTeam == CIV_TEAM && UB::IsRock(pSoldier->inv[ubItemPos].usItem))
+	{
+		return UB::CivRockThrowDamage(PythSpacesAway(pSoldier->sGridNo, pOpponent->sGridNo));
+	}
 
 	const ExplosiveModel* explosive = nullptr;
 	switch ( pSoldier->inv[ ubItemPos ].usItem )
@@ -1626,6 +1648,12 @@ void CheckIfTossPossible(SOLDIERTYPE *pSoldier, ATTACKTYPE *pBestThrow)
 					pBestThrow->bWeaponIn = FindThrowableGrenade( pSoldier );
 				}
 			}
+		}
+
+		// Unfinished Business (PATCH160): a civilian with nothing else throws a rock
+		if (UB::IsActive() && pSoldier->bTeam == CIV_TEAM && pBestThrow->bWeaponIn == NO_SLOT)
+		{
+			pBestThrow->bWeaponIn = FindObjClass(pSoldier, IC_THROWN);
 		}
 	}
 

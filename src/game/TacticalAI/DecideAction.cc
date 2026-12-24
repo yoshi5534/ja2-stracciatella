@@ -29,6 +29,7 @@
 #include "Structure_Wrap.h"
 #include "Timer_Control.h"
 #include "WeaponModels.h"
+#include "UB_Rules.h"
 #include "UnfinishedBusiness.h"
 #include "Weapons.h"
 #include "WorldMan.h"
@@ -1932,13 +1933,23 @@ INT8 DecideActionRed(SOLDIERTYPE *pSoldier, UINT8 ubUnconsciousOK)
 				}
 
 				// modify RED movement tendencies according to morale
-				switch (pSoldier->bAIMorale)
+				if (UB::IsActive())
 				{
-					case MORALE_HOPELESS:  bSeekPts = -99; bHelpPts = -99; bHidePts  = +1; bWatchPts =	-99; break;
-					case MORALE_WORRIED:   bSeekPts += -1; bHelpPts +=  0; bHidePts += +1; bWatchPts +=	1; break;
-					case MORALE_NORMAL:    bSeekPts +=  0; bHelpPts +=  0; bHidePts +=  0; bWatchPts +=	0; break;
-					case MORALE_CONFIDENT: bSeekPts += +1; bHelpPts +=  0; bHidePts += -1; bWatchPts +=	0; break;
-					case MORALE_FEARLESS:  bSeekPts += +1; bHelpPts +=  0; bHidePts =  -1; bWatchPts +=  0; break;
+					// Unfinished Business (PATCH139): worried and hopeless soldiers hide more
+					UB::MoveTendency t{ bSeekPts, bHelpPts, bHidePts, bWatchPts };
+					UB::ApplyRedMoraleTendency(pSoldier->bAIMorale, t);
+					bSeekPts = t.seek; bHelpPts = t.help; bHidePts = t.hide; bWatchPts = t.watch;
+				}
+				else
+				{
+					switch (pSoldier->bAIMorale)
+					{
+						case MORALE_HOPELESS:  bSeekPts = -99; bHelpPts = -99; bHidePts  = +1; bWatchPts =	-99; break;
+						case MORALE_WORRIED:   bSeekPts += -1; bHelpPts +=  0; bHidePts += +1; bWatchPts +=	1; break;
+						case MORALE_NORMAL:    bSeekPts +=  0; bHelpPts +=  0; bHidePts +=  0; bWatchPts +=	0; break;
+						case MORALE_CONFIDENT: bSeekPts += +1; bHelpPts +=  0; bHidePts += -1; bWatchPts +=	0; break;
+						case MORALE_FEARLESS:  bSeekPts += +1; bHelpPts +=  0; bHidePts =  -1; bWatchPts +=  0; break;
+					}
 				}
 
 				// modify tendencies according to orders

@@ -14,6 +14,8 @@
 #include "MapScreen.h"
 #include "Soldier_Macros.h"
 #include "Logger.h"
+#include "UB_Rules.h"
+#include "UnfinishedBusiness.h"
 
 #define MORALE_MOD_MAX				50 // morale *mod* range is -50 to 50, if you change this, check the decay formulas!
 
@@ -265,7 +267,7 @@ void RefreshSoldierMorale( SOLDIERTYPE * pSoldier )
 }
 
 
-static void UpdateSoldierMorale(SOLDIERTYPE* pSoldier, UINT8 ubType, INT8 bMoraleMod)
+void UpdateSoldierMorale(SOLDIERTYPE* pSoldier, UINT8 ubType, INT8 bMoraleMod)
 {
 	int iMoraleModTotal;
 
@@ -387,7 +389,10 @@ static void UpdateSoldierMorale(SOLDIERTYPE* pSoldier, UINT8 ubType, INT8 bMoral
 
 static void HandleMoraleEventForSoldier(SOLDIERTYPE* pSoldier, INT8 bMoraleEvent)
 {
-	UpdateSoldierMorale( pSoldier, gbMoraleEvent[bMoraleEvent].ubType, gbMoraleEvent[bMoraleEvent].bChange );
+	MoraleEvent const& e = gbMoraleEvent[bMoraleEvent];
+	// Unfinished Business (PATCH016): a killed civilian costs less
+	INT8 const change = UB::IsActive() ? UB::MoraleChange(bMoraleEvent, e.bChange) : e.bChange;
+	UpdateSoldierMorale(pSoldier, e.ubType, change);
 }
 
 

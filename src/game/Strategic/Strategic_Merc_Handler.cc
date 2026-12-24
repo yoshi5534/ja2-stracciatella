@@ -38,6 +38,7 @@
 #include "Quests.h"
 #include "UB_EMail.h"
 #include "UB_Laptop.h"
+#include "UB_Rules.h"
 #include "UnfinishedBusiness.h"
 
 #include "ContentManager.h"
@@ -778,7 +779,9 @@ void HourlyCamouflageUpdate()
 		// If the merc has non-zero camo, degrade it by 1%
 		if (s.bCamo > 0 && !HAS_SKILL_TRAIT(&s, CAMOUFLAGED))
 		{
-			if (s.bCamo <= 2)
+			// Unfinished Business (PATCH163): it wears off faster
+			INT8 const decay = UB::IsActive() ? UB::CAMO_DECAY_PER_HOUR : 2;
+			if (s.bCamo <= decay)
 			{
 				s.bCamo = 0;
 				if (s.bInSector) CreateSoldierPalettes(s);
@@ -788,7 +791,7 @@ void HourlyCamouflageUpdate()
 			}
 			else
 			{
-				s.bCamo -= 2;
+				s.bCamo -= decay;
 			}
 		}
 
