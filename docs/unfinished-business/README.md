@@ -186,6 +186,9 @@ App, sie kommen wie bei der iPad-Version ohne UB über die Dateien-App dazu.
   Business …“ enthält, jeweils mit dem geprüften Ordner. Danach endet die App (mit einem
   Absturzbericht, wie bei jedem schweren Fehler). Beim nächsten Start „Jagged Alliance 2“ wählen
   oder den Ordner richtig kopieren.
+- Erscheint die Startfrage nicht und bleibt die App hängen, den Ordner `Data-UB` in der Dateien-App
+  umbenennen (etwa in `Data-UB-aus`): Dann startet JA2 ohne Frage. Die Datei `Stracciatella/ja2.log`
+  im Ordner der App aufheben, sie zeigt, wo der Start stehen blieb.
 
 **Spielstände:** JA2 und UB speichern im selben Ordner `Stracciatella/SavedGames`. Schnell- und
 Autospeicher sind getrennt (UB schreibt `UBQuickSave` und `UBAuto…`, JA2 `QuickSave` und `Auto…`),

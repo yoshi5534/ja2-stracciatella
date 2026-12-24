@@ -504,7 +504,9 @@ die Etappe unter Linux ohne Fenster. Auf dem iPad selbst lief sie noch nie.
 - [ ] neu starten, „Jagged Alliance 2“ wählen, einen JA2-Spielstand laden; der Spielstand von UB wird
   abgelehnt
 - [ ] einmal mit leerem oder falschem `Data-UB` UB wählen: die zweisprachige Meldung kommt, die App
-  endet (mit einem Absturzbericht, siehe unten), beim nächsten Start lässt sich JA2 wählen
+  endet (mit einem Absturzbericht, siehe unten), beim nächsten Start lässt sich JA2 wählen. Das ist
+  zugleich die erste Prüfung des Fehlerfensters von `ios-port` auf dem Gerät: Kommt gar kein Fenster,
+  liegt der Fehler bei `ios-port`, nicht bei UB
 
 **CI:** Der Workflow `iOS` baut die IPA bei jedem Push auf `feature/unfinished-business`. Seit dem
 23. Dezember 2026 hat GitHub keine macOS-Runner frei; zwei Läufe von Hand am 24. Dezember wurden nach
@@ -538,7 +540,7 @@ hier behoben, JA2-Code auf `ios-port`.
   `ios-port`. Ein eigener Weg nur für diesen Fall hätte die Fehlerbehandlung von JA2 auf iOS
   geändert; falls der Absturzbericht stört, wäre das eine Änderung auf `ios-port`.
 - **Die Startfrage lief nie wirklich** (kein Gerät, kein Fenster unter Linux): Knopfreihenfolge
-  (`SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT`), Texte und der Eintrag „The player chose …“ im Protokoll
+  (`SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT`), Texte und der Eintrag „The player chose …“ im Protokoll (`Stracciatella/ja2.log` im Ordner der App)
   sind auf dem iPad abzunehmen.
 - **Annahmen der iPad-Anleitung:** Ordner der App „JA2 Stracciatella“ in der Dateien-App, Videos in
   `Data-UB/intro`. Ob eine Neuinstallation Einstellungen und Spielstände behält, hängt vom
