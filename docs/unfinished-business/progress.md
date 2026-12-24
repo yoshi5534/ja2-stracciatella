@@ -1,9 +1,9 @@
 # Unfinished Business: Fortschritt
 
-Stand: Etappe 5g (Reste der Priorität 2 und Aufräumen), Dezember 2026. Die Etappen 3 und 4 und
-die Teile 5a bis 5g sind abgeschlossen, jede Zeile der Patch-Tabelle ist erledigt oder mit Grund
-weggelassen. Als Nächstes spielt der Nutzer durch (5h), danach kommt Etappe 6. Anleitung:
-[README.md](README.md).
+Stand: Etappe 6 (iPad), Dezember 2026. Die Etappen 3 und 4 und die Teile 5a bis 5g sind
+abgeschlossen, jede Zeile der Patch-Tabelle ist erledigt oder mit Grund weggelassen. Etappe 6 ist
+umgesetzt und unter Linux abgenommen. Als Nächstes spielt der Nutzer durch (5h) und prüft die
+iPad-Version auf dem Gerät. Anleitung: [README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -81,6 +81,16 @@ weggelassen. Als Nächstes spielt der Nutzer durch (5h), danach kommt Etappe 6. 
   ihnen fehlt das Konto bei M.E.R.C.
 - Dead is Dead mit UB ist nur im Code geprüft, nie gespielt.
 
+**iPad** (siehe „Etappe 6: iPad“)
+- Die Startfrage lief nie auf einem Gerät, nur ihre Entscheidung ist unter Linux geprüft. Der
+  UB-Ordner wird nur auf Vorhandensein geprüft; ob UB darin liegt, merkt erst das VFS. Wählt der
+  Spieler UB bei falschem Ordner, endet die App nach der Meldung mit einem Absturzbericht
+  (`std::abort`, wie jeder schwere Fehler von JA2).
+- JA2 und UB teilen den Ordner der Spielstände und `Ja2.set`. Die Liste kennzeichnet die Spielstände
+  nicht nach Spiel.
+- Mit UB sperrt die Touch-Leiste „Save“ und „Load“, solange das Ende läuft (UB-Änderung an JA2-Code,
+  nur im UB-Branch).
+
 **Offene Frage**
 - Kehrt der Trupp in UB nach H9 zurück, ersetzt das Spiel regelmäßig einen der 20 Elitesoldaten
   durch einen neuen. JA2 bringt alle 20 zurück. Gesehen nur mit UB, im Selbsttest `strength`.
@@ -92,6 +102,11 @@ weggelassen. Als Nächstes spielt der Nutzer durch (5h), danach kommt Etappe 6. 
   Der Grund ist nicht erklärt, der Punkt bleibt offen. Stand und Diagnose stehen unter „Etappe 5g“.
 
 **Fehler, die JA2 auch ohne UB hat**
+- Auf dem iPad liegt das Gesicht eines sprechenden Söldners in der Taktikansicht über dem Knopf
+  „Load“ der Touch-Leiste und zum Teil über „Save“. Solange jemand spricht, kürzt ein Tipp dort den
+  Spruch, statt zu laden. Gefunden in Etappe 6, nicht behoben (Frage an den Nutzer).
+- Findet ein Start ein `Ja2.set` ohne „alle Hilfen ausblenden“, zeigt jeder Bildschirm seine Hilfe
+  beim ersten Mal wieder, bei jedem Neustart. Ein Tipp schließt sie.
 - Schnellladen tut nichts, bis einmal ein Ladebildschirm offen war, und auch nicht nach dem
   Benutzen des Speicherbildschirms.
 - In der ersten Sekunde nach dem Programmstart läuft die Spieluhr der taktischen Ansicht mit
@@ -349,6 +364,197 @@ Bekannte Grenzen:
   Händler von UB kamen in 4e.
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
+
+## Etappe 6: iPad
+
+Die iPad-Version des UB-Branchs enthält JA2 und UB in einer App
+([Plan](../superpowers/plans/2026-12-24-unfinished-business-stage-6.md), e5f5241e4..6ed95f5b3, der
+Commit 1721dba85 für die Startfrage und der Commit mit diesem Absatz). Vorher wurde `ios-port` in den
+UB-Branch gemergt (25ecae1a6, Entscheidung des Nutzers vom 22. Dezember 2026). `ios-port` selbst
+bleibt ohne UB. Abgenommen ist die Etappe unter Linux ohne Fenster; die Prüfung auf dem iPad macht
+der Nutzer (siehe [naechste-schritte.md](naechste-schritte.md)).
+
+**Startfrage** (e5f5241e4, nachgeschärft in 1721dba85). Das iPad hat keinen Launcher
+und keinen Weg, `ja2.json` zu bearbeiten. Deshalb fragt die App beim Start, welches Spiel laufen soll:
+
+1. **Wann:** `UB::ChooseStart(Ordner da, Mod in ja2.json)`. Ist der UB-Ordner da und die Mod nicht in
+   `ja2.json`, fragt die App. Steht die Mod in `ja2.json`, startet UB ohne Frage, wie auf dem Desktop.
+   Ohne Ordner und ohne Mod startet JA2 ohne Frage, und nichts ändert sich. Gefragt wird bei jedem
+   Start. Die Wahl wird nicht gespeichert, `ja2.json` wird nie geschrieben; die Mod gilt nur für
+   diesen Lauf (`EngineOptions_pushMod` vor dem Bau des Content-Managers, in
+   `UB::ApplyStartChoice`).
+2. **Ordner:** `unfinished_business_dir` aus `ja2.json`, sonst `Data-UB` im Spielordner (auf dem iPad
+   im Ordner der App), Groß- und Kleinschreibung egal. Geprüft wird nur, dass es ein Ordner ist. Ob
+   darin UB liegt, prüft wie bisher erst das VFS. Wählt der Spieler UB bei falschem oder leerem
+   Ordner, kommt die zweisprachige Meldung „Unfinished Business data not found … / Keine Daten von
+   Unfinished Business …“ mit dem geprüften Ordner im Fehlerdialog. Beim nächsten Start kann er JA2
+   wählen. Fehlt der Ordner, steht der geprüfte Pfad im Protokoll („No Unfinished Business data
+   folder at …“).
+3. **Die Frage:** `SDL_ShowMessageBox` vor `SDL_Init`, Titel „JA2 Stracciatella“, Text „Which game do
+   you want to play? / Welches Spiel möchtest du spielen?“ (beide Sprachen, wie die Meldung zu
+   fehlenden Daten), Knöpfe „Jagged Alliance 2“ (Standard für Return und Escape) und „Unfinished
+   Business“. Jede andere Antwort, auch ein Fehler von `SDL_ShowMessageBox`, ist JA2. Die Wahl steht
+   im Protokoll („The player chose …“).
+
+Die Entscheidung ist gewöhnlicher Code auf allen Plattformen (`UB_Startup`, Unit-Tests `UBStartup.*`,
+auch mit `unfinished_business_dir` auf einen fehlenden und einen vorhandenen Ordner). Nur der Aufruf
+in `SGP.cc` und dessen `#include` stehen unter `SDL_PLATFORM_IOS`.
+
+**Rust:** `EngineOptions::unfinished_business_data_dir()` ist die eine Stelle, die den UB-Ordner
+bestimmt. Das VFS (`add_unfinished_business_layers`) und die C-API
+(`EngineOptions_hasUnfinishedBusinessDir`, `EngineOptions_getUnfinishedBusinessDataDir`) benutzen
+sie, beide sind sich also über den Ordner einig. `EngineOptions_setUnfinishedBusinessDir` braucht
+nur der Unit-Test. Die Mod-Kennung steht als `UB::MOD_ID` in `UnfinishedBusiness.h`.
+
+**Spielstände:** JA2 und UB teilen auf dem iPad den Ordner `Stracciatella/SavedGames`. Schnell- und
+Autospeicher sind seit Etappe 1 getrennt (`UBQuickSave`, `UBAuto01` …), die gewöhnlichen Plätze teilen
+sich beide Spiele. Das jeweils andere Spiel lehnt einen Spielstand mit der vorhandenen Meldung ab
+(`GetLoadRefusal`, im Ladebildschirm ein Fenster mit OK). Die Liste kennzeichnet die Spielstände
+nicht nach Spiel (Frage an den Nutzer). Der Ladebildschirm wählt beim Öffnen den neuesten Spielstand
+vor; das kann einer des anderen Spiels sein, „Laden“ bringt dann die Ablehnung. Kein neuer Schlüssel,
+kein neuer Zustand: `UB::STATE_VERSION` bleibt 15, die Mod 0.15.0 (`git diff 25ecae1a6 -- src/game`
+zeigt keinen neuen Schlüssel unter `ub.`, `migration` ist grün).
+
+**Optionen:** `Ja2.set` (Optionen, Lautstärken, Merker der Zwischenszenen, letzter Speicherplatz, der
+Schalter „alle Hilfen ausblenden“) teilen sich JA2 und UB im selben Ordner, auf dem iPad also auch.
+Eine in UB geänderte Option gilt in JA2 und umgekehrt. Alles darin ist JA2-eigen, UB hat keine eigene
+Option, nichts davon stört ein Spiel. Ob geteilte Optionen gewollt sind, ist eine Frage an den
+Nutzer. Welche Hilfebildschirme gesehen sind, steht nicht in `Ja2.set`, sondern im Spielstand.
+
+**Touch-Modus der Selbsttests** (49b5908fc, 1b1545b77). `SELFTEST_TOUCH=1 tools/selftest.sh …` setzt
+`JA2_SELFTEST_TOUCH=1`. Dann ist jede Eingabe an den geprüften Stellen ein Fingertipp
+(`FingerDown`/`FingerUp`) in die Mitte des Knopfs oder der Fläche, statt einer Taste, eines direkten
+Rückrufs oder einer gesetzten Antwort des Meldungsfensters, und eine Taste lässt den Test scheitern
+(„touch only: the test pressed key …“). Ohne `SELFTEST_TOUCH` laufen alle Tests wie vorher. Sprüche
+werden auch im Touch-Modus übersprungen (`QuietFaces()`). Die UB-eigenen Bildschirme, ihr Weg per
+Tipp und das Ergebnis im Abnahmelauf:
+
+| Bildschirm | Test | Per Tipp | Ergebnis |
+|---|---|---|---|
+| Hauptmenü von UB | `mainmenu` | „New Game“ | grün, die Optionen eines neuen Spiels erscheinen |
+| Absturzvideo | `helicrash` | Intro-Bildschirm nach 700 ms | grün, das Video endet (auch der MPEG-Weg: `SmkCloseFlic` schließt ihn) |
+| Absturz, Aufstehen | `crashscene` | Sichtfeld, Speichern und Laden der Touch-Leiste, solange jemand liegt; nach dem Aufstehen Laden | grün: keine Meldung, kein anderer Bildschirm, kein `UBQuickSave`; danach fragt Laden, „Nein“ lässt die Taktikansicht |
+| Jerrys Meldung (Antenne) | `crashscene`, `Land()` | OK | grün, die Meldung schließt, Jerrys Gespräch folgt |
+| Jerry auf der Karte | `jerrymap` | Laptop über den Ausschalter verlassen | grün; Speichern und Laden mit dem, was Alt+S/Alt+L aufrufen (nicht Gegenstand der Prüfung) |
+| Kaputter Laptop, Sender bei Betty | `laptopquest` | OK auf Karte und Handelsbildschirm, Ware und „Fertig“ im Handelsbildschirm, Ausschalter | grün |
+| Gebühr, „kann nicht zahlen“ (Biggens) | `recruit` | Ja/Nein/OK, Gesprächsmenü, Untertitel | grün, die Boxen kommen nacheinander, Antworten wie ohne Touch |
+| Tex, Manuel | `tex`, `recruit` | Gesprächsmenü | grün |
+| „Jemand anderes im Sektor“ | `quotes` | OK, Handelsbildschirm | grün |
+| Morris' Notiz | `controlpanel` | OK | grün, das Schaltpult ist offen (`morris` selbst hat keine Eingabe) |
+| Schaltpult, Raketenschalter | `controlpanel`, `missileswitch` | Ja | grün, das Ende beginnt |
+| Abschied, Laptop am Ende, Abspann | `ending` | Gesicht, Mail-Hinweis, Ausschalter, „Credits“ im Hauptmenü, Abspann; Sichtfeld, Speichern und Laden der Touch-Leiste während des Endes | grün, keine Meldung, kein Lade- oder Speicherbildschirm, kein Schnellspeicher während des Endes |
+| Ablehnung eines fremden Spielstands | `restart` | „Load Game“, Platz, Laden, OK der Meldung | grün, die Meldung schließt, der Ladebildschirm bleibt |
+| Ladebilder der Treppen | `complexwalk` | keine Eingabe | nur Anzeige, nicht im Touch-Lauf |
+
+Im Touch-Modus nicht geprüft, weil es nur Tasten betrifft: in `ending` Strg+L in der Wartezeit und in
+der ersten Abschiedszeile, LEERTASTE, ESC und RÜCKTASTE in der ersten Zeile, LEERTASTE und ESC auf dem
+Intro-Bildschirm; in `crashscene` M, Alt+S, Alt+L und O. An ihrer Stelle tippt der Test auf die
+Touch-Leiste. Als Vorbereitung, nicht als geprüfte Eingabe, bleiben direkte Aufrufe: `DeleteTalkingMenu()`
+schließt das Gesprächsmenü (das Schließen per Tipp ist ungeprüft), `SetPendingNewScreen` öffnet Laptop
+und Karte, und `Land()` startet die Reise ohne Eingabe, wenn das Video kaputt ist oder mehr als sechs
+Söldner dabei sind; sonst mit einem Tipp auf „Zeitraffer schneller“ der Karte. `tex` wartet im
+Touch-Modus, bis die Einträge des Gesprächsmenüs freigeschaltet sind (`RenderTalkingMenu` schaltet sie
+erst beim Zeichnen nach der Eingabe frei; ein Spieler sieht sie bis dahin schattiert, kein Spielfehler).
+Dass ein Tipp auf einen Knopf einer Box nicht auf das Sichtfeld durchgeht, prüft kein Test eigens; die
+Abläufe danach (nächste Box, Antwort) kommen wie ohne Touch-Modus.
+
+**Neustart** (686a50311, 382aee512). Der Fall `restart` in `tools/selftest.sh` startet vier Prozesse
+mit einem `HOME`, wie das iPad mit einem Spiel- und einem Speicherordner: JA2 `restart-save`, UB
+`restart-save`, JA2 `restart-load`, UB `restart-load`. Auch die JA2-Läufe tragen
+`unfinished_business_dir` in `ja2.json` (wie ein `Data-UB` neben `Data`). Kein Spielfehler: JA2 lädt
+keinen UB-Spielstand, UB keinen von JA2; Speichern der Touch-Leiste schreibt nur den eigenen
+Schnellspeicher (der des anderen Spiels behält Zeit und Größe), Laden der Touch-Leiste findet nur den
+eigenen. Ohne Touch-Modus lädt `restart-load` direkt, mit Touch-Modus über das Hauptmenü, den Platz
+und den Knopf zum Laden. Was der Test dafür braucht:
+
+- **JA2 mit acht Söldnern:** Der Hubschrauber braucht etwa 70 s Echtzeit, bis alle abgesetzt sind und
+  er fort ist; so lange ist die Oberfläche gesperrt, und Speichern der Touch-Leiste tut nichts (reines
+  JA2). `restart-save` wartet darauf, `restart` dauert so etwa 2¼ Minuten. JA2 wird danach mit einer
+  eigenen Prüfung geprüft (Sektor A9, acht Söldner, keine Mod, kein Zustand von UB), weil
+  `CheckArrival()` den Einsetzcode des Hubschraubers erwartet.
+- **Eine Spielstunde nach dem Laden in UB:** Der Angriff auf die Absturzstelle um 7:10 wird vorher aus
+  der Ereignisliste genommen, sonst käme der Vorkampfbildschirm.
+- **Uhr:** Ein geladener Spielstand setzt `GetJA2Clock()` auf den Wert beim Speichern (anderer
+  Prozess, auch vorwärts). Fristen über ein Laden hinweg laufen deshalb auf `SDL_GetTicks()`.
+- **Hilfebildschirme:** Findet ein Start ein `Ja2.set` ohne „alle ausblenden“, zeigt jeder Bildschirm
+  seine Hilfe beim ersten Mal wieder, bei jedem Neustart, auch in reinem JA2. Ein Tipp schließt sie.
+  Nur der Weg des Tests zur Landung (`Land()`) tippt sie nicht weg; `restart` überspringt sie deshalb.
+  (Der Commit-Text von 686a50311 nennt als Grund „Ja2.set is shared“, das ist ungenau.)
+- **Plätze im Ladebildschirm:** Ihre Lage steht im Test als Kopie der Konstanten aus
+  `SaveLoadScreen.cc`; die Reihenfolge rechnet der Test nach (neueste zuerst) und scheitert bei
+  gleicher Zeit zweier Spielstände.
+- **Ablehnung ohne Touch-Modus:** Dann prüft `restart-load` die Ablehnung nur über die Ausnahme von
+  `LoadSavedGame` im Hauptmenü (wie `CheckRefused`); die Meldung im Ladebildschirm (Text aus
+  `GetLoadRefusal`, nur OK) prüft der Touch-Modus. Der Ladebildschirm per Taste ist in `saveload`
+  geprüft.
+- `saveload` und `migration` mit `-` scheitern wie bisher an „Unfinished Business is active“ (nur mit
+  UB), `restart` mit `-` endet mit 77.
+
+**UB-Änderung an JA2-Code** (b7e0dbc66, nur im UB-Branch, `ios-port` bleibt ohne): Die Touch-Leiste
+schaltet „Save“ und „Load“ ab, solange mit UB das Ende läuft (`UB::IsActive() &&
+UB::IsEndingUnderway()`): schattiert in `update()` und gesperrt in beiden Rückrufen, weil `update()`
+erst nach der Eingabe des Bildes läuft. Vorher öffnete ein Tipp auf „Save“ im ersten Bild nach den
+Abschieden die Meldung „kann jetzt nicht speichern“. Ohne UB ändert sich nichts.
+
+**Behebungen:** Kein UB-Bildschirm und keine Stelle von JA2 brauchte für den Touch-Weg eine Behebung
+im Spielcode, nichts kam auf `ios-port`. Neue Fehler von JA2 gibt es keine behobenen; einer ist offen
+(Gesicht über der Touch-Leiste, siehe Grenzen).
+
+**CI** (6ed95f5b3). Nur die Kopie von `.github/workflows/ios.yml` im UB-Branch baut zusätzlich bei
+Pushes auf `feature/unfinished-business`; `ios-port` bekommt diese Zeile nicht. Das Artefakt heißt wie
+auf `ios-port` (`JA2-Stracciatella-iOS`), die Läufe unterscheidet der Branch. Die IPA enthält außer dem
+Spiel nur freie Dateien von Stracciatella und des Forks (`externalized`, `mods` samt der Mod
+`unfinished-business` aus JSON und Lua, `unittests`), keine Daten von JA2 oder UB. An Binärdateien
+liegen in `assets/unittests` nur `data/empty.slf` und die I.M.P.-Profile der Tests des
+Original-Projekts und der eigene Testclip `video/testclip.mpg`. CMake musste dafür
+nicht geändert werden: `copy_assets_dir_to_ja2_binary_after_build("mods")` gilt auch auf iOS. Ein
+iOS-Configure ließ sich lokal nicht ausführen (kein Xcode), die Paketierung ist durch Lesen geprüft.
+Stand am 24. Dezember 2026: GitHub hat seit dem 23. Dezember keine macOS-Runner frei. Zwei Läufe von
+Hand auf dem Stand des Branchs auf GitHub (ff8486476, noch ohne Etappe 6), 51592505121 mit
+`macos-15-intel` und 51595505964 mit `macos-15`, endeten nach 15 Minuten mit „The job was not
+acquired by Runner“, wie alle Läufe auf `ios-port` seit dem 23. Dezember. Eine IPA mit UB gibt es
+noch nicht. Der Bau startet mit dem Push des Branchs, sobald ein Runner frei ist; danach prüfen, dass
+er durchläuft (Exit-Code, nicht nur „completed“) und dass `ls "$APP"` im Schritt „Package IPA“ den
+Ordner `mods` mit `unfinished-business` zeigt. Bis dahin bleibt die Grenze „iOS: pl_mpeg mit clang“
+aus Etappe 3d offen; geprüft ist hier nur gcc mit `-Werror=narrowing`.
+
+**Hauptmenü auf iOS** (offener Punkt aus 5g, geschlossen): `ios-port` ordnet das Hauptmenü nicht
+eigens an. Das iPad läuft mit der Auflösung aus `ja2.json` (Standard 640×480) im Vollbild, das Bild von
+UB füllt sie wie das von JA2. Bei größerer Auflösung sitzt es wie das JA2-Bild zentriert. Kein Code.
+
+**Abnahme unter Linux:** Voller Build ohne neue Warnung (die eine Warnung in `Quest_Debug_System.cc` ist
+älter). Jede seit 25ecae1a6 geänderte C++-Datei (18) übersetzt mit `-Werror=narrowing`, `SGP.cc`
+zusätzlich mit `-DSDL_PLATFORM_IOS`. `cargo test --workspace` grün, 352 Unit-Tests grün. Alle
+Selbsttests aus der Liste im README: 76 mit UB (darunter `ending-missing`, `helicrash`, `restart`,
+`ub-data-missing`), 48 mit `-` (darunter `load` mit einem vorhandenen JA2-Spielstand und
+`ub-data-missing`) und die 13 Touch-Läufe (darunter `restart`), alle bestanden, ohne Fehlschlag und
+ohne Wiederholung; auch `firstbattle` bestand mit und ohne UB.
+
+**Grenzen.**
+
+- **Die Startfrage lief nie wirklich:** Kein iOS-Gerät und keine iOS-Werkzeuge lokal, und unter Linux
+  öffnet kein Test ein Fenster. Geprüft sind die reine Entscheidung (`UBStartup.*`) und dass `SGP.cc`
+  mit `-DSDL_PLATFORM_IOS -Werror=narrowing` übersetzt (gcc, nicht clang). Auf dem iPad abzunehmen:
+  Reihenfolge der Knöpfe (`SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT` ignoriert iOS vielleicht), Texte, die
+  Wahl im Protokoll.
+- **Falscher `Data-UB` auf dem iPad:** Wählt der Spieler UB bei leerem oder falschem Ordner, zeigt die
+  App die Meldung im Fehlerdialog und endet danach mit `std::abort` (ein Absturzbericht), nicht mit
+  `EXIT_FAILURE` wie bei fehlenden JA2-Daten. Das ist der Weg jedes schweren Fehlers in JA2
+  (`TerminationHandler`), auch auf `ios-port`; ein eigener Weg nur für diesen Fall hätte die
+  Fehlerbehandlung von JA2 auf iOS geändert und bleibt deshalb. `ub-data-missing` prüft den Weg unter
+  Linux (Code 134 oder „Game has been terminated“ im Protokoll, beide Hälften der Meldung); dass der
+  Dialog auf dem iPad erscheint, hängt am vorhandenen `ShowFatalErrorDialog` und ist dort abzunehmen.
+- **Die Frage kommt vor `-help` und `-unittests`** (direkt nach dem Lesen der Einstellungen). Auf dem
+  iPad ohne Bedeutung.
+- **Ein Merken der Wahl** hätte seinen Platz in `UB::ApplyStartChoice` (ein zusätzlicher Parameter
+  dort), `ChooseStart` bliebe. Frage an den Nutzer.
+- **Annahmen der iPad-Anleitung**, auf dem Gerät zu bestätigen: Der Ordner der App heißt in der
+  Dateien-App „JA2 Stracciatella“ (`CFBundleDisplayName`), die Videos werden in `Data-UB/intro`
+  gefunden, bei falschem `Data-UB` endet die App nach der Meldung. Ob eine Neuinstallation Einstellungen
+  und Spielstände behält, hängt vom Signierwerkzeug ab und steht nicht in der Anleitung.
+- **Touch-Leiste nach dem Ende:** Dass Speichern und Laden der Leiste in einem neuen Spiel nach dem Ende
+  wieder gehen, prüft kein Test (`IsEndingUnderway()` endet mit dem nächsten neuen oder geladenen
+  Spiel, `ResetEnding()`).
 
 ## Etappe 5g: Reste der Priorität 2 und Aufräumen
 
@@ -781,7 +987,10 @@ Ende. `migration` liest weiter die Versionen 11 bis 15.
   der Abschiede verworfen und das Ende stehen lassen. Deshalb tut Strg+L in der Taktikansicht nichts,
   solange mit UB das Ende läuft (`UB::IsEndingUnderway()`); der Selbsttest `ending` drückt es in der
   Wartezeit in K16 und in der ersten Zeile der Abschiede. Die übrigen Wege zum Laden (Strg+L und O
-  weiter unten, der Optionsknopf, die Touch-Leiste ohne Laden-Knopf) liegen hinter der Sperre.
+  weiter unten, der Optionsknopf) liegen hinter der Sperre. *Berichtigt in Etappe 6:* Die Touch-Leiste
+  hat sehr wohl „Save“ (Schnellspeichern) und „Load“ (Ja/Nein-Frage, dann Schnellladen), oben links
+  im Sichtfeld; keiner öffnet den Ladebildschirm. Seit b7e0dbc66 sperrt die Leiste beide, solange mit
+  UB das Ende läuft, siehe „Etappe 6: iPad“.
   `ResetEnding()` sichert ein Laden trotzdem ab, und der Selbsttest prüft das mit einem absichtlich
   stehen gelassenen Merker vor dem neuen Spiel und vor dem Laden.
 - Kommen ein Tippen und ESC (oder zwei ESC) im selben Bild während `nolaptop.edt`, endet der Abspann
@@ -1917,9 +2126,9 @@ Bekannte Grenzen:
 
 - **Ton nicht getestet:** Die Selbsttests laufen ohne Ton. Dass der Ton läuft und bei einer Taste
   stoppt, zeigt nur die Sichtprüfung im [README](README.md).
-- **iOS:** Ob pl_mpeg und `MpegVideo` mit clang ohne Fehler übersetzen, prüft erst die CI
-  (`ios.yml` von Hand auf diesem Branch starten). Hier ist nur gcc mit `-Werror=narrowing`
-  geprüft.
+- **iOS:** Ob pl_mpeg und `MpegVideo` mit clang ohne Fehler übersetzen, prüft erst die CI. Hier ist
+  nur gcc mit `-Werror=narrowing` geprüft. Stand nach Etappe 6: offen, die CI hat noch keinen
+  macOS-Runner bekommen (siehe „Etappe 6: iPad“).
 - **Kleinigkeiten aus den Reviews:** Der Unit-Test mit den beschädigten Kopien prüft nur, dass
   nichts abstürzt; Speicherfehler zeigt er erst mit AddressSanitizer. Ob der Ton-Decoder eine Datei
   lesen kann, wird beim Öffnen nicht geprüft. Das Skript bricht bei einem Fehler ab, lässt aber ein

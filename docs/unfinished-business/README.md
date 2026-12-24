@@ -6,8 +6,12 @@ Unfinished Business“ (UB). Ohne die Mod bleibt JA2 unverändert.
 **Stand: Etappe 5 fertig (Etappen 3 und 4, dazu 5a bis 5g: Grundlagen für Dialoge, Absturz mit
 Jerry und kaputtem Laptop, Betty, Raul, Quests 24 bis 26, Quest-Mails, Manuel, Biggens und Tex,
 Söldner-Zitate und Morris, Abschied und Laptop am Ende, die letzten Regeln von UB). Jede Zeile der
-Patch-Tabelle ist erledigt oder mit Grund weggelassen. Weiter geht es mit dem Durchspielen (5h) und
-Etappe 6.**
+Patch-Tabelle ist erledigt oder mit Grund weggelassen. Etappe 6 (iPad) ist umgesetzt und unter Linux
+abgenommen: Die iPad-Version des UB-Branchs fragt mit `Data-UB` neben `Data` beim Start, ob JA2 oder
+UB laufen soll, ein Neustart mit geladenem Spielstand klappt in beiden Spielen, und die UB-eigenen
+Bildschirme sind in den Selbsttests allein per Tipp geprüft (siehe [Auf dem iPad](#auf-dem-ipad)).
+Die IPA baut die CI, sobald ein macOS-Runner frei ist. Weiter geht es mit dem Durchspielen (5h) und
+der Prüfung auf dem iPad durch den Nutzer.**
 Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man kann speichern und laden. Die
 Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche und acht im Untergrund. In jedem
 stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco tritt mehr auf. Einkommen, Miliz,
@@ -131,9 +135,11 @@ App, sie kommen wie bei der iPad-Version ohne UB über die Dateien-App dazu.
    gh workflow run ios.yml --ref feature/unfinished-business
    ```
 
-   Im Formular bzw. mit `-f runner=macos-15-intel` lässt sich der Runner wählen, falls einer der
-   beiden gerade nicht verfügbar ist. Die IPA enthält außer dem Spiel nur die eigenen Dateien des
-   Forks (darunter die Mod `unfinished-business` aus JSON und Lua), keine Daten von JA2 oder UB.
+   Das geht erst, wenn ein Push den Workflow auf dem Branch bekannt gemacht hat; der erste Bau
+   startet also mit dem Push. Im Formular bzw. mit `-f runner=macos-15-intel` lässt sich der Runner
+   wählen, falls einer der beiden gerade nicht verfügbar ist. Die IPA enthält außer dem Spiel nur
+   freie Dateien von Stracciatella und des Forks (`externalized`, `mods` samt der Mod
+   `unfinished-business` aus JSON und Lua, `unittests`), keine Daten von JA2 oder UB.
 
 2. **Installieren** wie die iPad-Version ohne UB: Die IPA muss vor der Installation signiert werden,
    etwa mit Impactor, SideStore oder AltStore und einer kostenlosen Apple-ID (dann alle 7 Tage neu
@@ -164,18 +170,22 @@ App, sie kommen wie bei der iPad-Version ohne UB über die Dateien-App dazu.
 
 5. **Starten:** Liegt `Data-UB` im Ordner der App, fragt die App bei jedem Start „Which game do you
    want to play? / Welches Spiel möchtest du spielen?“ mit den Knöpfen „Jagged Alliance 2“ und
-   „Unfinished Business“. Die Wahl gilt nur für diesen Start und wird nicht gespeichert. Ohne
-   `Data-UB` kommt keine Frage, und JA2 startet wie bisher. Steht die Mod `unfinished-business`
-   in `Stracciatella/ja2.json`, startet UB ohne Frage.
+   „Unfinished Business“. Dieselbe Frage kommt, wenn `unfinished_business_dir` in
+   `Stracciatella/ja2.json` einen vorhandenen Ordner nennt; dann gilt dieser statt `Data-UB`. Die
+   Wahl gilt nur für diesen Start und wird nicht gespeichert. Ohne `Data-UB` kommt keine Frage, und
+   JA2 startet wie bisher. Steht die Mod `unfinished-business` in `Stracciatella/ja2.json`, startet
+   UB ohne Frage.
 
 **Wenn etwas fehlt:**
 
 - Fehlen die Videos (kein `intro` in `Data-UB`), läuft UB ohne sie: kein Video beim Absturz und am
   Ende, sonst alles gleich.
 - Liegt in `Data-UB` nicht der richtige Ordner (etwa der Ordner darüber statt des Ordners mit
-  `MAPS.SLF`) oder ist er leer, kommt nach der Wahl „Unfinished Business“ die Meldung „Unfinished
-  Business data not found … / Keine Daten von Unfinished Business …“ mit dem geprüften Ordner, und
-  die App endet. Beim nächsten Start „Jagged Alliance 2“ wählen oder den Ordner richtig kopieren.
+  `MAPS.SLF`) oder ist er leer, kommt nach der Wahl „Unfinished Business“ eine Fehlermeldung, die
+  „Unfinished Business data not found …“ und, nach einer Leerzeile, „Keine Daten von Unfinished
+  Business …“ enthält, jeweils mit dem geprüften Ordner. Danach endet die App (mit einem
+  Absturzbericht, wie bei jedem schweren Fehler). Beim nächsten Start „Jagged Alliance 2“ wählen
+  oder den Ordner richtig kopieren.
 
 **Spielstände:** JA2 und UB speichern im selben Ordner `Stracciatella/SavedGames`. Schnell- und
 Autospeicher sind getrennt (UB schreibt `UBQuickSave` und `UBAuto…`, JA2 `QuickSave` und `Auto…`),
@@ -562,6 +572,9 @@ tools/selftest.sh $BUILD $JA2 $UB ubsave-refused
 # Neustart mit Spielständen beider Spiele in einem Ordner (vier Läufe)
 tools/selftest.sh $BUILD $JA2 $UB restart
 
+# UB gewählt, aber der UB-Ordner ist leer (braucht keine UB-Daten)
+tools/selftest.sh $BUILD $JA2 $UB ub-data-missing
+
 # Gegenprobe mit reinem JA2
 tools/selftest.sh $BUILD $JA2 - boot
 tools/selftest.sh $BUILD $JA2 - mainmenu
@@ -598,6 +611,7 @@ tools/selftest.sh $BUILD $JA2 - morris
 tools/selftest.sh $BUILD $JA2 - controlpanel
 tools/selftest.sh $BUILD $JA2 - missileswitch
 tools/selftest.sh $BUILD $JA2 - ending
+tools/selftest.sh $BUILD $JA2 - ub-data-missing
 tools/selftest.sh $BUILD $JA2 - hiring
 tools/selftest.sh $BUILD $JA2 - hiring-speck
 tools/selftest.sh $BUILD $JA2 - imp
@@ -689,6 +703,8 @@ tools/selftest.sh $BUILD $JA2 - biggens-bombs
 | `biggens-bombs` | Mit UB in I13: Die Ausgänge 12422 und 12423 führen nach I13-1, 14 Fernzünder-Bomben mit Frequenz 51 liegen am Mineneingang, der Trupp darf keinen der beiden Ausgänge nehmen (das Original sperrte nur 12422). Ein Söldner, der über Biggens' Warnung geht (Aktionsgegenstand 26), bleibt auf der Warnung stehen, Biggens sagt Eintrag 16; beim zweiten Mal geht er weiter, Biggens schweigt. Biggens auf 15621 mit Eintrag 15 (Aktion 305) zündet die Bomben: Der Eingang stürzt ein (`ub.biggens.detonated`), die Ausgänge sind weg, der Schutt liegt auf 12745 und bleibt, auch wenn die übrigen Bomben danach hochgehen; die Temp-Datei von I13 entfernt beide Ausgänge (`SLM_REMOVE_EXIT_GRID`), die von I13-1 den Ausgang 12897. Eine zweite Explosion ändert nichts. Nach Verlassen und Betreten von I13 und nach Speichern und Laden unverändert; in I13-1 fehlt der Ausgang auf 12897, auf 13057 und 12897 liegen die Dekorationen 5 und 6, auch nach Speichern und Laden dort. Aus dem Spielstand davor: Sprengstoff eines Söldners auf 12421 lässt den Eingang stehen, mit Biggens für seine Gebühr im Team sind beide Ausgänge frei. Mit `-` (JA2): I13 ohne Sperre, Aktionsgegenstände 25 und 26 halten niemanden an, Devin sagt nichts, die Temp-Datei von I13 hat keinen Eintrag vom Typ 22, kein Zustand von UB. |
 | `ubsave-refused` | JA2 lehnt einen Spielstand von UB ab, und das laufende Spiel bleibt erhalten, ohne die Quest von UB. |
 | `restart` | Vier Läufe mit einem `HOME` wie auf dem iPad (ein Speicherordner für beide Spiele), auch JA2 mit `unfinished_business_dir` in ja2.json (wie ein `Data-UB` neben `Data`): JA2 und dann UB starten ein neues Spiel, speichern als `restart-ja2` bzw. `restart-ub` und tippen auf Speichern der Touch-Leiste: `QuickSave` bzw. `UBQuickSave` entsteht, der Schnellspeicher des anderen Spiels bleibt unverändert (Zeit und Größe), UB speichert mit `ub.version` 15, JA2 ohne Mod und ohne Zustand von UB. Dann lädt jedes Spiel in einem neuen Prozess aus dem Hauptmenü zuerst den Spielstand des anderen: abgelehnt mit der Meldung von `GetLoadRefusal`, das Spiel bleibt im Hauptmenü bzw. Ladebildschirm; dann den eigenen: kein Intro-Bildschirm, niemand liegt, Ankunft und Quest wie beim Speichern, JA2 ohne Mod. Eine Spielstunde später speichert es als `restart-ja2-2` bzw. `restart-ub-2`; Laden der Touch-Leiste und Ja lädt den eigenen Schnellspeicher; Speichern der Touch-Leiste schreibt ihn danach neu, der Schnellspeicher des anderen Spiels (jetzt in beiden Richtungen vorhanden) bleibt unverändert. Braucht UB-Daten. |
+| `restart-save`, `restart-load` | Die Läufe von `restart`, einzeln nicht sinnvoll: `restart-save` startet ein neues Spiel und speichert, `restart-load` lädt in einem neuen Prozess. Das Skript ruft sie mit dem passenden `ja2.json` auf. |
+| `ub-data-missing` | UB ist gewählt (Mod in `ja2.json`), `unfinished_business_dir` zeigt auf einen leeren Ordner, wie ein falsch kopiertes `Data-UB` auf dem iPad: Das Spiel endet über den Fehlerweg (Code 134 oder „Game has been terminated“ im Protokoll), nicht durch eine Frist, und Ausgabe oder `ja2.log` enthalten beide Hälften der Meldung („Unfinished Business data not found“ und „Keine Daten von Unfinished Business“). Braucht keine UB-Daten, läuft auch mit `-`. |
 | `load` | Ein vorhandener JA2-Spielstand lädt noch. |
 
 `SAVE` ist ein beliebiger JA2-Spielstand. Exit-Code 0 heißt bestanden, 1 fehlgeschlagen, 77

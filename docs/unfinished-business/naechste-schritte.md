@@ -5,11 +5,12 @@ Anheuern, I.M.P., Händler, E-Mails und Speck) sind abgeschlossen. Etappe 5 (Ges
 Nebenquests und die Reste der Priorität 2) ist mit dem Nutzer abgestimmt und läuft: Die Teile 5a
 (Grundlagen für Dialoge, lesbare Spielstände), 5b (Absturz, Jerry, kaputter Laptop), 5c (Betty,
 Raul, Quests 24 bis 26, Quest-Mails), 5d (Manuel, Biggens, Tex), 5e (Söldner-Zitate und Morris), 5f
-(Abschied und Laptop am Ende) und 5g (Reste der Priorität 2 und Aufräumen) sind fertig. Als Nächstes
-spielt der Nutzer durch (5h), danach kommt Etappe 6. Siehe „Etappe 5“ unten.
+(Abschied und Laptop am Ende) und 5g (Reste der Priorität 2 und Aufräumen) sind fertig. Etappe 6
+(iPad) ist umgesetzt und unter Linux abgenommen. Als Nächstes spielt der Nutzer durch (5h) und prüft
+die iPad-Version auf dem Gerät. Siehe „Etappe 5“ und „Etappe 6: iPad“ unten.
 
-Die iPad-Version (`ios-port`) bleibt frei von Unfinished Business. In Etappe 6 wird `ios-port` in den
-UB-Branch gemergt (Entscheidung des Nutzers vom 22. Dezember 2026), nicht umgekehrt.
+Die iPad-Version (`ios-port`) bleibt frei von Unfinished Business. In Etappe 6 wurde `ios-port` in den
+UB-Branch gemergt (25ecae1a6, Entscheidung des Nutzers vom 22. Dezember 2026), nicht umgekehrt.
 
 ## Überblick
 
@@ -20,7 +21,8 @@ UB-Branch gemergt (Entscheidung des Nutzers vom 22. Dezember 2026), nicht umgeke
 | 3 | Etappe 4: Söldner, Anheuern, Waffen, Gegenstände, Händler, E-Mails | Claude | fertig (4a bis 4f) |
 | 3b | Etappe 5: Gespräche, Begleiter, Nebenquests | Claude | 5a bis 5g fertig |
 | 3c | Etappe 5h: Durchspielen unter Linux, Fehlerbehebung | yoshi5534, Claude | als Nächstes |
-| 3d | Etappe 6: `ios-port` in den UB-Branch mergen, iPad-Version mit UB | Claude | nach 5h |
+| 3d | Etappe 6: `ios-port` in den UB-Branch mergen, iPad-Version mit UB | Claude | umgesetzt, unter Linux abgenommen; IPA wartet auf einen macOS-Runner |
+| 3e | Etappe 6 auf dem iPad prüfen (siehe „Etappe 6: iPad“) | yoshi5534 | mit 5h |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -39,8 +41,9 @@ dem Dokumentationscommit danach) sind ebenfalls fertig. Damit ist Etappe 3 abges
 
 ## 1. iPad-Test
 
-Der Test der iPad-Version läuft getrennt auf dem Branch `ios-port` weiter. Er wird nicht in UB
-gemergt.
+Der Test der iPad-Version ohne UB läuft getrennt auf dem Branch `ios-port` weiter. `ios-port` bleibt
+ohne UB; seit Etappe 6 ist es in den UB-Branch gemergt. Die iPad-Version mit UB steht unter
+„Etappe 6: iPad“.
 
 ## 2. UB unter Linux ausprobieren
 
@@ -78,7 +81,8 @@ bleiben, steht in [progress.md](progress.md) unter „Etappe 4a“, „Etappe 4b
 Spielstände der Etappen 1 bis 3 laden seit 4a nicht mehr, die von 4a und 4b seit 4c nicht mehr, die
 von 4c bis 4e seit 4f nicht mehr (Zustand 10, Mod 0.10.0).
 
-Als Nächstes: Durchspielen (5h), danach Etappe 6 (siehe „Etappe 5“ unten).
+Als Nächstes: Durchspielen (5h) und die Prüfung auf dem iPad (siehe „Etappe 5“ und „Etappe 6: iPad“
+unten).
 
 Offene Punkte aus 4f:
 
@@ -156,9 +160,12 @@ Offene Punkte aus 4a und 4b:
 
 Vor dem Push:
 
-- **iOS-Build in der CI:** `gh workflow run ios.yml --ref feature/unfinished-business` starten und
-  prüfen, dass pl_mpeg und `MpegVideo` mit clang ohne Fehler übersetzen. Hier ist nur gcc
-  geprüft.
+- **iOS-Build in der CI** (Stand nach Etappe 6, siehe „Etappe 6: iPad“): Noch kein Lauf mit Runner.
+  GitHub hat seit dem 23. Dezember 2026 keine macOS-Runner frei (zwei Läufe von Hand am
+  24. Dezember, mit `macos-15-intel` und `macos-15`, wurden nach 15 Minuten nicht angenommen). Die
+  IPA des UB-Branchs baut der Workflow mit dem Push, sobald ein Runner frei ist. Dann prüfen, dass
+  pl_mpeg und `MpegVideo` mit clang ohne Fehler übersetzen (hier ist nur gcc geprüft) und dass die
+  IPA den Ordner `mods` mit `unfinished-business` enthält.
 - **Sichtprüfung der Videos** (siehe [README](README.md)): Videos einmal umwandeln, dann Bild und
   Ton beider Videos ansehen und anhören, auch den Abbruch mit einer Taste. Die Selbsttests laufen
   ohne Ton.
@@ -230,16 +237,17 @@ der Migration mit, und neue Schlüssel unter `ub.` haben Standardwerte. Die Rege
 
 **Etappe 5 ist umgesetzt (5a bis 5g).** Jede Zeile der Patch-Tabelle in [progress.md](progress.md)
 ist erledigt oder mit Grund weggelassen. Als Nächstes spielt der Nutzer die Kampagne unter Linux
-durch (5h), Fehler daraus behebt Claude. Danach kommt Etappe 6: `ios-port` wird in den UB-Branch
-gemergt (Entscheidung des Nutzers vom 22. Dezember 2026), damit der UB-Branch die iPad-Version mit
-JA2 und UB baut. `ios-port` selbst bleibt frei von UB.
+durch (5h), Fehler daraus behebt Claude. Etappe 6 ist inzwischen umgesetzt: `ios-port` ist in den
+UB-Branch gemergt (Entscheidung des Nutzers vom 22. Dezember 2026), damit der UB-Branch die
+iPad-Version mit JA2 und UB baut, siehe „Etappe 6: iPad“. `ios-port` selbst bleibt frei von UB.
 
 **Fragen an den Nutzer:**
 
 - **Zeile 0 des JA2-Abspanns** (aus 5f, siehe unten): beheben oder lassen?
 - **Pull Request für `MakeCivHostile`:** Der Fehler von JA2, den 5g behebt (7585df63a, in `ios-port`
   als a03db7fab), ist im Original-Projekt noch offen (entstanden in 47c9cb927). Er wäre ein Kandidat
-  für einen Pull Request, aber nur, wenn der Nutzer das will.
+  für einen Pull Request. Der Nutzer: „nicht jetzt“ (24. Dezember 2026); die Frage bleibt.
+- Die Fragen aus Etappe 6 stehen unter „Etappe 6: iPad“.
 
 Offene Punkte aus 5g:
 
@@ -263,9 +271,9 @@ Offene Punkte aus 5g:
   braucht eigene Läufe.
 - **Bildbudgets:** `attack-edge`, `attack-saveload` und `complex` brauchen mit UB 80 bis 86 % ihrer
   Bilder. Ob die Budgets besser in Echtzeit gemessen würden, ist offen.
-- **Etappe 6 (iOS):** Das Hauptmenü von UB ist ein Bild von 640×480, zentriert über
-  `STD_SCREEN_X/Y`. Prüfen, ob `ios-port` das Hauptmenü für andere Bildschirmgrößen anders anordnet
-  oder skaliert und ob das Bild dort richtig sitzt.
+- **Etappe 6 (iOS)** (erledigt in 6): Das Hauptmenü von UB ist ein Bild von 640×480, zentriert über
+  `STD_SCREEN_X/Y`. `ios-port` ordnet das Hauptmenü nicht eigens an; das iPad läuft mit der Auflösung
+  aus `ja2.json` (Standard 640×480) im Vollbild, das Bild füllt sie wie das von JA2.
 - **Bleiben mit Grund** (Entscheidung 15 des Plans):
   - **Kreaturen im Editor** bekommen mit UB UB-Waffen: Editor und eigene Karten gehören nicht zu UB,
     Kreaturen gibt es in UB nicht.
@@ -469,6 +477,81 @@ und der Erinnerung von I.M.P. seit 5b. Die Glückwünsche des Endes (sechs Fassu
 - **Faustschläge:** Die Sicherheitsprüfung lässt im Fork auch leere Hände zu, ältere Abweichung
   (bleibt, eine Änderung träfe JA2).
 - **Test-Aufräumen** (erledigt in 5g): gemeinsame Hilfen in `SelfTest_Helpers`, `hiring` geteilt.
+
+## Etappe 6: iPad
+
+Die iPad-Version des UB-Branchs enthält JA2 und UB in einer App
+([Plan](../superpowers/plans/2026-12-24-unfinished-business-stage-6.md), e5f5241e4..6ed95f5b3 und
+die zwei Commits der Abnahme danach). Mit `Data-UB` neben `Data` fragt sie beim Start, welches Spiel
+laufen soll; die Selbsttests prüfen die UB-eigenen Bildschirme allein per Tipp (`SELFTEST_TOUCH=1`)
+und den Neustart mit Spielständen beider Spiele in einem Ordner (`restart`). Was entschieden wurde und
+welche Grenzen bleiben, steht in [progress.md](progress.md) unter „Etappe 6: iPad“. Abgenommen ist
+die Etappe unter Linux ohne Fenster. Auf dem iPad selbst lief sie noch nie.
+
+**Prüfung auf dem iPad durch den Nutzer** (mit 5h; Anleitung im [README](README.md), „Auf dem iPad“):
+
+- [ ] IPA aus dem Lauf des Workflows `iOS` auf `feature/unfinished-business` holen, signieren,
+  installieren
+- [ ] Start ohne `Data-UB`: keine Frage, JA2 wie bisher
+- [ ] `Data-UB` mit den umgewandelten Videos (`intro/intro.mpg`, `intro/missileending.mpg`) neben
+  `Data` kopieren
+- [ ] Start mit `Data-UB`: die Frage kommt (Texte, Reihenfolge der Knöpfe), „Unfinished Business“
+  wählen
+- [ ] neues Spiel bis H7 mit dem Absturzvideo, speichern, App beenden
+- [ ] neu starten, UB wählen, den Spielstand laden, weiterspielen
+- [ ] die Videos ansehen und anhören (Absturz, am Ende die Raketen)
+- [ ] die Bildschirme aus der Tabelle im README („Bedienung“) mit dem Finger
+- [ ] neu starten, „Jagged Alliance 2“ wählen, einen JA2-Spielstand laden; der Spielstand von UB wird
+  abgelehnt
+- [ ] einmal mit leerem oder falschem `Data-UB` UB wählen: die zweisprachige Meldung kommt, die App
+  endet (mit einem Absturzbericht, siehe unten), beim nächsten Start lässt sich JA2 wählen
+
+**CI:** Der Workflow `iOS` baut die IPA bei jedem Push auf `feature/unfinished-business`. Seit dem
+23. Dezember 2026 hat GitHub keine macOS-Runner frei; zwei Läufe von Hand am 24. Dezember wurden nach
+15 Minuten nicht angenommen. Offen: der erste Lauf mit Runner nach dem Push (Exit-Code, clang für
+pl_mpeg und `MpegVideo`, `mods/unfinished-business` in der IPA). Schlägt clang fehl, wird UB-Code
+hier behoben, JA2-Code auf `ios-port`.
+
+**Fragen an den Nutzer:**
+
+- **Wahl merken?** Die App fragt bei jedem Start und speichert die Wahl nicht (`ja2.json` wird nie
+  geschrieben). Soll sie sich die Wahl merken? Die Stelle dafür wäre `UB::ApplyStartChoice`.
+- **Spielstände nach Spiel kennzeichnen?** Die Liste im Ladebildschirm zeigt die Spielstände beider
+  Spiele ohne Kennzeichen. Der Ladebildschirm wählt beim Öffnen den neuesten vor, das kann einer des
+  anderen Spiels sein; Laden bringt dann die Ablehnung.
+- **`Ja2.set` teilen?** JA2 und UB teilen sich Optionen und Lautstärken (`Ja2.set`). Nichts davon
+  stört ein Spiel; soll es so bleiben?
+- **Gesicht über der Touch-Leiste** (Fehler von JA2, betrifft auch reines JA2 auf dem iPad, nicht
+  behoben): Das Gesicht eines sprechenden Söldners in der Taktikansicht (`gFacePopupMouseRegion`,
+  10,20 bis 109,118, höchste Priorität) liegt über dem Knopf „Load“ der Touch-Leiste (0,36 bis 36,72)
+  und zum Teil über „Save“ (0,0 bis 36,36). Solange jemand spricht, fängt das Gesicht den Tipp ab (er
+  kürzt den Spruch), „Load“ reagiert nicht. Beheben (zuerst auf `ios-port`, etwa die Leiste woanders
+  hin oder über das Gesicht) oder lassen?
+- Die älteren Fragen bleiben: **Zeile 0 des JA2-Abspanns** und der **Pull Request für
+  `MakeCivHostile`** (der Nutzer: „nicht jetzt“), siehe „Etappe 5“.
+
+**Offene Punkte aus 6:**
+
+- **Absturzbericht bei falschem `Data-UB`:** Wählt der Spieler UB bei leerem oder falschem Ordner,
+  endet die App nach der Meldung mit `std::abort`, nicht mit `EXIT_FAILURE` wie bei fehlenden
+  JA2-Daten. Das ist der Weg jedes schweren Fehlers von JA2 (`TerminationHandler`), auch auf
+  `ios-port`. Ein eigener Weg nur für diesen Fall hätte die Fehlerbehandlung von JA2 auf iOS
+  geändert; falls der Absturzbericht stört, wäre das eine Änderung auf `ios-port`.
+- **Die Startfrage lief nie wirklich** (kein Gerät, kein Fenster unter Linux): Knopfreihenfolge
+  (`SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT`), Texte und der Eintrag „The player chose …“ im Protokoll
+  sind auf dem iPad abzunehmen.
+- **Annahmen der iPad-Anleitung:** Ordner der App „JA2 Stracciatella“ in der Dateien-App, Videos in
+  `Data-UB/intro`. Ob eine Neuinstallation Einstellungen und Spielstände behält, hängt vom
+  Signierwerkzeug ab.
+- **Nicht per Tipp geprüft:** das Schließen des Gesprächsmenüs (der Test ruft `DeleteTalkingMenu()`),
+  der Weg zu Laptop und Karte (`SetPendingNewScreen`), der Start der Reise bei kaputtem Video oder mehr
+  als sechs Söldnern, dass ein Tipp auf einen Knopf einer Box nicht auf das Sichtfeld durchgeht, und
+  dass Speichern und Laden der Touch-Leiste in einem neuen Spiel nach dem Ende wieder gehen (die
+  Sperre endet mit `IsEndingUnderway()` beim nächsten neuen oder geladenen Spiel).
+- **Hilfebildschirme nach einem Neustart** (reines JA2): Findet ein Start ein `Ja2.set` ohne „alle
+  ausblenden“, zeigt jeder Bildschirm seine Hilfe beim ersten Mal wieder. Ein Tipp schließt sie.
+- **`restart` dauert etwa 2¼ Minuten**, weil der Hubschrauber in JA2 mit acht Söldnern etwa 70 s
+  braucht; so lange tut Speichern der Touch-Leiste nichts (reines JA2).
 
 ## Zurückgestellt, nicht dringend
 
