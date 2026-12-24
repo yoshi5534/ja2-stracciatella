@@ -16,7 +16,7 @@ on:
         description: macOS runner image
         type: choice
         default: macos-15
-        options: [ macos-15, macos-15-intel ]
+        options: [ macos-15, macos-15-intel, macos-latest, macos-14 ]
   # macOS minutes are expensive: build only by hand (Actions → iOS → Run
   # workflow) or for an `ios-*` tag, not for every push.
   push:
