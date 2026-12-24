@@ -459,4 +459,56 @@ mod tests {
 
         assert!(!engine_options.unfinished_business_data_dir().is_dir());
     }
+
+    #[cfg(windows)]
+    #[test]
+    fn unfinished_business_dir_windows_path_is_found() {
+        let data_temp_dir = TempDir::new().unwrap();
+        let game_dir = format!("{}\\JA2", data_temp_dir.path().display());
+        let ub_dir = format!(
+            "{}\\Unfinished Business\\Data",
+            data_temp_dir.path().display()
+        );
+        assert!(!ub_dir.contains('/'), "{}", ub_dir);
+        std::fs::create_dir_all(&game_dir).unwrap();
+        std::fs::create_dir_all(&ub_dir).unwrap();
+        std::fs::create_dir(Path::new(&game_dir).join("dAtA-uB")).unwrap();
+        let args = vec![String::from("ja2")];
+
+        // unfinished_business_dir as a backslash path with spaces
+        let ja2_json = format!(
+            "{{ \"game_dir\": {}, \"unfinished_business_dir\": {} }}",
+            serde_json::to_string(&game_dir).unwrap(),
+            serde_json::to_string(&ub_dir).unwrap()
+        );
+        let temp_dir = write_temp_folder_with_ja2_json(ja2_json.as_bytes());
+        let home = temp_dir.path().join(".ja2");
+        let engine_options = EngineOptions::from_home_and_args(&home, &args).unwrap();
+
+        assert_eq!(
+            engine_options.unfinished_business_dir,
+            PathBuf::from(&ub_dir)
+        );
+        assert!(engine_options.unfinished_business_data_dir().is_dir());
+
+        // without it, Data-UB in any case next to the game data
+        let ja2_json = format!(
+            "{{ \"game_dir\": {} }}",
+            serde_json::to_string(&game_dir).unwrap()
+        );
+        let temp_dir = write_temp_folder_with_ja2_json(ja2_json.as_bytes());
+        let home = temp_dir.path().join(".ja2");
+        let engine_options = EngineOptions::from_home_and_args(&home, &args).unwrap();
+        let found = engine_options.unfinished_business_data_dir();
+
+        assert!(found.is_dir(), "{}", found.display());
+        // NTFS ignores case, so the path might keep the spelling "Data-UB"
+        assert!(found.starts_with(&game_dir), "{}", found.display());
+        assert!(
+            found
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.eq_ignore_ascii_case("data-ub"))
+        );
+    }
 }
