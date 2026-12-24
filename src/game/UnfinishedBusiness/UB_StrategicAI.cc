@@ -218,6 +218,9 @@ UB::AttackApproach UB::ApproachOf(size_t const target, std::vector<SGPSector> co
 	// From the edge in the south
 	if (sector == SGPSector(15, 11, 2)) return { INSERTION_CODE_GRIDNO, 19312, SGPSector(15, 12, 2) };
 	if (sector == SGPSector(15, 12, 2)) return { INSERTION_CODE_GRIDNO, 17522, SGPSector(15, 12, 3) };
+	// The other sectors on the surface. The rules of the tunnels and of L15-3
+	// never raise the chance of an attack (RaiseAttackChance(), increase 0),
+	// so no sector underground ever gets here.
 	return { INSERTION_CODE_EAST, 17522, east };
 }
 

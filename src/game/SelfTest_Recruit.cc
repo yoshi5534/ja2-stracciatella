@@ -58,6 +58,10 @@ using SelfTest::SkipLine;
 using SelfTest::StartNewGame;
 using SelfTest::TalkIsOver;
 using SelfTest::TalkMenuWaits;
+using SelfTest::gQuotes;
+using SelfTest::RecordQuote;
+using SelfTest::Load;
+using SelfTest::HasSaid;
 
 namespace
 {
@@ -111,14 +115,8 @@ SGPSector const I10(10, 9);
 SGPSector const I13(13, 9);
 
 
-std::vector<std::pair<UINT8, UINT16>> gQuotes;
 /** The mercs whose faces have talked, in order */
 std::vector<UINT8> gTalked;
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
 
 
 /** The mercs who have said the quote, in the order they were queued */
@@ -294,11 +292,6 @@ UINT16 QuoteOfRecord(UINT8 const profile, UINT8 const record)
 }
 
 
-bool HasSaid(UINT8 const character, UINT16 const quote)
-{
-	return std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(character, quote)) != gQuotes.end();
-}
-
 
 /** The quotes of the character, in order */
 ST::string QuotesOf(UINT8 const character)
@@ -386,14 +379,6 @@ void StartAnotherGame()
 	SetPendingNewScreen(MAP_SCREEN);
 }
 
-
-/** Load a saved game and go on in tactical, as the load screen does */
-void Load(ST::string const& name)
-{
-	LoadSavedGame(name);
-	UnPauseGame();
-	EnterTacticalScreen();
-}
 
 
 /** The second part with Unfinished Business: where Manuel and Tex come.

@@ -46,6 +46,8 @@
 #include <vector>
 
 using SelfTest::Check;
+using SelfTest::gQuotes;
+using SelfTest::RecordQuote;
 using SelfTest::SkipLine;
 using SelfTest::TalkMenuWaits;
 
@@ -84,12 +86,6 @@ UINT8 Stock(UINT16 const item)
 }
 
 
-std::vector<std::pair<UINT8, UINT16>> gQuotes;
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
 
 
 /** Who has said that the bloodcats are dead */

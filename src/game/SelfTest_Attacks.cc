@@ -329,24 +329,6 @@ void CheckBattle(SGPSector const& target, UINT8 const attackers, GridNo const gr
 }
 
 
-void KillEnemies()
-{
-	FOR_EACH_IN_TEAM(s, ENEMY_TEAM)
-	{
-		if (!s->bInSector || s->bLife <= 0) continue;
-		EVENT_SoldierGotHit(s, STRUCTURE_EXPLOSION, 10000, 0, s->bDirection, 320, nullptr, FIRE_WEAPON_NO_SPECIAL, s->bAimShotLocation, NOWHERE);
-	}
-}
-
-
-/** After KillEnemies(): returns true once the battle is over. */
-bool IsBattleOver(int& frames)
-{
-	Check(++frames < MAX_FRAMES_WAITING, "the battle ends");
-	if (guiCurrentScreen == MSG_BOX_SCREEN) SelfTest::PressKey(SDLK_RETURN);
-	if (gTacticalStatus.fEnemyInSector || gTacticalStatus.uiFlags & INCOMBAT) return false;
-	return SelfTest::IsSettledIn(GAME_SCREEN);
-}
 
 
 /** When the daily attack on the crash site comes next, in seconds. 0 if it is not scheduled. */

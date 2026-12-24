@@ -85,18 +85,7 @@ constexpr int STOPPED_FRAMES = 300;
 SGPSector const H13(13, 8);
 
 
-std::vector<std::pair<UINT8, UINT16>> gQuotes;
 
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
-
-
-bool HasSaid(UINT8 const character, UINT16 const quote)
-{
-	return std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(character, quote)) != gQuotes.end();
-}
 
 
 int CountQuotesOf(UINT8 const character)
@@ -119,22 +108,10 @@ UINT16 QuoteOfRecord(UINT8 const profile, UINT8 const record)
 }
 
 
-/** Load a saved game and go on in tactical, as the load screen does */
-void Load(ST::string const& name)
-{
-	LoadSavedGame(name);
-	UnPauseGame();
-	EnterTacticalScreen();
-}
 
 
-void Save(ST::string const& name)
-{
-	Check(SaveGame(name, name), ST::format("the game can be saved as {}", name));
-}
-
-
-bool IsExplosionOver()
+/** IsExplosionOver(), and the explosion queue has stopped */
+bool IsExplosionQueueOver()
 {
 	return gTacticalStatus.ubAttackBusyCount == 0 && gubElementsOnExplosionQueue == 0 && !gfExplosionQueueActive;
 }
@@ -368,7 +345,7 @@ Walk FollowWalk(SOLDIERTYPE const& s, INT8 const action, GridNo const target, in
 {
 	SkipLine();
 	if (s.sGridNo == target) return Walk::Arrived;
-	if (++frames < STOPPED_FRAMES || !IsExplosionOver()) return Walk::Going;
+	if (++frames < STOPPED_FRAMES || !IsExplosionQueueOver()) return Walk::Going;
 	std::vector<GridNo> const tiles = ActionItemTiles(action);
 	bool const on_item = std::find(tiles.begin(), tiles.end(), s.sGridNo) != tiles.end();
 	return on_item && s.ubPathDataSize == 0 ? Walk::Stopped : Walk::Going;
@@ -486,7 +463,7 @@ bool SelfTest::BiggensBombsStep()
 			if (walk == Walk::Going)
 			{
 				Check(frames < WAIT_FRAMES, ST::format("{} stops or arrives (on {}, path {}/{}, explosion over {}, said{})", merc->name,
-					merc->sGridNo, merc->ubPathIndex, merc->ubPathDataSize, IsExplosionOver(), CountQuotesOf(UB::BIGGENS)));
+					merc->sGridNo, merc->ubPathIndex, merc->ubPathDataSize, IsExplosionQueueOver(), CountQuotesOf(UB::BIGGENS)));
 				return false;
 			}
 			Check(walk == Walk::Stopped, ST::format("{} stops on Biggens' warning, not on {}", merc->name, merc->sGridNo));
@@ -541,10 +518,10 @@ bool SelfTest::BiggensBombsStep()
 
 		case BLASTING:
 			SkipLine();
-			if (!UB::IsMineEntranceCollapsed() || !IsExplosionOver() || !TalkIsOver())
+			if (!UB::IsMineEntranceCollapsed() || !IsExplosionQueueOver() || !TalkIsOver())
 			{
 				Check(++frames < BLAST_FRAMES, ST::format("Biggens sets off the bombs, the entrance collapses ({} bombs left, collapsed {}, explosion over {}, talk over {})",
-					BiggensBombs().size(), UB::IsMineEntranceCollapsed(), IsExplosionOver(), TalkIsOver()));
+					BiggensBombs().size(), UB::IsMineEntranceCollapsed(), IsExplosionQueueOver(), TalkIsOver()));
 				return false;
 			}
 			gOnCharacterDialogue = nullptr;
@@ -567,7 +544,7 @@ bool SelfTest::BiggensBombsStep()
 			return false;
 
 		case SECOND_BLAST:
-			if (!IsExplosionOver())
+			if (!IsExplosionQueueOver())
 			{
 				Check(++frames < WAIT_FRAMES, "the second explosion is over");
 				return false;
@@ -627,7 +604,7 @@ bool SelfTest::BiggensBombsStep()
 
 		case MERC_BLAST:
 		{
-			if (!IsExplosionOver())
+			if (!IsExplosionQueueOver())
 			{
 				Check(++frames < WAIT_FRAMES, "the merc's explosion is over");
 				return false;
@@ -748,7 +725,7 @@ bool SelfTest::BiggensBombsStep()
 			return false;
 
 		case JA2_BLAST:
-			if (!IsExplosionOver())
+			if (!IsExplosionQueueOver())
 			{
 				Check(++frames < WAIT_FRAMES, "the explosion is over");
 				return false;

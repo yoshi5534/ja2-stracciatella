@@ -56,6 +56,9 @@
 #include <vector>
 
 using SelfTest::Check;
+using SelfTest::gQuotes;
+using SelfTest::RecordQuote;
+using SelfTest::HasSaid;
 
 namespace
 {
@@ -596,18 +599,6 @@ Money Now()
 }
 
 
-/** What the characters have said since the test began to listen */
-std::vector<std::pair<UINT8, UINT16>> gQuotes;
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
-
-bool HasSaid(ProfileID const character, UINT16 const quote)
-{
-	return std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(character, quote)) != gQuotes.end();
-}
 
 
 /** Betty's four quotes while the player decides, about 25 % each. 400 draws give

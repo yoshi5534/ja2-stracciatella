@@ -266,24 +266,6 @@ int CheckAttackersOnMap(UINT8 const group, UINT8 const n, GridNo const gridno)
 }
 
 
-void KillEnemies()
-{
-	FOR_EACH_IN_TEAM(s, ENEMY_TEAM)
-	{
-		if (!s->bInSector || s->bLife <= 0) continue;
-		EVENT_SoldierGotHit(s, STRUCTURE_EXPLOSION, 10000, 0, s->bDirection, 320, nullptr, FIRE_WEAPON_NO_SPECIAL, s->bAimShotLocation, NOWHERE);
-	}
-}
-
-
-/** After KillEnemies(): returns true once the battle is over. */
-bool IsBattleOver(int& frames)
-{
-	Check(++frames < MAX_FRAMES_WAITING, "the battle ends");
-	if (guiCurrentScreen == MSG_BOX_SCREEN) PressKey(SDLK_RETURN);
-	if (gTacticalStatus.fEnemyInSector || gTacticalStatus.uiFlags & INCOMBAT) return false;
-	return IsSettledIn(GAME_SCREEN);
-}
 
 
 /** The battle is over, the attackers and their group are gone */

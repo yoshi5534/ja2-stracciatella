@@ -1,6 +1,11 @@
 #pragma once
 
+#include "JA2Types.h"
+
 #include <string_theory/string>
+
+#include <utility>
+#include <vector>
 
 /** Helpers that several self tests share. See SelfTest.h, only for builds with unit tests. */
 namespace SelfTest
@@ -21,6 +26,27 @@ namespace SelfTest
 	 * lasts as long as it takes to read its subtitle. */
 	void QuietFaces();
 
+	/** The quotes that RecordQuote() has seen, with who said them */
+	extern std::vector<std::pair<ProfileID, UINT16>> gQuotes;
+	/** For gOnCharacterDialogue: notes the quote in gQuotes */
+	void RecordQuote(UINT8 character, UINT16 quote);
+	bool HasSaid(ProfileID character, UINT16 quote);
+
+	/** All enemies in the sector die at once */
+	void KillEnemies();
+	/** After KillEnemies(): returns true once the battle is over. Fails
+	 * after 600 frames. */
+	bool IsBattleOver(int& frames);
+
+	/** Nobody is attacking, nothing waits on the explosion queue */
+	bool IsExplosionOver();
+
+	/** All mails in the laptop */
+	int CountMails();
+
+	void Save(ST::string const& name);
+	/** Load a saved game and go on in tactical, as the load screen does */
+	void Load(ST::string const& name);
 }
 
 /** Sets the variable phase of the test to the given value and reports it with

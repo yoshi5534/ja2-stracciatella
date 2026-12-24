@@ -93,12 +93,6 @@ SGPSector const J13(13, 10);
 SGPSector const J13_1(13, 10, 1);
 SGPSector const J14_1(14, 10, 1);
 
-std::vector<std::pair<UINT8, UINT16>> gQuotes;
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
 
 
 /** Who has said that the laptop works */
@@ -123,7 +117,7 @@ bool HasMail(INT32 const offset, UINT8 const sender)
 }
 
 
-int CountMails(INT32 const offset, UINT8 const sender)
+int CountMailsOf(INT32 const offset, UINT8 const sender)
 {
 	int n = 0;
 	for (Email const* m = pEmailList; m; m = m->Next)
@@ -133,13 +127,6 @@ int CountMails(INT32 const offset, UINT8 const sender)
 	return n;
 }
 
-
-int CountMails()
-{
-	int n = 0;
-	for (Email const* m = pEmailList; m; m = m->Next) ++n;
-	return n;
-}
 
 
 /** Where the mail is in the inbox, -1 if it isn't */
@@ -248,8 +235,8 @@ void CheckQuestMails(bool const manuel, ST::string const& when)
 	for (QuestMail const& q : QuestMails(manuel))
 	{
 		INT32 const offset = q.text.offset;
-		Check(CountMails(offset, q.sender) == 1, ST::format("the mail at {} from {} has come once {}, has come {} times",
-			offset, q.sender, when, CountMails(offset, q.sender)));
+		Check(CountMailsOf(offset, q.sender) == 1, ST::format("the mail at {} from {} has come once {}, has come {} times",
+			offset, q.sender, when, CountMailsOf(offset, q.sender)));
 		int const position = MailPosition(offset, q.sender);
 		Check(position > last, ST::format("the mail at {} comes in its order {}", offset, when));
 		last = position;
@@ -278,8 +265,8 @@ INT32 SectorMailFlags()
  * mails of the fixed laptop and the ones that waited for it */
 void CheckMiguelSorry(ST::string const& when)
 {
-	Check(CountMails(UB::MAIL_MIGUEL_SORRY.offset, UB::MAIL_SENDER_MIGUEL) == 1, ST::format("Miguel is sorry once {}, is {} times",
-		when, CountMails(UB::MAIL_MIGUEL_SORRY.offset, UB::MAIL_SENDER_MIGUEL)));
+	Check(CountMailsOf(UB::MAIL_MIGUEL_SORRY.offset, UB::MAIL_SENDER_MIGUEL) == 1, ST::format("Miguel is sorry once {}, is {} times",
+		when, CountMailsOf(UB::MAIL_MIGUEL_SORRY.offset, UB::MAIL_SENDER_MIGUEL)));
 	Check(!HasMail(UB::MAIL_MIGUEL_MANUEL.offset, UB::MAIL_SENDER_MIGUEL), "Miguel does not write on Manuel without him " + when);
 	CheckText(UB::MAIL_MIGUEL_SORRY);
 	int const sorry = MailPosition(UB::MAIL_MIGUEL_SORRY.offset, UB::MAIL_SENDER_MIGUEL);
@@ -305,7 +292,7 @@ int UnderstandingEvents()
 
 int Understandings()
 {
-	return CountMails(UB::MAIL_UNDERSTANDING.offset, MAIL_ENRICO);
+	return CountMailsOf(UB::MAIL_UNDERSTANDING.offset, MAIL_ENRICO);
 }
 
 
@@ -355,14 +342,6 @@ void CheckFixed(ST::string const& when)
 	CheckNobodyHasTransmitter(when);
 }
 
-
-/** Load the game and go to the tactical screen, as the load screen does */
-void Load(ST::string const& name)
-{
-	LoadSavedGame(name);
-	UnPauseGame();
-	EnterTacticalScreen();
-}
 
 
 struct Site
@@ -995,7 +974,7 @@ bool SelfTest::LaptopQuestStep()
 		case FIXED_J13:
 		{
 			if (!EnterSector(J13, J12)) return false;
-			Check(CountMails(UB::MAIL_MIGUEL_SICK.offset, UB::MAIL_SENDER_MIGUEL) == 1, "Miguel is sick once after entering J13");
+			Check(CountMailsOf(UB::MAIL_MIGUEL_SICK.offset, UB::MAIL_SENDER_MIGUEL) == 1, "Miguel is sick once after entering J13");
 			CheckText(UB::MAIL_MIGUEL_SICK);
 			Check((SectorMailFlags() & UB::SECTOR_MAIL_POWER_PLANT) != 0, "Miguel's mail on J13 is marked as sent");
 			// A game saved in J13 as if the mail had not come yet: loading it is
@@ -1010,7 +989,7 @@ bool SelfTest::LaptopQuestStep()
 		case J13_LOADED:
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Check(gWorldSector == J13, "the game saved in J13 is loaded there");
-			Check(CountMails(UB::MAIL_MIGUEL_SICK.offset, UB::MAIL_SENDER_MIGUEL) == 1
+			Check(CountMailsOf(UB::MAIL_MIGUEL_SICK.offset, UB::MAIL_SENDER_MIGUEL) == 1
 				&& (SectorMailFlags() & UB::SECTOR_MAIL_POWER_PLANT) == 0, "loading a game in J13 sends no mail");
 			CheckMiguelSorry("after loading in J13");
 			Check(GetProfile(UB::JERRY).bMercStatus != MERC_IS_DEAD, "Jerry lives before the squad reaches the tunnel");
@@ -1021,13 +1000,13 @@ bool SelfTest::LaptopQuestStep()
 		case TUNNEL:
 		{
 			if (!EnterSector(J14_1, J13_1)) return false;
-			Check(CountMails(UB::MAIL_PILOT_FOUND.offset, MAIL_ENRICO) == 1, ST::format("Enrico writes once on the pilot found, {} times",
-				CountMails(UB::MAIL_PILOT_FOUND.offset, MAIL_ENRICO)));
+			Check(CountMailsOf(UB::MAIL_PILOT_FOUND.offset, MAIL_ENRICO) == 1, ST::format("Enrico writes once on the pilot found, {} times",
+				CountMailsOf(UB::MAIL_PILOT_FOUND.offset, MAIL_ENRICO)));
 			CheckText(UB::MAIL_PILOT_FOUND);
 			Check((SectorMailFlags() & UB::SECTOR_MAIL_TUNNEL) != 0, "the tunnel is marked as reached");
-			Check(CountMails(UB::MAIL_MIGUEL_SICK.offset, UB::MAIL_SENDER_MIGUEL) == 1, "Miguel is not sick twice");
+			Check(CountMailsOf(UB::MAIL_MIGUEL_SICK.offset, UB::MAIL_SENDER_MIGUEL) == 1, "Miguel is not sick twice");
 			UB::SendSectorMails(&J14_1, false);
-			Check(CountMails(UB::MAIL_PILOT_FOUND.offset, MAIL_ENRICO) == 1, "Enrico writes on the pilot found only once");
+			Check(CountMailsOf(UB::MAIL_PILOT_FOUND.offset, MAIL_ENRICO) == 1, "Enrico writes on the pilot found only once");
 			// Without Jerry, Enrico has no pilot to write on, as if the squad
 			// reached the tunnel for the first time
 			MERCPROFILESTRUCT& jerry = GetProfile(UB::JERRY);
@@ -1070,7 +1049,7 @@ bool SelfTest::LaptopQuestStep()
 			CheckGifts(*FindSoldierByProfileIDOnPlayerTeam(UB::MANUEL), {}, "Manuel");
 			CheckFullInventory(gaston);
 			CheckQuestMails(true, "with Manuel on the team");
-			Check(CountMails(UB::MAIL_MIGUEL_MANUEL.offset, UB::MAIL_SENDER_MIGUEL) == 1
+			Check(CountMailsOf(UB::MAIL_MIGUEL_MANUEL.offset, UB::MAIL_SENDER_MIGUEL) == 1
 				&& MailPosition(UB::MAIL_MIGUEL_MANUEL.offset, UB::MAIL_SENDER_MIGUEL) > MailPosition(UB::MAIL_IMP_AGAIN.offset, CHAR_PROFILE_SITE),
 				"Miguel writes on Manuel once, last, with Manuel on the team");
 			CheckText(UB::MAIL_MIGUEL_MANUEL);

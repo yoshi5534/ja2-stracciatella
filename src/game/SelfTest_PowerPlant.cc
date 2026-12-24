@@ -306,19 +306,6 @@ void CheckFence()
 }
 
 
-/** Load a saved game and go on in tactical, as the load screen does */
-void Load(ST::string const& name)
-{
-	LoadSavedGame(name);
-	UnPauseGame();
-	EnterTacticalScreen();
-}
-
-
-void Save(ST::string const& name)
-{
-	Check(SaveGame(name, name), ST::format("the game can be saved as {}", name));
-}
 
 
 /** Frames until the explosion is over */
@@ -332,13 +319,6 @@ constexpr ProfileID IMP = NUM_HIRED - 1;
 constexpr UINT32 MAX_MS_TWO_RINGS = 2 * UB::ALARM_INTERVAL_MS + 4000;
 
 
-/** The quotes since the test began to listen */
-std::vector<std::pair<ProfileID, UINT16>> gQuotes;
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
 
 
 /** Who has said the quote */
@@ -414,13 +394,6 @@ void SetFlag(UINT32 const flag, bool const on)
 	UB::SaveMainQuestState(state);
 }
 
-
-/** Skip the line of the talking face, as the player can: without sound a
- * line lasts 60 ms of real time per character */
-void SkipTalk()
-{
-	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
-}
 
 
 /** The merc steps on the action item of the fan in J13, which goes off with
@@ -572,11 +545,6 @@ void BlowUpFan()
 	IgniteExplosion(nullptr, 0, UB::FAN_GRIDNO, TNT, 0);
 }
 
-
-bool IsExplosionOver()
-{
-	return gTacticalStatus.ubAttackBusyCount == 0 && gubElementsOnExplosionQueue == 0;
-}
 
 
 /** The explosion has destroyed the running fan and left its wreck */
@@ -869,7 +837,7 @@ bool SelfTest::FanStep(int const difficulty)
 
 		case ALARM:
 		{
-			SkipTalk();
+			QuietFaces();
 			if (gRings < 2)
 			{
 				Check(GetJA2Clock() - alarm_since < MAX_MS_TWO_RINGS, ST::format("the alarm rings twice in {} ms, not {} times", MAX_MS_TWO_RINGS, gRings));

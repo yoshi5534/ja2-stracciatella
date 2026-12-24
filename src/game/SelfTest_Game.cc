@@ -377,7 +377,7 @@ bool SelfTest::TalkMenuWaits()
 bool SelfTest::TalkIsOver()
 {
 	if (TalkMenuWaits()) DeleteTalkingMenu();
-	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+	QuietFaces();
 	return guiCurrentScreen == GAME_SCREEN && !gfInTalkPanel && DialogueQueueIsEmptyAndNobodyIsTalking() &&
 		(gTacticalStatus.uiFlags & ENGAGED_IN_CONV) == 0;
 }

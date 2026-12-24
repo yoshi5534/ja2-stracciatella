@@ -100,13 +100,6 @@ SGPSector const J13 = UB::POWER_PLANT_SECTOR;
 SGPSector const J13_1(13, 10, 1);
 
 
-/** The quotes the mercs have said since the test began to listen */
-std::vector<std::pair<ProfileID, UINT16>> gQuotes;
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
 
 /** Who has said the quote */
 std::vector<ProfileID> SaidBy(UINT16 const quote)
@@ -212,7 +205,7 @@ bool Quiet(UINT32& since)
 {
 	// Without sound a line lasts 60 ms of real time per character. Skip it,
 	// as the player can.
-	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+	QuietFaces();
 	if (!DialogueQueueIsEmptyAndNobodyIsTalking())
 	{
 		CheckInTime(since, ST::format("the mercs stop talking in {} (screen {}, face {}, queue empty {}, paused {}, talk menu {}, conversation {}, last quote {}:{})",
@@ -874,7 +867,7 @@ std::vector<std::function<bool()>> UBSteps()
 			if (!DialogueQueueIsEmptyAndNobodyIsTalking())
 			{
 				Check(gBoxes.empty(), "no box while the merc talks");
-				if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+				QuietFaces();
 				CheckInTime(since, "the merc stops talking in I9");
 				return false;
 			}

@@ -975,15 +975,8 @@ static void ForgetMailsOfFixedLaptop()
 }
 
 
-static int CountMails()
-{
-	int n = 0;
-	for (Email const* m = pEmailList; m; m = m->Next) ++n;
-	return n;
-}
 
-
-static int CountMails(UB::MailText const& text, UINT8 const sender)
+static int CountMailsOf(UB::MailText const& text, UINT8 const sender)
 {
 	int n = 0;
 	for (Email const* m = pEmailList; m; m = m->Next)
@@ -1009,11 +1002,11 @@ static void CheckMailsOfFixedLaptop(bool const i12, ST::string const& when)
 	};
 	for (Mail const& m : mails)
 	{
-		Check(CountMails(m.text, m.sender) == 1, ST::format("the mail at {} has come once {}, {} times",
-			m.text.offset, when, CountMails(m.text, m.sender)));
+		Check(CountMailsOf(m.text, m.sender) == 1, ST::format("the mail at {} has come once {}, {} times",
+			m.text.offset, when, CountMailsOf(m.text, m.sender)));
 	}
-	Check(CountMails(UB::MAIL_MANUEL, MAIL_ENRICO) == 0, "no mail on Manuel comes without him " + when);
-	Check(CountMails(UB::MAIL_MIGUEL_SORRY, UB::MAIL_SENDER_MIGUEL) == (i12 ? 1 : 0),
+	Check(CountMailsOf(UB::MAIL_MANUEL, MAIL_ENRICO) == 0, "no mail on Manuel comes without him " + when);
+	Check(CountMailsOf(UB::MAIL_MIGUEL_SORRY, UB::MAIL_SENDER_MIGUEL) == (i12 ? 1 : 0),
 		ST::format("Miguel is sorry {} {}", i12 ? "once" : "not", when));
 	Check(UB::HaveAimAndMercGifts(), "A.I.M. and M.E.R.C. give gifts " + when);
 	Check(g_gameStates.HasKey("ub.mail.understanding_due") && g_gameStates.Get<bool>("ub.mail.understanding_due"),

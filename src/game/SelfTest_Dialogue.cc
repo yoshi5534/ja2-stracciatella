@@ -153,18 +153,6 @@ void CheckActions()
 }
 
 
-/** The quotes the mercs have said since the test began to listen */
-std::vector<std::pair<ProfileID, UINT16>> gQuotes;
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
-
-bool HasSaid(ProfileID const merc, UINT16 const quote)
-{
-	return std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(merc, quote)) != gQuotes.end();
-}
 
 
 /** The event of a delayed quote of the merc */

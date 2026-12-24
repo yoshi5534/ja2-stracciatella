@@ -52,6 +52,8 @@ using SelfTest::SelectMerc;
 using SelfTest::SkipLine;
 using SelfTest::StartNewGame;
 using SelfTest::TalkMenuWaits;
+using SelfTest::gQuotes;
+using SelfTest::RecordQuote;
 
 namespace
 {
@@ -82,13 +84,7 @@ SGPSector const I9(9, 9);
 SGPSector const I10(10, 9);
 
 
-std::vector<std::pair<UINT8, UINT16>> gQuotes;
 bool gToiletFlushed = false;
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
 
 void RecordSample(char const* const file)
 {

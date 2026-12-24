@@ -113,7 +113,7 @@ bool SelfTest::Entry::Step(SGPSector const& sector, SGPSector const& from)
 		case QUIET:
 			// Without sound a line lasts 60 ms of real time per character. Skip
 			// it, as the player can.
-			if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+			QuietFaces();
 			if (!DialogueQueueIsEmptyAndNobodyIsTalking())
 			{
 				Check(++frames < MAX_FRAMES_TALKING, ST::format("the mercs stop talking in {}", gWorldSector.AsLongString()));
@@ -169,19 +169,6 @@ bool SelfTest::Visit::Step(SGPSector const& sector, SGPSector const& from)
 namespace
 {
 
-/** Load a saved game and go on in tactical, as the load screen does */
-void Load(ST::string const& name)
-{
-	LoadSavedGame(name);
-	UnPauseGame();
-	EnterTacticalScreen();
-}
-
-
-void Save(ST::string const& name)
-{
-	Check(SaveGame(name, name), ST::format("the game can be saved as {}", name));
-}
 
 
 void CheckNoUBState()
@@ -204,11 +191,6 @@ void ForgetNoise()
 	UB::SaveMainQuestState(state);
 }
 
-
-bool IsExplosionOver()
-{
-	return gTacticalStatus.ubAttackBusyCount == 0 && gubElementsOnExplosionQueue == 0;
-}
 
 
 /** Wait for the explosion or the switch. Returns true once it is over. */
@@ -594,13 +576,6 @@ constexpr DoorMenuPlace BOOT_DOOR{ -20, 20 };
 constexpr INT16 DOOR_MENU_STEP = 20;
 
 
-/** The quotes since the test began to listen */
-std::vector<std::pair<ProfileID, UINT16>> gQuotes;
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
 
 
 /** Who has said the quote */

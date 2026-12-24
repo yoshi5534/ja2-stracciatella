@@ -75,7 +75,7 @@ void CheckHappens(StrategicEventKind const kind)
 }
 
 
-int CountMails(UINT8 const sender)
+int CountMailsFrom(UINT8 const sender)
 {
 	int n = 0;
 	for (Email const* i = pEmailList; i; i = i->Next)
@@ -152,15 +152,15 @@ void SelfTest::CheckNoArulcoEvents()
 
 	for (UINT8 const sender : { RIS_EMAIL, KING_PIN, JOHN_KULBA, INSURANCE_COMPANY, BOBBY_R })
 	{
-		Check(CountMails(sender) == 0, ST::format("there is no mail from sender {}", sender));
+		Check(CountMailsFrom(sender) == 0, ST::format("there is no mail from sender {}", sender));
 	}
 	// The call for help and the offer of A.I.M. at the start, the progress
 	// mails of Jagged Alliance 2 don't come
-	Check(CountMails(MAIL_ENRICO) == 1, ST::format("there is one mail from Enrico, not {}", CountMails(MAIL_ENRICO)));
-	Check(CountMails(AIM_SITE) == 1, ST::format("there is one mail from A.I.M., not {}", CountMails(AIM_SITE)));
-	Check(CountMails(CHAR_PROFILE_SITE) > 0, "there is the invitation of I.M.P.");
+	Check(CountMailsFrom(MAIL_ENRICO) == 1, ST::format("there is one mail from Enrico, not {}", CountMailsFrom(MAIL_ENRICO)));
+	Check(CountMailsFrom(AIM_SITE) == 1, ST::format("there is one mail from A.I.M., not {}", CountMailsFrom(AIM_SITE)));
+	Check(CountMailsFrom(CHAR_PROFILE_SITE) > 0, "there is the invitation of I.M.P.");
 	// M.E.R.C. is in the bookmarks from the start
-	Check(CountMails(SPECK_FROM_MERC) == 0, "Speck doesn't write");
+	Check(CountMailsFrom(SPECK_FROM_MERC) == 0, "Speck doesn't write");
 
 	Check(!HasLetter(), "nobody has the letter of Enrico");
 
@@ -220,8 +220,8 @@ void SelfTest::CheckArulcoEvents()
 	Check(IsScheduled(EVENT_EVALUATE_QUEEN_SITUATION), "the queen makes plans");
 	Check(gubQuest[QUEST_DELIVER_LETTER] == QUESTINPROGRESS, "the letter has to be delivered");
 	Check(HasLetter(), "somebody has the letter of Enrico");
-	Check(CountMails(MAIL_ENRICO) >= 4, "there are the mails of Enrico");
-	Check(CountMails(RIS_EMAIL) == 1, "there is the report about Arulco");
+	Check(CountMailsFrom(MAIL_ENRICO) >= 4, "there are the mails of Enrico");
+	Check(CountMailsFrom(RIS_EMAIL) == 1, "there is the report about Arulco");
 	Check(gubFact[FACT_CLUB_OPEN] && gubFact[FACT_MUSEUM_OPEN], "the club and the museum are open");
 	// Elgin and two to four others
 	Check(gubNumTerrorists >= 3 && gubNumTerrorists <= 5, ST::format("3 to 5 terrorists, not {}", gubNumTerrorists));

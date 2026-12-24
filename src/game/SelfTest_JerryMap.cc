@@ -50,7 +50,7 @@ constexpr int QUIET_FRAMES = 120;
 /** What Jerry has said, in order */
 std::vector<UINT16> gJerry;
 
-void RecordQuote(UINT8 const character, UINT16 const quote)
+void RecordJerrysQuote(UINT8 const character, UINT16 const quote)
 {
 	if (character == UB::JERRY) gJerry.push_back(quote);
 }
@@ -179,7 +179,7 @@ bool SelfTest::JerryMapStep()
 	{
 		case START:
 			Check(UB::IsActive(), "Unfinished Business is active");
-			gOnCharacterDialogue = RecordQuote;
+			gOnCharacterDialogue = RecordJerrysQuote;
 			StartNewGame();
 			HireMercs(0, 7);
 			Check(UB::IsJerryMapTalkDue(), "Jerry's talk is due at the start");

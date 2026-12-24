@@ -1,19 +1,29 @@
 
 #include "SelfTest_Helpers.h"
+#include "SelfTest_Game.h"
+#include "SelfTest_World.h"
 
 #include "Dialogue_Control.h"
+#include "EMail.h"
+#include "Explosion_Control.h"
 #include "Faces.h"
 #include "Game_Clock.h"
 #include "GameLoop.h"
 #include "Handle_UI.h"
 #include "Interface_Dialogue.h"
+#include "Isometric_Utils.h"
 #include "JAScreens.h"
 #include "Logger.h"
 #include "MessageBoxScreen.h"
 #include "Overhead.h"
+#include "SaveLoadGame.h"
+#include "Soldier_Control.h"
 #include "Timer_Control.h"
+#include "Weapons.h"
 
 #include <string_theory/format>
+
+#include <algorithm>
 
 
 namespace
@@ -76,3 +86,66 @@ void SelfTest::QuietFaces()
 	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
 }
 
+
+std::vector<std::pair<ProfileID, UINT16>> SelfTest::gQuotes;
+
+
+void SelfTest::RecordQuote(UINT8 const character, UINT16 const quote)
+{
+	gQuotes.emplace_back(character, quote);
+}
+
+
+bool SelfTest::HasSaid(ProfileID const character, UINT16 const quote)
+{
+	return std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(character, quote)) != gQuotes.end();
+}
+
+
+void SelfTest::KillEnemies()
+{
+	FOR_EACH_IN_TEAM(s, ENEMY_TEAM)
+	{
+		if (!s->bInSector || s->bLife <= 0) continue;
+		EVENT_SoldierGotHit(s, STRUCTURE_EXPLOSION, 10000, 0, s->bDirection, 320, nullptr, FIRE_WEAPON_NO_SPECIAL, s->bAimShotLocation, NOWHERE);
+	}
+}
+
+
+bool SelfTest::IsBattleOver(int& frames)
+{
+	constexpr int MAX_FRAMES_WAITING = 600;
+	Check(++frames < MAX_FRAMES_WAITING, "the battle ends");
+	if (guiCurrentScreen == MSG_BOX_SCREEN) PressKey(SDLK_RETURN);
+	if (gTacticalStatus.fEnemyInSector || gTacticalStatus.uiFlags & INCOMBAT) return false;
+	return IsSettledIn(GAME_SCREEN);
+}
+
+
+bool SelfTest::IsExplosionOver()
+{
+	return gTacticalStatus.ubAttackBusyCount == 0 && gubElementsOnExplosionQueue == 0;
+}
+
+
+int SelfTest::CountMails()
+{
+	int n = 0;
+	for (Email const* m = pEmailList; m; m = m->Next) ++n;
+	return n;
+}
+
+
+void SelfTest::Save(ST::string const& name)
+{
+	Check(SaveGame(name, name), ST::format("the game can be saved as {}", name));
+}
+
+
+void SelfTest::Load(ST::string const& name)
+{
+	LoadSavedGame(name);
+	// The load screen does the same at the end
+	UnPauseGame();
+	EnterTacticalScreen();
+}

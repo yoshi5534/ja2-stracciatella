@@ -40,6 +40,8 @@
 #include <vector>
 
 using SelfTest::Check;
+using SelfTest::gQuotes;
+using SelfTest::RecordQuote;
 
 namespace
 {
@@ -62,12 +64,6 @@ constexpr INT8 HIGHEST_TRAP = 9;
 constexpr INT8 MONEY_TRAP = 10;
 
 
-std::vector<std::pair<UINT8, UINT16>> gQuotes;
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
 
 
 /** The mercs who have said the quote */
@@ -227,15 +223,6 @@ bool Quiet()
 	return DialogueQueueIsEmptyAndNobodyIsTalking() && !(gTacticalStatus.uiFlags & INCOMBAT) && !gTacticalStatus.fEnemyInSector;
 }
 
-
-/** A loaded game, back in the tactical view */
-void Load(ST::string const& name)
-{
-	LoadSavedGame(name);
-	// The load screen does the same at the end
-	UnPauseGame();
-	EnterTacticalScreen();
-}
 
 
 /** Jagged Alliance 2: Perko, in the slot of Raul, drops his goods and cash

@@ -62,22 +62,11 @@ constexpr UINT16 QUOTE_BRR = QUOTE_DEPARTING_COMMENT_CONTRACT_NOT_RENEWED_OR_48_
 /** Frames to wait for the mercs to get up after loading */
 constexpr int MAX_FRAMES_AFTER_LOAD = 2000;
 
-std::vector<std::pair<UINT8, UINT16>> gQuotes;
 bool gAntennaCrunched = false;
 
 void RecordSample(char const* const file)
 {
 	if (ST::string(file).to_lower() == UB::ANTENNA_SOUND) gAntennaCrunched = true;
-}
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
-
-bool HasSaid(UINT8 const merc, UINT16 const quote)
-{
-	return std::find(gQuotes.begin(), gQuotes.end(), std::make_pair(merc, quote)) != gQuotes.end();
 }
 
 
@@ -640,7 +629,7 @@ bool SelfTest::CrashSceneStep()
 				PressKey(SDLK_RETURN);
 				return false;
 			}
-			if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+			QuietFaces();
 			if (UB::GetJerryTalk() != UB::JerryTalk::Done || !DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
 			gOnCharacterDialogue = nullptr;
 			Check(TimesSaid(PLAYER_CHARACTER, QUOTE_LAME_REFUSAL) == 1, ST::format("after the battle the player's character finds it a lame excuse once, not {} times",

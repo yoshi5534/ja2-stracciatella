@@ -81,18 +81,6 @@ constexpr int FRAMES_AFTER_DEATH = 100;
 constexpr int FRAMES_WITHOUT_MESSAGE = 100;
 
 
-void Load(ST::string const& name)
-{
-	LoadSavedGame(name);
-	UnPauseGame();
-	EnterTacticalScreen();
-}
-
-
-void Save(ST::string const& name)
-{
-	Check(SaveGame(name, name), ST::format("the game can be saved as {}", name));
-}
 
 }
 
@@ -355,13 +343,6 @@ char const HURT_KEY[]      = "ub.morris.hurt";
 char const NOTE_MERC_KEY[] = "ub.morris.note_merc";
 char const NOTE_KEY[]      = "ub.quest.note";
 
-/** The quotes since the test began to listen */
-std::vector<std::pair<ProfileID, UINT16>> gQuotes;
-
-void RecordQuote(UINT8 const character, UINT16 const quote)
-{
-	gQuotes.emplace_back(character, quote);
-}
 
 
 void Listen()
@@ -450,7 +431,7 @@ void CheckInTime(UINT32& since, ST::string const& what)
  * player can. */
 bool Quiet(UINT32& since, ST::string const& what)
 {
-	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+	QuietFaces();
 	if (TalkMenuWaits()) DeleteTalkingMenu();
 	if (!DialogueQueueIsEmptyAndNobodyIsTalking() || gfInTalkPanel || gfWaitingForTriggerTimer || gTacticalStatus.uiFlags & ENGAGED_IN_CONV)
 	{
@@ -1072,7 +1053,7 @@ bool SelfTest::ControlPanelStep()
 			if (!IsPanelOpen(closed))
 			{
 				CheckInTime(since, "the control panel opens once the note has been read out");
-				if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+				QuietFaces();
 				return false;
 			}
 			Check(SaidBy(QUOTE_MERC_LEAVING_ALSUCO_SOON) == std::vector<ProfileID>{ IMP } && SaidBy(QUOTE_MERC_GONE_UP_IN_PRICE) == std::vector<ProfileID>{ IMP },
@@ -1122,13 +1103,12 @@ namespace
 
 /** Frames the game goes on after action 29, where it does nothing */
 constexpr int FRAMES_AFTER_ACTION = 100;
-/** Frames the explosion queue may take to set off what a switch triggers */
-constexpr int MAX_FRAMES_FOR_SWITCH = 100;
+/** Game clock time the explosion queue may take to set off what a switch
+ * triggers */
+constexpr UINT32 MAX_MS_FOR_SWITCH = 5000;
 constexpr INT8 MINE_CORRIDOR_FREQUENCY = 56;
 /** The doors of the elevator, which the missile switch opens */
 constexpr GridNo ELEVATOR_DOORS[] = { 14267, 15707 };
-/** Game clock time from the switch to the frame in which the test sees it, at most */
-constexpr UINT32 MAX_FRAME_MS = 500;
 
 
 /** How often the history says that the quest to destroy the missiles ended */
@@ -1371,7 +1351,9 @@ public:
 	{
 		when = how;
 		SELFTEST_PHASE(WAITING_FOR_SWITCH);
-		frames = 0;
+		// The player answers right after this
+		started_at = GetJA2Clock();
+		seen_at = started_at;
 		mercs = MercsWhoRun();
 		left = &left_behind;
 		left_on = left->sGridNo;
@@ -1387,15 +1369,18 @@ public:
 			case WAITING_FOR_SWITCH:
 				if (!UB::EndingBeginsAt())
 				{
-					Check(++frames < MAX_FRAMES_FOR_SWITCH, ST::format("the switch sets off action 29 {}", when));
+					Check(GetJA2Clock() - started_at < MAX_MS_FOR_SWITCH, ST::format("the switch sets off action 29 {}", when));
 					Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTINPROGRESS, ST::format("the quest goes on until action 29 {}", when));
+					seen_at = GetJA2Clock();
 					return false;
 				}
 				pressed_at = GetJA2Clock();
 				begins_at = *UB::EndingBeginsAt();
-				// The switch was pressed in this frame or the one before
-				Check(begins_at > pressed_at && begins_at - pressed_at <= UB::ENDING_DELAY_MS && begins_at - pressed_at + MAX_FRAME_MS >= UB::ENDING_DELAY_MS,
-					ST::format("the end is to begin 2 s after the switch {}, not {} ms", when, begins_at - pressed_at));
+				// The switch set off action 29 after the frame in which the
+				// test last saw no end and before this one
+				Check(begins_at >= seen_at + UB::ENDING_DELAY_MS && begins_at <= pressed_at + UB::ENDING_DELAY_MS,
+					ST::format("the end is to begin 2 s after the switch {}, not {} ms after this frame and {} ms after the one before",
+						when, INT32(begins_at - pressed_at), INT32(begins_at - seen_at)));
 				Check(gubQuest[QUEST_DESTROY_MISSLES] == QUESTDONE, ST::format("the quest to destroy the missiles is done {}", when));
 				Check(QuestEndsInHistory() == 1, ST::format("the history notes the end of quest 23 once {}", when));
 				CheckMercsRun();
@@ -1438,7 +1423,8 @@ private:
 
 	enum { WAITING_FOR_SWITCH, WAITING_FOR_END } phase = WAITING_FOR_SWITCH;
 	ST::string when;
-	int frames = 0;
+	UINT32 started_at = 0;
+	UINT32 seen_at = 0;
 	std::map<SOLDIERTYPE const*, GridNo> mercs;
 	SOLDIERTYPE const* left = nullptr;
 	GridNo left_on = NOWHERE;
@@ -1455,6 +1441,7 @@ bool SelfTest::MissileSwitchStep()
 		BEFORE_SWITCH, SWITCH_QUESTION, RUNNING, TO_MAIN_MENU, LOADED_FOR_COMBAT, COMBAT_QUESTION, COMBAT_RUNNING } phase = START;
 	static Entry entry;
 	static int frames = 0;
+	static UINT32 stepped_at = 0;
 	static std::map<INT32, bool> mines;
 	static MissileSwitchUse use;
 	static SOLDIERTYPE const* left = nullptr;
@@ -1520,14 +1507,14 @@ bool SelfTest::MissileSwitchStep()
 			Check(mines.size() == 16, ST::format("16 mines lie in the corridor, not {}", mines.size()));
 			Check(!(MineCorridorSwitch().fFlags & OBJECT_DISABLED_BOMB), "the switch on 12068 works");
 			StepOnMineCorridorSwitch();
-			frames = 0;
+			stepped_at = GetJA2Clock();
 			SELFTEST_PHASE(MINES_ONCE);
 			return false;
 
 		case MINES_ONCE:
 			if (!IsQueueDone())
 			{
-				Check(++frames < MAX_FRAMES_FOR_SWITCH, "the switch on 12068 sets off its action items");
+				Check(GetJA2Clock() - stepped_at < MAX_MS_FOR_SWITCH, "the switch on 12068 sets off its action items");
 				return false;
 			}
 			for (auto const& [index, disabled] : MinesOfTheCorridor())
@@ -1579,7 +1566,7 @@ bool SelfTest::MissileSwitchStep()
 		case TO_MAIN_MENU:
 			// The test ending follows the end to the credits, past the
 			// goodbyes in K16
-			if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+			QuietFaces();
 			if (guiCurrentScreen == CREDIT_SCREEN) PressKey(SDLK_ESCAPE);
 			if (guiCurrentScreen != MAINMENU_SCREEN) return false;
 			Load("before");

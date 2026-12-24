@@ -311,14 +311,6 @@ bool HasMailFromSpeck()
 
 
 
-size_t CountMails()
-{
-	size_t n = 0;
-	for (Email const* m = pEmailList; m; m = m->Next) ++n;
-	return n;
-}
-
-
 Email const* LastMail()
 {
 	Email const* last = nullptr;
@@ -568,7 +560,7 @@ struct Leaver
 	INT32     refund;
 	INT32     balance;
 	size_t    arrivals;
-	size_t    mails;
+	int       mails;
 };
 Leaver gLeaver;
 
@@ -600,7 +592,7 @@ void CheckRefundMail()
 	bool const aim = gLeaver.kind == MERC_TYPE__AIM_MERC;
 	UB::MailText const text = aim ? UB::MAIL_AIM_REFUND : UB::MAIL_MERC_REFUND;
 	UINT8 const sender = aim ? AIM_SITE : SPECK_FROM_MERC;
-	size_t const mails = CountMails();
+	int const mails = CountMails();
 	Check(mails == gLeaver.mails + 1, ST::format("one mail tells of the refund, not {}", mails - gLeaver.mails));
 	Email const* const m = LastMail();
 	Check(m->usOffset == text.offset && m->usLength == text.length && m->ubSender == sender && m->uiSecondData == gLeaver.id,
@@ -647,7 +639,7 @@ std::vector<UINT16> gQuotes;
 std::vector<UINT16> gSpeckQuotes;
 std::vector<UINT16> gAllSpeckQuotes;
 
-void RecordQuote(UINT8 const character, UINT16 const quote)
+void RecordHiringQuote(UINT8 const character, UINT16 const quote)
 {
 	if (character == gHired) gQuotes.push_back(quote);
 	if (character == SPECK)
@@ -709,7 +701,7 @@ void CheckStaysEast()
 }
 
 
-bool HasSaid(UINT16 const quote)
+bool HasSpeckSaid(UINT16 const quote)
 {
 	return std::find(gSpeckQuotes.begin(), gSpeckQuotes.end(), quote) != gSpeckQuotes.end();
 }
@@ -751,7 +743,7 @@ void CheckSpeckSaid(std::vector<UINT16> const& expected, ST::string const& when)
 void CheckSpeckThanks(std::vector<UINT16> const& before, std::vector<UINT16> const& after)
 {
 	std::vector<UINT16> expected = before;
-	UINT16 const thanks = HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1)
+	UINT16 const thanks = HasSpeckSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1)
 		? SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1
 		: SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2;
 	expected.push_back(thanks);
@@ -937,12 +929,10 @@ UINT32 QuietDaysLater(UINT32 const days)
  * load screen does at the end */
 void SaveAndLoad()
 {
-	Check(SaveGame("hiring", "hiring"), "the game can be saved");
+	Save("hiring");
 	// Nothing of the game states stays in memory
 	g_gameStates.Clear();
-	LoadSavedGame("hiring");
-	UnPauseGame();
-	EnterTacticalScreen();
+	Load("hiring");
 }
 
 
@@ -976,7 +966,7 @@ bool Step()
 				StartNewGame();
 				gSpeckQuotes.clear();
 				gAllSpeckQuotes.clear();
-				gOnCharacterDialogue = RecordQuote;
+				gOnCharacterDialogue = RecordHiringQuote;
 				SetPendingNewScreen(LAPTOP_SCREEN);
 				SELFTEST_PHASE(MERC_SITE);
 				return false;
@@ -997,7 +987,7 @@ bool Step()
 			}
 			gSpeckQuotes.clear();
 			gAllSpeckQuotes.clear();
-			gOnCharacterDialogue = RecordQuote;
+			gOnCharacterDialogue = RecordHiringQuote;
 			SetPendingNewScreen(LAPTOP_SCREEN);
 			SELFTEST_PHASE(MERC_SITE);
 			return false;
@@ -1147,7 +1137,7 @@ bool Step()
 		case MERC_THANKS:
 			// IsOnPage() confirms the message about the arrival
 			if (!IsOnPage(LAPTOP_MODE_MERC)) return false;
-			if (gSpeck && !HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1) && !HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2)) return false;
+			if (gSpeck && !HasSpeckSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1) && !HasSpeckSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2)) return false;
 			// Before the flight Unfinished Business doesn't tell where the merc
 			// will arrive: that comes after Jerry's talk at the crash site
 			Check(LaptopSaveInfo.sLastHiredMerc.fHaveDisplayedPopUpInLaptop == !ub,
@@ -1491,7 +1481,7 @@ bool Step()
 
 		case SPECK_LATER_THANKS:
 			if (!IsOnPage(LAPTOP_MODE_MERC)) return false;
-			if (!HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1) && !HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2)) return false;
+			if (!HasSpeckSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1) && !HasSpeckSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2)) return false;
 			CheckSpeckThanks({ SPECK_QUOTE_PLAYER_HIRES_STOGIE }, {});
 			CheckNoJA2Openings();
 			Check(UB::GetJerryTalk() == UB::JerryTalk::Done && LaptopSaveInfo.sLastHiredMerc.fHaveDisplayedPopUpInLaptop,
