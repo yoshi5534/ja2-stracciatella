@@ -25,6 +25,8 @@
 #include "Logger.h"
 #include "Soldier_Control.h"
 #include "VObject.h"
+#include "UB_MainQuest.h"
+#include "UnfinishedBusiness.h"
 
 #include <exception>
 #include <memory>
@@ -528,8 +530,14 @@ static void TouchActionLevelCallback(GUI_BUTTON*, UINT32 reason) {
 		!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV)) UIHandleChangeLevel(NULL);
 }
 
+// Unfinished Business: from the missile switch on nobody saves or loads, the
+// interface is locked for most of the end but not in every frame
+static bool IsQuickSaveLoadLocked() {
+	return UB::IsActive() && UB::IsEndingUnderway();
+}
+
 static void TouchActionQuickSaveCallback(GUI_BUTTON*, UINT32 reason) {
-	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) QuickSaveFromTactical();
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP && !IsQuickSaveLoadLocked()) QuickSaveFromTactical();
 }
 
 static void QuickLoadMessageBoxCallback(MessageBoxReturnValue const answer) {
@@ -539,6 +547,7 @@ static void QuickLoadMessageBoxCallback(MessageBoxReturnValue const answer) {
 static void TouchActionQuickLoadCallback(GUI_BUTTON*, UINT32 reason) {
 	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
 	if (gTacticalStatus.uiFlags & ENGAGED_IN_CONV) return;
+	if (IsQuickSaveLoadLocked()) return;
 
 	// Unlike the keyboard shortcut a button is easily touched by accident
 	ST::string const text = ST::format("{}: {}. {}", zSaveLoadText[SLG_LOAD_GAME], GetQuickSaveName(), zSaveLoadText[SLG_SAVED_GAME_CONTINUE_ANYWAYS]);
@@ -564,8 +573,8 @@ class TacticalTouchActionBar {
 			// Saving and loading are kept apart from the actions at the top of the
 			// view, so that they are not touched by accident
 			INT16 const top = gViewportRegion.RegionTopLeftY;
-			buttons.add("Save", ICON_QUICK_SAVE, x, top, TouchActionQuickSaveCallback);
-			buttons.add("Load", ICON_QUICK_LOAD, x, top + TACTICAL_TOUCH_UI_BUTTON_SIZE, TouchActionQuickLoadCallback);
+			save   = buttons.add("Save", ICON_QUICK_SAVE, x, top, TouchActionQuickSaveCallback);
+			load   = buttons.add("Load", ICON_QUICK_LOAD, x, top + TACTICAL_TOUCH_UI_BUTTON_SIZE, TouchActionQuickLoadCallback);
 		}
 
 		~TacticalTouchActionBar() {
@@ -587,13 +596,16 @@ class TacticalTouchActionBar {
 			setEnabled(prone, can_act);
 			setEnabled(climb, can_act);
 			setEnabled(level, !talking);
+			bool const save_load = !IsQuickSaveLoadLocked();
+			setEnabled(save, save_load);
+			setEnabled(load, save_load);
 			// Shown pressed while the upper level is viewed, like the panel button
 			setToggled(level, gsInterfaceLevel > 0);
 		}
 
 	private:
 		TouchButtonSet buttons;
-		GUIButtonRef squad, stand, crouch, prone, climb, level;
+		GUIButtonRef squad, stand, crouch, prone, climb, level, save, load;
 
 		static void setEnabled(GUIButtonRef const& b, bool const enabled) {
 			if (b->Enabled() != enabled) EnableButton(b, enabled);
