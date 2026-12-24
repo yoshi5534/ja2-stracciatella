@@ -16,6 +16,11 @@ namespace SelfTest
 	 * long, the pause and its lock, the dialogue queue, the talking face, the
 	 * message box and the time compression. For the log of a failed test. */
 	ST::string DescribeState();
+
+	/** Skips the line being said, as a player can. Without sound a line
+	 * lasts as long as it takes to read its subtitle. */
+	void QuietFaces();
+
 }
 
 /** Sets the variable phase of the test to the given value and reports it with

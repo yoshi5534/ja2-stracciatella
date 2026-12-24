@@ -12,4 +12,13 @@ namespace SelfTest
 	 * and nobody can be dismissed from map column 14 on: the merc of A.I.M.
 	 * says why (QUOTE_REFUSING_ORDER). Returns true at the end. */
 	bool HiringStep();
+
+	/** Speck greets the player on the first visit to M.E.R.C., on each new
+	 * visit after the laptop has been opened, says when the money is short
+	 * and thanks for a hire. In Unfinished Business he has his own lines,
+	 * says his tags once in a game, also after a savegame, and greets the
+	 * player once more after the laptop quest; the mercs hired then arrive
+	 * at the crash site without a helicopter and bring the gifts of the
+	 * laptop quest. Returns true at the end. */
+	bool HiringSpeckStep();
 }

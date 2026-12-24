@@ -70,3 +70,9 @@ ST::string SelfTest::DescribeState()
 		int(gCurrentUIMode));
 }
 
+
+void SelfTest::QuietFaces()
+{
+	if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+}
+

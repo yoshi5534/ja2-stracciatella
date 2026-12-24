@@ -310,6 +310,7 @@ bool HasMailFromSpeck()
 }
 
 
+
 size_t CountMails()
 {
 	size_t n = 0;
@@ -461,9 +462,6 @@ void Recruit(ProfileID const id)
 	AddSoldierToSector(s);
 	Check(RecruitRPC(id), ST::format("profile {} can be recruited", id));
 	Check(FindSoldierByProfileIDOnPlayerTeam(id) != nullptr, ST::format("profile {} is on the team", id));
-	// Without the greetings of Unfinished Business, which are in the test
-	// recruit and would hold up the talk on the map for long
-	if (UB::IsActive()) EmptyDialogueQueue();
 }
 
 
@@ -934,14 +932,36 @@ UINT32 QuietDaysLater(UINT32 const days)
 	return end;
 }
 
+
+/** Saves the game and loads it again, then opens the tactical view, as the
+ * load screen does at the end */
+void SaveAndLoad()
+{
+	Check(SaveGame("hiring", "hiring"), "the game can be saved");
+	// Nothing of the game states stays in memory
+	g_gameStates.Clear();
+	LoadSavedGame("hiring");
+	UnPauseGame();
+	EnterTacticalScreen();
 }
 
 
-bool SelfTest::HiringStep()
+/** How long the greetings of Unfinished Business may take, which the test
+ * skips as a player can */
+constexpr UINT32 MAX_MS_GREETING = 60000;
+
+/** hiring, or with Speck's visits hiring-speck */
+bool gSpeck = false;
+
+
+/** Both tests. hiring hires on the sites of M.E.R.C. and A.I.M., waits weeks
+ * and lets mercs leave; hiring-speck visits Speck four times and lets the
+ * mercs he hires after the laptop quest arrive. */
+bool Step()
 {
 	static enum { START, MERC_SITE, SPECK_INTRO, SPECK_AWAY, SPECK_LAPTOP, SPECK_BACK, MERC_FILES, MERC_BROKE, MERC_CANT_AFFORD, MERC_HIRE, MERC_THANKS, AIM_SITE, SORTED, FACES, MEMBER, CONTACT, HIRE, TERMS, LEAVING, LANDING, WAITING, LOADED, WAITING_AFTER_LOAD,
-		BIGGENS, BIGGENS_DAYS, DISMISS_MAP, DISMISS_CONFIRM, DISMISS_GONE, EAST_CONFIRM, EAST_STAYS, EAST_QUIET, EAST_GONE,
-		SPECK_LATER, SPECK_LATER_VISIT, SPECK_LATER_FILES, SPECK_LATER_THANKS, LATER_LEAVING, LATER_ARRIVAL } phase = START;
+		BIGGENS, BIGGENS_QUIET, BIGGENS_DAYS, DISMISS_MAP, DISMISS_CONFIRM, DISMISS_GONE, EAST_CONFIRM, EAST_STAYS, EAST_QUIET, EAST_GONE,
+		SPECK_LEAVING, SPECK_LANDING, SPECK_LOADED, SPECK_LATER, SPECK_LATER_VISIT, SPECK_LATER_FILES, SPECK_LATER_THANKS, LATER_LEAVING, LATER_SETTLING, LATER_ARRIVAL } phase = START;
 	static UINT32 end;
 	static UINT32 asked_at = 0;
 	static UINT32 quiet_since = 0;
@@ -951,6 +971,16 @@ bool SelfTest::HiringStep()
 	{
 		case START:
 		{
+			if (gSpeck)
+			{
+				StartNewGame();
+				gSpeckQuotes.clear();
+				gAllSpeckQuotes.clear();
+				gOnCharacterDialogue = RecordQuote;
+				SetPendingNewScreen(LAPTOP_SCREEN);
+				SELFTEST_PHASE(MERC_SITE);
+				return false;
+			}
 			StartNewGame();
 			CheckPolicies();
 			CheckAds();
@@ -979,7 +1009,13 @@ bool SelfTest::HiringStep()
 			// Opened by now in Jagged Alliance 2, when the player has read the mail of Speck
 			if (!ub) LaptopSaveInfo.gubPlayersMercAccountStatus = MERC_ACCOUNT_VALID;
 			GoToWebPage(MERC_BOOKMARK);
-			SELFTEST_PHASE(SPECK_INTRO);
+			if (gSpeck)
+			{
+				SELFTEST_PHASE(SPECK_INTRO);
+				return false;
+			}
+			// Leaving his page cuts Speck's greeting short
+			SELFTEST_PHASE(MERC_FILES);
 			return false;
 
 		case SPECK_INTRO:
@@ -1077,9 +1113,17 @@ bool SelfTest::HiringStep()
 		case MERC_CANT_AFFORD:
 			// Speck says it, back on his page, as in the original
 			Check(guiCurrentScreen != MSG_BOX_SCREEN, "no message box tells that the money is short");
-			if (!SpeckHasSpoken()) return false;
-			Check(guiCurrentLaptopMode == LAPTOP_MODE_MERC, "the laptop shows Speck's page when the money is short");
-			CheckSpeckSaid({ SPECK_QUOTE_PLAYER_CANT_AFFORD_TO_HIRE_MERC }, "when the money is short");
+			if (gSpeck)
+			{
+				if (!SpeckHasSpoken()) return false;
+				Check(guiCurrentLaptopMode == LAPTOP_MODE_MERC, "the laptop shows Speck's page when the money is short");
+				CheckSpeckSaid({ SPECK_QUOTE_PLAYER_CANT_AFFORD_TO_HIRE_MERC }, "when the money is short");
+			}
+			else if (!IsOnPage(LAPTOP_MODE_MERC))
+			{
+				// IsOnPage() would close a message box
+				return false;
+			}
 			guiCurrentLaptopMode = LAPTOP_MODE_MERC_FILES;
 			SELFTEST_PHASE(MERC_HIRE);
 			return false;
@@ -1103,21 +1147,24 @@ bool SelfTest::HiringStep()
 		case MERC_THANKS:
 			// IsOnPage() confirms the message about the arrival
 			if (!IsOnPage(LAPTOP_MODE_MERC)) return false;
-			if (!HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1) && !HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2)) return false;
+			if (gSpeck && !HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1) && !HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2)) return false;
 			// Before the flight Unfinished Business doesn't tell where the merc
 			// will arrive: that comes after Jerry's talk at the crash site
 			Check(LaptopSaveInfo.sLastHiredMerc.fHaveDisplayedPopUpInLaptop == !ub,
 				ub ? "the laptop doesn't tell where the merc arrives before the flight" : "the laptop tells where the merc arrives");
-			if (ub)
+			if (!gSpeck)
 			{
-				CheckSpeckThanks({ SPECK_QUOTE_PLAYER_HIRES_GASTON, SPECK_QUOTE_BETTER_STARTING_EQPMNT_TAG_ON }, { SPECK_QUOTE_ENCOURAGE_SHOP_TAG_ON });
+				SELFTEST_PHASE(AIM_SITE);
+				return false;
 			}
-			else
+			if (!ub)
 			{
 				for (UINT16 const q : gSpeckQuotes) Check(q < SPECK_QUOTE_NEW_INTRO_1, ST::format("Speck of Jagged Alliance 2 doesn't say quote {}", q));
-				gSpeckQuotes.clear();
+				gOnCharacterDialogue = nullptr;
+				return true;
 			}
-			SELFTEST_PHASE(AIM_SITE);
+			CheckSpeckThanks({ SPECK_QUOTE_PLAYER_HIRES_GASTON, SPECK_QUOTE_BETTER_STARTING_EQPMNT_TAG_ON }, { SPECK_QUOTE_ENCOURAGE_SHOP_TAG_ON });
+			SELFTEST_PHASE(SPECK_LEAVING);
 			return false;
 
 		case AIM_SITE:
@@ -1225,21 +1272,7 @@ bool SelfTest::HiringStep()
 				return false;
 			}
 			CheckStays();
-			Check(SaveGame("hiring", "hiring"), "the game can be saved");
-			// What the game remembers comes from the save, not from memory
-			for (UINT16 const q : { SPECK_QUOTE_BETTER_STARTING_EQPMNT_TAG_ON, SPECK_QUOTE_ENCOURAGE_SHOP_TAG_ON })
-			{
-				Check(HasSpeckSaidOnce(q), ST::format("the game states note that Speck has said quote {}", q));
-			}
-			g_gameStates.Clear();
-			LoadSavedGame("hiring");
-			for (UINT16 const q : { SPECK_QUOTE_BETTER_STARTING_EQPMNT_TAG_ON, SPECK_QUOTE_ENCOURAGE_SHOP_TAG_ON })
-			{
-				Check(HasSpeckSaidOnce(q), ST::format("after loading, the game states note that Speck has said quote {}", q));
-			}
-			// The load screen does the same at the end
-			UnPauseGame();
-			EnterTacticalScreen();
+			SaveAndLoad();
 			SELFTEST_PHASE(LOADED);
 			return false;
 
@@ -1264,6 +1297,18 @@ bool SelfTest::HiringStep()
 			if (!IsSettledIn(GAME_SCREEN)) return false;
 			Recruit(UB::BIGGENS);
 			gFinancesBeforeBiggens = FinanceFileSize();
+			quiet_since = GetJA2Clock();
+			SELFTEST_PHASE(BIGGENS_QUIET);
+			return false;
+
+		case BIGGENS_QUIET:
+			// The greetings of Unfinished Business, which are in the test recruit
+			QuietFaces();
+			if (!DialogueQueueIsEmptyAndNobodyIsTalking())
+			{
+				Check(GetJA2Clock() - quiet_since < MAX_MS_GREETING, "Biggens has greeted the squad within a minute");
+				return false;
+			}
 			end = QuietDaysLater(3);
 			SELFTEST_PHASE(BIGGENS_DAYS);
 			return false;
@@ -1333,7 +1378,7 @@ bool SelfTest::HiringStep()
 
 		case EAST_QUIET:
 			// Until he has said why, which locks the pause of the map
-			if (gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking) InternalShutupaYoFace(gpCurrentTalkingFace, TRUE);
+			QuietFaces();
 			if (!DialogueQueueIsEmptyAndNobodyIsTalking())
 			{
 				Check(GetJA2Clock() - quiet_since < 60000, "the merc has said why he stays within a minute");
@@ -1341,12 +1386,8 @@ bool SelfTest::HiringStep()
 			}
 			if (++gLockCase == LOCKED_SECTORS.size())
 			{
-				// Jerry has broken the antenna, the transmitter from Betty
-				// fixes it (laptopquest)
-				EndQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
-				SetPendingNewScreen(LAPTOP_SCREEN);
-				SELFTEST_PHASE(SPECK_LATER);
-				return false;
+				gOnCharacterDialogue = nullptr;
+				return true;
 			}
 			TryToDismissEast();
 			SELFTEST_PHASE(EAST_CONFIRM);
@@ -1367,7 +1408,50 @@ bool SelfTest::HiringStep()
 			gOnCharacterDialogue = nullptr;
 			return true;
 
-		// Unfinished Business, after saving and loading: Speck doesn't repeat his tags
+		// Unfinished Business: the squad lands without a merc of A.I.M.
+		case SPECK_LEAVING:
+			if (guiCurrentScreen == LAPTOP_SCREEN)
+			{
+				// The first key may only close the bookmarks
+				if (IsSettledIn(LAPTOP_SCREEN)) PressKey(SDLK_ESCAPE);
+				return false;
+			}
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			// With the merc of M.E.R.C.
+			HireMercs(0, NUM_HIRED - 1);
+			SELFTEST_PHASE(SPECK_LANDING);
+			return false;
+
+		case SPECK_LANDING:
+			if (!Land()) return false;
+			// What the game remembers comes from the save, not from memory
+			for (UINT16 const q : { SPECK_QUOTE_BETTER_STARTING_EQPMNT_TAG_ON, SPECK_QUOTE_ENCOURAGE_SHOP_TAG_ON })
+			{
+				Check(HasSpeckSaidOnce(q), ST::format("the game states note that Speck has said quote {}", q));
+			}
+			SaveAndLoad();
+			for (UINT16 const q : { SPECK_QUOTE_BETTER_STARTING_EQPMNT_TAG_ON, SPECK_QUOTE_ENCOURAGE_SHOP_TAG_ON })
+			{
+				Check(HasSpeckSaidOnce(q), ST::format("after loading, the game states note that Speck has said quote {}", q));
+			}
+			SELFTEST_PHASE(SPECK_LOADED);
+			return false;
+
+		case SPECK_LOADED:
+			if (guiCurrentScreen != MAP_SCREEN)
+			{
+				if (IsSettledIn(GAME_SCREEN)) SetPendingNewScreen(MAP_SCREEN);
+				return false;
+			}
+			if (!IsSettledIn(MAP_SCREEN)) return false;
+			// Jerry has broken the antenna, the transmitter from Betty fixes
+			// it (laptopquest)
+			EndQuest(QUEST_FIX_LAPTOP, SGPSector(-1, -1));
+			SetPendingNewScreen(LAPTOP_SCREEN);
+			SELFTEST_PHASE(SPECK_LATER);
+			return false;
+
+		// After saving and loading: Speck doesn't repeat his tags
 		case SPECK_LATER:
 			if (!IsSettledIn(LAPTOP_SCREEN)) return false;
 			gSpeckQuotes.clear();
@@ -1383,9 +1467,14 @@ bool SelfTest::HiringStep()
 				SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_3, SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_4,
 				SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_5, SPECK_QUOTE_2ND_INTRO_LAPTOP_WORKING_AGAIN_6 },
 				"on the first visit after the laptop quest");
-			MERCPROFILESTRUCT& p = GetProfile(UB::STOGIE);
-			p.bMercStatus           = MERC_OK;
-			p.uiDayBecomesAvailable = 0;
+			// Speck plugs Biff after the hire of Stogie, both may be away at
+			// the start of a game
+			for (ProfileID const id : { ProfileID(UB::STOGIE), ProfileID(BIFF) })
+			{
+				MERCPROFILESTRUCT& p = GetProfile(id);
+				p.bMercStatus           = MERC_OK;
+				p.uiDayBecomesAvailable = 0;
+			}
 			std::vector<ProfileID> const ids = MercListing();
 			gubCurMercIndex = UINT8(std::find(ids.begin(), ids.end(), UB::STOGIE) - ids.begin());
 			guiCurrentLaptopMode = LAPTOP_MODE_MERC_FILES;
@@ -1403,8 +1492,7 @@ bool SelfTest::HiringStep()
 		case SPECK_LATER_THANKS:
 			if (!IsOnPage(LAPTOP_MODE_MERC)) return false;
 			if (!HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_1) && !HasSaid(SPECK_QUOTE_GENERIC_THANKS_FOR_HIRING_MERCS_2)) return false;
-			// Biff, whom Speck plugs after the hire of Stogie, is on his way
-			CheckSpeckThanks({}, {});
+			CheckSpeckThanks({ SPECK_QUOTE_PLAYER_HIRES_STOGIE }, {});
 			CheckNoJA2Openings();
 			Check(UB::GetJerryTalk() == UB::JerryTalk::Done && LaptopSaveInfo.sLastHiredMerc.fHaveDisplayedPopUpInLaptop,
 				"after Jerry's talk the laptop tells where the merc arrives");
@@ -1427,12 +1515,18 @@ bool SelfTest::HiringStep()
 			gLaterHires = { UB::STOGIE, HireInTransit(OtherAimMerc(), MERC_TYPE__AIM_MERC).ubProfile };
 			end = QuietDaysLater(2);
 			EnterTacticalScreen();
+			SELFTEST_PHASE(LATER_SETTLING);
+			return false;
+
+		case LATER_SETTLING:
+			if (!IsSettledIn(GAME_SCREEN)) return false;
 			SELFTEST_PHASE(LATER_ARRIVAL);
 			return false;
 
 		case LATER_ARRIVAL:
 		{
-			if (!IsSettledIn(GAME_SCREEN)) return false;
+			// An hour in every frame, the A.I.M. merc arrives in a day
+			Check(guiCurrentScreen == GAME_SCREEN, ST::format("the tactical view stays open, not screen {}", int(guiCurrentScreen)));
 			for (ProfileID const id : gLaterHires)
 			{
 				SOLDIERTYPE const* const s = FindSoldierByProfileIDOnPlayerTeam(id);
@@ -1465,4 +1559,20 @@ bool SelfTest::HiringStep()
 		}
 	}
 	return false;
+}
+
+}
+
+
+bool SelfTest::HiringStep()
+{
+	gSpeck = false;
+	return Step();
+}
+
+
+bool SelfTest::HiringSpeckStep()
+{
+	gSpeck = true;
+	return Step();
 }

@@ -2242,9 +2242,10 @@ constexpr Test TESTS[] = {
 	// and I9, with a talk to Betty
 	{ "migration", MigrationStep, 3 * MAX_FRAMES },
 	{ "mercleaves", MercLeavesStep },
-	// Hires on two sites, waits weeks, lets mercs talk on their way out and
-	// visits Speck four times
+	// Hires on two sites, waits weeks and lets mercs talk on their way out
 	{ "hiring", HiringStep, 3 * MAX_FRAMES },
+	// Visits Speck four times, lands and loads a game in between
+	{ "hiring-speck", HiringSpeckStep, 2 * MAX_FRAMES },
 	// Goes through the I.M.P. site page by page, the quiz takes 32 clicks
 	{ "imp", IMPStep, 2 * MAX_FRAMES },
 	{ "emails", EMailsStep },
