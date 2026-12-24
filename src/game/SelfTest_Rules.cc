@@ -295,6 +295,57 @@ bool ThrowIsOver(SOLDIERTYPE const& civ, int const rocks_before, UINT8 const bus
 		gTacticalStatus.ubAttackBusyCount == busy_before && RocksOnTheGround() == rocks_before + 1;
 }
 
+
+/** A soldier of the team and the body who is not on the map, so that nobody
+ * sees him and no battle starts */
+SOLDIERTYPE& CreateOffMap(INT8 const team, INT8 const body, UINT8 const soldier_class)
+{
+	BASIC_SOLDIERCREATE_STRUCT bp{};
+	bp.bTeam            = team;
+	bp.bBodyType        = body;
+	bp.bOrders          = STATIONARY;
+	bp.bAttitude        = DEFENSIVE;
+	bp.ubSoldierClass   = soldier_class;
+	bp.ubCivilianGroup  = NON_CIV_GROUP;
+	bp.usStartingGridNo = SelfTest::FirstMerc().sGridNo;
+	SOLDIERCREATE_STRUCT pp{};
+	CreateDetailedPlacementGivenBasicPlacementInfo(&pp, &bp);
+	SOLDIERTYPE* const s = TacticalCreateSoldier(pp);
+	Check(s != nullptr, ST::format("a soldier of team {} can be created", team));
+	return *s;
+}
+
+
+/** The militia and a civilian who turn hostile turn against the player.
+ * Profile 60 is Dimitri in Jagged Alliance 2, a rebel who turns against the
+ * player and the enemy. */
+void CheckHostileCharacters()
+{
+	SOLDIERTYPE& militia = CreateOffMap(MILITIA_TEAM, REGMALE, SOLDIER_CLASS_GREEN_MILITIA);
+	MakeCivHostile(&militia);
+	Check(militia.bSide == Side::ENEMY, ST::format("the militia turns against the player, side {}", static_cast<int>(militia.bSide)));
+	TacticalRemoveSoldier(militia);
+
+	SOLDIERTYPE& civ = CreateOffMap(CIV_TEAM, MANCIV, SOLDIER_CLASS_NONE);
+	civ.bNeutral = TRUE;
+	MakeCivHostile(&civ);
+	Check(!civ.bNeutral && civ.bSide == Side::ENEMY, ST::format("a civilian turns against the player, side {}", static_cast<int>(civ.bSide)));
+	if (UB::IsActive())
+	{
+		TacticalRemoveSoldier(civ);
+		return;
+	}
+
+	civ.bNeutral  = TRUE;
+	civ.bSide     = Side::ENEMY;
+	civ.ubProfile = DIMITRI;
+	MakeCivHostile(&civ);
+	Check(!civ.bNeutral && civ.bSide == Side::HOSTILE, ST::format("profile 60 turns against the player and the enemy, side {}",
+		static_cast<int>(civ.bSide)));
+	civ.ubProfile = NO_PROFILE;
+	TacticalRemoveSoldier(civ);
+}
+
 }
 
 
@@ -333,6 +384,7 @@ bool SelfTest::RulesStep()
 			}
 			CheckKilledCivilian();
 			CheckCamouflage();
+			CheckHostileCharacters();
 			civ = CheckRocks();
 			if (!civ) return true;
 

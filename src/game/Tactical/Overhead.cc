@@ -2676,6 +2676,7 @@ void MakeCivHostile(SOLDIERTYPE* pSoldier)
 			}
 		}
 		if (pSoldier->ubProfile == BILLY) pSoldier->bOrders = FARPATROL;
+		pSoldier->bSide = bNewSide;
 		if (pSoldier->bNeutral)
 		{
 			SetSoldierNonNeutral(pSoldier);
