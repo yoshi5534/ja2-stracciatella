@@ -476,7 +476,9 @@ gesetzt ist, auch ohne UB-Daten), „Choose“ und „Use Data-UB“ (schreibt `
 gesetzt liest). Die Auswahl des Spiels erscheint, wenn ein UB-Ordner gefunden wird oder die Mod beim
 Laden in `ja2.json` stand, und bleibt sichtbar, solange UB gewählt ist; so führt immer ein Weg zurück
 zu JA2. Fehlt bei gewähltem UB der Ordner oder `MAPS.SLF`, warnt der Launcher mit dem geprüften
-Ordner („Cancel“ als positiver Knopf, „Continue“ startet, wie `checkForDataDir`). Abweichung vom
+Ordner („Cancel“ als positiver Knopf, „Continue“ startet, wie `checkForDataDir`). Abweichung vom Plan
+(Entscheidung 6): Der Abschnitt mit dem UB-Ordner erscheint, sobald ein Spielordner gesetzt ist, auch
+für reines JA2 (Frage an den Nutzer in naechste-schritte.md). Abweichung vom
 Plan: Ist `unfinished_business_dir` gesetzt, aber kein Ordner, gilt der UB-Ordner als nicht gefunden
 und `Data-UB` wird nicht versucht, wie im Spiel (`EngineOptions::unfinished_business_data_dir`); sonst
 sagte der Launcher „gefunden“, und das Spiel bräche ab. Test `dataDirOptionThatIsNoFolderIsMissing`.

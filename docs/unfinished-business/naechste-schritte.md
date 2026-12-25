@@ -568,7 +568,7 @@ Was entschieden wurde und welche Grenzen bleiben, steht in [progress.md](progres
 
 | Plattform | Stand |
 |---|---|
-| Linux | vollständig; Unit-, Rust- und Selbsttests mit den Originaldaten ohne Fenster grün; Launcher mit „Game:“ und UB-Ordner |
+| Linux | vollständig bis auf die Bedienung des Launchers (nur `-help` geprüft); Unit-, Rust- und Selbsttests mit den Originaldaten ohne Fenster grün; Launcher mit „Game:“ und UB-Ordner |
 | Windows | ZIP aus der CI (mingw64); `ja2.exe -unittests` 363/363 und `cargo test` grün unter wine; auf echtem Windows nicht gespielt, MSVC nicht gebaut |
 | Android | Debug-APK aus der CI, JUnit-Tests des Launchers grün, Wahl JA2/UB im Launcher; die Oberfläche lief auf keinem Gerät |
 | macOS | vorbereitet (Job `mac` mit Prüfung des Bundles), nie gelaufen: GitHub gibt dem Fork seit dem 23. Dezember 2026 keinen macOS-Runner |
@@ -608,6 +608,13 @@ in der IPA. Schlägt Apple-clang fehl, wird UB-Code hier behoben, JA2-Code auf `
 15 Minuten kein Runner, den Lauf mit `gh run cancel` abbrechen.
 
 **Fragen an den Nutzer** (neu aus Etappe 7, keine davon blockiert):
+
+- **Android-Launcher ohne UB:** Der Abschnitt „Unfinished Business“ (UB-Ordner) erscheint, sobald ein
+  Spielordner gesetzt ist, auch für reines JA2 (Abweichung vom Plan, Entscheidung 6). Soll er nur mit
+  gefundenen UB-Daten oder gesetzter Mod erscheinen? Ein UB-Ordner außerhalb des Spielordners wäre dann
+  nicht mehr wählbar.
+- **Push während eines macOS-Laufs:** Ein Push auf den Branch bricht einen laufenden, von Hand gestarteten
+  UB-CI-Lauf nicht mehr ab (eigene Gruppe pro Anlass).
 
 - **`rust-version = "1.85.1"` in den `Cargo.toml`?** Clippy neuerer Rust-Versionen schlägt dann keine
   let-chains mehr vor, die 1.85.1 der CI nicht kann. Eine JA2-Änderung, also zuerst `ios-port` (oder

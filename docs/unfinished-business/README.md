@@ -54,7 +54,7 @@ Symbol des Kraftwerks und Ladebilder der Treppen. Was fehlt und welche Grenzen b
 
 | Plattform | Anleitung | Stand |
 |---|---|---|
-| Linux | [Einrichten](#einrichten), [Starten](#starten) | vollständig; Unit-, Rust- und Selbsttests mit den Originaldaten laufen ohne Fenster |
+| Linux | [Einrichten](#einrichten), [Starten](#starten) | vollständig bis auf die Bedienung des Launchers (nur `-help` geprüft); Unit-, Rust- und Selbsttests mit den Originaldaten laufen ohne Fenster |
 | Windows | [Unter Windows](#unter-windows) | ZIP aus der CI (mingw64); `ja2.exe -unittests` (363 von 363) und `cargo test` grün unter wine; auf echtem Windows nicht gespielt, MSVC nicht gebaut |
 | macOS | [Unter macOS](#unter-macos) | vorbereitet (Job `mac`, Prüfung des Bundles), nie gelaufen: GitHub gibt dem Fork seit dem 23. Dezember 2026 keinen macOS-Runner |
 | Android | [Auf Android](#auf-android) | Debug-APK aus der CI, JUnit-Tests des Launchers grün, Wahl JA2/UB im Launcher; die Oberfläche lief noch auf keinem Gerät |
@@ -1027,4 +1027,4 @@ eine `.slf` außer `editor.slf` und `empty.slf`). Die Prüfung läuft auch mit d
 Die Pakete liegen
 als Artefakte `ub artifacts <Job>` am Lauf (etwa „ub artifacts Linux mingw64“); veröffentlicht wird
 nichts. macOS läuft nicht von selbst, weil die macOS-Runner für den Fork oft keine Kapazität haben;
-ein Lauf, der nach 15 Minuten noch keinen Runner hat, wird abgebrochen.
+hat ein Lauf nach 15 Minuten noch keinen Runner, bricht man ihn von Hand ab (`gh run cancel`).
