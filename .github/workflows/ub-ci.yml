@@ -314,6 +314,38 @@ jobs:
         CI_TARGET: mac
         CI_REF: ${{ github.ref }}
 
+    # CPack's Bundle generator puts the install tree into
+    # Contents/Resources of the app in the .dmg: mount it read-only and check
+    # that folder like the other packages (bash 3.2 safe: no set -u with
+    # arrays that can be empty)
+    - name: Check bundle
+      shell: bash
+      run: |
+        set -e
+        shopt -s nullglob
+        dmgs=(ci-build/ja2-stracciatella_*.dmg)
+        [ ${#dmgs[@]} -eq 1 ] || { echo "Expected one .dmg in ci-build, found ${#dmgs[@]}" >&2; ls -l ci-build >&2; exit 1; }
+        mount=$(mktemp -d)
+        hdiutil attach -nobrowse -readonly -mountpoint "${mount}" "${dmgs[0]}"
+        trap 'hdiutil detach "${mount}" || hdiutil detach -force "${mount}"' EXIT
+        app="${mount}/JA2 Stracciatella.app"
+        [ -d "${app}" ] || { echo "No JA2 Stracciatella.app in ${dmgs[0]}:" >&2; ls -la "${mount}" >&2; exit 1; }
+        resources="${app}/Contents/Resources"
+        ls -la "${app}/Contents/MacOS" "${resources}"
+        for file in "${app}/Contents/MacOS/JA2 Stracciatella" "${resources}/ja2" "${resources}/ja2-launcher"; do
+          [ -x "${file}" ] || { echo "Not executable or missing: ${file}" >&2; exit 1; }
+        done
+        tools/check-package.sh "${resources}"
+        # Libraries outside macOS and the bundle (such as FLTK from Homebrew)
+        # are missing on a Mac without Homebrew: warn, as plain JA2 links the
+        # same way
+        for file in "${resources}/ja2" "${resources}/ja2-launcher"; do
+          otool -L "${file}"
+          otool -L "${file}" | tail -n +2 | awk '{print $1}' |
+            { grep -vE '^(/usr/lib/|/System/|@rpath/|@executable_path/|@loader_path/)' || true; } |
+            while read -r lib; do echo "::warning::$(basename "${file}") needs ${lib}, which is not in the bundle"; done
+        done
+
     - name: Collect artifacts
       shell: bash
       run: |

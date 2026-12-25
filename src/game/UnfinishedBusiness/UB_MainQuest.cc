@@ -256,7 +256,7 @@ void UB::OnSoldierDied(SOLDIERTYPE const& s)
 	OnComplexTopDeath();
 	if (!IsPowerPlantLoaded()) return;
 
-	int const alive = std::count_if(std::begin(FAN_GUARD_GRIDNOS), std::end(FAN_GUARD_GRIDNOS), IsAliveFrom);
+	int const alive = static_cast<int>(std::count_if(std::begin(FAN_GUARD_GRIDNOS), std::end(FAN_GUARD_GRIDNOS), IsAliveFrom));
 
 	// As in the original: is a marked enemy, chosen at random among those alive, the one who died?
 	bool chosen = false;

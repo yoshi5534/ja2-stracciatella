@@ -127,8 +127,8 @@ SOLDIERTYPE* GuardFrom(GridNo const start)
 
 int CountGuards()
 {
-	return std::count_if(std::begin(UB::FAN_GUARD_GRIDNOS), std::end(UB::FAN_GUARD_GRIDNOS),
-		[](GridNo const g) { return GuardFrom(g) != nullptr; });
+	return static_cast<int>(std::count_if(std::begin(UB::FAN_GUARD_GRIDNOS), std::end(UB::FAN_GUARD_GRIDNOS),
+		[](GridNo const g) { return GuardFrom(g) != nullptr; }));
 }
 
 

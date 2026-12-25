@@ -202,6 +202,59 @@ Prüfliste auf dem Windows-Rechner (nur dort möglich, die CI hat keine Spieldat
 - [ ] Speichern und Laden.
 - [ ] „Game: Jagged Alliance 2“ startet wieder JA2, andere Mods bleiben in der Liste.
 
+## Unter macOS
+
+Die macOS-Version ist dasselbe Spiel mit demselben Launcher (FLTK); es gibt keinen mac-eigenen
+Code. Die CI des UB-Branchs baut sie nur auf Anfrage (Job `mac`, siehe [CI](#ci)), weil der Fork
+seit Dezember 2026 keine macOS-Runner bekommt. **Bisher hat kein Lauf mit macOS gebaut: Ein
+Bundle gibt es erst nach einem Lauf mit macOS.** Lokal ersetzt eine Syntaxprüfung mit clang 22
+(`-Werror=narrowing`, `-Wshorten-64-to-32`) den fehlenden Mac.
+
+1. **Bundle bauen und holen:** Auf GitHub unter Actions → UB CI → „Run workflow“ den Branch
+   `feature/unfinished-business` wählen, „Build macOS too“ anhaken und den Runner wählen
+   (`macos-15` baut für Apple-Silicon-Macs, `macos-15-intel` für Intel-Macs), oder so:
+
+   ```sh
+   gh workflow run ub-ci.yml --ref feature/unfinished-business -f macos=true -f mac_runner=macos-15
+   gh run download <run-id> --name "ub artifacts macOS macos-15"
+   ```
+
+   Darin liegt `ja2-stracciatella_…_arm64.dmg` (bzw. `…_x86_64.dmg`). Der Schritt „Check bundle“
+   des Laufs hat das `.dmg` schon eingehängt und geprüft: `JA2 Stracciatella.app` mit `ja2`,
+   `ja2-launcher` und der Mod `unfinished-business` unter `Contents/Resources`, keine Originaldaten.
+   Braucht ein Programm eine Bibliothek außerhalb von macOS und dem Bundle (etwa FLTK aus
+   Homebrew), steht dort eine Warnung; dann startet der Launcher nur auf einem Mac mit derselben
+   Bibliothek (`brew install fltk@1.3`).
+2. **Installieren:** Das `.dmg` öffnen und `JA2 Stracciatella.app` in „Programme“ ziehen (nicht
+   in den JA2- oder UB-Ordner).
+3. **Gatekeeper:** Die App ist nicht signiert und nicht notariell beglaubigt. Beim ersten Start
+   Rechtsklick auf die App → „Öffnen“ → „Öffnen“. Ab macOS 15 geht das nicht mehr: erst normal
+   öffnen, die Meldung schließen, dann Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch
+   öffnen“. Ist die App als „beschädigt“ gemeldet (Quarantäne aus dem Download), hilft
+   `xattr -dr com.apple.quarantine "/Applications/JA2 Stracciatella.app"`.
+4. **Daten und Launcher:** Die App startet den Launcher. Einrichten wie unter
+   [Mit dem Launcher](#mit-dem-launcher-linux-windows-macos): Reiter „Data“ mit dem JA2-Ordner
+   (mit `Data`) und, wenn der UB-Ordner nicht als `Data-UB` neben `Data` liegt, dem UB-Ordner mit
+   `MAPS.SLF`; Reiter „Play“ mit „Game: Unfinished Business“. Die Schreibung der Ordnernamen ist
+   auf dem üblichen Dateisystem von macOS (APFS ohne Groß-/Kleinschreibung) egal.
+5. **Videos (einmalig):** wie unter Linux mit `tools/ub-convert-videos.sh` aus einem Checkout
+   dieses Repositorys; `ffmpeg` und `python3` kommen aus Homebrew (`brew install ffmpeg python`).
+   Das ffmpeg von Homebrew liest Bink.
+6. **Einstellungen, Spielstände, Log:** `ja2.json` und `SavedGames` liegen in `~/.ja2` (wie unter
+   Linux; JA2 und UB teilen sich diese `ja2.json`, den Wechsel macht der Launcher). `ja2.log`
+   schreibt das Spiel in den Temp-Ordner des Benutzers (`$TMPDIR/ja2.log`, im Terminal mit
+   `open "$TMPDIR"` zu finden).
+
+Prüfliste auf dem Mac (nur dort möglich):
+
+- [ ] Die App startet nach dem Gatekeeper-Schritt den Launcher.
+- [ ] Reiter „Play“ zeigt „Game:“, Reiter „Data“ den UB-Ordner; die Dateiauswahl des UB-Ordners
+  öffnet sich.
+- [ ] Ohne UB-Ordner bzw. ohne `MAPS.SLF` warnt der Launcher mit „Stop“/„Continue“.
+- [ ] Neues UB-Spiel, der Trupp landet in H7; mit umgewandelten Videos läuft vorher der Absturz.
+- [ ] Speichern und Laden.
+- [ ] „Game: Jagged Alliance 2“ startet wieder JA2, andere Mods bleiben in der Liste.
+
 ## Auf Android
 
 Die Android-Version baut die CI des UB-Branchs (siehe [CI](#ci)) als Debug-APK für vier ABIs; im
@@ -927,10 +980,10 @@ bisher nur für `master`, `nightly`, Tags und Pull Requests.
 | `Linux mingw64` | ubuntu-24.04 | Build für Windows mit mingw64, ZIP; danach mit wine `ja2.exe -unittests` und `cargo test --target x86_64-pc-windows-gnu` (`WINEPATH` zeigt auf `SDL3.dll` und die mingw-Laufzeit) |
 | `Android` | ubuntu-22.04 | APK (Debug, ohne Signaturschlüssel), danach die JUnit-Tests des Launchers (`testDebugUnitTest`, Zahl der Tests je Klasse im Schritt „Kotlin unit test summary“, Bericht als Artefakt bei Fehler) |
 | `lint` | ubuntu-latest | Selbsttest `check-package`, `cargo fmt --check` und `cargo clippy --all-targets --all-features -- -D warnings` |
-| `mac` | wählbar | nur von Hand mit `macos` an, Runner über `mac_runner` (`macos-15`, `macos-15-intel`, `macos-latest`, `macos-14`); Build, Tests, Bundle |
+| `mac` | wählbar | nur von Hand mit `macos` an, Runner über `mac_runner` (`macos-15`, `macos-15-intel`, `macos-latest`, `macos-14`); Build, Tests, `.dmg`; danach hängt „Check bundle“ das `.dmg` ein (`hdiutil attach -nobrowse -readonly`), prüft `JA2 Stracciatella.app/Contents/Resources` mit `tools/check-package.sh` und warnt bei Bibliotheken außerhalb von macOS und dem Bundle (`otool -L`) |
 
 Build und Tests übernehmen die unveränderten Skripte `.ci/ci-setup.sh` und `.ci/ci-build.sh`.
-Danach prüft `tools/check-package.sh` jedes Paket (AppImage, ZIP, APK): Die Mod
+Danach prüft `tools/check-package.sh` jedes Paket (AppImage, ZIP, APK, im Job `mac` das eingehängte Bundle): Die Mod
 `unfinished-business` mit `manifest.json` muss darin sein, in ihr nur `.json`- und `.lua`-Dateien,
 und nirgends Originaldaten (`.bik`, `.smk`, `intro.mpg`, `missileending.mpg`, ein Ordner `Data-UB`,
 eine `.slf` außer `editor.slf` und `empty.slf`). Die Prüfung läuft auch mit der Bash 3.2 von macOS.

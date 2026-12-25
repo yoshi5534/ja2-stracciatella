@@ -292,7 +292,7 @@ bool SelfTest::Land(HeliCrashVideo const video, int const mercs)
 		if (!playing.empty())
 		{
 			Check(!space_pressed, "SPACE on the intro screen stops the video");
-			UINT32 const now = SDL_GetTicks();
+			UINT32 const now = static_cast<UINT32>(SDL_GetTicks());
 			if (video_frames++ == 0) video_first_ms = now;
 			video_last_ms = now;
 			// The test clip is 1 s long

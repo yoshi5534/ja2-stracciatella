@@ -521,7 +521,7 @@ void WatchTheVideo(VideoSeen& seen, bool const second)
 	if (VideoPlaying().empty()) return;
 	Check(!seen.space, "the video stops at SPACE");
 	CheckTestClipCentred();
-	UINT32 const now = SDL_GetTicks();
+	UINT32 const now = static_cast<UINT32>(SDL_GetTicks());
 	if (seen.frames++ == 0) seen.first_ms = now;
 	seen.last_ms = now;
 	if (second && seen.frames == VIDEO_FRAMES_BEFORE_SPACE)
