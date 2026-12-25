@@ -1,13 +1,14 @@
 # Nächste Schritte
 
-Stand: 24. Dezember 2026. Etappe 3 (3a bis 3d) und Etappe 4 (4a bis 4f: Figuren, Gegenstände,
+Stand: 25. Dezember 2026. Etappe 3 (3a bis 3d) und Etappe 4 (4a bis 4f: Figuren, Gegenstände,
 Anheuern, I.M.P., Händler, E-Mails und Speck) sind abgeschlossen. Etappe 5 (Gespräche, Begleiter,
 Nebenquests und die Reste der Priorität 2) ist mit dem Nutzer abgestimmt und läuft: Die Teile 5a
 (Grundlagen für Dialoge, lesbare Spielstände), 5b (Absturz, Jerry, kaputter Laptop), 5c (Betty,
 Raul, Quests 24 bis 26, Quest-Mails), 5d (Manuel, Biggens, Tex), 5e (Söldner-Zitate und Morris), 5f
 (Abschied und Laptop am Ende) und 5g (Reste der Priorität 2 und Aufräumen) sind fertig. Etappe 6
-(iPad) ist umgesetzt und unter Linux abgenommen. Als Nächstes spielt der Nutzer durch (5h) und prüft
-die iPad-Version auf dem Gerät. Siehe „Etappe 5“ und „Etappe 6: iPad“ unten.
+(iPad) und Etappe 7 (alle Plattformen) sind umgesetzt und unter Linux und in der CI abgenommen. Als
+Nächstes spielt der Nutzer durch (5h) und prüft die Plattformen auf den Geräten. Siehe „Etappe 5“,
+„Etappe 6: iPad“ und „Etappe 7: alle Plattformen“ unten.
 
 Die iPad-Version (`ios-port`) bleibt frei von Unfinished Business. In Etappe 6 wurde `ios-port` in den
 UB-Branch gemergt (25ecae1a6, Entscheidung des Nutzers vom 22. Dezember 2026), nicht umgekehrt.
@@ -23,6 +24,8 @@ UB-Branch gemergt (25ecae1a6, Entscheidung des Nutzers vom 22. Dezember 2026), n
 | 3c | Etappe 5h: Durchspielen unter Linux, Fehlerbehebung | yoshi5534, Claude | als Nächstes |
 | 3d | Etappe 6: `ios-port` in den UB-Branch mergen, iPad-Version mit UB | Claude | umgesetzt, unter Linux abgenommen; IPA wartet auf einen macOS-Runner |
 | 3e | Etappe 6 auf dem iPad prüfen (siehe „Etappe 6: iPad“) | yoshi5534 | mit 5h |
+| 3f | Etappe 7: alle Plattformen (Launcher, CI für Linux, Windows, Android, macOS auf Anfrage) | Claude | umgesetzt, unter Linux und in der CI abgenommen; macOS wartet auf einen Runner |
+| 3g | Etappe 7 auf den Geräten prüfen (Windows, Android, macOS, siehe „Etappe 7“) | yoshi5534 | mit 5h |
 | 4 | Pull Requests im Original | Maintainer | neun offen, siehe unten |
 
 **Bisher:** Etappe 1 (Aktivierung, Daten, neues Spiel), Etappe 2a (Welt ohne Arulco,
@@ -554,6 +557,78 @@ hier behoben, JA2-Code auf `ios-port`.
   ausblenden“, zeigt jeder Bildschirm seine Hilfe beim ersten Mal wieder. Ein Tipp schließt sie.
 - **`restart` dauert etwa 2¼ Minuten**, weil der Hubschrauber in JA2 mit acht Söldnern etwa 70 s
   braucht; so lange tut Speichern der Touch-Leiste nichts (reines JA2).
+
+## Etappe 7: alle Plattformen
+
+Ziel des Nutzers: die ganze Kampagne auf allen Plattformen spielen
+([Plan](../superpowers/plans/2026-12-24-unfinished-business-stage-7.md), c60db8161..4d1a4029d, der
+Merge von `ios-port` und der Commit der Abnahme). Umgesetzt und, so weit es ohne Gerät geht, geprüft.
+Was entschieden wurde und welche Grenzen bleiben, steht in [progress.md](progress.md) unter
+„Etappe 7: alle Plattformen“, die Anleitungen im [README](README.md) unter „Plattformen“.
+
+| Plattform | Stand |
+|---|---|
+| Linux | vollständig; Unit-, Rust- und Selbsttests mit den Originaldaten ohne Fenster grün; Launcher mit „Game:“ und UB-Ordner |
+| Windows | ZIP aus der CI (mingw64); `ja2.exe -unittests` 363/363 und `cargo test` grün unter wine; auf echtem Windows nicht gespielt, MSVC nicht gebaut |
+| Android | Debug-APK aus der CI, JUnit-Tests des Launchers grün, Wahl JA2/UB im Launcher; die Oberfläche lief auf keinem Gerät |
+| macOS | vorbereitet (Job `mac` mit Prüfung des Bundles), nie gelaufen: GitHub gibt dem Fork seit dem 23. Dezember 2026 keinen macOS-Runner |
+| iOS | Etappe 6 fertig, nie auf einem Gerät; die IPA wartet auf denselben Runner |
+
+**Entscheidungen des Nutzers vom 24. Dezember 2026:** kein lokales mingw-w64 und wine (Windows nur in
+der CI); auf Android genügt die Wahl im Launcher, das Spiel fragt dort nicht; kein Umwandler der
+Videos für Windows (WSL, Git Bash oder ein anderer Rechner); kein signiertes Release-APK, die CI baut
+ein Debug-APK.
+
+**JA2-Fehler aus Etappe 7, auf `ios-port` übertragen** (ohne UB-Bezug, danach `ios-port` in den
+UB-Branch gemergt): VFS-Tests unter Windows (5281f7585, eef8e13be), der Android-Launcher behält beim
+Speichern Schlüssel von `ja2.json`, die er nicht kennt, liest sie wieder und zeigt Fehler des Spiels
+in einem Dialog (88523f154, 46bff8cca), und er liest `ja2.json` mit Kommentaren (77066136c).
+
+**Prüfung durch den Nutzer** (mit dem Durchspielen in 5h, etwa fünf Stunden):
+
+- [ ] **Linux:** Launcher bedienen: Reiter „Play“ mit „Game:“, Reiter „Data“ mit dem UB-Ordner,
+  Wechsel JA2 ↔ UB bei weiteren Mods (die Liste im Reiter „Mods“ folgt, die Reihenfolge bleibt),
+  Warnung „Continue“/„Stop“ ohne UB-Ordner oder ohne `MAPS.SLF`, Dateiauswahl des UB-Ordners
+- [ ] **Windows:** Prüfliste im README am Ende von „Unter Windows“ (ZIP, Launcher, Warnung, neues
+  Spiel bis H7 mit Video, Speichern und Laden, zurück zu JA2)
+- [ ] **Android:** Prüfliste im README am Ende von „Auf Android“ (`adb install`, Abschnitt
+  „Unfinished Business“ ohne und mit `Data-UB`, „Use Data-UB“, Warnung, neues Spiel bis H7, Touch-Leiste,
+  JA2-Spielstand)
+- [ ] **macOS** (sobald ein Runner frei ist): UB CI von Hand mit „Build macOS too“ starten; dann die
+  Prüfliste im README am Ende von „Unter macOS“
+- [ ] **iPad** (sobald ein Runner frei ist): die Liste unter „Etappe 6: iPad“ oben
+
+**macOS und iOS wiederholen, wenn Runner frei sind.** Der Nutzer wartet den Januar ab; kein Lauf
+startet von selbst neu. Dann: `gh workflow run ub-ci.yml --ref feature/unfinished-business -f
+macos=true -f mac_runner=macos-15` und den Workflow `iOS` von Hand. Zu prüfen: der Exit-Code (nicht
+nur „completed“), dass „Check bundle“ durchläuft (Pfad `Contents/Resources`, Name des `.dmg`, Bash 3.2
+mit `check-package.sh`), seine Warnungen (Startskript ohne Ausführrecht, Bibliotheken außerhalb der
+App wie FLTK aus Homebrew), der Bau mit Apple-clang (pl_mpeg, `MpegVideo`), `mods/unfinished-business`
+in der IPA. Schlägt Apple-clang fehl, wird UB-Code hier behoben, JA2-Code auf `ios-port`. Läuft nach
+15 Minuten kein Runner, den Lauf mit `gh run cancel` abbrechen.
+
+**Fragen an den Nutzer** (neu aus Etappe 7, keine davon blockiert):
+
+- **`rust-version = "1.85.1"` in den `Cargo.toml`?** Clippy neuerer Rust-Versionen schlägt dann keine
+  let-chains mehr vor, die 1.85.1 der CI nicht kann. Eine JA2-Änderung, also zuerst `ios-port` (oder
+  Upstream).
+- **Launcher-Build mit `LOCAL_FLTK_LIB` reparieren?** Er linkt mit neuer CMake erst mit zusätzlichen
+  X11-Bibliotheken (siehe progress.md, „Desktop-Launcher“). Auch eine JA2-Änderung für `ios-port`.
+
+Die älteren Fragen bleiben offen: **Wahl JA2/UB auf dem iPad merken?**, **Spielstände nach Spiel
+kennzeichnen?**, **`Ja2.set` teilen?**, **Gesicht über dem Knopf „Load“ der Touch-Leiste** (siehe
+„Etappe 6: iPad“), **Zeile 0 des JA2-Abspanns** und der **Pull Request für `MakeCivHostile`** (der
+Nutzer: „nicht jetzt“, siehe „Etappe 5“).
+
+**Offene Punkte aus 7:**
+
+- Kein Gerät außer Linux hat die UB-Version gestartet; jede Prüfliste oben ist offen.
+- Windows ist nur mit mingw64 gebaut und nur unter wine getestet; MSVC baut der Fork nicht
+  (`appveyor.yml` läuft dort nicht). Ob echtes Windows mit POSIX-Löschsemantik (ab Windows 10 1903)
+  vom Fehler der VFS-Tests betroffen war, ist offen; die Korrektur ist überall richtig.
+- Rust-Code unter `#[cfg(windows)]` prüft clippy nicht (`lint` läuft nur für Linux).
+- Android: kein Android Lint in der CI; das Layout hat niemand gesehen.
+- macOS: „Check bundle“ ist nur mit nachgebildetem `hdiutil`/`otool` unter Linux geprüft.
 
 ## Zurückgestellt, nicht dringend
 

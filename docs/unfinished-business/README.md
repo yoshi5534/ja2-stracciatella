@@ -10,8 +10,12 @@ Patch-Tabelle ist erledigt oder mit Grund weggelassen. Etappe 6 (iPad) ist umges
 abgenommen: Die iPad-Version des UB-Branchs fragt mit `Data-UB` neben `Data` beim Start, ob JA2 oder
 UB laufen soll, ein Neustart mit geladenem Spielstand klappt in beiden Spielen, und die UB-eigenen
 Bildschirme sind in den Selbsttests allein per Tipp geprüft (siehe [Auf dem iPad](#auf-dem-ipad)).
-Die IPA baut die CI, sobald ein macOS-Runner frei ist. Weiter geht es mit dem Durchspielen (5h) und
-der Prüfung auf dem iPad durch den Nutzer.**
+Die IPA baut die CI, sobald ein macOS-Runner frei ist. Etappe 7 (alle Plattformen) ist umgesetzt:
+Im Launcher wählt man auf Linux, Windows und macOS „Game: Unfinished Business“ und den UB-Ordner,
+auf Android im Android-Launcher ebenso, ohne `ja2.json` von Hand zu ändern. Die CI des UB-Branchs
+baut Linux, Windows (mingw64, Tests unter wine) und Android (Debug-APK, JUnit-Tests); macOS und iOS
+warten auf einen macOS-Runner (siehe [Plattformen](#plattformen)). Weiter geht es mit dem
+Durchspielen (5h) und der Prüfung auf den Geräten durch den Nutzer.**
 Ein neues Spiel startet, der angeheuerte Trupp landet in H7, und man kann speichern und laden. Die
 Strategiekarte zeigt die Welt von UB: 15 Sektoren an der Oberfläche und acht im Untergrund. In jedem
 stehen die Gegner aus dem UB-Code, und kein Ereignis aus Arulco tritt mehr auf. Einkommen, Miliz,
@@ -45,6 +49,19 @@ die letzten Regeln von UB: Moral, Tarnung, Moral der KI, Steine werfende Zivilis
 Kinder und mit ihren Zitaten von UB, der Abgang ohne Fenster, der Ton des Ventilators, Hauptmenü,
 Symbol des Kraftwerks und Ladebilder der Treppen. Was fehlt und welche Grenzen bekannt sind, steht in [progress.md](progress.md). Wie es weitergeht, steht in
 [naechste-schritte.md](naechste-schritte.md).
+
+## Plattformen
+
+| Plattform | Anleitung | Stand |
+|---|---|---|
+| Linux | [Einrichten](#einrichten), [Starten](#starten) | vollständig; Unit-, Rust- und Selbsttests mit den Originaldaten laufen ohne Fenster |
+| Windows | [Unter Windows](#unter-windows) | ZIP aus der CI (mingw64); `ja2.exe -unittests` (363 von 363) und `cargo test` grün unter wine; auf echtem Windows nicht gespielt, MSVC nicht gebaut |
+| macOS | [Unter macOS](#unter-macos) | vorbereitet (Job `mac`, Prüfung des Bundles), nie gelaufen: GitHub gibt dem Fork seit dem 23. Dezember 2026 keinen macOS-Runner |
+| Android | [Auf Android](#auf-android) | Debug-APK aus der CI, JUnit-Tests des Launchers grün, Wahl JA2/UB im Launcher; die Oberfläche lief noch auf keinem Gerät |
+| iPad (iOS) | [Auf dem iPad](#auf-dem-ipad) | Etappe 6 fertig, Startfrage JA2/UB; nie auf einem Gerät, die IPA wartet wie macOS auf einen Runner |
+
+Selbsttests mit den Originaldaten laufen nur unter Linux. Auf den anderen Plattformen prüft die
+Liste am Ende ihres Abschnitts, was nur auf dem Gerät geht.
 
 ## Benötigte Daten
 
@@ -176,10 +193,16 @@ Windows-Version damit noch nicht, das prüft die Liste am Ende dieses Abschnitts
      tools/ub-convert-videos.sh "/mnt/c/Games/Unfinished Business/Data"
      ```
 
-   - **Git for Windows (Git Bash):** `ffmpeg` (ein Build mit Bink-Decoder, etwa von ffmpeg.org)
-     und `python3` installieren und in den `PATH` legen, dann in der Git Bash
-     `tools/ub-convert-videos.sh "/c/Games/Unfinished Business/Data"`. Liegt ffmpeg nicht im
-     `PATH`, nennt `FFMPEG=/c/pfad/zu/ffmpeg.exe` das Programm.
+   - **Git for Windows (Git Bash, nicht ausprobiert):** `ffmpeg` mit Bink-Decoder und `python3`
+     installieren und in den `PATH` legen, dann in der Git Bash
+     `tools/ub-convert-videos.sh "/c/Games/Unfinished Business/Data"`. ffmpeg.org selbst bietet für
+     Windows keine Programme an, sondern verweist auf Builds Dritter (etwa gyan.dev oder BtbN). Ob
+     ein Build Bink liest, zeigt `ffmpeg -decoders`; das Skript prüft es selbst und bricht sonst
+     mit einer Meldung ab. Liegt ffmpeg nicht im `PATH`, nennt
+     `FFMPEG=/c/pfad/zu/ffmpeg.exe` das Programm. Das Skript ruft `python3` auf; der Installer von
+     python.org legt nur `python.exe` und den Starter `py` an. Ein `python3` gibt es dann etwa mit
+     einer Datei `python3` im `PATH`, die `exec py -3 "$@"` aufruft (`alias` reicht nicht, das Skript
+     läuft in einer eigenen Bash). Wer das vermeiden will, nimmt WSL.
    - **Anderer Rechner:** Den UB-Ordner (oder nur `INTRO.SLF`) an einen Linux- oder Mac-Rechner
      kopieren, dort mit `--out /pfad/zu/ausgabe` umwandeln und den Ordner `intro` mit
      `intro.mpg` und `missileending.mpg` zurück in den UB-Datenordner kopieren.
@@ -952,6 +975,20 @@ fehlendes ffmpeg, ffmpeg ohne Bink-Decoder und falsche Argumente geben eine Meld
 Fehlercode. Exit-Code 0 heißt bestanden, 1 fehlgeschlagen, 77 ffmpeg, ffprobe, python3 oder der
 Bink-Decoder fehlen.
 
+### Unit-Tests
+
+```sh
+$BUILD/ja2 -unittests
+GTEST_FILTER='UB*' $BUILD/ja2 -unittests
+```
+
+Braucht keine Spieldaten (Tests, die Originaldaten brauchen, überspringen sich). Den Filter nimmt
+das Spiel nur über die Umgebungsvariable `GTEST_FILTER`, nicht als `--gtest_filter`. Zu UB gehören
+unter anderem `UBLauncher.*` (Spielwahl im Launcher: Mod-Liste beim Wechsel JA2/UB, Prüfung des
+UB-Ordners, Speichern der Einstellungen), `UBStartup.*` (Startfrage auf dem iPad) und `MpegVideo*`.
+Dazu kommen `cargo test --workspace` im Ordner `rust` und die JUnit-Tests des Android-Launchers
+(`UnfinishedBusinessTest`, `Ja2JsonFileTest`), die nur in der CI laufen.
+
 ### Test der Paketprüfung
 
 ```sh
@@ -980,7 +1017,7 @@ bisher nur für `master`, `nightly`, Tags und Pull Requests.
 | `Linux mingw64` | ubuntu-24.04 | Build für Windows mit mingw64, ZIP; danach mit wine `ja2.exe -unittests` und `cargo test --target x86_64-pc-windows-gnu` (`WINEPATH` zeigt auf `SDL3.dll` und die mingw-Laufzeit) |
 | `Android` | ubuntu-22.04 | APK (Debug, ohne Signaturschlüssel), danach die JUnit-Tests des Launchers (`testDebugUnitTest`, Zahl der Tests je Klasse im Schritt „Kotlin unit test summary“, Bericht als Artefakt bei Fehler) |
 | `lint` | ubuntu-latest | Selbsttest `check-package`, `cargo fmt --check` und `cargo clippy --all-targets --all-features -- -D warnings` |
-| `mac` | wählbar | nur von Hand mit `macos` an, Runner über `mac_runner` (`macos-15`, `macos-15-intel`, `macos-latest`, `macos-14`); Build, Tests, `.dmg`; danach hängt „Check bundle“ das `.dmg` ein (`hdiutil attach -nobrowse -readonly`), prüft `JA2 Stracciatella.app/Contents/Resources` mit `tools/check-package.sh` und warnt bei Bibliotheken außerhalb von macOS und dem Bundle (`otool -L`) |
+| `mac` | wählbar | nur von Hand mit `macos` an, Runner über `mac_runner` (`macos-15`, `macos-15-intel`, `macos-latest`, `macos-14`); Build, Tests, `.dmg`; danach hängt „Check bundle“ das `.dmg` ein (`hdiutil attach -nobrowse -readonly`), prüft `JA2 Stracciatella.app/Contents/Resources` mit `tools/check-package.sh` und warnt bei Bibliotheken außerhalb von macOS und dem Bundle (`otool -L`; Bibliotheken über `@rpath/`, `@executable_path/` und `@loader_path/` müssen als Datei in der App liegen) und bei einem Startskript ohne Ausführrecht |
 
 Build und Tests übernehmen die unveränderten Skripte `.ci/ci-setup.sh` und `.ci/ci-build.sh`.
 Danach prüft `tools/check-package.sh` jedes Paket (AppImage, ZIP, APK, im Job `mac` das eingehängte Bundle): Die Mod

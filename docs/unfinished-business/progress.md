@@ -1,9 +1,10 @@
 # Unfinished Business: Fortschritt
 
-Stand: Etappe 6 (iPad), Dezember 2026. Die Etappen 3 und 4 und die Teile 5a bis 5g sind
-abgeschlossen, jede Zeile der Patch-Tabelle ist erledigt oder mit Grund weggelassen. Etappe 6 ist
-umgesetzt und unter Linux abgenommen. Als Nächstes spielt der Nutzer durch (5h) und prüft die
-iPad-Version auf dem Gerät. Anleitung: [README.md](README.md).
+Stand: Etappe 7 (alle Plattformen), Dezember 2026. Die Etappen 3 und 4 und die Teile 5a bis 5g sind
+abgeschlossen, jede Zeile der Patch-Tabelle ist erledigt oder mit Grund weggelassen. Etappe 6 (iPad)
+und Etappe 7 (alle Plattformen) sind umgesetzt und unter Linux und in der CI abgenommen. Als Nächstes
+spielt der Nutzer durch (5h) und prüft die anderen Plattformen auf den Geräten. Anleitung:
+[README.md](README.md).
 
 ## Bekannte Grenzen
 
@@ -91,6 +92,17 @@ iPad-Version auf dem Gerät. Anleitung: [README.md](README.md).
 - Mit UB sperrt die Touch-Leiste „Save“ und „Load“, solange das Ende läuft (UB-Änderung an JA2-Code,
   nur im UB-Branch).
 
+**Plattformen** (siehe „Etappe 7: alle Plattformen“)
+- Selbsttests mit Originaldaten laufen nur unter Linux. Windows, macOS und Android haben keine.
+- Windows: nur mingw64 gebaut, MSVC nicht (`appveyor.yml` läuft im Fork nicht). Getestet nur unter
+  wine in der CI (Unit- und Rust-Tests), auf echtem Windows nie gespielt.
+- macOS: Job `mac` und „Check bundle“ sind vorbereitet, aber nie gelaufen; GitHub gibt dem Fork seit
+  dem 23. Dezember 2026 keinen macOS-Runner. Ob Bau, Bundle und Start gehen, ist offen.
+- Android: nur ein Debug-APK (kein signiertes Release-APK); die Oberfläche des Launchers lief auf
+  keinem Gerät, Android Lint läuft in der CI nicht.
+- iOS: wie in Etappe 6 nie auf einem Gerät und ohne Lauf der CI (derselbe Runner fehlt).
+- Rust-Code unter `#[cfg(windows)]` prüft clippy nicht (`lint` läuft nur für Linux).
+
 **Offene Frage**
 - Kehrt der Trupp in UB nach H9 zurück, ersetzt das Spiel regelmäßig einen der 20 Elitesoldaten
   durch einen neuen. JA2 bringt alle 20 zurück. Gesehen nur mit UB, im Selbsttest `strength`.
@@ -126,11 +138,20 @@ iPad-Version auf dem Gerät. Anleitung: [README.md](README.md).
   Aufräumen nicht freigab. Das Spiel las danach freigegebenen Speicher (`RenderTopmostFlashingItems`,
   Assert in `GetWorldItem`), auch einen Sektor später. Jetzt ein Platz je Haufen, sein Rückruf bleibt.
   Test: `flashitems`.
-- VFS-Tests unter Windows (seit Etappe 7, e3335ac92 und acc30320b, nur Testcode, noch nicht in
-  `ios-port`): `tests/test_vfs.rs` löschte den Temp-Ordner, während der `Vfs` und eine daraus
+- VFS-Tests unter Windows (seit Etappe 7, e3335ac92 und acc30320b, nur Testcode, in `ios-port` als
+  5281f7585 und eef8e13be): `tests/test_vfs.rs` löschte den Temp-Ordner, während der `Vfs` und eine daraus
   geöffnete Datei die SLFs darin offen hielten. Unter wine scheiterten so 8 von 9 Tests mit
   „Directory is not empty“. Jetzt schließen die Tests erst VFS und Datei. Test: `cargo test` unter
   wine in `ub-ci.yml`.
+- Der Android-Launcher verlor beim Speichern jeden Schlüssel von `ja2.json`, den er nicht kennt
+  (etwa `mods`, `fullscreen`, `brightness`), und zeigte einen Fehler des Spiels nur kurz als `Toast`
+  (seit Etappe 7, cf6a2c6ef, in `ios-port` als 88523f154): Jetzt ergänzt er die vorhandene Datei
+  (`Ja2JsonFile.merge`) und zeigt den Fehler in einem Dialog. Dazu liest er `ja2.json` mit
+  unbekannten Schlüsseln (d57d18669, in `ios-port` als 46bff8cca); vorher fiel er bei einer solchen
+  Datei, auch einer von Hand oder vom Spiel geschriebenen, auf seine Standardwerte zurück und vergaß
+  den Spielordner. Und er liest Kommentare (`//`, `#`, `/* */`, wie das Spiel mit json_comments;
+  9dc8b1692, in `ios-port` als 77066136c), sonst verlor das Ergänzen bei einer Datei mit Kommentaren
+  alle fremden Schlüssel. Nur in der CI geprüft (`Ja2JsonFileTest`, kein Android-SDK lokal).
 - Absturz beim Handeln vor einem Gefecht: Kommen Gegner in den geladenen Sektor, warnt ein Söldner,
   danach erscheint die Gefechtsvorschau. Das Spiel ist dann pausiert, die Söldner bewegen sich aber
   weiter. Hat der Spieler gerade einem Händler etwas zum Geben gereicht, öffnete sich das
@@ -369,6 +390,194 @@ Bekannte Grenzen:
   Händler von UB kamen in 4e.
 - **Hand Cannon:** Dass die gestoppte Kugel auf das Feld des Ziels fällt, und die Bewertung der
   Leuchtgranate durch die KI (PATCH159) prüft kein Test, nur das Lesen des Codes.
+
+## Etappe 7: alle Plattformen
+
+Ziel des Nutzers: die ganze Kampagne auf allen Plattformen spielen
+([Plan](../superpowers/plans/2026-12-24-unfinished-business-stage-7.md), c60db8161..4d1a4029d, der
+Merge von `ios-port` 8f2638375 und der Commit mit diesem Absatz). Auf dem Desktop wählt der Spieler im
+Launcher „Unfinished Business“ und den UB-Ordner, auf Android im Android-Launcher; `ja2.json` muss
+niemand mehr von Hand ändern. Der Spielcode bekam keine Plattformweiche: VFS, Videos aus dem Speicher
+(`pl_mpeg`), Touch-Code und die Mod in `assets/mods` waren schon plattformneutral. Kein neuer
+Schlüssel, kein neuer Zustand: `UB::STATE_VERSION` bleibt 15, die Mod 0.15.0 (`git diff 304eb1266 --
+src/game` zeigt keinen neuen Schlüssel unter `ub.`, `migration` ist grün).
+
+**Stand je Plattform** (Prüfstufen aus dem Plan, erreichter Stand):
+
+| Plattform | Lokal | CI (`ub-ci.yml`) | Nur auf dem Gerät (Nutzer) |
+|---|---|---|---|
+| Linux | Build mit gcc 16 und clang 22, Unit-, Rust- und Selbsttests mit und ohne UB, Touch-Läufe, Launcher-Build (`LOCAL_FLTK_LIB`) mit `-help`: alles grün | ubuntu-22.04 (gcc 10, Rust 1.85.1): Build, Unit-Tests, `cargo test`, `ja2-launcher -help`, AppImage geprüft; `lint` mit `fmt` und `clippy`: grün | Launcher bedienen (offen), Kampagne spielen (5h) |
+| Windows | nichts (kein mingw, kein wine, Entscheidung des Nutzers) | mingw64-Build, `ja2.exe -unittests` 363/363 und `cargo test` unter wine, ZIP geprüft: grün | alles offen: ZIP, Launcher, UB wählen, spielen, Videos |
+| macOS | clang-22-Syntaxprüfung der geänderten Dateien: ohne Befund | Job `mac` mit „Check bundle“ vorbereitet, nie gelaufen (kein Runner) | alles offen |
+| Android | nichts (kein SDK/NDK) | Debug-APK (4 ABIs), JUnit-Tests des Launchers, APK geprüft: grün | alles offen: `adb install`, Daten, UB wählen, Touch |
+| iOS | wie Etappe 6 | `ios.yml` von Hand, kein Runner | wie Etappe 6, offen |
+
+Selbsttests mit den Originaldaten laufen nur unter Linux. Die Prüflisten für die Geräte stehen im
+README am Ende von „Unter Windows“, „Unter macOS“ und „Auf Android“.
+
+**Desktop-Launcher** (91b74b198, 11621e537; Entscheidungen 3 und 4 des Plans). Die Liste der Mods
+bleibt die einzige Quelle für `mods` in `ja2.json`. Neu sind auf dem Reiter „Play“ die Auswahl
+„Game:“ (Jagged Alliance 2 / Unfinished Business) und auf dem Reiter „Data“ der UB-Ordner mit
+Dateiauswahl (leer: `Data-UB` neben `Data`). Die Regeln sind reine Funktionen in
+`UB_Launcher.{h,cc}` (`UB::CampaignOfMods`, `UB::ModsForCampaign`, `UB::FindUBDataProblem`), die der
+Spielbau mit Unit-Tests (`UBLauncher.*`, 11) und der Launcher übersetzen. „Unfinished Business“ setzt
+die Mod an den Anfang der Liste (niedrigste Priorität), wenn sie fehlt, und lässt die Liste sonst,
+wie sie ist; „Jagged Alliance 2“ entfernt jedes Vorkommen, andere Mods behalten ihre Reihenfolge.
+Ändert der Spieler die Mod-Liste, folgt „Game:“. Fehlt bei gewähltem UB der Ordner oder darin
+`MAPS.SLF`, warnt der Launcher vor dem Start und nennt den Ordner: „Continue | Stop“, „Stop“ ist der
+Eingabe-Knopf, Enter, Esc und Schließen brechen ab, nur „Continue“ startet (Abweichung von den
+Knopf-Indizes des Plans, FLTK `fl_choice`). Dieselbe Prüfung gilt beim Start des Karteneditors mit
+UB. Der Wert heißt `UBDataProblem::NoProblem` statt `None` (X11-Makro). Nicht vorhandene Mods (rot in
+der Liste) werden beim Wechsel mitgeführt. Das Spiel selbst fragt auf dem Desktop nie, ohne Launcher
+entscheidet `ja2.json` wie bisher.
+
+`unfinished_business_dir` steht in `ja2.json` nur noch, wenn es gesetzt ist (`skip_serializing_if`);
+vorher schrieb jedes Speichern des Launchers `"unfinished_business_dir": ""` auch in die `ja2.json` von
+reinem JA2. Grenze von JA2, nicht geändert: Der Desktop-Launcher schreibt nur Schlüssel, die
+`EngineOptions` kennt; alle bekannten (auch `mods`, `debug`, `save_game_dir`,
+`unfinished_business_dir`) überstehen das Speichern, `brightness` setzt er wie immer auf -1. Test
+`UBLauncher.LauncherSettingsRoundTrip`. `ja2 -unittests` nimmt den Filter nur über `GTEST_FILTER`,
+nicht als `--gtest_filter` (der Plan schrieb das falsch).
+
+Lokaler Launcher-Build mit `LOCAL_FLTK_LIB=ON` linkt erst mit
+`-DCMAKE_CXX_STANDARD_LIBRARIES="-lSM -lICE -lX11 -lXext -lfontconfig -lm"`:
+`dependencies/lib-fltk/CMakeLists.txt` liest `IMPORTED_LINK_INTERFACE_LIBRARIES_RELWITHDEBINFO`, das
+der FLTK-Export mit neuer CMake nicht mehr setzt. Betrifft JA2 genauso, nur mit `LOCAL_FLTK_LIB`; die
+CI nimmt `libfltk1.3-dev`. Nicht geändert, Kandidat für `ios-port`.
+
+**Windows** (c635bc5d5, ee50a6a01, 1b1641602; Entscheidung 5). Job `Linux mingw64` installiert nach
+dem Build `wine` und `wine64` (ubuntu-24.04, wine 9), setzt `WINEPATH` auf `SDL3.dll` aus
+`dependencies/lib-SDL3-*-mingw` und die mingw-Laufzeit (nichts kopiert), `WINEDEBUG=-all`,
+`WINEDLLOVERRIDES=mscoree,mshtml=` (keine Nachfrage nach Mono/Gecko), ohne Xvfb. Unter wine laufen
+`ja2.exe -unittests` (363/363, keiner übersprungen, darunter 170 `UB*`) und `cargo test --workspace
+--target x86_64-pc-windows-gnu` (stracciatella 92 und 1 ignoriert wie unter Linux, test_unicode 8,
+test_vfs 9, stracciatella_c_api 18; Doc-Tests laufen beim Cross-Target nicht). Ausnahmen unter wine,
+mit Grund: `ja2-launcher.exe -help` läuft nicht (nicht verlangt, der Launcher ist in der Linux-CI
+geprüft); keine Selbsttests (keine Originaldaten in der CI). Keine Plattformweiche nötig: keine
+Fehler in Pfaden, Schreibung, Dateinamen der UB-Daten oder `pl_mpeg`. Neuer Test
+`unfinished_business_dir_windows_path_is_found` (`#[cfg(windows)]`, Backslash-Pfad mit Leerzeichen
+aus `ja2.json`, dazu `dAtA-uB` neben dem Spielordner). Der UB-Test `ub_data_dir_ignores_case` erwartete
+die Schreibung auf der Platte; NTFS findet `Data-UB` wie geschrieben und behält diese Schreibung. Das
+Spiel fand den Ordner, nur der Test war Linux-eigen und vergleicht unter Windows jetzt ohne
+Groß-/Kleinschreibung (ee50a6a01). Das ZIP heißt `…_win-mingw64-cross.zip` und enthält `ja2.exe`,
+`ja2-launcher.exe`, `SDL3.dll`, `libstdc++-6.dll`, `libgcc_s_seh-1.dll` und `mods` (keine
+`libwinpthread-1.dll`, Thread-Modell win32). `ja2.log` liegt unter Windows in `%TEMP%`, nicht im
+Ordner `JA2` wie im Plan vermutet (`Logger::get_log_file_path` nimmt `std::env::temp_dir()` außer auf
+iOS und Android); `ja2.json` und `SavedGames` liegen in `%APPDATA%\JA2`. Das Videoskript bleibt ein
+Bash-Skript (Entscheidung des Nutzers: kein Umwandler für Windows); das README nennt WSL, Git Bash
+(nicht ausprobiert, `python3` gibt es dort erst mit einem kleinen Starter) und einen anderen Rechner.
+
+**Android** (54a0d5626, 28aab1ac6, d0e0e0fc7; Entscheidung 6). Der Android-Launcher entscheidet, das
+Spiel fragt auf Android nicht (Entscheidung des Nutzers). Dieselben Regeln wie auf dem Desktop
+stehen in `UnfinishedBusiness.kt` (`campaignOf`, `modsFor`, `dataDir`, `hasMapsSlf`, `showChoice`;
+Mod-ID ohne Groß-/Kleinschreibung) mit JUnit-Tests (`UnfinishedBusinessTest`). Der Reiter „Data“ hat
+unter dem Spielordner den Abschnitt „Unfinished Business“: den UB-Ordner (sobald ein Spielordner
+gesetzt ist, auch ohne UB-Daten), „Choose“ und „Use Data-UB“ (schreibt `""`, das das Spiel als nicht
+gesetzt liest). Die Auswahl des Spiels erscheint, wenn ein UB-Ordner gefunden wird oder die Mod beim
+Laden in `ja2.json` stand, und bleibt sichtbar, solange UB gewählt ist; so führt immer ein Weg zurück
+zu JA2. Fehlt bei gewähltem UB der Ordner oder `MAPS.SLF`, warnt der Launcher mit dem geprüften
+Ordner („Cancel“ als positiver Knopf, „Continue“ startet, wie `checkForDataDir`). Abweichung vom
+Plan: Ist `unfinished_business_dir` gesetzt, aber kein Ordner, gilt der UB-Ordner als nicht gefunden
+und `Data-UB` wird nicht versucht, wie im Spiel (`EngineOptions::unfinished_business_data_dir`); sonst
+sagte der Launcher „gefunden“, und das Spiel bräche ab. Test `dataDirOptionThatIsNoFolderIsMissing`.
+`mods` bleibt leer (`null`), solange `ja2.json` keine Mods hat und kein Spiel gewählt wurde: Der
+Launcher von reinem JA2 schreibt dann kein `"mods": []` dazu. Touch, Videos und Mod brauchen keinen
+Android-Code (die Mod liegt als `assets/mods/unfinished-business` im APK). Das APK ist ein Debug-APK
+(Entscheidung des Nutzers: kein signiertes Release-APK). Android Lint läuft in der CI nicht, nur
+`assembleDebug` und `testDebugUnitTest`. Die Fehlerprüfung nach dem Start fängt wie bisher nur den
+direkten Weg zum Spiel, nicht die Wege über die Knöpfe „Continue“ der Dialoge (JA2, unverändert).
+Lokal gibt es weder SDK noch Emulator: Das Layout hat niemand gesehen.
+
+**macOS und clang** (4d1a4029d; Entscheidung 7). Kein mac-eigener Code: derselbe Launcher (FLTK aus
+Homebrew), das Bundle enthält `mods`. Job `mac` (nur von Hand mit `macos` an) hängt nach dem Build
+das `.dmg` ein (`hdiutil attach -nobrowse -readonly`, Aushängen per `trap`), prüft `JA2
+Stracciatella.app`, das Startskript `Contents/MacOS/JA2 Stracciatella`, `ja2` und `ja2-launcher` unter
+`Contents/Resources` und diesen Ordner mit `tools/check-package.sh`. Seit Etappe 7 (Abnahme) warnt er
+nur, wenn das Startskript kein Ausführrecht hat (`ja2-startup.sh` ist in git `100644`; ob CPack `+x`
+setzt, ist ungeprüft), und scheitert nur, wenn es fehlt. `otool -L` von `ja2` und `ja2-launcher` warnt
+bei jeder Bibliothek außerhalb von `/usr/lib` und `/System`, die nicht als Datei in der App liegt:
+`@executable_path/` und `@loader_path/` werden zum Ordner des Programms aufgelöst, `@rpath/` über die
+`LC_RPATH`-Einträge aus `otool -l` (etwa `@executable_path/../Frameworks`); ein Eintrag außerhalb
+der App (etwa `/opt/homebrew/lib`) zählt nicht. FLTK aus Homebrew führt zu dieser Warnung; dann
+startet der Launcher nur auf einem Mac mit `brew install fltk@1.3`. Reines JA2 linkt genauso, daher
+nur eine Warnung. Geprüft nur unter Linux mit nachgebildetem `hdiutil` und `otool` (gutes Bundle,
+Startskript ohne Ausführrecht, fehlendes Startskript, `@rpath` innerhalb, außerhalb und ohne
+`LC_RPATH`, Homebrew-Pfad), auf macOS nie gelaufen. Ungeprüft auf dem Runner: der Bau mit
+Apple-clang, der Pfad `Contents/Resources`, der Name des `.dmg` (`…_arm64.dmg` bzw. `…_x86_64.dmg`),
+die Bash 3.2 von macOS mit `check-package.sh`, der Start der App (Gatekeeper, FLTK). `.ci/ci-setup.sh`
+installiert für `mac` auch `google-cloud-sdk`, obwohl `ub-ci` nichts hochlädt (kostet Minuten, die
+`.ci`-Skripte bleiben unverändert).
+
+clang-22 (lokal, `-fsyntax-only -Werror=narrowing -Wshorten-64-to-32`, Befehle aus
+`compile_commands.json`, Header mit den Flags ihrer `.cc`) über die 7 seit 304eb1266 geänderten
+Dateien (`UB_Launcher.{h,cc}`, `UB_Launcher_unittest.cc`, `src/launcher/{Launcher,StracciatellaLauncher}.{h,cc}`):
+ohne Befund. Über alle 315 `.cc`/`.h`, die der UB-Branch gegenüber `ios-port` ändert: kein
+Narrowing-Fehler, 42 Warnungen `-Wshorten-64-to-32` in 17 Dateien. 4 davon in UB-Zeilen, behoben
+(`static_cast`: `SDL_GetTicks()` ist in SDL3 `Uint64` in `SelfTest_EndGame.cc` und `SelfTest_Game.cc`,
+`std::count_if` gibt `ptrdiff_t` in `SelfTest_PowerPlant.cc` und `UB_MainQuest.cc`). Die übrigen 38
+sind JA2-Code (`Strategic_AI.cc` 24, `Cinematics.cc` 3, `SaveLoadScreen.cc`, `Strategic_Mines.cc`,
+`Interface_Dialogue.cc` je 2, `DefaultContentManager.cc`, `GameInitOptionsScreen.cc`,
+`Creature_Spreading.cc`, `Message.cc`, `sgp/Timer.h` je 1), nur Warnungen, `-Wshorten-64-to-32` ist
+auf keiner Plattform an; nicht geändert, nichts für `ios-port`. `pl_mpeg.c` mit `clang-22 -Wall -Wextra
+-Wshorten-64-to-32` ohne Fehler, 2 Warnungen in `pl_mpeg.h` (Fremdcode), `MpegVideo.cc` und sein Test
+ohne Befund. Damit ist die Grenze „iOS: pl_mpeg mit clang“ aus Etappe 3d für clang unter Linux
+erledigt; mit dem iOS-SDK (Apple-clang, `-target arm64-apple-ios`) bleibt nur die CI. Ein Linux-Build
+mit clang 22 baut ohne Warnung in JA2- oder UB-Code (nur zwei in Fremdcode: lua `lundump.c`
+`-Wstring-plus-int`, gtest `-Wcharacter-conversion`).
+
+**CI** (c60db8161, b715ebf23, 22bb08bda, caf4b6c54, 3330469f7). Eigener Workflow
+`.github/workflows/ub-ci.yml`, nur auf dem UB-Branch; `github-ci.yml` und die `.ci`-Skripte bleiben
+unverändert, so gibt es beim Merge von `ios-port` keine Konflikte. Jobs und Auslöser stehen im README
+unter „CI“. Abweichungen von `github-ci.yml`, jede wegen eines Fehlschlags:
+
+- setup-sdl cacht den SDL-Build nur nach OS und Architektur; der Cache von `master` stammt von
+  ubuntu-24.04 (glibc 2.39) und linkt auf ubuntu-22.04 nicht. Behoben mit `discriminator:
+  ub-<runner>`. Upstream hat das mit Linux auf ubuntu-24.04 gelöst (PR #2598); `github-ci.yml` auf
+  `ios-port` bekommt die Lösung mit dem nächsten Merge von `master`.
+- Die Adoptium-API (Temurin) war am 24. Dezember 2026 offline (Sicherheitsvorfall); Android nimmt
+  JDK 18 von Zulu. `github-ci.yml` hat dasselbe Problem, solange die API offline ist.
+- sccache 0.5.4: Ohne Cache brachen die ersten Compiler des Android-Builds beim gemeinsamen Start des
+  Servers ab; der Server startet jetzt vorher (`SCCACHE_IDLE_TIMEOUT=0`).
+- Linux baut wie `github-ci.yml` mit gcc 10 (`TARGET_GCC_MAJOR_VERSION: 10`), nicht gcc 11 wie im
+  Plan vermutet.
+
+`lint` prüft mit Rust 1.85.1 (`min-rust-version`). Lokal gibt es nur Rust 1.100: `cargo fmt` ist dort
+grün, `cargo clippy` meldet 14 Fehler fast nur in JA2-Code (`collapsible_if` mit let-chains, die
+1.85.1 nicht kann, `cmp_owned`, `needless_borrow`, `question_mark`, `identity_op`), mit 1.85.1 in der
+CI grün. Ein `rust-version = "1.85.1"` in den `Cargo.toml` schaltete die let-chain-Vorschläge ab, wäre
+aber eine JA2-Änderung (Vorschlag für `ios-port` oder Upstream). clippy 1.85.1 fand einen Fehler in
+UB-Testcode (`field_reassign_with_default` in `ja2_json.rs`, b715ebf23). Grenze: Rust-Code unter
+`#[cfg(windows)]` (der Test `unfinished_business_dir_windows_path_is_found`) prüft clippy nicht, weil
+`lint` nur für Linux läuft; unter wine wird er übersetzt und ausgeführt, aber nicht gelintet.
+
+**Paketprüfung** (Entscheidung 8, `tools/check-package.sh`, Test `check-package` in
+`tools/selftest.sh`, im Job `lint`). Die Prüfung scheitert ohne `mods/unfinished-business/manifest.json`,
+bei einer Datei in der Mod, die nicht auf `.json` oder `.lua` endet, und bei Originaldaten: `.bik`,
+`.smk`, `intro.mpg`, `missileending.mpg`, alles in einem Ordner `Data-UB`, eine `.slf` außer
+`editor.slf` (bauen Release-Builds) und `empty.slf` (Testdaten). Namen ohne Groß-/Kleinschreibung.
+Läuft mit der Bash 3.2 von macOS (nur gelesen, keine Bash 3.2 lokal). Seit der Abnahme entfernt sie
+die Leerzeichen, mit denen `wc` von BSD (macOS) die Zahl der Dateien auffüllt. AppImage, ZIP und APK
+der CI sind in Ordnung, das Bundle von macOS ist ungeprüft (kein Lauf).
+
+**Behebungen im UB-Code:** `ub_data_dir_ignores_case` unter Windows (ee50a6a01), clippy in
+`ja2_json.rs` (b715ebf23), 4 Warnungen `-Wshorten-64-to-32` in UB-Zeilen (4d1a4029d). JA2-Fehler unter
+„Fehler von JA2, hier behoben“ (oben in den Grenzen).
+
+**Abnahme** (466f0420e und der Commit mit diesem Absatz). Lokal unter Linux: voller Build mit gcc 16
+ohne neue Warnung (die eine in `Quest_Debug_System.cc` ist älter), `ja2 -unittests` 363/363,
+`cargo test --workspace` 128 bestanden und 1 ignoriert, `cargo fmt --check` grün. Jede seit 304eb1266
+geänderte `.cc` (8) übersetzt mit gcc und mit clang 22 mit `-fsyntax-only -Werror=narrowing` ohne
+Befund (die Launcher-Dateien mit den Befehlen des Launcher-Builds). `ja2-launcher -help` (Build mit
+`LOCAL_FLTK_LIB`) endet mit 0. Alle Selbsttests aus der Liste im README: 76 mit UB (darunter
+`restart`, `ub-data-missing`, `ending-missing`, `helicrash`, `migration`), 49 mit `-` (darunter `load`
+mit einem vorhandenen JA2-Spielstand, `ub-data-missing` und `check-package`) und die 13 Touch-Läufe
+(darunter `restart`), alle bestanden ohne Wiederholung, auch `firstbattle` mit und ohne UB. In der
+CI: UB CI 51717132861 auf 466f0420e grün: `Linux` (363 Unit-Tests, `cargo test`, AppImage in Ordnung),
+`Linux mingw64` (unter wine 363/363 und `cargo test`, ZIP in Ordnung), `Android` (JUnit 21/21:
+`UnfinishedBusinessTest` 13, `Ja2JsonFileTest` 8; APK in Ordnung), `lint` (`check-package`, `fmt`,
+`clippy` mit 1.85.1). `mac` übersprungen und `ios.yml` nicht gestartet: Nach Task 5 wurde kein
+Versuch gemacht, weil der Fork seit dem 23. Dezember 2026 keine macOS-Runner bekommt (Entscheidung
+des Nutzers: auf Januar warten, kein Lauf von selbst).
 
 ## Etappe 6: iPad
 

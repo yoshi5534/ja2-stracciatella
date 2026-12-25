@@ -34,8 +34,9 @@ Spielerlebnis der Originalkampagne, nicht Bit-Gleichheit mit `JA2UB.exe`. **[Vor
   funktioniert. **[Vorschlag]**
 - Andere Sprachen als Englisch. Die vorhandenen UB- und JA2-Daten sind englisch.
   **[Vorschlag]**
-- Android und Windows werden nicht getestet, dürfen aber nicht absichtlich kaputtgehen.
-  **[Vorschlag]**
+- ~~Android und Windows werden nicht getestet, dürfen aber nicht absichtlich kaputtgehen.~~
+  **[Vorschlag]** Ersetzt durch Etappe 7: Ziel des Nutzers ist, das komplette Spiel auf allen
+  Plattformen zu spielen.
 
 ## Was es nicht werden darf
 
@@ -188,6 +189,7 @@ Jede Etappe bekommt einen eigenen Plan und endet mit einem prüfbaren Ergebnis.
 | 4 | Söldner, Anheuern, Waffen, Gegenstände, Händler | Alles UB-Inventar verfügbar ist und die UB-Regeln fürs Anheuern gelten. |
 | 5 | Dialoge, Begleiter, Nebenquests, offene Priorität-2-Einträge | Ziele 1 und 2 erfüllt sind und yoshi5534 die Kampagne unter Linux durchgespielt hat. |
 | 6 | iPad | UB auf dem iPad startet, ein Neustart mit geladenem Spielstand klappt und JA2 daneben weiter funktioniert. |
+| 7 | Alle Plattformen: Linux, Windows, macOS (Desktop), Android, iOS | Auf dem Desktop und auf Android lässt sich UB im Launcher wählen, ohne `ja2.json` von Hand zu ändern; die CI des UB-Branchs baut und testet Linux, Windows (mingw64) und Android, macOS auf Anfrage; jede Plattform hat eine Anleitung und ist so weit geprüft, wie es ohne das Gerät geht. |
 
 Etappe 1 umfasst nur das Nötigste vom Absturz: Die Söldner stehen spielbar in H7. Jerry und die
 vollständige Absturzszene gehören zu Etappe 5.
