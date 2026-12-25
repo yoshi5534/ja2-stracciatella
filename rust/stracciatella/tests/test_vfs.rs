@@ -330,6 +330,7 @@ mod vfs {
         assert!(file.seek(SeekFrom::Current(-5)).is_err());
         assert_eq!(file.seek(SeekFrom::Start(0)).unwrap(), 0);
 
+        drop(file);
         drop(vfs);
         temp.close().expect("close temp dir");
     }
@@ -594,7 +595,8 @@ mod vfs {
     }
 
     /// The temporary dir and it's contents are removed when TempDir is closed or goes out of scope.
-    /// Drop the Vfs before closing: Windows does not remove a dir with files still open in it.
+    /// Drop the Vfs and its open files before closing: Windows does not remove a dir with files
+    /// still open in it.
     fn create_temp_dir() -> (TempDir, PathBuf, Arc<dyn VfsLayer>) {
         let temp = TempDir::new().expect("TempDir");
         let dir = temp.path().to_owned();
