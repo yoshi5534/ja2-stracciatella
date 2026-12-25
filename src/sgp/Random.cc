@@ -1,6 +1,8 @@
 #include "Random.h"
 
+#include <algorithm>
 #include <chrono>
+#include <iterator>
 #include <random>
 
 /// Pseudo-random number engine.
@@ -56,6 +58,18 @@ void InitializeRandom(void)
 		guiPreRandomNums[ guiPreRandomIndex ] = guiDistribution(gRandomEngine);
 	}
 	guiPreRandomIndex = 0;
+}
+
+void RenewOldPreRandomNumbers()
+{
+	// Current numbers use the whole range of UINT32, so all of them being
+	// below 0x8000 only happens with the numbers of an old savegame (#2612).
+	if (*std::max_element(std::begin(guiPreRandomNums), std::end(guiPreRandomNums)) > 0x7FFF) return;
+
+	for (UINT32& num : guiPreRandomNums)
+	{
+		num = guiDistribution(gRandomEngine);
+	}
 }
 
 /// Returns a pseudo-random integer in the range [0,uiRange).

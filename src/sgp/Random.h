@@ -25,6 +25,10 @@ extern BOOLEAN PreChance( UINT32 uiChance );
 extern UINT32 guiPreRandomIndex;
 extern UINT32 guiPreRandomNums[ MAX_PREGENERATED_NUMS ];
 
+// Very old savegames hold pregenerated numbers in the range [0,32767]. With
+// those PreRandom() always returns 0, so they are generated again.
+void RenewOldPreRandomNumbers();
+
 extern std::mt19937 gRandomEngine;
 
 #endif

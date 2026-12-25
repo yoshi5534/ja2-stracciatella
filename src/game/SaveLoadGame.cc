@@ -2212,6 +2212,8 @@ static void LoadPreRandomNumbersFromSaveGameFile(HWFILE const hFile)
 
 	//Load the Prerandom number index
 	hFile->read(guiPreRandomNums, sizeof(UINT32) * MAX_PREGENERATED_NUMS);
+
+	RenewOldPreRandomNumbers();
 }
 
 
