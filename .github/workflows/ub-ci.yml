@@ -146,8 +146,8 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends wine wine64
         wine --version
-        sdl_dll=$(find ci-build -iname SDL3.dll -print -quit)
-        [ -n "${sdl_dll}" ] || { echo "SDL3.dll not found in ci-build" >&2; exit 1; }
+        sdl_dll=$(find dependencies/lib-SDL3-*-mingw/x86_64-w64-mingw32 -iname SDL3.dll -print -quit)
+        [ -n "${sdl_dll}" ] || { echo "SDL3.dll not found in dependencies" >&2; exit 1; }
         dirs=("$(dirname "$(realpath "${sdl_dll}")")")
         for dll in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll; do
           file=$(x86_64-w64-mingw32-g++ -print-file-name="${dll}")
@@ -177,7 +177,7 @@ jobs:
       if: matrix.cfg.target == 'linux-mingw64'
       shell: bash
       working-directory: ./rust
-      run: cargo test --workspace --target x86_64-pc-windows-gnu
+      run: cargo test --workspace --no-fail-fast --target x86_64-pc-windows-gnu
       env:
         WINEDEBUG: -all
         WINEDLLOVERRIDES: mscoree,mshtml=

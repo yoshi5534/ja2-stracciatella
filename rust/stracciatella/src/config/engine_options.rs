@@ -430,7 +430,18 @@ mod tests {
 
         let ub_dir = engine_options.unfinished_business_data_dir();
 
+        // NTFS ignores case: there the path keeps the spelling "Data-UB"
+        #[cfg(not(windows))]
         assert_eq!(ub_dir, temp_dir.path().join("data-ub"));
+        #[cfg(windows)]
+        assert_eq!(
+            ub_dir.to_string_lossy().to_lowercase(),
+            temp_dir
+                .path()
+                .join("data-ub")
+                .to_string_lossy()
+                .to_lowercase()
+        );
         assert!(ub_dir.is_dir());
     }
 
@@ -502,13 +513,13 @@ mod tests {
         let found = engine_options.unfinished_business_data_dir();
 
         assert!(found.is_dir(), "{}", found.display());
-        // NTFS ignores case, so the path might keep the spelling "Data-UB"
-        assert!(found.starts_with(&game_dir), "{}", found.display());
-        assert!(
-            found
-                .file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name.eq_ignore_ascii_case("data-ub"))
+        // NTFS ignores case: the path keeps the spelling "Data-UB"
+        assert_eq!(
+            found.to_string_lossy().to_lowercase(),
+            Path::new(&game_dir)
+                .join("data-ub")
+                .to_string_lossy()
+                .to_lowercase()
         );
     }
 }
