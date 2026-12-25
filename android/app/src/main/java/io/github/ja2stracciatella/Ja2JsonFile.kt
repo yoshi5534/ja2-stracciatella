@@ -15,6 +15,12 @@ import kotlinx.serialization.json.jsonObject
  * which the game or the desktop launcher may have written.
  */
 object Ja2JsonFile {
+    // ignoreUnknownKeys: the keys merge keeps must not make the next load fail
+    val format = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+    }
+
     fun merge(existing: String?, known: Ja2Json, format: Json): String {
         val base = parseObject(existing, format)
         val knownKeys = format.encodeToJsonElement(known).jsonObject.filterValues { it !is JsonNull }

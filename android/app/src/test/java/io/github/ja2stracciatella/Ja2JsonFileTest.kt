@@ -1,5 +1,6 @@
 package io.github.ja2stracciatella
 
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -33,6 +34,18 @@ class Ja2JsonFileTest {
         assertEquals(JsonPrimitive("/new"), result["game_dir"])
         assertEquals(JsonPrimitive(false), result["debug"])
         assertEquals(JsonPrimitive("/saves"), result["save_game_dir"])
+    }
+
+    @Test
+    fun formatReadsAFileWithUnknownKeys() {
+        val text = Ja2JsonFile.merge(
+            """{"mods":["x"],"brightness":-1.0,"fullscreen":false}""",
+            Ja2Json(vanillaGameDir = "/g", debug = true),
+            Ja2JsonFile.format
+        )
+        val json: Ja2Json = Ja2JsonFile.format.decodeFromString(text)
+        assertEquals("/g", json.vanillaGameDir)
+        assertEquals(true, json.debug)
     }
 
     @Test
