@@ -105,6 +105,15 @@ class ConfigurationModel : ViewModel() {
     val resolution = MutableLiveData(Resolution.DEFAULT)
     val scalingQuality = MutableLiveData(ScalingQuality.DEFAULT)
     val debug = MutableLiveData(false)
+    val campaign = MutableLiveData(Campaign.JAGGED_ALLIANCE_2)
+    val unfinishedBusinessDir = MutableLiveData<String?>()
+
+    // Null while ja2.json has no mods and the player did not choose a game,
+    // so the launcher does not add the key for plain Jagged Alliance 2
+    val mods = MutableLiveData<List<String>?>()
+
+    // Whether ja2.json had the Unfinished Business mod when it was loaded
+    var unfinishedBusinessModInSettings = false
 
     fun setVanillaGameDir(vanillaGameDirSet: String?) {
         vanillaGameDir.value = vanillaGameDirSet
@@ -128,5 +137,21 @@ class ConfigurationModel : ViewModel() {
 
     fun setDebug(enabled: Boolean) {
         debug.value = enabled
+    }
+
+    fun setMods(modsSet: List<String>?) {
+        mods.value = modsSet
+        campaign.value = UnfinishedBusiness.campaignOf(modsSet)
+    }
+
+    fun setCampaign(campaignSet: Campaign) {
+        if (campaign.value != campaignSet) {
+            campaign.value = campaignSet
+            mods.value = UnfinishedBusiness.modsFor(mods.value, campaignSet)
+        }
+    }
+
+    fun setUnfinishedBusinessDir(dir: String?) {
+        unfinishedBusinessDir.value = dir
     }
 }

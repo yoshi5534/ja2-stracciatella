@@ -12,9 +12,11 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.codekidlabs.storagechooser.StorageChooser
+import io.github.ja2stracciatella.Campaign
 import io.github.ja2stracciatella.ConfigurationModel
 import io.github.ja2stracciatella.GameDir
 import io.github.ja2stracciatella.R
+import io.github.ja2stracciatella.UnfinishedBusiness
 import io.github.ja2stracciatella.VanillaVersion
 import io.github.ja2stracciatella.databinding.FragmentLauncherDataTabBinding
 
@@ -31,6 +33,11 @@ class DataTabFragment : Fragment() {
 
     // Request permissions for save dir
     private val requestPermissionsCodeSaveGameDir = 1002
+
+    // Request permissions for the Unfinished Business data dir
+    private val requestPermissionsCodeUnfinishedBusinessDir = 1003
+
+    private val campaigns = arrayOf(Campaign.JAGGED_ALLIANCE_2, Campaign.UNFINISHED_BUSINESS)
 
     private lateinit var configurationModel: ConfigurationModel
     private lateinit var versions: Array<VanillaVersion>
@@ -60,6 +67,7 @@ class DataTabFragment : Fragment() {
             if (vanillaGameDir != null) {
                 binding.gameDirValueText.text = vanillaGameDir
             }
+            updateUnfinishedBusinessSection()
         }
         configurationModel.vanillaGameVersion.observe(
             viewLifecycleOwner
@@ -96,6 +104,7 @@ class DataTabFragment : Fragment() {
         binding.saveGameDirChooseButton.setOnClickListener {
             showSaveGameDirChooser()
         }
+        setUpUnfinishedBusinessSection()
         return binding.root
     }
 
@@ -121,6 +130,84 @@ class DataTabFragment : Fragment() {
                         setVanillaGameDir(path)
                     }
                 }
+            }
+            directoryChooser.show()
+        }
+    }
+
+    private fun setUpUnfinishedBusinessSection() {
+        val labels = arrayOf(
+            getString(R.string.ub_game_jagged_alliance_2),
+            getString(R.string.ub_game_unfinished_business)
+        )
+        val adapter: ArrayAdapter<String> =
+            ArrayAdapter(this.requireContext(), R.layout.launcher_spinner_item, labels)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        binding.gameChoiceSpinner.adapter = adapter
+
+        configurationModel.campaign.observe(
+            viewLifecycleOwner
+        ) { campaign ->
+            binding.gameChoiceSpinner.setSelection(campaigns.indexOf(campaign))
+        }
+        configurationModel.unfinishedBusinessDir.observe(
+            viewLifecycleOwner
+        ) { dir ->
+            if (dir.isNullOrEmpty()) {
+                binding.ubDirValueText.setText(R.string.ub_dir_empty_text)
+            } else {
+                binding.ubDirValueText.text = dir
+            }
+            updateUnfinishedBusinessSection()
+        }
+        binding.gameChoiceSpinner.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    if (position >= 0 && position < campaigns.size) {
+                        configurationModel.setCampaign(campaigns[position])
+                    }
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) {
+                }
+            }
+        binding.ubDirChooseButton.setOnClickListener {
+            showUnfinishedBusinessDirChooser()
+        }
+    }
+
+    // Like UB::ChooseStart: without a data folder and without the mod in
+    // ja2.json the launcher stays as it is for Jagged Alliance 2
+    private fun updateUnfinishedBusinessSection() {
+        val dataDir = UnfinishedBusiness.dataDir(
+            configurationModel.vanillaGameDir.value,
+            configurationModel.unfinishedBusinessDir.value
+        )
+        val show = UnfinishedBusiness.showChoice(
+            dataDir != null,
+            configurationModel.unfinishedBusinessModInSettings
+        )
+        binding.ubSection.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    private fun showUnfinishedBusinessDirChooser() {
+        getPermissionsIfNecessaryForAction(requestPermissionsCodeUnfinishedBusinessDir) {
+            // We suppress deprecation for .fragmentManager here as we need the android.app.FragmentManager
+            // and not androidx.fragment.app.FragmentManager for the Storage Chooser
+            @Suppress("DEPRECATION")
+            val directoryChooser = StorageChooser.Builder()
+                .withActivity(activity)
+                .withFragmentManager(activity?.fragmentManager)
+                .allowCustomPath(true)
+                .setType(StorageChooser.DIRECTORY_CHOOSER)
+                .build()
+            directoryChooser.setOnSelectListener { path ->
+                configurationModel.setUnfinishedBusinessDir(path)
             }
             directoryChooser.show()
         }
@@ -187,6 +274,17 @@ class DataTabFragment : Fragment() {
                 Toast.makeText(
                     requireContext(),
                     "Cannot select save game directory without proper permissions",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+        if (requestCode == requestPermissionsCodeUnfinishedBusinessDir) {
+            if (grantResults.all { r -> r == PackageManager.PERMISSION_GRANTED }) {
+                showUnfinishedBusinessDirChooser()
+            } else {
+                Toast.makeText(
+                    requireContext(),
+                    "Cannot select the Unfinished Business directory without proper permissions",
                     Toast.LENGTH_SHORT
                 ).show()
             }

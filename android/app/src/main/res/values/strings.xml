@@ -45,6 +45,16 @@
     <string name="game_settings_invalid_value">Invalid value, it will not be saved</string>
     <string name="game_settings_allowed_values">Allowed values: %1$s</string>
     <string name="game_settings_load_error">Could not load the game settings: %1$s</string>
+    <string name="ub_section_title">Unfinished Business</string>
+    <string name="ub_section_info_text">
+        Choose the game to play. Unfinished Business needs the data folder of its installation (the one with MAPS.SLF): copy it as Data-UB into the game directory or choose it here.
+    </string>
+    <string name="ub_game_jagged_alliance_2">Jagged Alliance 2</string>
+    <string name="ub_game_unfinished_business">Unfinished Business</string>
+    <string name="ub_game_choice_description">Game to play</string>
+    <string name="ub_dir_empty_text">Data-UB in the game directory</string>
+    <string name="ub_missing_data_title">Unfinished Business data not found</string>
+    <string name="ub_missing_data_description">Choose the folder with MAPS.SLF, or copy it as Data-UB next to Data.</string>
     <string name="continue_action">Continue</string>
     <string name="common_mistakes_no_game_dir_selected_title">No game directory selected</string>
     <string name="common_mistakes_no_game_dir_selected_description">You have not selected a game directory yet. Please set a game directory containing an unmodified Jagged Alliance 2 installation.</string>

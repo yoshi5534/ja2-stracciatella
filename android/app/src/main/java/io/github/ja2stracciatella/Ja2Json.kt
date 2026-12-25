@@ -16,5 +16,9 @@ data class Ja2Json(
     @SerialName("scaling")
     val scalingQuality: ScalingQuality? = null,
     @SerialName("debug")
-    val debug: Boolean? = null
+    val debug: Boolean? = null,
+    @SerialName("mods")
+    val mods: List<String>? = null,
+    @SerialName("unfinished_business_dir")
+    val unfinishedBusinessDir: String? = null
 )

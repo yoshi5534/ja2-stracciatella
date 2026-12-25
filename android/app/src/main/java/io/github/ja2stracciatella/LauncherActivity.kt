@@ -132,10 +132,12 @@ class LauncherActivity : AppCompatActivity() {
                     this,
                     configurationModel.vanillaGameDir.value
                 ) {
-                    saveJA2Json()
-                    NativeExceptionContainer.resetException()
-                    val intent = Intent(this@LauncherActivity, StracciatellaActivity::class.java)
-                    startActivity(intent)
+                    checkUnfinishedBusinessData {
+                        saveJA2Json()
+                        NativeExceptionContainer.resetException()
+                        val intent = Intent(this@LauncherActivity, StracciatellaActivity::class.java)
+                        startActivity(intent)
+                    }
                 }
             }
         } catch (e: IOException) {
@@ -143,6 +145,29 @@ class LauncherActivity : AppCompatActivity() {
             Log.e(activityLogTag, message)
             Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    // Unfinished Business chosen, but its data folder or MAPS.SLF in it is
+    // missing: warn before the game stops with an error
+    private fun checkUnfinishedBusinessData(callback: () -> Unit) {
+        if (configurationModel.campaign.value != Campaign.UNFINISHED_BUSINESS) {
+            callback()
+            return
+        }
+        val dataDir = UnfinishedBusiness.dataDir(
+            configurationModel.vanillaGameDir.value,
+            configurationModel.unfinishedBusinessDir.value
+        )
+        if (dataDir != null && UnfinishedBusiness.hasMapsSlf(dataDir)) {
+            callback()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.ub_missing_data_title)
+            .setMessage(R.string.ub_missing_data_description)
+            .setPositiveButton(android.R.string.cancel) { _, _ -> }
+            .setNegativeButton(R.string.continue_action) { _, _ -> callback() }
+            .show()
     }
 
     private val ja2JsonPath: String
@@ -178,6 +203,10 @@ class LauncherActivity : AppCompatActivity() {
             } else {
                 configurationModel.setDebug(false)
             }
+            configurationModel.setMods(json.mods)
+            configurationModel.unfinishedBusinessModInSettings =
+                UnfinishedBusiness.campaignOf(json.mods) == Campaign.UNFINISHED_BUSINESS
+            configurationModel.setUnfinishedBusinessDir(json.unfinishedBusinessDir)
         } catch (e: SerializationException) {
             Log.w(activityLogTag, "Could not decode ja2.json: ${e.message}")
             configurationModel.setVanillaGameVersion(VanillaVersion.ENGLISH)
@@ -198,7 +227,9 @@ class LauncherActivity : AppCompatActivity() {
             configurationModel.saveGameDir.value,
             configurationModel.resolution.value,
             configurationModel.scalingQuality.value,
-            configurationModel.debug.value
+            configurationModel.debug.value,
+            configurationModel.mods.value,
+            configurationModel.unfinishedBusinessDir.value
         )
         val parentDir = File(ja2JsonPath).parentFile
         if (parentDir?.exists() != true) {

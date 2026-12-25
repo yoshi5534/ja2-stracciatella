@@ -202,6 +202,53 @@ Prüfliste auf dem Windows-Rechner (nur dort möglich, die CI hat keine Spieldat
 - [ ] Speichern und Laden.
 - [ ] „Game: Jagged Alliance 2“ startet wieder JA2, andere Mods bleiben in der Liste.
 
+## Auf Android
+
+Die Android-Version baut die CI des UB-Branchs (siehe [CI](#ci)) als Debug-APK für vier ABIs; im
+Fork fehlt der Schlüssel für ein Release-APK. Die JUnit-Tests des Launchers laufen in der CI,
+gespielt ist die Android-Version damit noch nicht, das prüft die Liste am Ende dieses Abschnitts.
+
+1. **APK holen:** Auf GitHub unter Actions → UB CI den letzten grünen Lauf von
+   `feature/unfinished-business` öffnen und das Artefakt „ub artifacts Android“ herunterladen, oder
+   so:
+
+   ```sh
+   gh run download <run-id> --name "ub artifacts Android"
+   ```
+
+   Darin liegt `ja2-stracciatella_…_android.apk`. Installieren mit `adb install -r <apk>` oder die
+   Datei aufs Gerät kopieren und dort öffnen (Installation aus unbekannten Quellen erlauben). Ein
+   Debug-APK ersetzt kein Release-APK aus einem anderen Kanal (andere Signatur): das vorher
+   deinstallieren, Einstellungen und Spielstände im App-Ordner gehen dabei verloren.
+2. **Daten:** Den JA2-Ordner (mit `Data`) aufs Gerät kopieren und den UB-Datenordner (mit
+   `MAPS.SLF`) samt umgewandelter Videos (`intro/intro.mpg`, `intro/missileending.mpg`, am Rechner
+   wie unter [Einrichten](#über-ja2json-ohne-launcher), Schritt 3, umgewandelt; Android hat kein
+   ffmpeg) als `Data-UB` in denselben Spielordner, neben `Data`. Die Schreibung ist egal. Die Mod
+   `unfinished-business` ist im APK, sie muss nicht kopiert werden.
+3. **Launcher:** Reiter „Data“, unter „Original Jagged Alliance 2 Game Directory“ den Spielordner
+   wählen. Findet der Launcher dort `Data-UB` (oder steht die Mod schon in `ja2.json`), erscheint
+   unten der Abschnitt „Unfinished Business“; ohne UB-Daten bleibt der Launcher wie bei JA2. Dort
+   „Unfinished Business“ wählen. Liegt der UB-Ordner woanders, wählt „Choose“ ihn; sonst bleibt
+   „Data-UB in the game directory“ stehen.
+4. **Start:** „Start the game“. Fehlt der UB-Ordner oder `MAPS.SLF` darin, warnt der Launcher
+   („Cancel“ bricht ab, „Continue“ startet trotzdem). Bricht das Spiel mit einer Meldung ab,
+   zeigt der Launcher sie danach in einem Dialog, der Reiter „Logs“ das ganze Log.
+5. **Bedienung:** per Touch wie auf dem iPad (Tippen statt Klicken, Touch-Leiste in der Taktikansicht, siehe [Auf dem iPad](#auf-dem-ipad)).
+   Fehlen die Videos, überspringt das Spiel sie. Das Spiel fragt auf Android nicht nach dem Spiel,
+   die Wahl des Launchers steht in `ja2.json` (im App-Ordner) und gilt bis zur nächsten Änderung.
+   Andere Einstellungen in `ja2.json`, die der Launcher nicht kennt, bleiben beim Speichern
+   erhalten.
+
+Prüfliste auf dem Android-Gerät (nur dort möglich, die CI hat keine Spieldaten und kein Gerät):
+
+- [ ] APK installiert, Launcher startet; ohne `Data-UB` kein Abschnitt „Unfinished Business“.
+- [ ] Mit `Data-UB` im Spielordner erscheint der Abschnitt; „Unfinished Business“ wählen.
+- [ ] Ohne UB-Ordner bzw. ohne `MAPS.SLF` (anderen Ordner wählen) warnt der Launcher mit
+      „Cancel“/„Continue“.
+- [ ] Neues UB-Spiel, der Trupp landet in H7; mit umgewandelten Videos läuft vorher der Absturz.
+- [ ] Touch-Leiste: Speichern und Laden.
+- [ ] „Jagged Alliance 2“ wählen, einen JA2-Spielstand laden.
+
 ## Auf dem iPad
 
 Die iPad-Version des UB-Branchs enthält JA2 und UB in einer App. Die Spieldaten sind nicht in der
@@ -874,7 +921,7 @@ bisher nur für `master`, `nightly`, Tags und Pull Requests.
 |---|---|---|
 | `Linux` | ubuntu-22.04 | Build mit gcc 10 und der Rust-Version aus `min-rust-version`, `cargo test`, `ja2 -unittests` (die UB-Tests, die Originaldaten brauchen, überspringen sich), `ja2-launcher -help`, AppImage |
 | `Linux mingw64` | ubuntu-24.04 | Build für Windows mit mingw64, ZIP; danach mit wine `ja2.exe -unittests` und `cargo test --target x86_64-pc-windows-gnu` (`WINEPATH` zeigt auf `SDL3.dll` und die mingw-Laufzeit) |
-| `Android` | ubuntu-22.04 | APK (Debug, ohne Signaturschlüssel) |
+| `Android` | ubuntu-22.04 | APK (Debug, ohne Signaturschlüssel), danach die JUnit-Tests des Launchers (`testDebugUnitTest`, Zahl der Tests je Klasse im Schritt „Kotlin unit test summary“, Bericht als Artefakt bei Fehler) |
 | `lint` | ubuntu-latest | Selbsttest `check-package`, `cargo fmt --check` und `cargo clippy --all-targets --all-features -- -D warnings` |
 | `mac` | wählbar | nur von Hand mit `macos` an, Runner über `mac_runner` (`macos-15`, `macos-15-intel`, `macos-latest`, `macos-14`); Build, Tests, Bundle |
 
