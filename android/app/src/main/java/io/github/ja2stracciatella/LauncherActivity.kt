@@ -13,7 +13,6 @@ import com.google.android.material.tabs.TabLayoutMediator
 import io.github.ja2stracciatella.databinding.ActivityLauncherBinding
 import io.github.ja2stracciatella.ui.main.SectionsPagerAdapter
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.decodeFromString
 import java.io.File
 import java.io.IOException
 
@@ -178,7 +177,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun loadJA2Json() {
         try {
             val text = File(ja2JsonPath).readText()
-            val json: Ja2Json = jsonFormat.decodeFromString(text)
+            val json = Ja2JsonFile.decode(text, jsonFormat)
 
             configurationModel.setVanillaGameDir(json.vanillaGameDir)
             configurationModel.setSaveGameDir(json.saveGameDir)
