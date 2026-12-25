@@ -10,6 +10,8 @@
 #include "Lighting.h"
 #include "Animated_ProgressBar.h"
 #include "World_Items.h"
+#include "UnfinishedBusiness.h"
+#include "Logger.h"
 
 
 BOOLEAN gfWorldLoaded;
@@ -243,12 +245,32 @@ void ValidateAndUpdateMapVersionIfNecessary()
 		RenderProgressBar( 0, 0 );
 		UpdateOldVersionMap();
 	}
-	else if( gMapInformation.ubMapVersion > MINOR_MAP_VERSION )
+	else if (gMapInformation.ubMapVersion > NewestMinorMapVersion(UB::IsActive()))
 	{
 		//we may have a problem...
-		SLOGW("Map version is greater than the current version (old ja2.exe?)");
+		SLOGW("Map version {} is greater than the current version {} (old ja2.exe?)", gMapInformation.ubMapVersion, NewestMinorMapVersion(UB::IsActive()));
 	}
 	AutoCalculateItemNoOverwriteStatus() ;
 }
 
 static_assert(sizeof(MAPCREATE_STRUCT) == 100);
+
+
+MapVersionKind ClassifyMapVersion(float const major, UINT8 const minor, bool const unfinished_business)
+{
+	if (major == 6.00f && minor == 26) return MapVersionKind::RussianJA2;
+	if (major == 5.00f && minor >= 24 && minor <= 25) return MapVersionKind::JA2;
+	if (major == 5.00f && minor == 26)
+	{
+		return unfinished_business ? MapVersionKind::UnfinishedBusiness : MapVersionKind::Wildfire;
+	}
+	return MapVersionKind::Unexpected;
+}
+
+
+UINT8 NewestMinorMapVersion(bool const unfinished_business)
+{
+	// The maps of Unfinished Business need none of the updates of older
+	// versions, its own program knew even 27
+	return unfinished_business ? 26 : MINOR_MAP_VERSION;
+}

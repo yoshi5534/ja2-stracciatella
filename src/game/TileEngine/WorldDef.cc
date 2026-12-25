@@ -2084,24 +2084,26 @@ void LoadWorldFromSGPFile(SGPFile *f)
 	}
 
 	// check unexpected versions
-	if (dMajorMapVersion == 6.00 && ubMinorMapVersion == 26)
+	switch (ClassifyMapVersion(dMajorMapVersion, ubMinorMapVersion, UB::IsActive()))
 	{
-		// the unknown data is skipped
-		SLOGD("Map is a russian ja2 map");
-	}
-	else if (dMajorMapVersion == 5.00 && ubMinorMapVersion >= 24 && ubMinorMapVersion <= 25)
-	{
-		SLOGD("Map is a non-russian ja2 map");
-	}
-	else if (dMajorMapVersion == 5.00 && ubMinorMapVersion == 26)
-	{
-		// file structure is the same but the game has different items
-		SLOGW("Map is a ja2 wildfire map, expect problems");
-	}
-	else
-	{
-		// ja2 demo has 3.13
-		SLOGW("Map has an unexpected version ({} {}), expect problems", dMajorMapVersion, gMapInformation.ubMapVersion);
+		case MapVersionKind::RussianJA2:
+			// the unknown data is skipped
+			SLOGD("Map is a russian ja2 map");
+			break;
+		case MapVersionKind::JA2:
+			SLOGD("Map is a non-russian ja2 map");
+			break;
+		case MapVersionKind::UnfinishedBusiness:
+			SLOGD("Map is an Unfinished Business map");
+			break;
+		case MapVersionKind::Wildfire:
+			// file structure is the same but the game has different items
+			SLOGW("Map is a ja2 wildfire map, expect problems");
+			break;
+		case MapVersionKind::Unexpected:
+			// ja2 demo has 3.13
+			SLOGW("Map has an unexpected version ({} {}), expect problems", dMajorMapVersion, gMapInformation.ubMapVersion);
+			break;
 	}
 
 	ValidateAndUpdateMapVersionIfNecessary();

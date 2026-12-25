@@ -40,6 +40,21 @@ extern MAPCREATE_STRUCT gMapInformation;
 void SaveMapInformation( HWFILE fp );
 void LoadMapInformation(HWFILE);
 void ValidateAndUpdateMapVersionIfNecessary(void);
+
+/** The game that saved a map of the given version, as far as it can be told. */
+enum class MapVersionKind
+{
+	JA2,                // 5.00, minor 24 or 25
+	RussianJA2,         // 6.00, minor 26, with data the game skips
+	Wildfire,           // 5.00, minor 26, the same structure but other items
+	UnfinishedBusiness, // 5.00, minor 26, with Unfinished Business active
+	Unexpected          // anything else, the demo has 3.13
+};
+MapVersionKind ClassifyMapVersion(float major, UINT8 minor, bool unfinished_business);
+
+/** The newest minor map version the game knows: that of Jagged Alliance 2, or
+ * with Unfinished Business that of its maps. */
+UINT8 NewestMinorMapVersion(bool unfinished_business);
 BOOLEAN ValidateEntryPointGridNo( INT16 *sGridNo );
 
 extern BOOLEAN gfWorldLoaded;
