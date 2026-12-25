@@ -14,7 +14,6 @@ import io.github.ja2stracciatella.databinding.ActivityLauncherBinding
 import io.github.ja2stracciatella.ui.main.SectionsPagerAdapter
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 
@@ -24,9 +23,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private val activityLogTag = "LauncherActivity"
     private val requestPermissionsCode = 1000
-    private val jsonFormat = Json {
-        prettyPrint = true
-    }
+    private val jsonFormat = Ja2JsonFile.format
     private val ja2JsonFilename = ".ja2/ja2.json"
     private lateinit var configurationModel: ConfigurationModel
 
