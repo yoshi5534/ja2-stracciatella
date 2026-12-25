@@ -616,6 +616,29 @@ Die Entscheidung ist gewöhnlicher Code auf allen Plattformen (`UB_Startup`, Uni
 auch mit `unfinished_business_dir` auf einen fehlenden und einen vorhandenen Ordner). Nur der Aufruf
 in `SGP.cc` und dessen `#include` stehen unter `SDL_PLATFORM_IOS`.
 
+**Wahl merken** (nach Etappe 7, Entscheidung des Nutzers vom 25. Dezember 2026). Die App fragt nur
+noch beim ersten Start und merkt sich die Antwort; Punkt 1 und 3 oben gelten so nicht mehr ganz:
+
+- `UB::ChooseStart(Ordner da, Mod in ja2.json, gemerkte Wahl)`: Die Mod in `ja2.json` gewinnt (UB),
+  ohne Ordner startet JA2, sonst die gemerkte Wahl, und ohne gemerkte Wahl („ask“) kommt die Frage.
+  Ist UB gemerkt, aber `Data-UB` weg, startet JA2 ohne Frage und die gemerkte Wahl bleibt; sie gilt
+  wieder, sobald der Ordner zurück ist (so verhält sich die App wie vor der Wahl, ohne dass ein
+  umbenannter Ordner die Wahl löscht).
+- Nach der Frage merkt `UB::ApplyStartChoice` die Antwort. Lässt sich die Frage nicht stellen
+  (Fehler von `SDL_ShowMessageBox`) oder kommt ein unbekannter Knopf zurück, startet JA2, und nichts
+  wird gemerkt, die Frage kommt beim nächsten Start wieder.
+- Gemerkt wird in den Einstellungen der App (`NSUserDefaults`, Schlüssel `ub_campaign`, Werte `ask`,
+  `ja2`, `ub`) über CoreFoundation (`CFPreferencesCopyAppValue`/`CFPreferencesSetAppValue`/
+  `CFPreferencesAppSynchronize`) in `UB_Startup_ios.cc`, das nur für iOS gebaut wird. Lesen und
+  Schreiben der Werte (`UB::StoredChoiceFromValue`, `UB::SettingsValueOf`) und die ganze Entscheidung
+  sind gewöhnlicher Code mit Unit-Tests; unbekannte Werte gelten als „ask“. `ja2.json` wird weiter
+  nie geschrieben.
+- Die Einstellungen-App zeigt den Eintrag „JA2 Stracciatella“ → „Spiel“/„Game“ aus
+  `cmake/ios/Settings.bundle` (Auswahl „Beim nächsten Start fragen“, „Jagged Alliance 2“,
+  „Unfinished Business“, deutsch und englisch). Ein Wechsel gilt ab dem nächsten Start der App. Der
+  Workflow `iOS` prüft die Dateien mit `plutil -lint`. Auf einem Gerät und mit einem Lauf der CI
+  noch nie geprüft (kein macOS-Runner).
+
 **Rust:** `EngineOptions::unfinished_business_data_dir()` ist die eine Stelle, die den UB-Ordner
 bestimmt. Das VFS (`add_unfinished_business_layers`) und die C-API
 (`EngineOptions_hasUnfinishedBusinessDir`, `EngineOptions_getUnfinishedBusinessDataDir`) benutzen

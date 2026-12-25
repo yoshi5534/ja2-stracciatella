@@ -1,0 +1,6 @@
+/* Eintrag von JA2 Stracciatella in der Einstellungen-App, siehe Root.plist */
+"Game" = "Spiel";
+"Game footer" = "Gilt nur, wenn der Ordner Data-UB da ist, und ab dem n\U00e4chsten Start der App.";
+"Ask at next start" = "Beim n\U00e4chsten Start fragen";
+"Jagged Alliance 2" = "Jagged Alliance 2";
+"Unfinished Business" = "Unfinished Business";

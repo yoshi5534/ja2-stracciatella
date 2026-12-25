@@ -498,18 +498,24 @@ die Etappe unter Linux ohne Fenster. Auf dem iPad selbst lief sie noch nie.
 - [ ] Start ohne `Data-UB`: keine Frage, JA2 wie bisher
 - [ ] `Data-UB` mit den umgewandelten Videos (`intro/intro.mpg`, `intro/missileending.mpg`) neben
   `Data` kopieren
-- [ ] Start mit `Data-UB`: die Frage kommt (Texte, Reihenfolge der Knöpfe), „Unfinished Business“
-  wählen
+- [ ] erster Start mit `Data-UB`: die Frage kommt (Texte, Reihenfolge der Knöpfe), „Unfinished
+  Business“ wählen
 - [ ] neues Spiel bis H7 mit dem Absturzvideo, speichern, App beenden
-- [ ] neu starten, UB wählen, den Spielstand laden, weiterspielen
+- [ ] neu starten: keine Frage, UB startet; den Spielstand laden, weiterspielen
+- [ ] Einstellungen-App: „JA2 Stracciatella“ → „Spiel“ zeigt „Unfinished Business“ (auf einem
+  englischen iPad „Game“; die Texte des Eintrags in beiden Sprachen)
 - [ ] die Videos ansehen und anhören (Absturz, am Ende die Raketen)
 - [ ] die Bildschirme aus der Tabelle im README („Bedienung“) mit dem Finger
-- [ ] neu starten, „Jagged Alliance 2“ wählen, einen JA2-Spielstand laden; der Spielstand von UB wird
-  abgelehnt
+- [ ] dort „Jagged Alliance 2“ wählen, die App im App-Umschalter beenden, neu starten: JA2 ohne
+  Frage, einen JA2-Spielstand laden; der Spielstand von UB wird abgelehnt
+- [ ] dort „Beim nächsten Start fragen“ wählen, App beenden, neu starten: die Frage kommt wieder
+  (einmal)
+- [ ] `Data-UB` umbenennen, starten: JA2 ohne Frage; zurück umbenennen: wieder das gemerkte Spiel
 - [ ] einmal mit leerem oder falschem `Data-UB` UB wählen: die zweisprachige Meldung kommt, die App
-  endet (mit einem Absturzbericht, siehe unten), beim nächsten Start lässt sich JA2 wählen. Das ist
-  zugleich die erste Prüfung des Fehlerfensters von `ios-port` auf dem Gerät: Kommt gar kein Fenster,
-  liegt der Fehler bei `ios-port`, nicht bei UB
+  endet (mit einem Absturzbericht, siehe unten); weil UB gemerkt ist, kommt sie bei jedem Start
+  wieder, bis man in der Einstellungen-App „Jagged Alliance 2“ wählt. Das ist zugleich die erste
+  Prüfung des Fehlerfensters von `ios-port` auf dem Gerät: Kommt gar kein Fenster, liegt der Fehler
+  bei `ios-port`, nicht bei UB
 
 **CI:** Der Workflow `iOS` baut die IPA nur von Hand (Actions → iOS → „Run workflow“) oder für ein Tag `ios-*`, mit ccache und Cargo-Cache; Artefakte bleiben 7 Tage. Seit dem
 23. Dezember 2026 hat GitHub keine macOS-Runner frei; zwei Läufe von Hand am 24. Dezember wurden nach
@@ -519,8 +525,6 @@ hier behoben, JA2-Code auf `ios-port`.
 
 **Fragen an den Nutzer:**
 
-- **Wahl merken?** Die App fragt bei jedem Start und speichert die Wahl nicht (`ja2.json` wird nie
-  geschrieben). Soll sie sich die Wahl merken? Die Stelle dafür wäre `UB::ApplyStartChoice`.
 - **Spielstände nach Spiel kennzeichnen?** Die Liste im Ladebildschirm zeigt die Spielstände beider
   Spiele ohne Kennzeichen. Der Ladebildschirm wählt beim Öffnen den neuesten vor, das kann einer des
   anderen Spiels sein; Laden bringt dann die Ablehnung.
@@ -545,6 +549,11 @@ hier behoben, JA2-Code auf `ios-port`.
 - **Die Startfrage lief nie wirklich** (kein Gerät, kein Fenster unter Linux): Knopfreihenfolge
   (`SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT`), Texte und der Eintrag „The player chose …“ im Protokoll (`Stracciatella/ja2.log` im Ordner der App)
   sind auf dem iPad abzunehmen.
+- **Gemerkte Wahl nie gebaut** (Nachtrag vom 25. Dezember 2026, siehe progress.md, „Wahl merken“):
+  `UB_Startup_ios.cc` (CoreFoundation) und `Settings.bundle` sind nur unter Linux geprüft (Unit-Tests
+  der Entscheidung, Syntax gegen nachgebaute Deklarationen, plist mit Python). Offen: der Bau im
+  Workflow `iOS` (Link mit CoreFoundation, `plutil -lint`), ob die Einstellungen-App den Eintrag und
+  die deutschen Texte zeigt, und ob `CFPreferencesCopyAppValue` den dort gewählten Wert liest.
 - **Annahmen der iPad-Anleitung:** Ordner der App „JA2 Stracciatella“ in der Dateien-App, Videos in
   `Data-UB/intro`. Ob eine Neuinstallation Einstellungen und Spielstände behält, hängt vom
   Signierwerkzeug ab.

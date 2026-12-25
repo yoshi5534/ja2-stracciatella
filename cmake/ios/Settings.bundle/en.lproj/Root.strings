@@ -1,0 +1,6 @@
+/* Settings app entry of JA2 Stracciatella, see Root.plist */
+"Game" = "Game";
+"Game footer" = "Only matters when the Data-UB folder is there. Takes effect at the next start of the app.";
+"Ask at next start" = "Ask at next start";
+"Jagged Alliance 2" = "Jagged Alliance 2";
+"Unfinished Business" = "Unfinished Business";

@@ -342,8 +342,9 @@ int main(int argc, char* argv[])
 		}
 
 		#ifdef SDL_PLATFORM_IOS
-		// No launcher on iOS: ask which campaign to play when the Unfinished Business data is there
-		UB::ApplyStartChoice(params.get(), UB::AskCampaignWithMessageBox);
+		// No launcher on iOS: ask which campaign to play when the Unfinished Business data is there,
+		// once; the answer is remembered and can be changed in the Settings app
+		UB::ApplyStartChoice(params.get(), UB::AskCampaignWithMessageBox, UB::LoadStoredChoice(), UB::StoreChoice);
 		#endif
 
 		if (EngineOptions_shouldShowHelp(params.get())) {

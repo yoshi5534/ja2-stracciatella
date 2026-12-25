@@ -58,7 +58,7 @@ Symbol des Kraftwerks und Ladebilder der Treppen. Was fehlt und welche Grenzen b
 | Windows | [Unter Windows](#unter-windows) | ZIP aus der CI (mingw64); `ja2.exe -unittests` (363 von 363) und `cargo test` grün unter wine; auf echtem Windows nicht gespielt, MSVC nicht gebaut |
 | macOS | [Unter macOS](#unter-macos) | vorbereitet (Job `mac`, Prüfung des Bundles), nie gelaufen: GitHub gibt dem Fork seit dem 23. Dezember 2026 keinen macOS-Runner |
 | Android | [Auf Android](#auf-android) | Debug-APK aus der CI, JUnit-Tests des Launchers grün, Wahl JA2/UB im Launcher; die Oberfläche lief noch auf keinem Gerät |
-| iPad (iOS) | [Auf dem iPad](#auf-dem-ipad) | Etappe 6 fertig, Startfrage JA2/UB; nie auf einem Gerät, die IPA wartet wie macOS auf einen Runner |
+| iPad (iOS) | [Auf dem iPad](#auf-dem-ipad) | Etappe 6 fertig, Startfrage JA2/UB beim ersten Start, Wechsel in der Einstellungen-App; nie auf einem Gerät, die IPA wartet wie macOS auf einen Runner |
 
 Selbsttests mit den Originaldaten laufen nur unter Linux. Auf den anderen Plattformen prüft die
 Liste am Ende ihres Abschnitts, was nur auf dem Gerät geht.
@@ -375,13 +375,22 @@ App, sie kommen wie bei der iPad-Version ohne UB über die Dateien-App dazu.
 
    Groß- und Kleinschreibung von `Data-UB` ist egal. Ein `ja2.json` braucht es dafür nicht.
 
-5. **Starten:** Liegt `Data-UB` im Ordner der App, fragt die App bei jedem Start „Which game do you
-   want to play? / Welches Spiel möchtest du spielen?“ mit den Knöpfen „Jagged Alliance 2“ und
+5. **Starten:** Liegt `Data-UB` im Ordner der App, fragt die App beim ersten Start „Which game do
+   you want to play? / Welches Spiel möchtest du spielen?“ mit den Knöpfen „Jagged Alliance 2“ und
    „Unfinished Business“. Dieselbe Frage kommt, wenn `unfinished_business_dir` in
    `Stracciatella/ja2.json` einen vorhandenen Ordner nennt; dann gilt dieser statt `Data-UB`. Die
-   Wahl gilt nur für diesen Start und wird nicht gespeichert. Ohne `Data-UB` kommt keine Frage, und
-   JA2 startet wie bisher. Steht die Mod `unfinished-business` in `Stracciatella/ja2.json`, startet
-   UB ohne Frage.
+   App merkt sich die Antwort und startet danach ohne Frage dieses Spiel. Ohne `Data-UB` kommt keine
+   Frage, und JA2 startet wie bisher; die gemerkte Wahl bleibt dabei erhalten und gilt wieder,
+   sobald `Data-UB` zurück ist. Steht die Mod `unfinished-business` in `Stracciatella/ja2.json`,
+   startet UB ohne Frage, was auch immer gemerkt ist.
+
+6. **Spiel wechseln:** In der Einstellungen-App des iPads unter „JA2 Stracciatella“ → „Spiel“
+   (englisch „Game“) „Jagged Alliance 2“, „Unfinished Business“ oder „Beim nächsten Start fragen“
+   wählen. Das gilt ab dem nächsten Start der App: läuft sie noch im Hintergrund, vorher im
+   App-Umschalter nach oben wischen. „Beim nächsten Start fragen“ bringt die Frage einmal zurück,
+   die neue Antwort merkt sich die App wieder. Die Einstellung steht nicht in `ja2.json`, sondern in
+   den Einstellungen der App (iOS). Sie zeigt „Beim nächsten Start fragen“, solange die App noch
+   nichts gemerkt hat.
 
 **Wenn etwas fehlt:**
 
@@ -391,8 +400,9 @@ App, sie kommen wie bei der iPad-Version ohne UB über die Dateien-App dazu.
   `MAPS.SLF`) oder ist er leer, kommt nach der Wahl „Unfinished Business“ eine Fehlermeldung, die
   „Unfinished Business data not found …“ und, nach einer Leerzeile, „Keine Daten von Unfinished
   Business …“ enthält, jeweils mit dem geprüften Ordner. Danach endet die App (mit einem
-  Absturzbericht, wie bei jedem schweren Fehler). Beim nächsten Start „Jagged Alliance 2“ wählen
-  oder den Ordner richtig kopieren.
+  Absturzbericht, wie bei jedem schweren Fehler). Weil die App sich „Unfinished Business“ gemerkt
+  hat, kommt die Meldung bei jedem Start wieder: den Ordner richtig kopieren oder in der
+  Einstellungen-App (Schritt 6) „Jagged Alliance 2“ wählen.
 - Erscheint die Startfrage nicht und bleibt die App hängen, den Ordner `Data-UB` in der Dateien-App
   umbenennen (etwa in `Data-UB-aus`): Dann startet JA2 ohne Frage. Die Datei `Stracciatella/ja2.log`
   im Ordner der App aufheben, sie zeigt, wo der Start stehen blieb.
@@ -425,7 +435,10 @@ Selbsttests allein per Tipp geprüft (siehe [Touch-Modus](#touch-modus)):
 
 Die Sichtprüfung auf dem Gerät selbst steht noch aus:
 
-- [ ] Frage beim Start mit `Data-UB`, keine Frage ohne `Data-UB`
+- [ ] Frage beim ersten Start mit `Data-UB`, keine Frage ohne `Data-UB`
+- [ ] Nach der Antwort startet die App ohne Frage das gewählte Spiel; die Einstellungen-App zeigt
+      unter „JA2 Stracciatella“ → „Spiel“ die Wahl (Texte deutsch und englisch je nach Sprache des
+      iPads), ein Wechsel dort gilt nach dem Beenden der App beim nächsten Start
 - [ ] „Jagged Alliance 2“: JA2 wie ohne `Data-UB`, JA2-Spielstände laden
 - [ ] „Unfinished Business“: Hauptmenü von UB, neues Spiel, Absturzvideo, Landung in H7
 - [ ] falscher oder leerer `Data-UB`: Meldung, beim nächsten Start JA2 wählbar

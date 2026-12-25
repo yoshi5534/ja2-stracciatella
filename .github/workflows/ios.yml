@@ -90,6 +90,7 @@ jobs:
         test -n "$APP" || { echo "ja2.app not found"; exit 1; }
         echo "--- bundle contents"; ls "$APP"
         plutil -lint "$APP/Info.plist"
+        plutil -lint "$APP/Settings.bundle/Root.plist" "$APP"/Settings.bundle/*.lproj/Root.strings
         lipo -info "$APP/ja2"
         otool -L "$APP/ja2"
         rm -rf ipa && mkdir -p ipa/Payload

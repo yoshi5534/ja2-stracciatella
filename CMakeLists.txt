@@ -245,6 +245,11 @@ if(IOS)
     file(GLOB IOS_ICON_FILES "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ios/AppIcon*.png")
     add_custom_command(TARGET ${JA2_BINARY} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy ${IOS_ICON_FILES} "$<TARGET_FILE_DIR:${JA2_BINARY}>/")
+    # The entry "JA2 Stracciatella" in the Settings app (choice JA2/UB, UB_Startup_ios.cc)
+    add_custom_command(TARGET ${JA2_BINARY} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ios/Settings.bundle "$<TARGET_FILE_DIR:${JA2_BINARY}>/Settings.bundle")
+    target_link_libraries(${JA2_BINARY} PRIVATE "-framework CoreFoundation")
 endif()
 
 copy_assets_dir_to_ja2_binary_after_build("externalized")

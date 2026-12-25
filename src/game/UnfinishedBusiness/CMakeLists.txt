@@ -23,6 +23,14 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/UnfinishedBusiness.cc
 )
 
+if (IOS)
+    # The remembered choice JA2/UB in the app's preferences (CoreFoundation)
+    set(LOCAL_JA2_SOURCES
+        ${LOCAL_JA2_SOURCES}
+        ${CMAKE_CURRENT_SOURCE_DIR}/UB_Startup_ios.cc
+    )
+endif()
+
 if (WITH_UNITTESTS)
     set(LOCAL_JA2_SOURCES
         ${LOCAL_JA2_SOURCES}
