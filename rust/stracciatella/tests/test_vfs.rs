@@ -12,6 +12,7 @@ mod vfs {
         let data = read_file_data(&vfs, "foo.txt");
         assert_eq!(&data, b"data.slf");
 
+        drop(vfs);
         temp.close().expect("close temp dir");
     }
 
@@ -67,6 +68,7 @@ mod vfs {
                 .is_none()
         );
 
+        drop(vfs);
         temp.close().expect("close temp dir");
     }
 
@@ -180,6 +182,7 @@ mod vfs {
                 .contains("failed to deserialize json")
         );
 
+        drop(vfs);
         temp.close().expect("close temp dir");
     }
 
@@ -223,6 +226,7 @@ mod vfs {
                 .expect("exists should work")
         );
 
+        drop(vfs);
         temp.close().expect("close temp dir");
     }
 
@@ -307,6 +311,7 @@ mod vfs {
                 .is_empty()
         );
 
+        drop(vfs);
         temp.close().expect("close temp dir");
     }
 
@@ -325,6 +330,7 @@ mod vfs {
         assert!(file.seek(SeekFrom::Current(-5)).is_err());
         assert_eq!(file.seek(SeekFrom::Start(0)).unwrap(), 0);
 
+        drop(vfs);
         temp.close().expect("close temp dir");
     }
 
@@ -343,6 +349,7 @@ mod vfs {
         let data = read_file_data(&vfs, "foo/bar/baz.txt");
         assert_eq!(&data, b"baz.txt");
 
+        drop(vfs);
         temp.close().expect("close temp dir");
     }
 
@@ -376,6 +383,7 @@ mod vfs {
         let data = read_file_data(&vfs, "foo\\bar/ὀδυσσεύς.baz");
         assert_eq!(&data, b"foo.slf");
 
+        drop(vfs);
         temp.close().expect("close temp dir");
     }
 
@@ -428,6 +436,7 @@ mod vfs {
         // it should be possible to list root paths
         assert_vfs_read_dir(&vfs, "", &root_paths);
         assert_vfs_read_dir(&vfs, "/", &root_paths);
+        drop(vfs);
 
         let mut vfs = Vfs::new();
         add_slf(&mut vfs, &dir_fs, "foobar.slf");
@@ -442,6 +451,7 @@ mod vfs {
         assert_vfs_read_dir(&vfs, "foo", &foo_paths);
         assert_vfs_read_dir(&vfs, "foo/", &foo_paths);
 
+        drop(vfs);
         temp.close().expect("close temp dir");
     }
 
@@ -584,6 +594,7 @@ mod vfs {
     }
 
     /// The temporary dir and it's contents are removed when TempDir is closed or goes out of scope.
+    /// Drop the Vfs before closing: Windows does not remove a dir with files still open in it.
     fn create_temp_dir() -> (TempDir, PathBuf, Arc<dyn VfsLayer>) {
         let temp = TempDir::new().expect("TempDir");
         let dir = temp.path().to_owned();
