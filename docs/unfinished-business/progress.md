@@ -126,6 +126,11 @@ iPad-Version auf dem Gerät. Anleitung: [README.md](README.md).
   Aufräumen nicht freigab. Das Spiel las danach freigegebenen Speicher (`RenderTopmostFlashingItems`,
   Assert in `GetWorldItem`), auch einen Sektor später. Jetzt ein Platz je Haufen, sein Rückruf bleibt.
   Test: `flashitems`.
+- VFS-Tests unter Windows (seit Etappe 7, e3335ac92 und acc30320b, nur Testcode, noch nicht in
+  `ios-port`): `tests/test_vfs.rs` löschte den Temp-Ordner, während der `Vfs` und eine daraus
+  geöffnete Datei die SLFs darin offen hielten. Unter wine scheiterten so 8 von 9 Tests mit
+  „Directory is not empty“. Jetzt schließen die Tests erst VFS und Datei. Test: `cargo test` unter
+  wine in `ub-ci.yml`.
 - Absturz beim Handeln vor einem Gefecht: Kommen Gegner in den geladenen Sektor, warnt ein Söldner,
   danach erscheint die Gefechtsvorschau. Das Spiel ist dann pausiert, die Söldner bewegen sich aber
   weiter. Hat der Spieler gerade einem Händler etwas zum Geben gereicht, öffnete sich das

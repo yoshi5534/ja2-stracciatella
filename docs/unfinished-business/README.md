@@ -140,6 +140,68 @@ export PATH=$HOME/.cargo/bin:$PATH
 cmake --build /pfad/zum/build -j$(nproc)
 ```
 
+## Unter Windows
+
+Die Windows-Version baut die CI des UB-Branchs mit mingw64 (siehe [CI](#ci)); MSVC wird für den
+UB-Branch nicht gebaut. Unit-Tests und Rust-Tests laufen dort unter wine; gespielt ist die
+Windows-Version damit noch nicht, das prüft die Liste am Ende dieses Abschnitts.
+
+1. **ZIP holen:** Auf GitHub unter Actions → UB CI den letzten grünen Lauf von
+   `feature/unfinished-business` öffnen und unten das Artefakt „ub artifacts Linux mingw64“
+   herunterladen, oder so:
+
+   ```sh
+   gh run download <run-id> --name "ub artifacts Linux mingw64"
+   ```
+
+   Darin liegt `ja2-stracciatella_…_win-mingw64-cross.zip`. Das ZIP an einem eigenen Ort entpacken
+   (nicht in den JA2- oder UB-Ordner); es enthält einen Ordner gleichen Namens mit `ja2.exe`,
+   `ja2-launcher.exe`, den DLLs und dem Ordner `mods` mit `unfinished-business`.
+2. **Daten:** Der JA2-Ordner (mit `Data`) und der UB-Ordner (mit `MAPS.SLF`) wie unter
+   [Benötigte Daten](#benötigte-daten). Am einfachsten liegt der UB-Ordner als `Data-UB` neben
+   `Data`; die Schreibung ist unter Windows egal. Pfade mit Leerzeichen, etwa
+   `C:\Games\Unfinished Business\Data`, sind in Ordnung.
+3. **Launcher:** `ja2-launcher.exe` starten und wie unter
+   [Mit dem Launcher](#mit-dem-launcher-linux-windows-macos) einrichten: Reiter „Data“ mit dem
+   JA2-Ordner und, wenn nicht `Data-UB` neben `Data`, dem UB-Ordner; Reiter „Play“ mit „Game:
+   Unfinished Business“. Weil die Windows-Version ohne Konsole läuft, ist die Warnung des Launchers
+   vor fehlenden UB-Daten der sichtbare Hinweis; startet das Spiel trotzdem nicht, steht der Grund
+   in `ja2.log` (siehe Schritt 5).
+4. **Videos (einmalig):** `tools/ub-convert-videos.sh` ist ein Bash-Skript und braucht `ffmpeg` mit
+   Bink-Decoder und `python3`. Unter Windows gibt es drei Wege:
+   - **WSL:** in einer WSL-Konsole (etwa Ubuntu) `ffmpeg` und `python3` installieren und das
+     Skript aus einem Checkout dieses Repositorys mit dem Windows-Pfad unter `/mnt` aufrufen:
+
+     ```sh
+     tools/ub-convert-videos.sh "/mnt/c/Games/Unfinished Business/Data"
+     ```
+
+   - **Git for Windows (Git Bash):** `ffmpeg` (ein Build mit Bink-Decoder, etwa von ffmpeg.org)
+     und `python3` installieren und in den `PATH` legen, dann in der Git Bash
+     `tools/ub-convert-videos.sh "/c/Games/Unfinished Business/Data"`. Liegt ffmpeg nicht im
+     `PATH`, nennt `FFMPEG=/c/pfad/zu/ffmpeg.exe` das Programm.
+   - **Anderer Rechner:** Den UB-Ordner (oder nur `INTRO.SLF`) an einen Linux- oder Mac-Rechner
+     kopieren, dort mit `--out /pfad/zu/ausgabe` umwandeln und den Ordner `intro` mit
+     `intro.mpg` und `missileending.mpg` zurück in den UB-Datenordner kopieren.
+
+   Die Videos spielt das Spiel aus dem Speicher (`pl_mpeg`), Windows braucht dafür nichts
+   Zusätzliches. Fehlen sie, läuft das Spiel ohne sie.
+5. **Einstellungen, Spielstände, Log:** `ja2.json` und `SavedGames` liegen im Ordner `JA2` unter
+   `%APPDATA%` (ältere Installationen: `JA2` unter Dokumente, wird weiter benutzt, wenn nur dieser
+   existiert). JA2 und UB teilen sich diese `ja2.json`; den Wechsel macht der Launcher. `ja2.log`
+   schreibt das Spiel in den Temp-Ordner (`%TEMP%\ja2.log`, das vorige Log als
+   `ja2.previous.log`).
+6. **Windows Defender / SmartScreen:** `ja2.exe` und `ja2-launcher.exe` sind nicht signiert.
+   SmartScreen warnt deshalb beim ersten Start („Weitere Informationen“ → „Trotzdem ausführen“).
+
+Prüfliste auf dem Windows-Rechner (nur dort möglich, die CI hat keine Spieldaten):
+
+- [ ] Launcher startet, Reiter „Play“ zeigt „Game:“, Reiter „Data“ den UB-Ordner.
+- [ ] Ohne UB-Ordner bzw. ohne `MAPS.SLF` warnt der Launcher mit „Stop“/„Continue“.
+- [ ] Neues UB-Spiel, der Trupp landet in H7; mit umgewandelten Videos läuft vorher der Absturz.
+- [ ] Speichern und Laden.
+- [ ] „Game: Jagged Alliance 2“ startet wieder JA2, andere Mods bleiben in der Liste.
+
 ## Auf dem iPad
 
 Die iPad-Version des UB-Branchs enthält JA2 und UB in einer App. Die Spieldaten sind nicht in der
@@ -811,7 +873,7 @@ bisher nur für `master`, `nightly`, Tags und Pull Requests.
 | Job | Runner | Was er tut |
 |---|---|---|
 | `Linux` | ubuntu-22.04 | Build mit gcc 10 und der Rust-Version aus `min-rust-version`, `cargo test`, `ja2 -unittests` (die UB-Tests, die Originaldaten brauchen, überspringen sich), `ja2-launcher -help`, AppImage |
-| `Linux mingw64` | ubuntu-24.04 | Build für Windows mit mingw64, ZIP |
+| `Linux mingw64` | ubuntu-24.04 | Build für Windows mit mingw64, ZIP; danach mit wine `ja2.exe -unittests` und `cargo test --target x86_64-pc-windows-gnu` (`WINEPATH` zeigt auf `SDL3.dll` und die mingw-Laufzeit) |
 | `Android` | ubuntu-22.04 | APK (Debug, ohne Signaturschlüssel) |
 | `lint` | ubuntu-latest | Selbsttest `check-package`, `cargo fmt --check` und `cargo clippy --all-targets --all-features -- -D warnings` |
 | `mac` | wählbar | nur von Hand mit `macos` an, Runner über `mac_runner` (`macos-15`, `macos-15-intel`, `macos-latest`, `macos-14`); Build, Tests, Bundle |
