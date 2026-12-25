@@ -14,7 +14,6 @@ import io.github.ja2stracciatella.databinding.ActivityLauncherBinding
 import io.github.ja2stracciatella.ui.main.SectionsPagerAdapter
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
@@ -60,11 +59,12 @@ class LauncherActivity : AppCompatActivity() {
         val exception = NativeExceptionContainer.getException()
         Log.i(activityLogTag, "Resuming LauncherActivity, previous exception: $exception")
         if (exception != null) {
-            Toast.makeText(
-                this,
-                "A exception occurred when running the game: $exception",
-                Toast.LENGTH_LONG
-            ).show()
+            // A dialog instead of a toast: the messages of the game have
+            // several lines (e.g. which data is missing and where)
+            AlertDialog.Builder(this)
+                .setMessage("A exception occurred when running the game: $exception")
+                .setPositiveButton(android.R.string.ok) { _, _ -> }
+                .show()
             NativeExceptionContainer.resetException()
         }
     }
@@ -207,6 +207,8 @@ class LauncherActivity : AppCompatActivity() {
         if (parentDir?.exists() != true) {
             parentDir?.mkdirs()
         }
-        File(ja2JsonPath).writeText(jsonFormat.encodeToString(json))
+        val file = File(ja2JsonPath)
+        val existing = if (file.exists()) file.readText() else null
+        file.writeText(Ja2JsonFile.merge(existing, json, jsonFormat))
     }
 }

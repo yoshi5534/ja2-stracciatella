@@ -1,0 +1,47 @@
+package io.github.ja2stracciatella
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class Ja2JsonFileTest {
+    private val format = Json { prettyPrint = true }
+
+    private fun merged(existing: String?, known: Ja2Json): JsonObject {
+        return Json.parseToJsonElement(Ja2JsonFile.merge(existing, known, format)).jsonObject
+    }
+
+    @Test
+    fun keepsUnknownKeys() {
+        val existing = """{"mods":["x"],"unfinished_business_dir":"/ub","brightness":-1.0}"""
+        val result = merged(existing, Ja2Json(vanillaGameDir = "/g"))
+        assertEquals(setOf("mods", "unfinished_business_dir", "brightness", "game_dir"), result.keys)
+        assertEquals(JsonPrimitive("/g"), result["game_dir"])
+        assertEquals("""["x"]""", result["mods"].toString())
+        assertEquals(JsonPrimitive("/ub"), result["unfinished_business_dir"])
+        assertEquals(JsonPrimitive(-1.0), result["brightness"])
+    }
+
+    @Test
+    fun replacesKnownKeys() {
+        val existing = """{"game_dir":"/old","debug":true,"save_game_dir":"/saves"}"""
+        val result = merged(existing, Ja2Json(vanillaGameDir = "/new", debug = false))
+        assertEquals(setOf("game_dir", "debug", "save_game_dir"), result.keys)
+        assertEquals(JsonPrimitive("/new"), result["game_dir"])
+        assertEquals(JsonPrimitive(false), result["debug"])
+        assertEquals(JsonPrimitive("/saves"), result["save_game_dir"])
+    }
+
+    @Test
+    fun invalidExistingIsIgnored() {
+        val known = Ja2Json(vanillaGameDir = "/g", resolution = Resolution(800u, 600u))
+        for (existing in listOf("nicht json", null, "[1, 2]")) {
+            val result = merged(existing, known)
+            assertEquals(setOf("game_dir", "res"), result.keys)
+            assertEquals(JsonPrimitive("800x600"), result["res"])
+        }
+    }
+}
