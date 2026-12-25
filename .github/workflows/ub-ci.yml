@@ -135,6 +135,41 @@ jobs:
         CI_REF: ${{ github.ref }}
         GITHUB_ACCESS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+    # JUnit tests of the Android launcher (plain JVM, no device). Same
+    # buildDir as the APK build of ci-build.sh, so its classes are reused
+    - name: Kotlin unit tests
+      if: matrix.cfg.target == 'android'
+      shell: bash
+      run: ./android/gradlew -p android testDebugUnitTest -PbuildDir=$(pwd)/ci-build
+
+    - name: Kotlin unit test summary
+      if: (success() || failure()) && matrix.cfg.target == 'android'
+      shell: bash
+      run: |
+        python3 - ci-build/test-results/testDebugUnitTest <<'PY'
+        import glob, os, sys
+        import xml.etree.ElementTree as ET
+        files = sorted(glob.glob(os.path.join(sys.argv[1], "TEST-*.xml")))
+        if not files:
+            sys.exit("No JUnit results in " + sys.argv[1])
+        total = [0, 0, 0, 0]
+        for name in files:
+            suite = ET.parse(name).getroot()
+            counts = [int(suite.get(k, 0)) for k in ("tests", "failures", "errors", "skipped")]
+            total = [a + b for a, b in zip(total, counts)]
+            print("{}: {} tests, {} failures, {} errors, {} skipped".format(suite.get("name"), *counts))
+        print("Total: {} tests, {} failures, {} errors, {} skipped".format(*total))
+        PY
+
+    - name: Upload Kotlin test report
+      uses: actions/upload-artifact@v6
+      if: failure() && matrix.cfg.target == 'android'
+      with:
+        name: ub android-unit-test-report
+        path: |
+          ci-build/reports/tests
+          ci-build/test-results
+
     # ci-build.sh runs no tests for mingw64 (cross compiled): run the unit
     # tests and the Rust tests under wine instead. The DLLs stay where they
     # are, WINEPATH points to SDL3.dll and the mingw runtime
