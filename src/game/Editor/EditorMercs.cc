@@ -856,9 +856,44 @@ static void UpdateMercItemSlots(void);
 static void SetMercEditability(BOOLEAN fEditable);
 
 
+static void DeselectMerc()
+{
+	SetMercEditability( TRUE );
+	gpSelected = NULL;
+	g_selected_merc  = NULL;
+	gsSelectedGridNo = 0;
+	SetMercEditingMode( MERC_TEAMMODE );
+}
+
+
+SOLDIERINITNODE* FindNextVisibleSoldierInitNode(SOLDIERINITNODE* const head, SOLDIERINITNODE* const current, INT8 const team)
+{
+	auto const matches = [team](SOLDIERINITNODE const* const n)
+	{
+		SOLDIERTYPE const* const s = n->pSoldier;
+		return s && s->bVisible == 1 && (team == -1 || s->bTeam == team);
+	};
+
+	// First the placements after the current one, then from the start of the
+	// list up to the current one, then the current one itself.
+	if (current)
+	{
+		for (SOLDIERINITNODE* n = current->next; n; n = n->next)
+		{
+			if (matches(n)) return n;
+		}
+	}
+	for (SOLDIERINITNODE* n = head; n && n != current; n = n->next)
+	{
+		if (matches(n)) return n;
+	}
+	if (current && matches(current)) return current;
+	return NULL;
+}
+
+
 void IndicateSelectedMerc( INT16 sID )
 {
-	SOLDIERINITNODE *prev;
 	INT8 bTeam;
 
 	//If we are trying to select a merc that is already selected, ignore.
@@ -881,49 +916,15 @@ void IndicateSelectedMerc( INT16 sID )
 	switch( sID )
 	{
 		case SELECT_NEXT_MERC:
-			prev = gpSelected;
-			if (g_selected_merc == NULL || !gpSelected)
-			{ //if no merc selected, then select the first one in list.
-				gpSelected = gSoldierInitHead;
-			}
-			else
-			{ //validate this merc in the list.
-				if( gpSelected->next )
-				{ //select the next merc in the list
-					gpSelected = gpSelected->next;
-				}
-				else
-				{ //we are at the end of the list, so select the first merc in the list.
-					gpSelected = gSoldierInitHead;
-				}
-			}
-			if( !gpSelected ) //list is empty
-			{
-				SetMercEditability( TRUE );
-				SetMercEditingMode( MERC_TEAMMODE );
+			gpSelected = FindNextVisibleSoldierInitNode(gSoldierInitHead, g_selected_merc ? gpSelected : NULL, -1);
+			if (!gpSelected)
+			{ //no visible merc left (#2515)
+				DeselectMerc();
 				return;
 			}
-			while( gpSelected != prev )
-			{
-				if( !gpSelected )
-				{
-					gpSelected = gSoldierInitHead;
-					continue;
-				}
-				if( gpSelected->pSoldier && gpSelected->pSoldier->bVisible == 1 )
-				{ //we have found a visible soldier, so select him.
-					break;
-				}
-				gpSelected = gpSelected->next;
-			}
-			//we have a valid merc now.
 			break;
 		case SELECT_NO_MERC:
-			SetMercEditability( TRUE );
-			gpSelected = NULL;
-			g_selected_merc  = NULL;
-			gsSelectedGridNo = 0;
-			SetMercEditingMode( MERC_TEAMMODE );
+			DeselectMerc();
 			return; //we already deselected the previous merc.
 		case SELECT_NEXT_ENEMY:
 			bTeam = ENEMY_TEAM;
@@ -952,51 +953,11 @@ void IndicateSelectedMerc( INT16 sID )
 	}
 	if( bTeam != -1 )
 	{ //We are searching for the next occurence of a particular team.
-		prev = gpSelected;
-		if (g_selected_merc == NULL || !gpSelected)
-		{ //if no merc selected, then select the first one in list.
-			gpSelected = gSoldierInitHead;
-		}
-		else
-		{ //validate this merc in the list.
-			if( gpSelected->next )
-			{ //select the next merc in the list
-				gpSelected = gpSelected->next;
-			}
-			else
-			{ //we are at the end of the list, so select the first merc in the list.
-				gpSelected = gSoldierInitHead;
-			}
-		}
-		if( !gpSelected ) //list is empty
-		{
-			SetMercEditability( TRUE );
-			SetMercEditingMode( MERC_TEAMMODE );
+		gpSelected = FindNextVisibleSoldierInitNode(gSoldierInitHead, g_selected_merc ? gpSelected : NULL, bTeam);
+		if (!gpSelected)
+		{ //no visible merc of this team
+			DeselectMerc();
 			return;
-		}
-		while( gpSelected != prev )
-		{
-			if( !gpSelected )
-			{
-				gpSelected = gSoldierInitHead;
-				continue;
-			}
-			if( gpSelected->pSoldier && gpSelected->pSoldier->bVisible == 1 && gpSelected->pSoldier->bTeam == bTeam )
-			{ //we have found a visible soldier on the desired team, so select him.
-				break;
-			}
-			gpSelected = gpSelected->next;
-		}
-		if( !gpSelected )
-			return;
-		if( gpSelected == prev  )
-		{ //we have cycled through the list already, so choose the same guy (if he is on the desired team)...
-			if( !gpSelected->pSoldier || gpSelected->pSoldier->bVisible != 1 || gpSelected->pSoldier->bTeam != bTeam )
-			{
-				SetMercEditability( TRUE );
-				SetMercEditingMode( MERC_TEAMMODE );
-				return;
-			}
 		}
 	}
 	//if we made it this far, then we have a new merc cursor indicator to draw.
