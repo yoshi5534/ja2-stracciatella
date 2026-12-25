@@ -45,6 +45,8 @@
 
 #undef MINIAUDIO_IMPLEMENTATION
 
+#include "SoundRingBuffer.h"
+
 /*
  * from\to FREE PLAY STOP DEAD
  *    FREE       M
@@ -927,33 +929,20 @@ void SDLCALL SoundCallback(void* userdata, SDL_AudioStream* stream, int addition
 			{
 				const INT vol_l   = Sound->uiFadeVolume * (127 - Sound->Pan) / MAXVOLUME;
 				const INT vol_r   = Sound->uiFadeVolume * (  0 + Sound->Pan) / MAXVOLUME;
-				UINT32    samples = want_samples;
-				const INT16* src;
-				auto rbResult = ma_pcm_rb_acquire_read(&Sound->ringBuffer, &samples, (void**)&src);
-				if (rbResult == MA_AT_END) {
+				UINT32    samples;
+				auto rbResult = MixFromRingBuffer(&Sound->ringBuffer, gMixBuffer.data(), want_samples, vol_l, vol_r, &samples);
+				if (rbResult == MA_AT_END && samples == 0) {
 					// Ring buffer is empty and servicing is done, channel can be freed
 					Sound->State = CHANNEL_DEAD;
 					continue;
 				}
-				if (rbResult != MA_SUCCESS) {
-					SLOGE("Could not acquire read pointer for channel {}: {}", Sound - pSoundList, ma_result_description(rbResult));
-					continue;
-				}
-
-				for (UINT32 i = 0; i < samples; ++i)
-				{
-					gMixBuffer[2 * i + 0] += src[2 * i + 0] * vol_l >> 7;
-					gMixBuffer[2 * i + 1] += src[2 * i + 1] * vol_r >> 7;
-				}
-
-				rbResult = ma_pcm_rb_commit_read(&Sound->ringBuffer, samples);
 
 				if (Sound->DoneServicing && samples == 0) {
 					Sound->State = CHANNEL_DEAD;
 				}
 
 				if (rbResult != MA_SUCCESS && rbResult != MA_AT_END) {
-					SLOGE("Could not commit read pointer for channel {}: {}", Sound - pSoundList, ma_result_description(rbResult));
+					SLOGE("Could not read from the ring buffer of channel {}: {}", Sound - pSoundList, ma_result_description(rbResult));
 				} else {
 					ringBuffersNeedService |= DoesChannelRingBufferNeedService(Sound);
 				}
