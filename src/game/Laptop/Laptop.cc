@@ -1700,33 +1700,46 @@ static void BookmarkCallBack(MOUSE_REGION* pRegion, UINT32 iReason);
 static void BookmarkMvtCallBack(MOUSE_REGION* pRegion, UINT32 iReason);
 
 
+// Number of bookmark mouse regions that currently exist, including the one
+// for cancel. A bookmark can be added while the regions exist (by reading
+// some e-mails), so the regions can't be counted from the bookmark list.
+static INT32 giBookmarkRegionCount = 0;
+
+
+static INT32 CountBookmarks()
+{
+	INT32 n = 0;
+	while (n < MAX_BOOKMARKS && LaptopSaveInfo.iBookMarkList[n] != -1) ++n;
+	return n;
+}
+
+
 static void CreateBookMarkMouseRegions(void)
 {
-	// creates regions based on number of entries
-	for (INT32 i = 0;; ++i)
+	// creates regions based on number of entries, plus one for cancel
+	INT32 const n_regions = std::min(CountBookmarks() + 1, MAX_BOOKMARKS);
+	for (INT32 i = 0; i < n_regions; ++i)
 	{
 		UINT16        const y = BOOK_TOP_Y + (i + 1) * (BOOK_HEIGHT + 6) + 6;
 		MOUSE_REGION* const r = &gBookmarkMouseRegions[i];
 		MSYS_DefineRegion(r, BOOK_X, y, BOOK_X + BOOK_WIDTH, y + BOOK_HEIGHT + 6, MSYS_PRIORITY_HIGHEST - 2, CURSOR_LAPTOP_SCREEN, BookmarkMvtCallBack, BookmarkCallBack);
 		MSYS_SetRegionUserData(r, 0, i);
 		INT32 const idx = LaptopSaveInfo.iBookMarkList[i];
-		if (idx == -1) break; // just added region for cancel
+		if (idx == -1) continue; // just added region for cancel
 		r->SetFastHelpText(gzLaptopHelpText[BOOKMARK_TEXT_ASSOCIATION_OF_INTERNATION_MERCENARIES + idx]);
 	}
+	giBookmarkRegionCount = n_regions;
 }
 
 
 static void DeleteBookmarkRegions(void)
 {
-	INT32 i;
-	// deletes bookmark regions
-	for (i = 0; LaptopSaveInfo.iBookMarkList[i] != -1; ++i)
+	// deletes exactly the regions that were created
+	for (INT32 i = 0; i < giBookmarkRegionCount; ++i)
 	{
 		MSYS_RemoveRegion(&gBookmarkMouseRegions[i]);
 	}
-
-	// now one for the cancel
-	MSYS_RemoveRegion(&gBookmarkMouseRegions[i]);
+	giBookmarkRegionCount = 0;
 }
 
 
@@ -1744,6 +1757,12 @@ static void CreateDestoryBookMarkRegions(void)
 	{
 		DeleteBookmarkRegions();
 		fOldShowBookmarks = FALSE;
+	}
+	else if (gfShowBookmarks && giBookmarkRegionCount != std::min(CountBookmarks() + 1, MAX_BOOKMARKS))
+	{
+		// a bookmark was added while the list is shown (#2619)
+		DeleteBookmarkRegions();
+		CreateBookMarkMouseRegions();
 	}
 }
 
