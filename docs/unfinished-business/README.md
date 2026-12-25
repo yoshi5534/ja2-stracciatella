@@ -441,7 +441,8 @@ Die Sichtprüfung auf dem Gerät selbst steht noch aus:
       iPads), ein Wechsel dort gilt nach dem Beenden der App beim nächsten Start
 - [ ] „Jagged Alliance 2“: JA2 wie ohne `Data-UB`, JA2-Spielstände laden
 - [ ] „Unfinished Business“: Hauptmenü von UB, neues Spiel, Absturzvideo, Landung in H7
-- [ ] falscher oder leerer `Data-UB`: Meldung, beim nächsten Start JA2 wählbar
+- [ ] falscher oder leerer `Data-UB` bei gemerktem UB: Meldung bei jedem Start, bis in der
+  Einstellungen-App unter „JA2 Stracciatella“ → „Spiel“ JA2 gewählt oder `Data-UB` umbenannt ist
 - [ ] Speichern und Schnellspeichern in beiden Spielen, fremder Spielstand wird abgelehnt
 - [ ] die Bildschirme aus der Tabelle oben per Finger
 

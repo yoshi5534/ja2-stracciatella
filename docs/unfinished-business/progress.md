@@ -603,8 +603,8 @@ und keinen Weg, `ja2.json` zu bearbeiten. Deshalb fragt die App beim Start, welc
    im Ordner der App), Groß- und Kleinschreibung egal. Geprüft wird nur, dass es ein Ordner ist. Ob
    darin UB liegt, prüft wie bisher erst das VFS. Wählt der Spieler UB bei falschem oder leerem
    Ordner, kommt die zweisprachige Meldung „Unfinished Business data not found … / Keine Daten von
-   Unfinished Business …“ mit dem geprüften Ordner im Fehlerdialog. Beim nächsten Start kann er JA2
-   wählen. Fehlt der Ordner, steht der geprüfte Pfad im Protokoll („No Unfinished Business data
+   Unfinished Business …“ mit dem geprüften Ordner im Fehlerdialog. Seit die Wahl gemerkt wird (siehe unten), kommt die
+   Meldung bei jedem Start, bis der Spieler in der Einstellungen-App JA2 wählt oder `Data-UB` umbenennt. Fehlt der Ordner, steht der geprüfte Pfad im Protokoll („No Unfinished Business data
    folder at …“).
 3. **Die Frage:** `SDL_ShowMessageBox` vor `SDL_Init`, Titel „JA2 Stracciatella“, Text „Which game do
    you want to play? / Welches Spiel möchtest du spielen?“ (beide Sprachen, wie die Meldung zu
