@@ -25,6 +25,17 @@ class UnfinishedBusinessTest {
     }
 
     @Test
+    fun modIdIgnoresCase() {
+        assertEquals(
+            Campaign.UNFINISHED_BUSINESS,
+            UnfinishedBusiness.campaignOf(listOf("Unfinished-Business"))
+        )
+        val mods = listOf("Unfinished-Business", "a")
+        assertEquals(mods, UnfinishedBusiness.modsFor(mods, Campaign.UNFINISHED_BUSINESS))
+        assertEquals(listOf("a"), UnfinishedBusiness.modsFor(mods, Campaign.JAGGED_ALLIANCE_2))
+    }
+
+    @Test
     fun modsForAddsUbFirst() {
         assertEquals(
             listOf("unfinished-business", "a"),
@@ -96,6 +107,15 @@ class UnfinishedBusinessTest {
     }
 
     @Test
+    fun checkedDirNamesTheFolder() {
+        val gameDir = temp.newFolder("game")
+        assertEquals("/ub", UnfinishedBusiness.checkedDir(gameDir.path, "/ub"))
+        assertEquals(File(gameDir, "Data-UB").path, UnfinishedBusiness.checkedDir(gameDir.path, null))
+        val dataUb = temp.newFolder("game", "data-ub")
+        assertEquals(dataUb.path, UnfinishedBusiness.checkedDir(gameDir.path, ""))
+    }
+
+    @Test
     fun hasMapsSlfIgnoresCase() {
         val dir = temp.newFolder("ub")
         assertFalse(UnfinishedBusiness.hasMapsSlf(dir))
@@ -110,5 +130,14 @@ class UnfinishedBusinessTest {
         assertTrue(UnfinishedBusiness.showChoice(dataDirFound = true, modInSettings = false))
         assertTrue(UnfinishedBusiness.showChoice(dataDirFound = false, modInSettings = true))
         assertTrue(UnfinishedBusiness.showChoice(dataDirFound = true, modInSettings = true))
+    }
+
+    @Test
+    fun showChoiceWhileUbIsChosen() {
+        // No data folder and no mod in ja2.json at load, but chosen since
+        assertTrue(UnfinishedBusiness.showChoice(false, false, Campaign.UNFINISHED_BUSINESS))
+        assertFalse(UnfinishedBusiness.showChoice(false, false, Campaign.JAGGED_ALLIANCE_2))
+        assertTrue(UnfinishedBusiness.showChoice(true, false, Campaign.JAGGED_ALLIANCE_2))
+        assertTrue(UnfinishedBusiness.showChoice(false, true, Campaign.JAGGED_ALLIANCE_2))
     }
 }

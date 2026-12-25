@@ -15,7 +15,7 @@ object UnfinishedBusiness {
     private const val MAPS_SLF = "maps.slf"
 
     fun campaignOf(mods: List<String>?): Campaign {
-        return if (mods?.contains(MOD_ID) == true) {
+        return if (mods?.any { isUbMod(it) } == true) {
             Campaign.UNFINISHED_BUSINESS
         } else {
             Campaign.JAGGED_ALLIANCE_2
@@ -32,9 +32,12 @@ object UnfinishedBusiness {
         return when (campaign) {
             Campaign.UNFINISHED_BUSINESS ->
                 if (campaignOf(current) == Campaign.UNFINISHED_BUSINESS) current else listOf(MOD_ID) + current
-            Campaign.JAGGED_ALLIANCE_2 -> current.filter { it != MOD_ID }
+            Campaign.JAGGED_ALLIANCE_2 -> current.filter { !isUbMod(it) }
         }
     }
+
+    // Case-insensitive like EngineOptions::is_mod_enabled in the game
+    private fun isUbMod(mod: String): Boolean = mod.equals(MOD_ID, true)
 
     /**
      * unfinished_business_dir if set, otherwise Data-UB (any case) in the
@@ -54,6 +57,20 @@ object UnfinishedBusiness {
         }
     }
 
+    /**
+     * The folder dataDir looks at, for messages: unfinished_business_dir if
+     * set, otherwise the Data-UB found in the game folder or its default path.
+     */
+    fun checkedDir(gameDir: String?, ubDir: String?): String {
+        if (!ubDir.isNullOrEmpty()) {
+            return ubDir
+        }
+        if (gameDir.isNullOrEmpty()) {
+            return DEFAULT_DIR
+        }
+        return dataDir(gameDir, null)?.path ?: File(gameDir, DEFAULT_DIR).path
+    }
+
     fun hasMapsSlf(dir: File): Boolean {
         return dir.listFiles()?.any { f -> f.isFile && f.name.equals(MAPS_SLF, true) } == true
     }
@@ -61,5 +78,14 @@ object UnfinishedBusiness {
     /** Like UB::ChooseStart: offer the choice where the game would ask or start UB. */
     fun showChoice(dataDirFound: Boolean, modInSettings: Boolean): Boolean {
         return dataDirFound || modInSettings
+    }
+
+    /**
+     * The launcher's game choice: also while Unfinished Business is chosen
+     * (the current settings have the mod), so the player can always go back
+     * to Jagged Alliance 2.
+     */
+    fun showChoice(dataDirFound: Boolean, modInSettings: Boolean, campaign: Campaign): Boolean {
+        return showChoice(dataDirFound, modInSettings || campaign == Campaign.UNFINISHED_BUSINESS)
     }
 }

@@ -149,14 +149,17 @@ class DataTabFragment : Fragment() {
             viewLifecycleOwner
         ) { campaign ->
             binding.gameChoiceSpinner.setSelection(campaigns.indexOf(campaign))
+            updateUnfinishedBusinessSection()
         }
         configurationModel.unfinishedBusinessDir.observe(
             viewLifecycleOwner
         ) { dir ->
             if (dir.isNullOrEmpty()) {
                 binding.ubDirValueText.setText(R.string.ub_dir_empty_text)
+                binding.ubDirClearButton.visibility = View.GONE
             } else {
                 binding.ubDirValueText.text = dir
+                binding.ubDirClearButton.visibility = View.VISIBLE
             }
             updateUnfinishedBusinessSection()
         }
@@ -179,20 +182,30 @@ class DataTabFragment : Fragment() {
         binding.ubDirChooseButton.setOnClickListener {
             showUnfinishedBusinessDirChooser()
         }
+        // Empty, not null: null would keep the old value in ja2.json, and
+        // the game reads an empty unfinished_business_dir as not set
+        binding.ubDirClearButton.setOnClickListener {
+            configurationModel.setUnfinishedBusinessDir("")
+        }
     }
 
-    // Like UB::ChooseStart: without a data folder and without the mod in
-    // ja2.json the launcher stays as it is for Jagged Alliance 2
+    // The folder row once a game directory is chosen, so a folder outside
+    // of it can be chosen; the game choice like UB::ChooseStart, and while
+    // Unfinished Business is chosen, so the way back to JA2 stays
     private fun updateUnfinishedBusinessSection() {
+        val gameDir = configurationModel.vanillaGameDir.value
         val dataDir = UnfinishedBusiness.dataDir(
-            configurationModel.vanillaGameDir.value,
+            gameDir,
             configurationModel.unfinishedBusinessDir.value
         )
-        val show = UnfinishedBusiness.showChoice(
+        val showChoice = UnfinishedBusiness.showChoice(
             dataDir != null,
-            configurationModel.unfinishedBusinessModInSettings
+            configurationModel.unfinishedBusinessModInSettings,
+            configurationModel.campaign.value ?: Campaign.JAGGED_ALLIANCE_2
         )
-        binding.ubSection.visibility = if (show) View.VISIBLE else View.GONE
+        val showSection = gameDir != null || showChoice
+        binding.ubSection.visibility = if (showSection) View.VISIBLE else View.GONE
+        binding.gameChoiceSpinner.visibility = if (showChoice) View.VISIBLE else View.GONE
     }
 
     private fun showUnfinishedBusinessDirChooser() {

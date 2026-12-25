@@ -226,12 +226,14 @@ gespielt ist die Android-Version damit noch nicht, das prüft die Liste am Ende 
    ffmpeg) als `Data-UB` in denselben Spielordner, neben `Data`. Die Schreibung ist egal. Die Mod
    `unfinished-business` ist im APK, sie muss nicht kopiert werden.
 3. **Launcher:** Reiter „Data“, unter „Original Jagged Alliance 2 Game Directory“ den Spielordner
-   wählen. Findet der Launcher dort `Data-UB` (oder steht die Mod schon in `ja2.json`), erscheint
-   unten der Abschnitt „Unfinished Business“; ohne UB-Daten bleibt der Launcher wie bei JA2. Dort
-   „Unfinished Business“ wählen. Liegt der UB-Ordner woanders, wählt „Choose“ ihn; sonst bleibt
-   „Data-UB in the game directory“ stehen.
+   wählen. Darunter steht dann der Abschnitt „Unfinished Business“ mit dem UB-Ordner: „Data-UB in
+   the game directory“, oder „Choose“ wählt einen Ordner anderswo („Use Data-UB“ nimmt die Wahl
+   zurück). Findet der Launcher die UB-Daten (oder steht die Mod schon in `ja2.json`), erscheint
+   dort die Auswahl des Spiels; „Unfinished Business“ wählen. Solange UB gewählt ist, bleibt die
+   Auswahl sichtbar, „Jagged Alliance 2“ führt zurück. Ohne UB-Daten startet der Launcher wie bei
+   JA2.
 4. **Start:** „Start the game“. Fehlt der UB-Ordner oder `MAPS.SLF` darin, warnt der Launcher
-   („Cancel“ bricht ab, „Continue“ startet trotzdem). Bricht das Spiel mit einer Meldung ab,
+   und nennt den geprüften Ordner („Cancel“ bricht ab, „Continue“ startet trotzdem). Bricht das Spiel mit einer Meldung ab,
    zeigt der Launcher sie danach in einem Dialog, der Reiter „Logs“ das ganze Log.
 5. **Bedienung:** per Touch wie auf dem iPad (Tippen statt Klicken, Touch-Leiste in der Taktikansicht, siehe [Auf dem iPad](#auf-dem-ipad)).
    Fehlen die Videos, überspringt das Spiel sie. Das Spiel fragt auf Android nicht nach dem Spiel,
@@ -241,8 +243,10 @@ gespielt ist die Android-Version damit noch nicht, das prüft die Liste am Ende 
 
 Prüfliste auf dem Android-Gerät (nur dort möglich, die CI hat keine Spieldaten und kein Gerät):
 
-- [ ] APK installiert, Launcher startet; ohne `Data-UB` kein Abschnitt „Unfinished Business“.
-- [ ] Mit `Data-UB` im Spielordner erscheint der Abschnitt; „Unfinished Business“ wählen.
+- [ ] APK installiert, Launcher startet; ohne UB-Daten zeigt der Abschnitt „Unfinished Business“
+      nur den Ordner, keine Auswahl des Spiels.
+- [ ] Mit `Data-UB` im Spielordner (oder einem mit „Choose“ gewählten UB-Ordner) erscheint die
+      Auswahl; „Unfinished Business“ wählen. „Use Data-UB“ nimmt einen gewählten Ordner zurück.
 - [ ] Ohne UB-Ordner bzw. ohne `MAPS.SLF` (anderen Ordner wählen) warnt der Launcher mit
       „Cancel“/„Continue“.
 - [ ] Neues UB-Spiel, der Trupp landet in H7; mit umgewandelten Videos läuft vorher der Absturz.

@@ -136,8 +136,9 @@
 
             </LinearLayout>
 
-            <!-- Shown only when an Unfinished Business data folder is found
-                 or ja2.json already has the mod -->
+            <!-- Shown once a game directory is chosen; the game choice only
+                 when Unfinished Business data is found, ja2.json has the mod
+                 or Unfinished Business is chosen -->
             <LinearLayout
                 android:id="@+id/ubSection"
                 android:layout_width="match_parent"
@@ -168,7 +169,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    android:contentDescription="@string/ub_game_choice_description" />
+                    android:contentDescription="@string/ub_game_choice_description"
+                    android:visibility="gone" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -189,6 +191,14 @@
                         android:layout_weight="1"
                         android:text="@string/select_directory_button_label" />
                 </LinearLayout>
+
+                <Button
+                    android:id="@+id/ubDirClearButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:text="@string/ub_dir_clear_button_label"
+                    android:visibility="gone" />
 
             </LinearLayout>
         </LinearLayout>

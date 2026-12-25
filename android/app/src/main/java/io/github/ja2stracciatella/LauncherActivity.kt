@@ -161,9 +161,13 @@ class LauncherActivity : AppCompatActivity() {
             callback()
             return
         }
+        val checkedDir = UnfinishedBusiness.checkedDir(
+            configurationModel.vanillaGameDir.value,
+            configurationModel.unfinishedBusinessDir.value
+        )
         AlertDialog.Builder(this)
             .setTitle(R.string.ub_missing_data_title)
-            .setMessage(R.string.ub_missing_data_description)
+            .setMessage(getString(R.string.ub_missing_data_description, checkedDir))
             .setPositiveButton(android.R.string.cancel) { _, _ -> }
             .setNegativeButton(R.string.continue_action) { _, _ -> callback() }
             .show()
