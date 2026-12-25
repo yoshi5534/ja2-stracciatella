@@ -99,6 +99,9 @@
 #define MERC_STATS_SECOND_COL_X		MERC_FILES_STATS_BOX_X + 170
 #define MERC_STATS_SECOND_NUM_COL_X	MERC_STATS_SECOND_COL_X + 115
 #define MERC_SPACE_BN_LINES		15
+// Unfinished Business: the box of the fee, right-justified
+#define MERC_FILES_FEE_X		(STD_SCREEN_X + 490)
+#define MERC_FILES_FEE_WIDTH		73
 
 #define MERC_HEALTH_Y			MERC_FILES_STATS_BOX_Y + 30
 
@@ -385,11 +388,39 @@ static void DisplayMercsStats(MERCPROFILESTRUCT const& p)
 
 	//Daily Salary, the one-time fee in Unfinished Business
 	y2 += dy;
-	ST::string const salary = UB::IsActive() ? *GCM->getNewString(NS_AIM_ONE_TIME_FEE) + ":" : MercInfo[MERC_FILES_SALARY];
-	DrawTextToScreen(salary, MERC_STATS_SECOND_COL_X, y2, 0, MERC_NAME_FONT, MERC_STATIC_STATS_COLOR, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
+	MercFilesSalaryLayout const salary = GetMercFilesSalaryLayout(p);
+	DrawTextToScreen(salary.label, salary.label_x, y2, 0, MERC_NAME_FONT, MERC_STATIC_STATS_COLOR, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
+	DrawTextToScreen(salary.value, salary.value_x, y2, salary.value_width, MERC_NAME_FONT, MERC_DYNAMIC_STATS_COLOR, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
+}
 
-	const UINT16 x = MERC_STATS_SECOND_COL_X + StringPixLength(salary, MERC_NAME_FONT) + 1;
-	DrawTextToScreen(GetMercFilesSalaryString(p), x, y2, 95, MERC_NAME_FONT, MERC_DYNAMIC_STATS_COLOR, FONT_MCOLOR_BLACK, RIGHT_JUSTIFIED);
+
+MercFilesSalaryLayout GetMercFilesSalaryLayout(MERCPROFILESTRUCT const& p)
+{
+	MercFilesSalaryLayout l;
+	l.font = MERC_NAME_FONT;
+	l.label_x = MERC_STATS_SECOND_COL_X;
+	l.value = GetMercFilesSalaryString(p);
+	if (UB::IsActive())
+	{
+		// As in the original: a short label, the fee right-justified under the
+		// numbers of the stats
+		l.label = *GCM->getNewString(NS_MERC_FILES_FEE);
+		l.value_x = MERC_FILES_FEE_X;
+		l.value_width = MERC_FILES_FEE_WIDTH;
+	}
+	else
+	{
+		l.label = MercInfo[MERC_FILES_SALARY];
+		l.value_x = MERC_STATS_SECOND_COL_X + StringPixLength(l.label, MERC_NAME_FONT) + 1;
+		l.value_width = 95;
+	}
+	return l;
+}
+
+
+UINT16 MercFilesStatsBoxRight()
+{
+	return MERC_FILES_STATS_BOX_X + GetVObject(guiStatsBox)->SubregionProperties(0).usWidth;
 }
 
 

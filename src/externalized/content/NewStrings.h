@@ -37,6 +37,8 @@ enum NewStrings
 	NS_UB_HIRE_FOR_ONE_TIME_FEE,
 	// Unfinished Business: the player has agreed to the fee but has not got the money (nickname)
 	NS_UB_CANNOT_AFFORD_NPC,
+	// Unfinished Business: the short label of the fee in the files of M.E.R.C.
+	NS_MERC_FILES_FEE,
 
 	NS__LAST
 };

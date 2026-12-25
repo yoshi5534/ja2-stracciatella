@@ -17,6 +17,7 @@
 #include "Faces.h"
 #include "FileMan.h"
 #include "Finances.h"
+#include "Font.h"
 #include "Game_Clock.h"
 #include "Game_Event_Hook.h"
 #include "Game_Events.h"
@@ -57,6 +58,7 @@
 #include "Tactical_Save.h"
 #include "Text.h"
 #include "Timer_Control.h"
+#include "UILayout.h"
 #include "UB_EMail.h"
 #include "UB_GameStart.h"
 #include "UB_Items.h"
@@ -1090,6 +1092,24 @@ bool Step()
 			ST::string const salary = GetMercFilesSalaryString(p);
 			ST::string const expected = ub ? SPrintMoney(p.uiWeeklySalary) : ST::format("{} {}", p.sSalary, MercInfo[MERC_FILES_PER_DAY]);
 			Check(salary == expected, ST::format("the files show the price {}, not {}", expected, salary));
+			{
+				// The price stays in the stats box, right of its label
+				MercFilesSalaryLayout const l = GetMercFilesSalaryLayout(p);
+				Check(l.value == salary, "the files draw the price they show");
+				int const label_end = l.label_x + StringPixLength(l.label, l.font);
+				int const value_start = l.value_x + l.value_width - StringPixLength(l.value, l.font);
+				int const value_end = l.value_x + l.value_width;
+				Check(value_start > label_end, ST::format("the price starts at {}, right of its label '{}' ending at {}", value_start, l.label, label_end));
+				if (ub)
+				{
+					Check(value_end <= MercFilesStatsBoxRight(), ST::format("the fee ends at {}, in the stats box ending at {}", value_end, MercFilesStatsBoxRight()));
+					// As in the original: a short label, the fee right-justified
+					// in the box from x 490 to 563, under the numbers of the stats
+					Check(l.label == NewString(NS_MERC_FILES_FEE), ST::format("the fee has the label '{}', not '{}'", NewString(NS_MERC_FILES_FEE), l.label));
+					Check(l.value_x == STD_SCREEN_X + 490 && l.value_width == 73,
+						ST::format("the fee is right-justified in the box at {} of width 73, not at {} of width {}", STD_SCREEN_X + 490, l.value_x, l.value_width));
+				}
+			}
 			SELFTEST_PHASE(MERC_HIRE);
 			if (!ub) return false;
 			// A dollar short of the fee. The next transaction reads the balance from the disk again.

@@ -19,6 +19,7 @@
         "Miguel Cordona",
         "%s will join for a one-time payment of %s. Do you pay?",
         "You don't have enough money to pay %s.",
+        "Fee:",
 
         "__last_one"
 ]
