@@ -49,6 +49,40 @@ class Ja2JsonFileTest {
     }
 
     @Test
+    fun keepsUnknownKeysOfAFileWithComments() {
+        // Like the template the game writes (ja2_json.rs ensure_existence)
+        val existing = """
+            {
+              // Put the directory to your original ja2 installation into the line below.
+              "game_dir": "/old",
+              /* several
+                 lines */ "fullscreen": false,
+              # hash comment
+              "url": "http://example.org/a#b//c"
+            }
+        """.trimIndent()
+        val result = merged(existing, Ja2Json(vanillaGameDir = "/g"))
+        assertEquals(setOf("game_dir", "fullscreen", "url"), result.keys)
+        assertEquals(JsonPrimitive("/g"), result["game_dir"])
+        assertEquals(JsonPrimitive(false), result["fullscreen"])
+        assertEquals(JsonPrimitive("http://example.org/a#b//c"), result["url"])
+    }
+
+    @Test
+    fun decodeAcceptsComments() {
+        val text = "{\n  // comment\n  \"game_dir\": \"/g\\\\x\", # \"debug\": false\n  \"debug\": true\n}"
+        val json = Ja2JsonFile.decode(text, Ja2JsonFile.format)
+        assertEquals("/g\\x", json.vanillaGameDir)
+        assertEquals(true, json.debug)
+    }
+
+    @Test
+    fun nullKeepsTheExistingValue() {
+        val result = merged("""{"save_game_dir":"/saves"}""", Ja2Json(saveGameDir = null))
+        assertEquals(JsonPrimitive("/saves"), result["save_game_dir"])
+    }
+
+    @Test
     fun invalidExistingIsIgnored() {
         val known = Ja2Json(vanillaGameDir = "/g", resolution = Resolution(800u, 600u))
         for (existing in listOf("nicht json", null, "[1, 2]")) {
