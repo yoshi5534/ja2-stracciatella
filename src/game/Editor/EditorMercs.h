@@ -56,6 +56,13 @@ extern const ST::string gszCivGroupNames[NUM_CIV_GROUPS];
 
 void IndicateSelectedMerc( INT16 sID );
 
+struct SOLDIERINITNODE;
+// Returns the next placement after `current` (the first one if `current` is
+// NULL) whose soldier is visible and, unless `team` is -1, on that team.
+// Continues at the start of the list. Returns `current` itself if it is the
+// only match, and NULL if no placement matches.
+SOLDIERINITNODE* FindNextVisibleSoldierInitNode(SOLDIERINITNODE* head, SOLDIERINITNODE* current, INT8 team);
+
 void GameInitEditorMercsInfo(void);
 void GameShutdownEditorMercsInfo(void);
 void EntryInitEditorMercsInfo(void);
