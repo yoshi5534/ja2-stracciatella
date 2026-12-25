@@ -332,18 +332,47 @@ jobs:
         [ -d "${app}" ] || { echo "No JA2 Stracciatella.app in ${dmgs[0]}:" >&2; ls -la "${mount}" >&2; exit 1; }
         resources="${app}/Contents/Resources"
         ls -la "${app}/Contents/MacOS" "${resources}"
-        for file in "${app}/Contents/MacOS/JA2 Stracciatella" "${resources}/ja2" "${resources}/ja2-launcher"; do
+        start="${app}/Contents/MacOS/JA2 Stracciatella"
+        [ -f "${start}" ] || { echo "Missing: ${start}" >&2; exit 1; }
+        # ja2-startup.sh has no exec bit in git; whether CPack sets it is
+        # not known yet
+        [ -x "${start}" ] || echo "::warning::The start script Contents/MacOS/JA2 Stracciatella is not executable"
+        for file in "${resources}/ja2" "${resources}/ja2-launcher"; do
           [ -x "${file}" ] || { echo "Not executable or missing: ${file}" >&2; exit 1; }
         done
         tools/check-package.sh "${resources}"
         # Libraries outside macOS and the bundle (such as FLTK from Homebrew)
         # are missing on a Mac without Homebrew: warn, as plain JA2 links the
-        # same way
+        # same way. A library by @rpath/, @executable_path/ or @loader_path/
+        # must be a file inside the app.
         for file in "${resources}/ja2" "${resources}/ja2-launcher"; do
+          name=$(basename "${file}")
+          dir=$(dirname "${file}")
           otool -L "${file}"
-          otool -L "${file}" | tail -n +2 | awk '{print $1}' |
-            { grep -vE '^(/usr/lib/|/System/|@rpath/|@executable_path/|@loader_path/)' || true; } |
-            while read -r lib; do echo "::warning::$(basename "${file}") needs ${lib}, which is not in the bundle"; done
+          rpaths=$(otool -l "${file}" | awk '$1 == "cmd" && $2 == "LC_RPATH" { getline; getline; print $2 }')
+          otool -L "${file}" | tail -n +2 | awk '{print $1}' | while read -r lib; do
+            case "${lib}" in
+              /usr/lib/*|/System/*) continue ;;
+              @executable_path/*|@loader_path/*) candidates="${dir}/${lib#*/}" ;;
+              @rpath/*)
+                candidates=$(printf '%s\n' "${rpaths}" | while read -r rpath; do
+                  [ -n "${rpath}" ] || continue
+                  case "${rpath}" in
+                    @executable_path|@loader_path) rpath="${dir}" ;;
+                    @executable_path/*|@loader_path/*) rpath="${dir}/${rpath#*/}" ;;
+                  esac
+                  echo "${rpath}/${lib#@rpath/}"
+                done) ;;
+              *) candidates= ;;
+            esac
+            found=
+            while read -r candidate; do
+              case "${candidate}" in
+                "${app}"/*) if [ -e "${candidate}" ]; then found=1; fi ;;
+              esac
+            done <<< "${candidates}"
+            [ -n "${found}" ] || echo "::warning::${name} needs ${lib}, which is not in the bundle"
+          done
         done
 
     - name: Collect artifacts

@@ -78,4 +78,5 @@ done < <({
 if [ -n "$failed" ]; then
 	exit 1
 fi
-echo "$package: in order ($(wc -l <<< "$files") files)"
+# BSD wc (macOS) pads the count with spaces
+echo "$package: in order ($(wc -l <<< "$files" | tr -d ' ') files)"

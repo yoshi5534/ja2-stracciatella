@@ -83,6 +83,16 @@ class Ja2JsonFileTest {
     }
 
     @Test
+    fun emptyUnfinishedBusinessDirReplacesAFolder() {
+        // "Use Data-UB" writes "", which the game reads as not set
+        val existing = """{"game_dir":"/g","unfinished_business_dir":"/old/ub","mods":["unfinished-business"]}"""
+        val result = merged(existing, Ja2Json(unfinishedBusinessDir = ""))
+        assertEquals(setOf("game_dir", "unfinished_business_dir", "mods"), result.keys)
+        assertEquals(JsonPrimitive(""), result["unfinished_business_dir"])
+        assertEquals(JsonPrimitive("/g"), result["game_dir"])
+    }
+
+    @Test
     fun invalidExistingIsIgnored() {
         val known = Ja2Json(vanillaGameDir = "/g", resolution = Resolution(800u, 600u))
         for (existing in listOf("nicht json", null, "[1, 2]")) {
